@@ -23,7 +23,7 @@
     "check-types": "tsgo --build"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "^1.6.11",
+    "@better-auth/drizzle-adapter": "^1.7.29",
     "@bun-mono/db": "workspace:*",
     "@bun-mono/env": "workspace:*",
     "better-auth": "catalog:",

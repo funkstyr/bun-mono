@@ -39,7 +39,7 @@
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
     "@typescript/native-preview": "catalog:",
-    "drizzle-kit": "^0.31.10",
+    "drizzle-kit": "^0.31.11",
     "tsdown": "catalog:"
   }
 }

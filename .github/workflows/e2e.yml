@@ -2,8 +2,8 @@ name: E2E
 
 on:
   workflow_run:
-    workflows: ["CI"]
-    types: [completed]
+    workflows: [ "CI" ]
+    types: [ completed ]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
@@ -28,14 +28,14 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: .turbo
           key: turbo-${{ runner.os }}-${{ hashFiles('bun.lock', 'turbo.json') }}
           restore-keys: |
             turbo-${{ runner.os }}-
 
-      - uses: actions/cache@v5
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
@@ -49,7 +49,7 @@ jobs:
         run: bun e2e
 
       - if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: apps/e2e/playwright-report/
