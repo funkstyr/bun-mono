@@ -60,7 +60,7 @@
   "scripts": {
     "dev": "tsdown --watch",
     "build": "tsdown",
-    "check-types": "tsgo --build",
+    "check-types": "tsc --build",
     "test": "vitest run",
     "proto:db": "bun run prototype-tanstack-db/cli.ts"
   },
@@ -78,9 +78,9 @@
     "@tanstack/db": "^0.15.2",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@typescript/native-preview": "catalog:",
     "jsdom": "catalog:",
     "tsdown": "catalog:",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {

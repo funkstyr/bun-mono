@@ -16,7 +16,7 @@
 | ---------------------------------------- | -------------- |
 | `bun --filter @bun-mono/env dev`         | tsdown --watch |
 | `bun --filter @bun-mono/env build`       | tsdown         |
-| `bun --filter @bun-mono/env check-types` | tsgo --build   |
+| `bun --filter @bun-mono/env check-types` | tsc --build    |
 
 ## Conventions
 

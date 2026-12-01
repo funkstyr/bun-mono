@@ -5,7 +5,7 @@ description: Review the current branch's diff (or the latest commit on main) aga
 
 # PR review
 
-Reviews not-yet-pushed work against the project's actual standards, not generic CR heuristics. Rules come from [[house-style]] and the checks below — anything mechanical (`oxlint`, `oxfmt`, `tsgo`) is delegated to `bun check`; this skill catches what those tools can't.
+Reviews not-yet-pushed work against the project's actual standards, not generic CR heuristics. Rules come from [[house-style]] and the checks below — anything mechanical (`oxlint`, `oxfmt`, `tsc`) is delegated to `bun check`; this skill catches what those tools can't.
 
 ## Workflow
 
@@ -93,4 +93,4 @@ After the report: **"Apply the must-fix items? (y / pick / n)"** — `pick` lets
 
 - Doesn't run `/review` (the built-in cloud reviewer) — that's `/ultrareview` if the user wants multi-agent cloud review.
 - Doesn't push, open PRs, or comment on GitHub — review only.
-- Doesn't re-check things `oxlint` / `oxfmt` / `tsgo` already enforced; trust `bun check`.
+- Doesn't re-check things `oxlint` / `oxfmt` / `tsc` already enforced; trust `bun check`.

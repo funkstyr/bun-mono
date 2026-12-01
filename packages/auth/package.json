@@ -20,7 +20,7 @@
   "scripts": {
     "dev": "tsdown --watch",
     "build": "tsdown",
-    "check-types": "tsgo --build"
+    "check-types": "tsc --build"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",
@@ -32,7 +32,7 @@
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
-    "@typescript/native-preview": "catalog:",
-    "tsdown": "catalog:"
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

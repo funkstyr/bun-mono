@@ -31,7 +31,7 @@ bun-mono/
 | Task runner  | Turbo (`turbo.json`)                                         |
 | Linter       | **oxlint** (`oxlint.config.ts`, `@cloudflare/oxlint-config`) |
 | Formatter    | **oxfmt** (`.oxfmtrc.json`)                                  |
-| Typechecker  | **tsgo** (`@typescript/native-preview`)                      |
+| Typechecker  | **tsc** (`typescript@7`, native Go compiler)                 |
 | Bundler      | **tsdown** (packages compile to `dist/`)                     |
 | Pre-commit   | lefthook (`lefthook.yml`)                                    |
 | Dep versions | Shared via `workspaces.catalog` in root `package.json`       |
@@ -51,7 +51,7 @@ All run from the repo root. They fan out via Turbo.
 | `bun fix`                                                               | `oxlint --fix` + `oxfmt --write`                          |
 | `bun lint` / `lint:fix`                                                 | oxlint                                                    |
 | `bun format` / `format:fix`                                             | oxfmt                                                     |
-| `bun check-types`                                                       | `turbo check-types` (tsgo across all packages)            |
+| `bun check-types`                                                       | `turbo check-types` (tsc across all packages)             |
 | `bun test`                                                              | `turbo test`                                              |
 | `bun e2e`                                                               | Playwright suite (`apps/e2e`)                             |
 | `bun db:push` / `db:studio` / `db:generate` / `db:migrate` / `db:local` | Drizzle / Turso, scoped to `@bun-mono/db`                 |

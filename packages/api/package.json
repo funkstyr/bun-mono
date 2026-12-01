@@ -20,7 +20,7 @@
   "scripts": {
     "dev": "tsdown --watch",
     "build": "tsdown",
-    "check-types": "tsgo --build",
+    "check-types": "tsc --build",
     "test": "vitest run"
   },
   "dependencies": {
@@ -29,7 +29,6 @@
     "@bun-mono/env": "workspace:*",
     "@bun-mono/room-protocol": "workspace:*",
     "@bun-mono/room-server": "workspace:*",
-    "@effect/schema": "catalog:",
     "@orpc/client": "catalog:",
     "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
@@ -37,7 +36,6 @@
     "arktype": "catalog:",
     "dotenv": "catalog:",
     "drizzle-orm": "^0.45.2",
-    "effect": "catalog:",
     "hono": "catalog:",
     "nanoid": "catalog:",
     "ua-parser-js": "^2.0.10",
@@ -45,14 +43,13 @@
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
-    "@effect/vitest": "catalog:",
     "@playwright/test": "catalog:",
-    "@typescript/native-preview": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "jsdom": "catalog:",
     "playwright": "catalog:",
     "tsdown": "catalog:",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

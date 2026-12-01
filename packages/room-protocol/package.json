@@ -40,7 +40,7 @@
   "scripts": {
     "dev": "tsdown --watch",
     "build": "tsdown",
-    "check-types": "tsgo --build",
+    "check-types": "tsc --build",
     "test": "vitest run"
   },
   "dependencies": {
@@ -49,8 +49,8 @@
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
     "@types/bun": "catalog:",
-    "@typescript/native-preview": "catalog:",
     "tsdown": "catalog:",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   }
 }

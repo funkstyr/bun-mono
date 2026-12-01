@@ -12,7 +12,7 @@ For codebase orientation, conventions, and per-package gotchas, the source of tr
 | Task runner  | Turbo (`turbo.json`)                    |
 | Linter       | **oxlint** (`oxlint.config.ts`)         |
 | Formatter    | **oxfmt** (`.oxfmtrc.json`)             |
-| Typechecker  | **tsgo** (`@typescript/native-preview`) |
+| Typechecker  | **tsc** (`typescript@7`, native)        |
 | Bundler      | **tsdown** (packages → `dist/`)         |
 | Web          | TanStack Start + Vite + Tailwind v4     |
 | Server       | Hono + oRPC, OpenTelemetry, react-email |
@@ -87,7 +87,7 @@ All run from the repo root. They fan out via Turbo where applicable.
 | `bun fix`                   | `oxlint --fix` + `oxfmt --write` — apply mechanical fixes            |
 | `bun lint` / `lint:fix`     | oxlint (read-only / autofix)                                         |
 | `bun format` / `format:fix` | oxfmt (read-only / autofix)                                          |
-| `bun check-types`           | tsgo across all packages                                             |
+| `bun check-types`           | tsc across all packages                                              |
 | `bun test`                  | Run vitest across all packages                                       |
 | `bun e2e`                   | Playwright suite (`apps/e2e`) — builds `static` then runs            |
 | `bun db:init`               | **Create local SQLite + apply migrations.** Idempotent.              |

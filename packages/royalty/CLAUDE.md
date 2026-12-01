@@ -30,7 +30,7 @@ src/
 | `bun --filter @bun-mono/royalty dev`         | tsdown --watch |
 | `bun --filter @bun-mono/royalty build`       | tsdown         |
 | `bun --filter @bun-mono/royalty test`        | vitest run     |
-| `bun --filter @bun-mono/royalty check-types` | tsgo --build   |
+| `bun --filter @bun-mono/royalty check-types` | tsc --build    |
 
 ## Conventions
 

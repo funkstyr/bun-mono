@@ -26,7 +26,7 @@ src/
 | `bun --filter @bun-mono/tic-tac-toe dev`         | tsdown --watch |
 | `bun --filter @bun-mono/tic-tac-toe build`       | tsdown         |
 | `bun --filter @bun-mono/tic-tac-toe test`        | vitest run     |
-| `bun --filter @bun-mono/tic-tac-toe check-types` | tsgo --build   |
+| `bun --filter @bun-mono/tic-tac-toe check-types` | tsc --build    |
 
 ## Conventions
 

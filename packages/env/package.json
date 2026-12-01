@@ -24,7 +24,7 @@
   "scripts": {
     "dev": "tsdown --watch",
     "build": "tsdown",
-    "check-types": "tsgo --build"
+    "check-types": "tsc --build"
   },
   "dependencies": {
     "@t3-oss/env-core": "^0.13.11",
@@ -34,7 +34,7 @@
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
     "@types/bun": "catalog:",
-    "@typescript/native-preview": "catalog:",
-    "tsdown": "catalog:"
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

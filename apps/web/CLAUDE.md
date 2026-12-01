@@ -23,7 +23,7 @@ src/
 | `bun --filter web dev`         | Vite dev server      |
 | `bun --filter web build`       | Production build     |
 | `bun --filter web serve`       | Preview built bundle |
-| `bun --filter web check-types` | tsgo                 |
+| `bun --filter web check-types` | tsc                  |
 
 Run package builds first if you're starting cold: `bun build:packages` (handled automatically by root `bun dev`).
 

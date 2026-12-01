@@ -23,7 +23,7 @@ src/
 | `bun --filter @bun-mono/api dev`         | tsdown --watch |
 | `bun --filter @bun-mono/api build`       | tsdown         |
 | `bun --filter @bun-mono/api test`        | vitest run     |
-| `bun --filter @bun-mono/api check-types` | tsgo --build   |
+| `bun --filter @bun-mono/api check-types` | tsc --build    |
 
 ## Conventions
 

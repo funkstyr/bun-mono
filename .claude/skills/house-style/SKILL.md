@@ -228,8 +228,8 @@ New packages get the flag automatically from `turbo gen package`. The recipe bel
      },
    }
    ```
-   Excluding tests is required: `tsgo` (the `@typescript/native-preview` build) currently fails to resolve `vitest` imports when `isolatedDeclarations` is on. Tests get type-checked by vitest at runtime — no coverage lost. Bonus: no useless `*.test.d.ts` files emitted to `dist/`.
-2. Run `bun tsgo --build --force` from the package directory. The remaining errors are missing return types on **exported** declarations only. Internal helpers and unexported sub-components are unaffected.
+   Excluding tests is required: the native compiler (`tsc` 7, formerly `tsgo`) has failed to resolve `vitest` imports when `isolatedDeclarations` is on. Tests get type-checked by vitest at runtime — no coverage lost. Bonus: no useless `*.test.d.ts` files emitted to `dist/`.
+2. Run `bun tsc --build --force` from the package directory. The remaining errors are missing return types on **exported** declarations only. Internal helpers and unexported sub-components are unaffected.
 3. Fix each export. For React components, the idiom is:
 
    ```ts

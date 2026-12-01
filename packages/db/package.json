@@ -20,7 +20,7 @@
   "scripts": {
     "dev": "tsdown --watch",
     "build": "tsdown",
-    "check-types": "tsgo --build",
+    "check-types": "tsc --build",
     "db:local": "turso dev --db-file local.db",
     "db:init": "bun scripts/init.ts",
     "db:push": "drizzle-kit push",
@@ -38,8 +38,8 @@
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
-    "@typescript/native-preview": "catalog:",
     "drizzle-kit": "^0.31.11",
-    "tsdown": "catalog:"
+    "tsdown": "catalog:",
+    "typescript": "catalog:"
   }
 }

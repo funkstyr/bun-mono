@@ -21,7 +21,7 @@ Each primitive is its own subpath export (`@bun-mono/core-ui/button`, `/card`, â
 | -------------------------------------------- | -------------- |
 | `bun --filter @bun-mono/core-ui dev`         | tsdown --watch |
 | `bun --filter @bun-mono/core-ui build`       | tsdown         |
-| `bun --filter @bun-mono/core-ui check-types` | tsgo --build   |
+| `bun --filter @bun-mono/core-ui check-types` | tsc --build    |
 
 ## Conventions
 

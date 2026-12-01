@@ -35,7 +35,7 @@ src/
 | `bun --filter @bun-mono/workout-timer dev`         | tsdown --watch |
 | `bun --filter @bun-mono/workout-timer build`       | tsdown         |
 | `bun --filter @bun-mono/workout-timer test`        | vitest run     |
-| `bun --filter @bun-mono/workout-timer check-types` | tsgo --build   |
+| `bun --filter @bun-mono/workout-timer check-types` | tsc --build    |
 
 ## Conventions
 

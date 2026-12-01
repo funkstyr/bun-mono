@@ -25,7 +25,7 @@ The room WebSocket endpoint is mounted at `WS /ws/room/:slug`; lifecycle is dele
 | `bun --filter server compile`     | Single-file Bun binary (`server`) with bytecode |
 | `bun --filter server start`       | Run built `dist/index.js`                       |
 | `bun --filter server test`        | vitest (integration tests under `__tests__/`)   |
-| `bun --filter server check-types` | tsgo                                            |
+| `bun --filter server check-types` | tsc                                             |
 
 ## Gotchas
 

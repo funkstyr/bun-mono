@@ -16,7 +16,7 @@ src/
 | ----------------------------------------- | -------------- |
 | `bun --filter @bun-mono/auth dev`         | tsdown --watch |
 | `bun --filter @bun-mono/auth build`       | tsdown         |
-| `bun --filter @bun-mono/auth check-types` | tsgo --build   |
+| `bun --filter @bun-mono/auth check-types` | tsc --build    |
 
 ## Gotchas
 

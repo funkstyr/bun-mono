@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "check-types": "tsgo --noEmit",
+    "check-types": "tsc --noEmit",
     "dev": "vite dev",
     "serve": "vite preview",
     "test": "vitest run"
@@ -19,9 +19,6 @@
     "@bun-mono/royalty": "workspace:*",
     "@bun-mono/tic-tac-toe": "workspace:*",
     "@bun-mono/workout-timer": "workspace:*",
-    "@effect/platform": "catalog:",
-    "@effect/platform-browser": "^4.1.7",
-    "@effect/schema": "catalog:",
     "@fontsource-variable/inter": "^5.3.0",
     "@libsql/client": "catalog:",
     "@orpc/client": "catalog:",
@@ -40,7 +37,6 @@
     "arktype": "catalog:",
     "better-auth": "catalog:",
     "dotenv": "catalog:",
-    "effect": "catalog:",
     "libsql": "catalog:",
     "lucide-react": "^1.85.0",
     "next-themes": "^0.4.6",
@@ -55,7 +51,6 @@
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
-    "@effect/vitest": "catalog:",
     "@tanstack/react-query-devtools": "^5.108.4",
     "@tanstack/react-router-devtools": "^1.167.4",
     "@testing-library/dom": "^10.4.2",
@@ -64,11 +59,11 @@
     "@testing-library/user-event": "^14.6.13",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@typescript/native-preview": "catalog:",
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "jsdom": "catalog:",
+    "typescript": "catalog:",
     "vite": "^8.4.0",
     "vitest": "catalog:",
     "web-vitals": "^6.2.3"

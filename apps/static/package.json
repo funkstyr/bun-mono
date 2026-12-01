@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "check-types": "tsgo --noEmit",
+    "check-types": "tsc --noEmit",
     "dev": "vite dev",
     "serve": "vite preview"
   },
@@ -30,8 +30,8 @@
     "@bun-mono/config": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@typescript/native-preview": "catalog:",
     "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "catalog:",
     "vite": "^8.4.0"
   }
 }
