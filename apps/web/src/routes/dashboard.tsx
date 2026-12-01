@@ -8,13 +8,12 @@ export const Route = createFileRoute("/dashboard")({
   component: RouteComponent,
   beforeLoad: async () => {
     const session = await getUser();
+
     return { session };
   },
   loader: async ({ context }) => {
     if (!context.session) {
-      throw redirect({
-        to: "/login",
-      });
+      redirect({ to: "/login", throw: true });
     }
   },
 });

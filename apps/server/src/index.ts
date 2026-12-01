@@ -5,12 +5,14 @@ import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
-import { streamText, convertToModelMessages, wrapLanguageModel } from "ai";
+import { convertToModelMessages, safeValidateUIMessages, streamText, wrapLanguageModel } from "ai";
+import { type } from "arktype";
 import type { ServerWebSocket } from "bun";
 import { Hono } from "hono";
 import { createBunWebSocket } from "hono/bun";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
+import type { WSMessageReceive } from "hono/ws";
 
 import { createContext } from "@bun-mono/api/context";
 import { appRouter } from "@bun-mono/api/routers/index";
@@ -24,14 +26,15 @@ import {
   onRoomClose,
   onRoomMessage,
   onRoomOpen,
-  type RoomUpgradeContext,
 } from "@bun-mono/room-server/ws-upgrade";
+import type { RoomUpgradeContext, WsClose, WsSend } from "@bun-mono/room-server/ws-upgrade";
 
 const { upgradeWebSocket, websocket } = createBunWebSocket<ServerWebSocket<RoomUpgradeContext>>();
 
 const app = new Hono();
 
 app.use(logger());
+
 app.use(
   "/*",
   cors({
@@ -70,7 +73,7 @@ app.use("/*", async (c, next) => {
 
   const rpcResult = await rpcHandler.handle(c.req.raw, {
     prefix: "/rpc",
-    context: context,
+    context,
   });
 
   if (rpcResult.matched) {
@@ -79,27 +82,50 @@ app.use("/*", async (c, next) => {
 
   const apiResult = await apiHandler.handle(c.req.raw, {
     prefix: "/api-reference",
-    context: context,
+    context,
   });
 
   if (apiResult.matched) {
     return c.newResponse(apiResult.response.body, apiResult.response);
   }
 
-  await next();
-  return;
+  return next();
 });
 
+// Awaits fire-and-forget work so a rejection is logged instead of escaping
+// as an unhandled rejection.
+async function reportFailure(label: string, work: Promise<void>): Promise<void> {
+  try {
+    await work;
+  } catch (error) {
+    console.error(label, error);
+  }
+}
+
+// The chat UI posts `{ messages, ...transportFields }`; only `messages` is used.
+const aiChatBody = type({ "messages?": "unknown[]" });
+
 app.post("/ai", async (c) => {
-  const body = await c.req.json();
-  const uiMessages = body.messages || [];
+  const body = aiChatBody(await c.req.json<unknown>());
+
+  if (body instanceof type.errors) {
+    return c.json({ error: body.summary }, 400);
+  }
+
+  const validated = await safeValidateUIMessages({ messages: body.messages ?? [] });
+
+  if (!validated.success) {
+    return c.json({ error: validated.error.message }, 400);
+  }
+
   const model = wrapLanguageModel({
     model: google("gemini-2.5-flash"),
     middleware: devToolsMiddleware(),
   });
+
   const result = streamText({
     model,
-    messages: await convertToModelMessages(uiMessages),
+    messages: await convertToModelMessages(validated.data),
   });
 
   return result.toUIMessageStreamResponse();
@@ -113,6 +139,7 @@ app.get(
 
     if (!result.ok) {
       const closeCode = result.status === 401 ? 4401 : 4404;
+
       return {
         onOpen: (_ev, ws) => ws.close(closeCode, result.reason),
       };
@@ -122,26 +149,46 @@ app.get(
     // Captured at handshake; closure is invoked by the actor on every Member
     // intent (cached ~60s) to detect cookie revocation / session expiry.
     const revalidateAuth = buildAuthRevalidator(c.req.raw);
+
+    // Bun's WS may surface `string`, `Blob`, or `ArrayBuffer`. Strings reach
+    // `onRoomMessage` before this function's first `await`, so back-to-back
+    // intents keep arrival order; binary frames are decoded via UTF-8.
+    const handleRoomFrame = async (
+      data: WSMessageReceive,
+      send: WsSend,
+      close: WsClose,
+    ): Promise<void> => {
+      const raw =
+        data instanceof Blob || data instanceof ArrayBuffer || data instanceof SharedArrayBuffer
+          ? await new Response(data).text()
+          : data;
+
+      await onRoomMessage(ctx, raw, send, close);
+    };
+
     return {
-      onOpen: async (_ev, ws) => {
-        await onRoomOpen(
-          ctx,
-          (s) => ws.send(s),
-          (code, reason) => ws.close(code, reason),
-          {},
-          revalidateAuth,
+      // Hono's WS callbacks are fire-and-forget (`void` return), so each async
+      // handler owns its error reporting instead of leaking a rejection.
+      onOpen: (_ev, ws) => {
+        void reportFailure(
+          "room ws: open failed",
+          onRoomOpen(
+            ctx,
+            (s) => ws.send(s),
+            (code, reason) => ws.close(code, reason),
+            {},
+            revalidateAuth,
+          ),
         );
       },
-      onMessage: async (event, ws) => {
-        // Bun's WS may surface `string`, `Blob`, or `ArrayBuffer`. `new Response()`
-        // accepts all three; `.text()` decodes via UTF-8.
-        const raw =
-          typeof event.data === "string" ? event.data : await new Response(event.data).text();
-        await onRoomMessage(
-          ctx,
-          raw,
-          (s) => ws.send(s),
-          (code, reason) => ws.close(code, reason),
+      onMessage: (event, ws) => {
+        void reportFailure(
+          "room ws: message failed",
+          handleRoomFrame(
+            event.data,
+            (s) => ws.send(s),
+            (code, reason) => ws.close(code, reason),
+          ),
         );
       },
       onClose: () => onRoomClose(ctx),

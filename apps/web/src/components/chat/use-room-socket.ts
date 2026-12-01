@@ -1,30 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "@tanstack/react-store";
-import PartySocket from "partysocket";
+import { PartySocket } from "partysocket";
 
-import { toast } from "@bun-mono/core-ui/sonner";
+import { toast } from "@bun-mono/core-ui/toast";
 import { env } from "@bun-mono/env/web";
 import type { IntentEnvelope } from "@bun-mono/room-protocol/envelope";
-import { parseEvent } from "@bun-mono/room-protocol/kinds";
+import { decodeEvent } from "@bun-mono/room-protocol/kinds";
 import { SEND_RATE_LIMIT_COUNT, SEND_RATE_LIMIT_WINDOW_MS } from "@bun-mono/room-protocol/limits";
 
-import {
-  isChatTyping,
-  isIntentRejected,
-  type MemberView,
-  type RoomTimelineEntry,
-} from "./room-events";
-import {
-  applyEvent,
-  createRoomStore,
-  removeTypingUser,
-  resetStore,
-  setStatus,
-  type ConnectionStatus,
-  type MyRole,
-  type RoomState,
-  type SpectatorReason,
-} from "./room-store";
+import { createKeyedTimers } from "./keyed-timers";
+import { isChatTyping, isIntentRejected } from "./room-events";
+import type { MemberView, RoomTimelineEntry } from "./room-events";
+import { applyEvent, createRoomStore, removeTypingUser, resetStore, setStatus } from "./room-store";
+import type { ConnectionStatus, MyRole, RoomState, SpectatorReason } from "./room-store";
 
 export type { ConnectionStatus, MyRole, SpectatorReason };
 
@@ -32,6 +20,7 @@ export type { ConnectionStatus, MyRole, SpectatorReason };
 // keeps refreshing their own indicator instead of flickering off between
 // pings.
 const TYPING_EXPIRY_MS = 3000;
+
 // Client-side mirror of the server's 1.5s typing debounce. Suppresses
 // wasted intents during a flurry of input events; the server is still the
 // authoritative debouncer.
@@ -44,10 +33,10 @@ type UseRoomSocket = {
   spectatorReason: SpectatorReason | null;
   sessionExpired: boolean;
   spectatorCount: number;
-  members: readonly MemberView[];
+  members: ReadonlyArray<MemberView>;
   displayNamesByUserId: Readonly<Record<string, string>>;
-  timeline: readonly RoomTimelineEntry[];
-  typingUserIds: readonly string[];
+  timeline: ReadonlyArray<RoomTimelineEntry>;
+  typingUserIds: ReadonlyArray<string>;
   send: (text: string) => void;
   sendTypingPing: () => void;
 };
@@ -65,33 +54,31 @@ export function useRoomSocket(slug: string): UseRoomSocket {
     lastPingAtRef.current = 0;
 
     const url = new URL(env.VITE_SERVER_URL);
+
     const socket = new PartySocket({
       host: url.host,
       room: slug,
       basePath: `ws/room/${slug}`,
       protocol: url.protocol === "https:" ? "wss" : "ws",
     });
+
     socketRef.current = socket;
 
-    const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
-    const clearTypingTimers = (): void => {
-      for (const timer of typingTimers.values()) clearTimeout(timer);
-      typingTimers.clear();
-    };
+    const typingTimers = createKeyedTimers();
 
     const onOpen = (): void => setStatus(store, "open");
     const onClose = (): void => setStatus(store, "closed");
-    const onMessage = (ev: MessageEvent): void => {
-      let json: unknown;
-      try {
-        json = JSON.parse(ev.data as string);
-      } catch {
-        return;
-      }
 
-      const parsed = parseEvent(json);
+    const onMessage = (ev: MessageEvent): void => {
+      // The server only sends text frames; a binary frame stringifies to
+      // non-JSON and is dropped silently, as before.
+      const parsed = decodeEvent(String(ev.data));
+
       if (!parsed.ok) {
-        console.warn("parseEvent failed:", parsed.error);
+        if (parsed.error !== "invalid_json") {
+          console.warn("decodeEvent failed:", parsed.error);
+        }
+
         return;
       }
 
@@ -113,13 +100,7 @@ export function useRoomSocket(slug: string): UseRoomSocket {
       // an actively-typing User keeps refreshing without flicker.
       if (isChatTyping(parsed.value)) {
         const { userId } = parsed.value.payload;
-        const existing = typingTimers.get(userId);
-        if (existing !== undefined) clearTimeout(existing);
-        const timer = setTimeout(() => {
-          typingTimers.delete(userId);
-          removeTypingUser(store, userId);
-        }, TYPING_EXPIRY_MS);
-        typingTimers.set(userId, timer);
+        typingTimers.restart(userId, TYPING_EXPIRY_MS, () => removeTypingUser(store, userId));
       }
     };
 
@@ -132,7 +113,8 @@ export function useRoomSocket(slug: string): UseRoomSocket {
       socket.removeEventListener("close", onClose);
       socket.removeEventListener("message", onMessage);
       socket.close();
-      clearTypingTimers();
+
+      typingTimers.clearAll();
       socketRef.current = null;
     };
   }, [slug, store]);
@@ -159,7 +141,10 @@ export function useRoomSocket(slug: string): UseRoomSocket {
 
   const send = useCallback((text: string): void => {
     const sock = socketRef.current;
-    if (!sock) return;
+
+    if (!sock) {
+      return;
+    }
 
     const intent: IntentEnvelope = {
       kind: "chat.send_message",
@@ -172,10 +157,17 @@ export function useRoomSocket(slug: string): UseRoomSocket {
 
   const sendTypingPing = useCallback((): void => {
     const sock = socketRef.current;
-    if (!sock) return;
+
+    if (!sock) {
+      return;
+    }
 
     const now = Date.now();
-    if (now - lastPingAtRef.current < TYPING_PING_INTERVAL_MS) return;
+
+    if (now - lastPingAtRef.current < TYPING_PING_INTERVAL_MS) {
+      return;
+    }
+
     lastPingAtRef.current = now;
 
     const intent: IntentEnvelope = {

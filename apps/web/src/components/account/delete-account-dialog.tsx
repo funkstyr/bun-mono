@@ -34,16 +34,27 @@ export function DeleteAccountDialog({
 
   const onOpenChange = useCallback(
     (next: boolean) => {
-      if (isPending) return;
+      if (isPending) {
+        return;
+      }
+
       setOpen(next);
-      if (!next) setConfirmation("");
+
+      if (!next) {
+        setConfirmation("");
+      }
     },
     [isPending],
   );
 
-  const onConfirm = useCallback(async () => {
-    if (!matches || isPending) return;
+  // Errors are caught inside, so the click handler can fire and forget.
+  const confirmDelete = useCallback(async () => {
+    if (!matches || isPending) {
+      return;
+    }
+
     setIsPending(true);
+
     try {
       await client.account.deleteAccount({ confirmation });
       await authClient.signOut();
@@ -53,9 +64,14 @@ export function DeleteAccountDialog({
     } catch (error) {
       const message = error instanceof Error ? error.message : "Failed to delete account";
       toast.error(message);
+    } finally {
       setIsPending(false);
     }
   }, [matches, isPending, confirmation, navigate]);
+
+  const onConfirm = useCallback(() => {
+    void confirmDelete();
+  }, [confirmDelete]);
 
   const handleConfirmationChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => setConfirmation(e.target.value),

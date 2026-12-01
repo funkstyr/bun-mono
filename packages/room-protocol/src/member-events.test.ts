@@ -1,7 +1,7 @@
 import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 
-import { durable, parseEvent } from "./kinds";
+import { decodeEvent, durable } from "./kinds";
 import {
   memberJoinedPayload,
   memberLeftPayload,
@@ -16,6 +16,7 @@ describe("memberJoinedPayload", () => {
       slot: 0 as const,
       displayName: "Alice",
     });
+
     expect(result instanceof type.errors).toBe(false);
   });
 
@@ -55,8 +56,9 @@ describe("memberLeftPayload", () => {
     const result = memberLeftPayload({
       userId: "u",
       slot: 0 as const,
-      reason: "kicked" as never,
+      reason: "kicked",
     });
+
     expect(result instanceof type.errors).toBe(true);
   });
 });
@@ -85,7 +87,7 @@ describe("durable map", () => {
   });
 });
 
-describe("parseEvent — member events round-trip", () => {
+describe("decodeEvent — member events round-trip", () => {
   it("accepts a well-formed room.member_joined envelope", () => {
     const envelope = {
       kind: "room.member_joined",
@@ -96,7 +98,8 @@ describe("parseEvent — member events round-trip", () => {
       from: null,
       durable: true,
     };
-    const result = parseEvent(envelope);
+
+    const result = decodeEvent(JSON.stringify(envelope));
     expect(result.ok).toBe(true);
   });
 
@@ -110,7 +113,8 @@ describe("parseEvent — member events round-trip", () => {
       from: null,
       durable: true,
     };
-    const result = parseEvent(envelope);
+
+    const result = decodeEvent(JSON.stringify(envelope));
     expect(result.ok).toBe(false);
   });
 
@@ -124,7 +128,8 @@ describe("parseEvent — member events round-trip", () => {
       from: null,
       durable: false,
     };
-    const result = parseEvent(envelope);
+
+    const result = decodeEvent(JSON.stringify(envelope));
     expect(result.ok).toBe(true);
   });
 });

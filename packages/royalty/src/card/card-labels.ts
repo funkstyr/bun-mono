@@ -24,12 +24,16 @@ export function isRedSuit(suit: Suit): boolean {
   return suit === "D" || suit === "H";
 }
 
-export function rankLabel(rank: Rank): string {
-  return String(rank);
-}
+export const rankLabel: (rank: Rank) => string = String;
 
 export function handLabel(hand: Hand): string {
-  if (hand.type === "straight") return `Run of ${hand.cards.length}`;
-  if (hand.type === "doubles-straight") return `Doubles run (${hand.cards.length / 2} pairs)`;
+  if (hand.type === "straight") {
+    return `Run of ${hand.cards.length}`;
+  }
+
+  if (hand.type === "doubles-straight") {
+    return `Doubles run (${hand.cards.length / 2} pairs)`;
+  }
+
   return HAND_TYPE_LABEL[hand.type];
 }

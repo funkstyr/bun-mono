@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { ORPCError } from "@orpc/client";
 import { useForm } from "@tanstack/react-form";
+import { type } from "arktype";
 import { toast } from "sonner";
 
 import { validateUsername } from "@bun-mono/api/lib/validate-username";
@@ -10,6 +11,8 @@ import { FormControl, FormField, FormLabel, FormMessage } from "@bun-mono/core-u
 import { Input } from "@bun-mono/core-ui/input";
 import { authClient } from "@/lib/auth-client";
 import { client } from "@/utils/orpc";
+
+import { fieldErrorData } from "./field-error-data";
 
 type StringField = {
   name: string;
@@ -45,20 +48,27 @@ const nameValidators = {
 const usernameValidators = {
   onChange: ({ value }: { value: string }) => {
     const result = validateUsername(value);
-    if (!result.ok) return usernameMessages[result.reason];
+
+    if (!result.ok) {
+      return usernameMessages[result.reason];
+    }
+
     return undefined;
   },
 };
 
-const usernameMessages: Record<
-  Extract<ReturnType<typeof validateUsername>, { ok: false }>["reason"],
-  string
-> = {
+type UsernameReason = Extract<ReturnType<typeof validateUsername>, { ok: false }>["reason"];
+
+const usernameMessages: Record<UsernameReason, string> = {
   too_short: "Username must be at least 3 characters",
   too_long: "Username must be at most 30 characters",
   invalid_chars: "Username may only contain letters, numbers, and underscores",
   reserved: "That username is reserved",
 };
+
+function isUsernameReason(reason: string): reason is UsernameReason {
+  return Object.hasOwn(usernameMessages, reason);
+}
 
 type ProfileUser = {
   name?: string | null | undefined;
@@ -82,22 +92,26 @@ export function ProfileSection({ user }: { user: ProfileUser }) {
         await authClient.getSession({ query: { disableCookieCache: true } });
       } catch (error) {
         if (error instanceof ORPCError) {
-          const data = error.data as { field?: string; reason?: string } | undefined;
-          if (data?.field === "username") {
+          const data = fieldErrorData(error.data);
+
+          if (!(data instanceof type.errors) && data.field === "username") {
             const message =
               data.reason === "taken"
                 ? "That username is already taken"
-                : data.reason && data.reason in usernameMessages
-                  ? usernameMessages[data.reason as keyof typeof usernameMessages]
+                : data.reason !== undefined && isUsernameReason(data.reason)
+                  ? usernameMessages[data.reason]
                   : error.message;
+
             formApi.setFieldMeta("username", (prev) => ({
               ...prev,
               errors: [{ message }],
               errorMap: { ...prev.errorMap, onSubmit: message },
             }));
+
             return;
           }
         }
+
         const message = error instanceof Error ? error.message : "Failed to update profile";
         toast.error(message);
       }

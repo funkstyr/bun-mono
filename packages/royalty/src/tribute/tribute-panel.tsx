@@ -10,7 +10,7 @@ type TributePanelProps = {
   tribute: TributeView;
   humanSeat: Seat;
   onAsk: (card: Card) => void;
-  onReturn: (cards: readonly Card[]) => void;
+  onReturn: (cards: ReadonlyArray<Card>) => void;
 };
 
 export function TributePanel({
@@ -24,6 +24,7 @@ export function TributePanel({
   const isHumanTarget = current.target === humanSeat;
 
   const roleLabel = role === "king" ? "King" : "Queen";
+
   const phaseLabel =
     current.phase === "ask"
       ? `Asking — ${current.received.length}/${current.cardsToReceive} received`

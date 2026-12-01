@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-const COLORS = ["#ff3b30", "#ffcc00", "#34c759", "#007aff", "#af52de", "#ff9500"];
+const COLORS = ["#ff3b30", "#ffcc00", "#34c759", "#007aff", "#af52de", "#ff9500"] as const;
 
 const PARTICLES_PER_CANNON = 60;
 const RIGHT_DELAY_MS = 150;
@@ -31,7 +31,7 @@ function randRange(min: number, max: number): number {
 }
 
 function spawnCannon(
-  particles: Particle[],
+  particles: Array<Particle>,
   side: "left" | "right",
   width: number,
   height: number,
@@ -54,7 +54,7 @@ function spawnCannon(
       rotation: randRange(0, Math.PI * 2),
       rotationSpeed: randRange(-8, 8),
       size: kind === "rect" ? randRange(6, 12) : randRange(14, 22),
-      color: COLORS[Math.floor(Math.random() * COLORS.length)]!,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)] ?? COLORS[0],
       age: 0,
       lifetime: LIFETIME_SEC + randRange(-0.3, 0.5),
       flutterPhase: Math.random() * Math.PI * 2,
@@ -67,13 +67,25 @@ export function Confetti() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (typeof window === "undefined") {
+      return undefined;
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return undefined;
+    }
 
     const canvas = canvasRef.current;
-    if (!canvas) return;
+
+    if (!canvas) {
+      return undefined;
+    }
+
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+
+    if (!ctx) {
+      return undefined;
+    }
 
     const dpr = window.devicePixelRatio || 1;
     let width = canvas.clientWidth;
@@ -90,7 +102,7 @@ export function Confetti() {
     resize();
     window.addEventListener("resize", resize);
 
-    const particles: Particle[] = [];
+    const particles: Array<Particle> = [];
     spawnCannon(particles, "left", width, height);
 
     let rightFired = false;
@@ -111,8 +123,11 @@ export function Confetti() {
       ctx.clearRect(0, 0, width, height);
 
       let alive = 0;
+
       for (const p of particles) {
-        if (p.age >= p.lifetime) continue;
+        if (p.age >= p.lifetime) {
+          continue;
+        }
 
         p.age += dt;
         p.vy += GRAVITY_PX_PER_SEC2 * dt;
@@ -144,7 +159,10 @@ export function Confetti() {
         }
 
         ctx.restore();
-        if (p.age < p.lifetime) alive++;
+
+        if (p.age < p.lifetime) {
+          alive++;
+        }
       }
 
       if (alive > 0) {

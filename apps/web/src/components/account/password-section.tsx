@@ -2,6 +2,7 @@ import { useCallback, useMemo } from "react";
 import { ORPCError } from "@orpc/client";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
+import { type } from "arktype";
 import { toast } from "sonner";
 
 import { Button } from "@bun-mono/core-ui/button";
@@ -9,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bun-
 import { FormControl, FormField, FormLabel, FormMessage } from "@bun-mono/core-ui/form";
 import { Input } from "@bun-mono/core-ui/input";
 import { client, orpc } from "@/utils/orpc";
+
+import { fieldErrorData } from "./field-error-data";
 
 type StringField = {
   name: string;
@@ -81,17 +84,20 @@ export function PasswordSection() {
         toast.success("Password updated. Other devices have been signed out.");
       } catch (error) {
         if (error instanceof ORPCError) {
-          const data = error.data as { field?: string; reason?: string } | undefined;
-          if (data?.field === "currentPassword") {
+          const data = fieldErrorData(error.data);
+
+          if (!(data instanceof type.errors) && data.field === "currentPassword") {
             const message = "Current password is incorrect";
             formApi.setFieldMeta("currentPassword", (prev) => ({
               ...prev,
               errors: [{ message }],
               errorMap: { ...prev.errorMap, onSubmit: message },
             }));
+
             return;
           }
         }
+
         const message = error instanceof Error ? error.message : "Failed to change password";
         toast.error(message);
       }
@@ -109,7 +115,7 @@ export function PasswordSection() {
 
   const confirmNewPasswordValidators = useMemo(
     () => ({
-      onChangeListenTo: ["newPassword"] as Array<"newPassword">,
+      onChangeListenTo: ["newPassword"] satisfies Array<"newPassword">,
       onChange: ({
         value,
         fieldApi,
@@ -117,10 +123,14 @@ export function PasswordSection() {
         value: string;
         fieldApi: { form: { getFieldValue: (name: "newPassword") => string } };
       }) => {
-        if (value.length === 0) return "Required";
+        if (value.length === 0) {
+          return "Required";
+        }
+
         if (value !== fieldApi.form.getFieldValue("newPassword")) {
           return "Passwords do not match";
         }
+
         return undefined;
       },
     }),

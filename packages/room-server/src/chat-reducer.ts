@@ -32,7 +32,7 @@ export type ChatTypingEvent = EventEnvelope & {
 
 export type ChatEvent = ChatMessageSentEvent | ChatTypingEvent;
 
-export type ChatState = { messages: ChatMessageSentEvent[] };
+export type ChatState = { messages: Array<ChatMessageSentEvent> };
 
 const MAX_SNAPSHOT_MESSAGES = 100;
 
@@ -43,10 +43,11 @@ export const chatReducer: RoomReducer<ChatIntent, ChatEvent, ChatState> = {
     return { messages: [] };
   },
 
-  rehydrate(state: ChatState, durableEvents: ChatEvent[]): ChatState {
+  rehydrate(state: ChatState, durableEvents: Array<ChatEvent>): ChatState {
     const messageEvents = durableEvents.filter(
       (e): e is ChatMessageSentEvent => e.kind === "chat.message_sent",
     );
+
     return {
       ...state,
       messages: messageEvents.slice(-MAX_SNAPSHOT_MESSAGES),
@@ -61,9 +62,11 @@ export const chatReducer: RoomReducer<ChatIntent, ChatEvent, ChatState> = {
     if (intent.kind === "chat.send_message") {
       return handleSendMessage(state, intent, ctx);
     }
+
     if (intent.kind === "chat.typing_ping") {
       return handleTypingPing(state, ctx);
     }
+
     return { ok: false, reason: "unsupported_intent" };
   },
 };
@@ -74,6 +77,7 @@ function handleSendMessage(
   ctx: ReducerContext,
 ): ReducerResult<ChatState, ChatEvent> {
   const text = intent.payload.text;
+
   if (text.length < 1 || text.length > 2000) {
     return { ok: false, reason: "invalid_payload" };
   }

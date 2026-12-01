@@ -1,7 +1,31 @@
 import type { Logger, LoggerOptions } from "pino";
 import pino from "pino";
 
-const logLevel = (process.env["LOG_LEVEL"] || "info") as pino.LevelWithSilent;
+const LOG_LEVELS = [
+  "fatal",
+  "error",
+  "warn",
+  "info",
+  "debug",
+  "trace",
+  "silent",
+] as const satisfies ReadonlyArray<pino.LevelWithSilent>;
+
+function parseLogLevel(raw: string | undefined): pino.LevelWithSilent {
+  if (!raw) {
+    return "info";
+  }
+
+  const level = LOG_LEVELS.find((l) => l === raw);
+
+  if (level === undefined) {
+    throw new Error(`Invalid LOG_LEVEL "${raw}"; expected one of ${LOG_LEVELS.join(", ")}`);
+  }
+
+  return level;
+}
+
+const logLevel = parseLogLevel(process.env["LOG_LEVEL"]);
 const isDevelopment = process.env.NODE_ENV !== "production";
 
 const loggerOptions: LoggerOptions = {
@@ -33,7 +57,7 @@ if (isDevelopment && process.env["PINO_PRETTY"] !== "false") {
   logger = pino(loggerOptions);
 }
 
-export function createChildLogger(bindings: Record<string, unknown>): Logger {
+export function createChildLogger(bindings: pino.Bindings): Logger {
   return logger.child(bindings);
 }
 

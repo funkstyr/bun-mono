@@ -23,9 +23,12 @@ export type TtlSweepTarget = { sweepStaleMembers: () => Promise<void> };
 export function startTtlSweeper(
   iter: () => Iterable<TtlSweepTarget>,
   intervalMs: number = SWEEP_INTERVAL_MS,
-  onError: (err: unknown) => void = (err) => console.error("ttl-sweeper: actor sweep failed", err),
+  onError: (cause: unknown) => void = (cause) =>
+    console.error("ttl-sweeper: actor sweep failed", cause),
 ): SweeperHandle {
-  if (intervalMs <= 0) return { stop: () => undefined };
+  if (intervalMs <= 0) {
+    return { stop: () => undefined };
+  }
 
   const timer = setInterval(() => {
     for (const actor of iter()) {

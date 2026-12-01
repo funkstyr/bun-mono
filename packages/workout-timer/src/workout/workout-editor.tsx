@@ -7,8 +7,8 @@ import {
   TouchSensor,
   useSensor,
   useSensors,
-  type DragEndEvent,
 } from "@dnd-kit/core";
+import type { DragEndEvent } from "@dnd-kit/core";
 import {
   arrayMove,
   SortableContext,
@@ -33,17 +33,14 @@ import { FieldError } from "../form/field-error";
 import { firstStringError } from "../form/form-utils";
 import { NameTextField } from "../form/name-text-field";
 import { NumericStepper } from "../form/numeric-stepper";
-import { nameSchema, prepSecSchema, repeatsSchema, type SavedSet, type Slot } from "../schemas";
+import { nameSchema, prepSecSchema, repeatsSchema } from "../schemas";
+import type { SavedSet, Slot } from "../schemas";
 import type { TimerAppNavigate } from "../timer-app";
 import { createWorkout, updateWorkout, useTimers, useWorkouts } from "../use-timers";
 import { SetPicker } from "./set-picker";
-import {
-  makeUid,
-  SlotEmptyState,
-  SortableSlotRow,
-  type SlotDraft,
-  slotsToDraft,
-} from "./slot-list";
+import { newSlotDraft, slotsToDraft } from "./slot-draft";
+import type { SlotDraft } from "./slot-draft";
+import { SlotEmptyState, SortableSlotRow } from "./slot-list";
 
 export type WorkoutEditorProps = {
   id: string | null;
@@ -59,24 +56,36 @@ type EditorFormValues = {
 
 const validateName = ({ value }: { value: string }): string | undefined => {
   const trimmed = value.trim();
-  if (trimmed.length === 0) return "Name is required";
+
+  if (trimmed.length === 0) {
+    return "Name is required";
+  }
 
   const result = nameSchema(trimmed);
-  if (result instanceof type.errors) return "Name must be between 1 and 60 characters";
+
+  if (result instanceof type.errors) {
+    return "Name must be between 1 and 60 characters";
+  }
 
   return undefined;
 };
 
 const validatePrepSec = ({ value }: { value: number }): string | undefined => {
   const result = prepSecSchema(value);
-  if (result instanceof type.errors) return "Prep must be between 0 and 60 seconds";
+
+  if (result instanceof type.errors) {
+    return "Prep must be between 0 and 60 seconds";
+  }
 
   return undefined;
 };
 
 const validateRepeats = ({ value }: { value: number }): string | undefined => {
   const result = repeatsSchema(value);
-  if (result instanceof type.errors) return "Repeats must be between 1 and 99";
+
+  if (result instanceof type.errors) {
+    return "Repeats must be between 1 and 99";
+  }
 
   return undefined;
 };
@@ -101,16 +110,22 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
     () => (id ? (workouts.find((w) => w.id === id) ?? null) : null),
     [id, workouts],
   );
+
   const isEdit = existing !== null;
 
-  const [slotDrafts, setSlotDrafts] = useState<SlotDraft[]>(() =>
+  const [slotDrafts, setSlotDrafts] = useState<Array<SlotDraft>>(() =>
     slotsToDraft(existing?.slots ?? []),
   );
+
   const [pickerOpen, setPickerOpen] = useState(false);
 
   const setsById = useMemo(() => {
     const map = new Map<string, SavedSet>();
-    for (const set of sets) map.set(set.id, set);
+
+    for (const set of sets) {
+      map.set(set.id, set);
+    }
+
     return map;
   }, [sets]);
 
@@ -125,10 +140,12 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
   const form = useForm({
     defaultValues,
     onSubmit: ({ value }) => {
-      const slots: Slot[] = slotDrafts
+      const slots: Array<Slot> = slotDrafts
         .filter((d) => setsById.has(d.setId))
         .map((d) => ({ setId: d.setId }));
+
       const name = value.name.trim();
+
       if (isEdit && existing) {
         updateWorkout(existing.id, {
           name,
@@ -144,13 +161,16 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
           slots,
         });
       }
+
       onClose();
     },
   });
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
-      if (!next) onClose();
+      if (!next) {
+        onClose();
+      }
     },
     [onClose],
   );
@@ -169,7 +189,7 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
   }, []);
 
   const handleAddSetFromPicker = useCallback((setId: string) => {
-    setSlotDrafts((prev) => [...prev, { uid: makeUid(), setId }]);
+    setSlotDrafts((prev) => [...prev, newSlotDraft(setId)]);
   }, []);
 
   const sensors = useSensors(
@@ -180,12 +200,18 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
 
   const handleDragEnd = useCallback((event: DragEndEvent) => {
     const { active, over } = event;
-    if (!over || active.id === over.id) return;
+
+    if (!over || active.id === over.id) {
+      return;
+    }
 
     setSlotDrafts((prev) => {
       const oldIdx = prev.findIndex((s) => s.uid === active.id);
       const newIdx = prev.findIndex((s) => s.uid === over.id);
-      if (oldIdx === -1 || newIdx === -1) return prev;
+
+      if (oldIdx === -1 || newIdx === -1) {
+        return prev;
+      }
 
       return arrayMove(prev, oldIdx, newIdx);
     });

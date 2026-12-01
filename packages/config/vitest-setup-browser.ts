@@ -8,12 +8,13 @@ declare global {
 
 function makeLocalStorage(): Storage {
   const store = new Map<string, string>();
+
   return {
     getItem(key) {
       return store.get(key) ?? null;
     },
     setItem(key, value) {
-      store.set(key, String(value));
+      store.set(key, value);
     },
     removeItem(key) {
       store.delete(key);

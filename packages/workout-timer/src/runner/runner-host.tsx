@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { toast } from "@bun-mono/core-ui/sonner";
+import { toast } from "@bun-mono/core-ui/toast";
 
 import type { SavedSet, SavedWorkout } from "../schemas";
 import type { TimerAppNavigate } from "../timer-app";
@@ -16,11 +16,21 @@ export function RunnerHost({ setId, onNavigate }: RunnerHostProps) {
   const sets = useTimers();
   const [snapshot] = useState<SavedSet | null>(() => sets.find((s) => s.id === setId) ?? null);
 
-  useEffect(() => {
-    if (!snapshot) onNavigate({ view: "list", kind: "set", id: null });
-  }, [snapshot, onNavigate]);
+  // The snapshot is frozen at mount, so a missing set is a one-shot redirect, not state to sync.
+  const redirectToList = useEffectEvent(() => {
+    onNavigate({ view: "list", kind: "set", id: null });
+  });
 
-  if (!snapshot) return null;
+  useEffect(() => {
+    if (!snapshot) {
+      redirectToList();
+    }
+  }, [snapshot]);
+
+  if (!snapshot) {
+    return null;
+  }
+
   return <RunnerView kind="set" set={snapshot} onNavigate={onNavigate} />;
 }
 
@@ -29,7 +39,7 @@ export type WorkoutRunnerHostProps = {
   onNavigate: TimerAppNavigate;
 };
 
-type WorkoutSnapshot = { workout: SavedWorkout; resolvedSets: SavedSet[] };
+type WorkoutSnapshot = { workout: SavedWorkout; resolvedSets: Array<SavedSet> };
 
 export function WorkoutRunnerHost({ workoutId, onNavigate }: WorkoutRunnerHostProps) {
   const workouts = useWorkouts();
@@ -37,32 +47,54 @@ export function WorkoutRunnerHost({ workoutId, onNavigate }: WorkoutRunnerHostPr
 
   const [snapshot] = useState<WorkoutSnapshot | null>(() => {
     const workout = workouts.find((w) => w.id === workoutId);
-    if (!workout) return null;
 
-    const resolved: SavedSet[] = [];
+    if (!workout) {
+      return null;
+    }
+
+    const setsById = new Map(sets.map((s) => [s.id, s]));
+    const resolved: Array<SavedSet> = [];
 
     for (const slot of workout.slots) {
-      const found = sets.find((s) => s.id === slot.setId);
-      if (!found) return null;
+      const found = setsById.get(slot.setId);
+
+      if (!found) {
+        return null;
+      }
 
       resolved.push(found);
     }
 
-    if (resolved.length === 0) return null;
+    if (resolved.length === 0) {
+      return null;
+    }
+
     return { workout, resolvedSets: resolved };
   });
-  const failedRef = useRef(false);
 
-  useEffect(() => {
-    if (snapshot) return;
-    if (failedRef.current) return;
+  // Guards StrictMode's double effect run so the toast fires once.
+  const abortedRef = useRef(false);
 
-    failedRef.current = true;
+  const abortToList = useEffectEvent(() => {
+    if (abortedRef.current) {
+      return;
+    }
+
+    abortedRef.current = true;
     toast.error("Couldn't start workout — a referenced set is missing.");
     onNavigate({ view: "list", kind: "workout", id: null });
-  }, [snapshot, onNavigate]);
+  });
 
-  if (!snapshot) return null;
+  useEffect(() => {
+    if (!snapshot) {
+      abortToList();
+    }
+  }, [snapshot]);
+
+  if (!snapshot) {
+    return null;
+  }
+
   return (
     <RunnerView
       kind="workout"

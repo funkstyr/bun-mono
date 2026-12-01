@@ -38,8 +38,10 @@ export function NumericStepper({
   const handleInputChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const raw = e.target.value;
+
       if (raw === "") {
         onChange(Number.NaN);
+
         return;
       }
 

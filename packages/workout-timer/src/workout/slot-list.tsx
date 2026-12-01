@@ -6,18 +6,9 @@ import { GripVerticalIcon, XIcon } from "lucide-react";
 import { Button } from "@bun-mono/core-ui/button";
 import { cn } from "@bun-mono/core-ui/utils";
 
-import type { SavedSet, Slot } from "../schemas";
+import type { SavedSet } from "../schemas";
 import { setSummary } from "./set-summary";
-
-export type SlotDraft = { uid: string; setId: string };
-
-export function makeUid(): string {
-  return crypto.randomUUID();
-}
-
-export function slotsToDraft(slots: ReadonlyArray<Slot>): SlotDraft[] {
-  return slots.map((slot) => ({ uid: makeUid(), setId: slot.setId }));
-}
+import type { SlotDraft } from "./slot-draft";
 
 export function SortableSlotRow({
   slot,
@@ -31,6 +22,7 @@ export function SortableSlotRow({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: slot.uid,
   });
+
   const style = useMemo<React.CSSProperties>(
     () => ({
       transform: CSS.Transform.toString(transform),
@@ -38,6 +30,7 @@ export function SortableSlotRow({
     }),
     [transform, transition],
   );
+
   const handleRemove = useCallback(() => onRemove(slot.uid), [onRemove, slot.uid]);
   const missing = !set;
 
@@ -95,7 +88,7 @@ export function SlotEmptyState({
   return (
     <div className="text-muted-foreground rounded-md border border-dashed px-3 py-6 text-center text-sm">
       {hasAnySets ? (
-        <p>No sets yet — tap "Add set" below.</p>
+        <p>No sets yet — tap &quot;Add set&quot; below.</p>
       ) : (
         <button
           type="button"

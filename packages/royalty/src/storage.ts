@@ -1,3 +1,4 @@
+import { ALL_SEATS } from "./engine";
 import type { GameState, Seat, Title, TrickState, TributeState } from "./engine";
 import type { StrategyName } from "./strategy";
 
@@ -73,13 +74,17 @@ export function emptyStorage(): RoyaltyStorage {
   };
 }
 
-type SerializedTrick = Omit<TrickState, "passedThisTrick"> & { passedThisTrick: Seat[] };
+type SerializedTrick = Omit<TrickState, "passedThisTrick"> & { passedThisTrick: Array<Seat> };
+
 type SerializedGame = Omit<GameState, "trick"> & { trick: SerializedTrick };
+
 type SerializedTribute = Omit<TributeBundleBlob, "fresh"> & { fresh: SerializedGame };
+
 type SerializedSession = Omit<SessionBlob, "game" | "tribute"> & {
   game: SerializedGame;
   tribute: SerializedTribute | null;
 };
+
 type SerializedStorage = Omit<RoyaltyStorage, "currentSession"> & {
   currentSession: SerializedSession | null;
 };
@@ -135,7 +140,10 @@ function deserializeSession(session: SerializedSession): SessionBlob {
 }
 
 export function load(): RoyaltyStorage {
-  if (typeof window === "undefined") return emptyStorage();
+  if (typeof window === "undefined") {
+    return emptyStorage();
+  }
+
   let raw: string | null;
 
   try {
@@ -144,7 +152,9 @@ export function load(): RoyaltyStorage {
     return emptyStorage();
   }
 
-  if (raw === null) return emptyStorage();
+  if (raw === null) {
+    return emptyStorage();
+  }
 
   let parsed: unknown;
 
@@ -154,16 +164,25 @@ export function load(): RoyaltyStorage {
     return emptyStorage();
   }
 
-  if (!isPlainObject(parsed)) return emptyStorage();
-  const version = (parsed as { schemaVersion?: unknown }).schemaVersion;
-  if (version !== SCHEMA_VERSION) return emptyStorage();
+  if (!isJsonObject(parsed)) {
+    return emptyStorage();
+  }
 
+  const envelope: ReadonlyMap<string, unknown> = new Map(Object.entries(parsed));
+
+  if (envelope.get("schemaVersion") !== SCHEMA_VERSION) {
+    return emptyStorage();
+  }
+
+  // SAFETY: the blob carries this build's SCHEMA_VERSION tag, and only `save` writes that tag,
+  // always with a SerializedStorage payload. The one field older v1 writes may lack
+  // (`strategies`) is re-checked by hasValidStrategies before the session is used.
   const stored = parsed as SerializedStorage;
 
   const session =
     stored.currentSession === null || stored.currentSession === undefined
       ? null
-      : isValidStoredSession(stored.currentSession)
+      : hasValidStrategies(stored.currentSession)
         ? deserializeSession(stored.currentSession)
         : null;
 
@@ -174,19 +193,26 @@ export function load(): RoyaltyStorage {
   };
 }
 
-function isValidStoredSession(session: SerializedSession): boolean {
-  const strategies = (session as { strategies?: unknown }).strategies;
-  if (!isPlainObject(strategies)) return false;
-  for (const seat of [0, 1, 2, 3] as const) {
-    if (!(seat in strategies)) return false;
-    const value = (strategies as Record<string, unknown>)[seat];
-    if (value !== null && value !== "easy" && value !== "hard") return false;
+function hasValidStrategies(session: SerializedSession): boolean {
+  const strategies: unknown = session.strategies;
+
+  if (!isJsonObject(strategies)) {
+    return false;
   }
-  return true;
+
+  const fields: ReadonlyMap<string, unknown> = new Map(Object.entries(strategies));
+
+  return ALL_SEATS.every((seat) => {
+    const value = fields.get(String(seat));
+
+    return value === null || value === "easy" || value === "hard";
+  });
 }
 
 export function save(state: RoyaltyStorage): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
 
   const serialized: SerializedStorage = {
     schemaVersion: SCHEMA_VERSION,
@@ -201,6 +227,6 @@ export function save(state: RoyaltyStorage): void {
   }
 }
 
-function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
+function isJsonObject(value: unknown): value is object {
+  return value instanceof Object && !Array.isArray(value);
 }

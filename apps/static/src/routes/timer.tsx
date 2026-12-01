@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type } from "arktype";
 
 import { Skeleton } from "@bun-mono/core-ui/skeleton";
-import { TimerApp, type TimerKind, type TimerView } from "@bun-mono/workout-timer/timer-app";
+import { useIsClient } from "@bun-mono/core-ui/use-is-client";
+import { TimerApp } from "@bun-mono/workout-timer/timer-app";
+import type { TimerKind, TimerView } from "@bun-mono/workout-timer/timer-app";
 import { useTimers, useWorkouts } from "@bun-mono/workout-timer/use-timers";
 
 const timerSearchSchema = type({
@@ -22,11 +24,13 @@ export const Route = createFileRoute("/timer")({
   component: RouteComponent,
   validateSearch: (search): TimerSearch => {
     const parsed = timerSearchSchema(search);
+
     if (parsed instanceof type.errors) {
       return { view: "list", kind: undefined, id: undefined };
     }
+
     return {
-      view: (parsed.view ?? "list") as TimerView,
+      view: parsed.view ?? "list",
       kind: parsed.kind,
       id: parsed.id,
     };
@@ -34,8 +38,14 @@ export const Route = createFileRoute("/timer")({
 });
 
 function pickDefaultKind(workoutsLen: number, setsLen: number): TimerKind {
-  if (workoutsLen > 0) return "workout";
-  if (setsLen > 0) return "set";
+  if (workoutsLen > 0) {
+    return "workout";
+  }
+
+  if (setsLen > 0) {
+    return "set";
+  }
+
   return "workout";
 }
 
@@ -43,17 +53,15 @@ function RouteComponent() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/timer" });
 
-  const [mounted, setMounted] = useState(false);
+  // Saved timers live in localStorage, so the default kind can only be
+  // resolved once rendering on the client.
+  const isClient = useIsClient();
 
   const sets = useTimers();
   const workouts = useWorkouts();
 
   useEffect(() => {
     document.title = "Workout Timer";
-  }, []);
-
-  useEffect(() => {
-    setMounted(true);
   }, []);
 
   const handleNavigate = useCallback(
@@ -70,14 +78,23 @@ function RouteComponent() {
     [navigate],
   );
 
-  const resolvedKind: TimerKind | null = mounted
+  const resolvedKind: TimerKind | null = isClient
     ? (search.kind ?? pickDefaultKind(workouts.length, sets.length))
     : null;
 
   useEffect(() => {
-    if (!mounted) return;
-    if (search.kind !== undefined) return;
-    if (resolvedKind === null) return;
+    if (!isClient) {
+      return;
+    }
+
+    if (search.kind !== undefined) {
+      return;
+    }
+
+    if (resolvedKind === null) {
+      return;
+    }
+
     void navigate({
       to: "/timer",
       replace: true,
@@ -87,9 +104,9 @@ function RouteComponent() {
         id: search.id,
       }),
     });
-  }, [mounted, search.kind, search.view, search.id, resolvedKind, navigate]);
+  }, [isClient, search.kind, search.view, search.id, resolvedKind, navigate]);
 
-  if (!mounted || resolvedKind === null) {
+  if (!isClient || resolvedKind === null) {
     return (
       <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8">
         <Skeleton className="h-8 w-48" />

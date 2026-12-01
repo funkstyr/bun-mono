@@ -9,12 +9,13 @@ type TributeReadoutProps = {
   tribute: TributeView;
 };
 
-const EMPTY_HAND: readonly Card[] = [];
+const EMPTY_HAND: ReadonlyArray<Card> = [];
 
 export function TributeReadout({ tribute }: TributeReadoutProps): JSX.Element {
   const { current, role } = tribute;
 
   const roleLabel = role === "king" ? "King" : "Queen";
+
   const phaseLabel =
     current.phase === "ask"
       ? `Asking — ${current.received.length}/${current.cardsToReceive} received`

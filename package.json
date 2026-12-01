@@ -73,12 +73,15 @@
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
+    "@cloudflare/oxlint-config": "0.2.0",
+    "@oxlint/plugins": "1.96.0",
     "@turbo/gen": "^2.9.14",
     "@types/bun": "catalog:",
     "@typescript/native-preview": "catalog:",
     "lefthook": "^2.1.8",
     "oxfmt": "^0.51.0",
-    "oxlint": "^1.66.0",
+    "oxlint": "1.96.0",
+    "tsrs": "7.1.0-beta.tsrs7",
     "turbo": "^2.9.14",
     "vitest": "catalog:"
   },

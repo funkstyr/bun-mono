@@ -1,6 +1,6 @@
 import { SEND_RATE_LIMIT_COUNT, SEND_RATE_LIMIT_WINDOW_MS } from "@bun-mono/room-protocol/limits";
 
-export type SendRateLimitState = Map<string, number[]>;
+export type SendRateLimitState = Map<string, Array<number>>;
 
 export function createSendRateLimitState(): SendRateLimitState {
   return new Map();
@@ -17,10 +17,12 @@ export function tryRecordSend(state: SendRateLimitState, userId: string, now: nu
 
   if (fresh.length >= SEND_RATE_LIMIT_COUNT) {
     state.set(userId, fresh);
+
     return false;
   }
 
   fresh.push(now);
   state.set(userId, fresh);
+
   return true;
 }

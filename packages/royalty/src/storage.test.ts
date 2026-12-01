@@ -1,23 +1,20 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { applyPlay, dealGame, type GameState, type Hand, type Seat } from "./engine";
-import {
-  emptyLifetime,
-  emptyStorage,
-  load,
-  save,
-  STORAGE_KEY,
-  type RoyaltyStorage,
-} from "./storage";
+import { applyPlay, dealGame } from "./engine";
+import type { GameState, Hand, Seat } from "./engine";
+import { emptyLifetime, emptyStorage, load, save, STORAGE_KEY } from "./storage";
+import type { RoyaltyStorage } from "./storage";
 
 function freshSession(): RoyaltyStorage["currentSession"] {
-  const seed = 12345;
+  const seed = 12_345;
   const game: GameState = dealGame(seed, "three-of-clubs-holder");
+
   // Make passedThisTrick non-empty to validate Set serialization.
   const withPass: GameState = {
     ...game,
     trick: { ...game.trick, passedThisTrick: new Set<Seat>([1]) },
   };
+
   return {
     humanSeat: 2,
     seed,
@@ -61,7 +58,7 @@ describe("storage load/save", () => {
   });
 
   it("round-trips a session's play log", () => {
-    const seed = 12345;
+    const seed = 12_345;
     const dealt: GameState = dealGame(seed, "three-of-clubs-holder");
     const firstCard = dealt.players[dealt.turn].hand[0]!;
     const hand: Hand = { type: "single", cards: [firstCard] };
@@ -83,6 +80,7 @@ describe("storage load/save", () => {
         3: "easy" as const,
       },
     };
+
     save({ schemaVersion: 1, currentSession: session, lifetime: emptyLifetime() });
 
     const loaded = load();
@@ -90,8 +88,9 @@ describe("storage load/save", () => {
   });
 
   it("drops a pre-feature session (no strategies field) and preserves lifetime", () => {
-    const seed = 12345;
+    const seed = 12_345;
     const game = dealGame(seed, "three-of-clubs-holder");
+
     const preFeatureSession = {
       humanSeat: 2,
       seed,
@@ -108,12 +107,14 @@ describe("storage load/save", () => {
       gameCount: 3,
       sessionRoleCounts: { king: 1, queen: 0, third: 1, joker: 1 },
     };
+
     const lifetime = {
       ...emptyLifetime(),
       gamesPlayed: 9,
       kings: 4,
       longestKingStreak: 3,
     };
+
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -133,6 +134,7 @@ describe("storage load/save", () => {
 
   it("round-trips a session with non-empty passedThisTrick set", () => {
     const session = freshSession();
+
     const stored: RoyaltyStorage = {
       schemaVersion: 1,
       currentSession: session,
@@ -147,7 +149,9 @@ describe("storage load/save", () => {
     expect(loaded.currentSession?.seed).toBe(session!.seed);
     expect(loaded.currentSession?.gameCount).toBe(session!.gameCount);
     expect(loaded.currentSession?.sessionRoleCounts).toEqual(session!.sessionRoleCounts);
-    expect(Array.from(loaded.currentSession!.game.trick.passedThisTrick).toSorted()).toEqual([1]);
+    expect(
+      Array.from(loaded.currentSession!.game.trick.passedThisTrick).toSorted((a, b) => a - b),
+    ).toEqual([1]);
     expect(loaded.currentSession?.game.players[0].hand).toEqual(session!.game.players[0].hand);
   });
 });

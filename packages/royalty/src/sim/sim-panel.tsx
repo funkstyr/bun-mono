@@ -1,13 +1,16 @@
-import { useCallback, useId, useState, type ChangeEvent, type FormEvent, type JSX } from "react";
+import { useCallback, useId, useState } from "react";
+import type { ChangeEvent, FormEvent, JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 import { Input } from "@bun-mono/core-ui/input";
 
-import { ALL_SEATS, type Seat } from "../engine";
-import { STRATEGIES, type StrategyName } from "../strategy";
-import { runBatch, type RoleDistribution } from "./run-batch";
+import { ALL_SEATS } from "../engine";
+import type { Seat } from "../engine";
+import { STRATEGY_NAMES } from "../strategy/types";
+import type { StrategyName } from "../strategy/types";
+import { runBatch } from "./run-batch";
+import type { RoleDistribution } from "./run-batch";
 
-const STRATEGY_NAMES = Object.keys(STRATEGIES) as StrategyName[];
 const DEFAULT_STRATEGIES: Record<Seat, StrategyName> = {
   0: "hard",
   1: "hard",
@@ -62,10 +65,18 @@ export function SimPanel(): JSX.Element {
 
         <div className="grid grid-cols-2 gap-3">
           <LabeledInput label="N (games)">
-            <Input type="number" min={1} value={n} onChange={onNChange} />
+            {(id) => <Input id={id} type="number" min={1} value={n} onChange={onNChange} />}
           </LabeledInput>
           <LabeledInput label="Seed (blank = random)">
-            <Input type="text" inputMode="numeric" value={seedInput} onChange={onSeedChange} />
+            {(id) => (
+              <Input
+                id={id}
+                type="text"
+                inputMode="numeric"
+                value={seedInput}
+                onChange={onSeedChange}
+              />
+            )}
           </LabeledInput>
         </div>
 
@@ -81,15 +92,21 @@ export function SimPanel(): JSX.Element {
   );
 }
 
-function LabeledInput({ label, children }: { label: string; children: JSX.Element }): JSX.Element {
+function LabeledInput({
+  label,
+  children,
+}: {
+  label: string;
+  children: (id: string) => JSX.Element;
+}): JSX.Element {
   const id = useId();
-  const child: JSX.Element = { ...children, props: { ...children.props, id } };
+
   return (
     <div className="flex flex-col gap-1 text-xs">
       <label htmlFor={id} className="text-muted-foreground">
         {label}
       </label>
-      {child}
+      {children(id)}
     </div>
   );
 }
@@ -104,13 +121,20 @@ function StrategySelect({
   onChange: (updater: (prev: Record<Seat, StrategyName>) => Record<Seat, StrategyName>) => void;
 }): JSX.Element {
   const id = useId();
+
   const handleChange = useCallback(
     (e: ChangeEvent<HTMLSelectElement>) => {
-      const next = e.target.value as StrategyName;
+      const next = STRATEGY_NAMES.find((name) => name === e.target.value);
+
+      if (next === undefined) {
+        return;
+      }
+
       onChange((prev) => ({ ...prev, [seat]: next }));
     },
     [seat, onChange],
   );
+
   return (
     <div className="flex flex-col gap-1 text-xs">
       <label htmlFor={id} className="text-muted-foreground">

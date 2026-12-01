@@ -68,8 +68,10 @@ const defaultEditorValues = (initial?: EditorInitialValues): EditorFormValues =>
       restSecRem: 10,
     };
   }
+
   const active = splitSec(initial.config.activeSec);
   const rest = splitSec(initial.config.restSec);
+
   return {
     name: initial.name,
     rounds: initial.config.rounds,
@@ -124,6 +126,7 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
       };
 
       const name = value.name.trim();
+
       if (isEdit && initialValues?.id) {
         updateSet(initialValues.id, { name, config });
       } else {
@@ -136,7 +139,9 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
 
   const handleOpenChange = useCallback(
     (next: boolean) => {
-      if (!next) onClose();
+      if (!next) {
+        onClose();
+      }
     },
     [onClose],
   );
@@ -165,6 +170,7 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
           <form.Field name="rounds" validators={roundsValidators}>
             {(field) => {
               const errorMsg = firstStringError(field.state.meta.errors);
+
               return (
                 <div className="space-y-1.5">
                   <Label htmlFor={field.name}>Rounds</Label>
@@ -187,6 +193,7 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
           <form.Field name="prepSec" validators={prepSecValidators}>
             {(field) => {
               const errorMsg = firstStringError(field.state.meta.errors);
+
               return (
                 <div className="space-y-1.5">
                   <Label htmlFor={field.name}>Prep (seconds)</Label>
@@ -331,6 +338,7 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
 
                 const disabled =
                   !state.canSubmit || !state.isDirty || state.isSubmitting || composedInvalid;
+
                 return (
                   <Button type="submit" size="sm" disabled={disabled}>
                     {state.isSubmitting ? "Saving..." : "Save"}

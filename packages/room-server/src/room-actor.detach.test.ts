@@ -10,11 +10,12 @@ import {
   makeIdCounter,
   makeIntent,
   setupRoomTest,
+  userIdOf,
 } from "./_room-actor-test-utils";
 import type { TestDb } from "./_test-utils";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
-import type { AnyLibSQLDatabase, RoomRow } from "./types";
+import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -26,8 +27,9 @@ beforeEach(async () => {
 describe("RoomActor.detach", () => {
   it("emits room.member_offline and writes lastSeenAt when the user's last connection closes", async () => {
     let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -43,18 +45,17 @@ describe("RoomActor.detach", () => {
 
     const bNew = b.events.slice(bEventsBefore);
     expect(bNew.map((e) => e.kind)).toEqual(["room.member_offline"]);
-    expect((bNew[0]!.payload as { userId: string }).userId).toBe("alice");
+    expect(userIdOf(bNew[0]!)).toBe("alice");
 
     const rows = await testDb.select().from(roomMember).where(eq(roomMember.roomId, room.id));
     const aliceRow = rows.find((r) => r.userId === "alice");
     expect(aliceRow?.lastSeenAt).toBeInstanceOf(Date);
-    const ts = aliceRow!.lastSeenAt as Date;
-    expect(ts.getTime()).toBe(5000);
+    expect(aliceRow?.lastSeenAt?.getTime()).toBe(5000);
   });
 
   it("does not emit member_offline when the user still has other live connections", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -75,8 +76,9 @@ describe("RoomActor.detach", () => {
 
   it("keeps lastSeenAt null across partial disconnects, then sets it on the last detach", async () => {
     let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -98,15 +100,16 @@ describe("RoomActor.detach", () => {
     rows = await testDb.select().from(roomMember).where(eq(roomMember.userId, "alice"));
     const ts = rows[0]?.lastSeenAt;
     expect(ts).toBeInstanceOf(Date);
-    expect((ts as Date).getTime()).toBe(3000);
+    expect(ts?.getTime()).toBe(3000);
   });
 
   it("stops broadcasting subsequent events to a detached connection", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1,
       nextEventId: makeIdCounter(),
     });
+
     const a = makeConnection("c-a", "alice");
     const b = makeConnection("c-b", "bob");
 

@@ -6,10 +6,9 @@ import { drizzle } from "drizzle-orm/libsql";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 
 // scripts/init.ts → packages/db/scripts → packages/db → packages → repo root
-const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
 const serverEnvPath = resolve(repoRoot, "apps/server/.env");
 const migrationsFolder = resolve(repoRoot, "packages/db/src/migrations");
 
@@ -23,6 +22,7 @@ if (!existsSync(serverEnvPath)) {
 loadDotenv({ path: serverEnvPath });
 
 const url = process.env["DATABASE_URL"];
+
 if (!url) {
   console.error(`db-init: DATABASE_URL is unset in apps/server/.env`);
   process.exit(1);
@@ -46,7 +46,9 @@ const client = createClient({ url: `file:${absoluteFile}` });
 const db = drizzle(client);
 
 console.log(`db-init: applying migrations → ${absoluteFile}`);
+
 await migrate(db, { migrationsFolder });
+
 console.log(`db-init: done.`);
 
 client.close();

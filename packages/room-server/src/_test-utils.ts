@@ -1,6 +1,7 @@
 import { createClient } from "@libsql/client";
 import { sql } from "drizzle-orm";
-import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
+import { drizzle } from "drizzle-orm/libsql";
+import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,6 +19,7 @@ export type TestDb = LibSQLDatabase<TestSchema>;
 // Use a per-test temp file instead so all connections share state.
 function tempDbUrl(): string {
   const dir = mkdtempSync(join(tmpdir(), "room-server-test-"));
+
   return `file:${join(dir, "test.db")}`;
 }
 

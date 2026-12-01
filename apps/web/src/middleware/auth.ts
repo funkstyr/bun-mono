@@ -9,6 +9,7 @@ export const authMiddleware = createMiddleware().server(async ({ next, request }
       throw: true,
     },
   });
+
   return next({
     context: { session },
   });

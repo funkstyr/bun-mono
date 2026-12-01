@@ -16,6 +16,7 @@ const updateProfile = protectedProcedure
   .input(updateProfileInput)
   .handler(async ({ context, input }) => {
     const result = validateUsername(input.username);
+
     if (!result.ok) {
       throw new ORPCError("BAD_REQUEST", {
         message: "Invalid username",
@@ -35,6 +36,7 @@ const updateProfile = protectedProcedure
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const lower = message.toLowerCase();
+
       if (
         lower.includes("username") &&
         (lower.includes("taken") || lower.includes("exist") || lower.includes("already"))
@@ -44,6 +46,7 @@ const updateProfile = protectedProcedure
           data: { field: "username", reason: "taken" },
         });
       }
+
       throw error;
     }
 
@@ -56,6 +59,7 @@ const listSessions = protectedProcedure.handler(async ({ context }) => {
 
   const rows = sessions.map((s) => {
     const ua = parseUserAgent(s.userAgent ?? null);
+
     return {
       id: s.id,
       device: ua.device,
@@ -68,7 +72,10 @@ const listSessions = protectedProcedure.handler(async ({ context }) => {
   });
 
   rows.sort((a, b) => {
-    if (a.isCurrent !== b.isCurrent) return a.isCurrent ? -1 : 1;
+    if (a.isCurrent !== b.isCurrent) {
+      return a.isCurrent ? -1 : 1;
+    }
+
     return new Date(b.lastActiveAt).getTime() - new Date(a.lastActiveAt).getTime();
   });
 
@@ -82,9 +89,11 @@ const revokeSession = protectedProcedure
   .handler(async ({ context, input }) => {
     const sessions = await auth.api.listSessions({ headers: context.headers });
     const target = sessions.find((s) => s.id === input.sessionId);
+
     if (!target) {
       throw new ORPCError("NOT_FOUND", { message: "Session not found" });
     }
+
     if (target.token === context.session.session.token) {
       throw new ORPCError("BAD_REQUEST", {
         message: "Cannot revoke the current session",
@@ -102,6 +111,7 @@ const revokeSession = protectedProcedure
 
 const revokeOtherSessions = protectedProcedure.handler(async ({ context }) => {
   await auth.api.revokeOtherSessions({ headers: context.headers });
+
   return { ok: true as const };
 });
 
@@ -124,12 +134,14 @@ const changePassword = protectedProcedure
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+
       if (message.toLowerCase().includes("invalid password")) {
         throw new ORPCError("BAD_REQUEST", {
           message: "Current password is incorrect",
           data: { field: "currentPassword", reason: "invalid" },
         });
       }
+
       throw error;
     }
 
@@ -142,11 +154,13 @@ const deleteAccount = protectedProcedure
   .input(deleteAccountInput)
   .handler(async ({ context, input }) => {
     const sessionUsername = context.session.user.username;
+
     if (!sessionUsername) {
       throw new ORPCError("BAD_REQUEST", {
         message: "Account has no username to confirm against",
       });
     }
+
     if (input.confirmation.toLowerCase() !== sessionUsername.toLowerCase()) {
       throw new ORPCError("BAD_REQUEST", {
         message: "Confirmation does not match your username",

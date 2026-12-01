@@ -2,12 +2,15 @@ export const MUTE_STORAGE_KEY = "workout-timer:muted";
 
 type AudioCtor = typeof AudioContext;
 
+type AudioContextHost = { AudioContext?: AudioCtor; webkitAudioContext?: AudioCtor };
+
 function getAudioContextCtor(): AudioCtor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as {
-    AudioContext?: AudioCtor;
-    webkitAudioContext?: AudioCtor;
-  };
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const w: AudioContextHost = window;
+
   return w.AudioContext ?? w.webkitAudioContext ?? null;
 }
 
@@ -15,7 +18,10 @@ let ctx: AudioContext | null = null;
 let muted: boolean = readPersistedMute();
 
 function readPersistedMute(): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined") {
+    return false;
+  }
+
   try {
     return window.localStorage.getItem(MUTE_STORAGE_KEY) === "true";
   } catch {
@@ -24,7 +30,10 @@ function readPersistedMute(): boolean {
 }
 
 function persistMute(value: boolean): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined") {
+    return;
+  }
+
   try {
     window.localStorage.setItem(MUTE_STORAGE_KEY, value ? "true" : "false");
   } catch {
@@ -42,14 +51,22 @@ export function setMuted(value: boolean): void {
 }
 
 function ensureContext(): AudioContext | null {
-  if (ctx) return ctx;
+  if (ctx) {
+    return ctx;
+  }
+
   const Ctor = getAudioContextCtor();
-  if (!Ctor) return null;
+
+  if (!Ctor) {
+    return null;
+  }
+
   try {
     ctx = new Ctor();
   } catch {
     return null;
   }
+
   return ctx;
 }
 
@@ -62,10 +79,15 @@ type ToneSpec = {
 
 function playTone(spec: ToneSpec, startOffsetSec: number = 0): void {
   const audio = ensureContext();
-  if (!audio) return;
+
+  if (!audio) {
+    return;
+  }
+
   if (audio.state === "suspended") {
     void audio.resume().catch(() => {});
   }
+
   const startAt = audio.currentTime + startOffsetSec;
   const endAt = startAt + spec.durationMs / 1000;
 
@@ -86,17 +108,26 @@ function playTone(spec: ToneSpec, startOffsetSec: number = 0): void {
 }
 
 export function playTick(): void {
-  if (muted) return;
+  if (muted) {
+    return;
+  }
+
   playTone({ frequency: 880, durationMs: 120, type: "sine", gain: 0.18 });
 }
 
 export function playPhaseChange(): void {
-  if (muted) return;
+  if (muted) {
+    return;
+  }
+
   playTone({ frequency: 520, durationMs: 350, type: "triangle", gain: 0.22 });
 }
 
 export function playComplete(): void {
-  if (muted) return;
+  if (muted) {
+    return;
+  }
+
   // Three-note ascending chord: C5, E5, G5
   playTone({ frequency: 523.25, durationMs: 600, type: "sine", gain: 0.2 }, 0);
   playTone({ frequency: 659.25, durationMs: 600, type: "sine", gain: 0.2 }, 0.12);
@@ -104,7 +135,10 @@ export function playComplete(): void {
 }
 
 export function playFanfare(): void {
-  if (muted) return;
+  if (muted) {
+    return;
+  }
+
   // I (tonic) at t=0: C5 E5 G5
   playTone({ frequency: 523.25, durationMs: 350, type: "sine", gain: 0.18 }, 0);
   playTone({ frequency: 659.25, durationMs: 350, type: "sine", gain: 0.18 }, 0);

@@ -1,8 +1,8 @@
 import type { MemberView } from "./room-events";
 
 type Props = {
-  typingUserIds: readonly string[];
-  members: readonly MemberView[];
+  typingUserIds: ReadonlyArray<string>;
+  members: ReadonlyArray<MemberView>;
   myUserId: string | null;
 };
 
@@ -17,7 +17,10 @@ export function TypingIndicator({
   // so we filter ourselves out here rather than asking the actor to skip
   // self-sends — keeps the broadcast lane uniform.
   const otherIds = typingUserIds.filter((id) => id !== myUserId);
-  if (otherIds.length === 0) return null;
+
+  if (otherIds.length === 0) {
+    return null;
+  }
 
   const text = formatTypingText(otherIds, members);
 
@@ -31,17 +34,28 @@ export function TypingIndicator({
   );
 }
 
-function formatTypingText(userIds: readonly string[], members: readonly MemberView[]): string {
-  if (userIds.length >= VAGUE_THRESHOLD) return "Several people are typing…";
+function formatTypingText(
+  userIds: ReadonlyArray<string>,
+  members: ReadonlyArray<MemberView>,
+): string {
+  if (userIds.length >= VAGUE_THRESHOLD) {
+    return "Several people are typing…";
+  }
 
   const names = userIds.map((id) => displayNameFor(id, members));
 
-  if (names.length === 1) return `${names[0]} is typing…`;
-  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`;
+  if (names.length === 1) {
+    return `${names[0]} is typing…`;
+  }
+
+  if (names.length === 2) {
+    return `${names[0]} and ${names[1]} are typing…`;
+  }
+
   // Three typers — Oxford-comma form.
   return `${names[0]}, ${names[1]}, and ${names[2]} are typing…`;
 }
 
-function displayNameFor(userId: string, members: readonly MemberView[]): string {
+function displayNameFor(userId: string, members: ReadonlyArray<MemberView>): string {
   return members.find((m) => m.userId === userId)?.displayName ?? userId.slice(0, 8);
 }

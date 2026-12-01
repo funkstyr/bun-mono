@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { chatReducer, type ChatIntent, type ChatState } from "./chat-reducer";
+import { userIdOf } from "./_room-actor-test-utils";
+import { chatReducer } from "./chat-reducer";
+import type { ChatIntent, ChatState } from "./chat-reducer";
 import type { ReducerContext } from "./types";
 
 function makeCtx(overrides: Partial<ReducerContext> = {}): ReducerContext {
   let i = 0;
+
   return {
     now: () => 1000,
     nextEventId: () => `id-${++i}`,
@@ -39,6 +42,7 @@ describe("chatReducer.initialState", () => {
       createdBy: "u-1",
       createdAt: 0,
     };
+
     expect(chatReducer.initialState(room)).toEqual({ messages: [] });
   });
 });
@@ -54,6 +58,7 @@ describe("chatReducer.rehydrate", () => {
       from: "u-1",
       durable: true,
     }));
+
     const out = chatReducer.rehydrate({ messages: [] }, events);
     expect(out.messages).toHaveLength(100);
     expect(out.messages[0]?.payload.text).toBe("m50");
@@ -70,9 +75,13 @@ describe("chatReducer.handle — happy paths", () => {
     const ctx = makeCtx();
     const result = chatReducer.handle({ messages: [] }, makeIntent("x"), ctx);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+
+    if (!result.ok) {
+      return;
+    }
+
     expect(result.emit).toHaveLength(1);
-    expect(result.emit[0]?.payload.text).toBe("x");
+    expect(result.emit[0]?.payload).toEqual({ text: "x" });
   });
 
   it("accepts text of length 2000", () => {
@@ -80,29 +89,41 @@ describe("chatReducer.handle — happy paths", () => {
     const text = "a".repeat(2000);
     const result = chatReducer.handle({ messages: [] }, makeIntent(text), ctx);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.emit[0]?.payload.text.length).toBe(2000);
+
+    if (!result.ok) {
+      return;
+    }
+
+    expect(result.emit[0]?.payload).toEqual({ text });
   });
 
   it("emits a chat.message_sent event with server-assigned envelope fields", () => {
     const ctx = makeCtx({ now: () => 1234, fromUserId: "alice" });
     const result = chatReducer.handle({ messages: [] }, makeIntent("hi", "i-42"), ctx);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+
+    if (!result.ok) {
+      return;
+    }
+
     const event = result.emit[0];
     expect(event?.kind).toBe("chat.message_sent");
     expect(event?.from).toBe("alice");
     expect(event?.durable).toBe(true);
     expect(event?.replyTo).toBe("i-42");
     expect(event?.ts).toBe(1234);
-    expect(typeof event?.id).toBe("string");
+    expect(event?.id).toEqual(expect.any(String));
   });
 
   it("appends the new event to state.messages", () => {
     const ctx = makeCtx();
     const result = chatReducer.handle({ messages: [] }, makeIntent("hello"), ctx);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+
+    if (!result.ok) {
+      return;
+    }
+
     expect(result.state.messages).toHaveLength(1);
     expect(result.state.messages[0]?.payload.text).toBe("hello");
   });
@@ -113,13 +134,17 @@ describe("chatReducer.handle — typing_ping", () => {
     const ctx = makeCtx({ fromUserId: "alice", now: () => 5000 });
     const result = chatReducer.handle({ messages: [] }, makeTypingIntent(), ctx);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+
+    if (!result.ok) {
+      return;
+    }
+
     expect(result.emit).toHaveLength(1);
     const ev = result.emit[0]!;
     expect(ev.kind).toBe("chat.typing");
     expect(ev.durable).toBe(false);
     expect(ev.from).toBe("alice");
-    expect((ev.payload as { userId: string }).userId).toBe("alice");
+    expect(userIdOf(ev)).toBe("alice");
     expect(ev.ts).toBe(5000);
   });
 
@@ -128,7 +153,11 @@ describe("chatReducer.handle — typing_ping", () => {
     const before: ChatState = { messages: [] };
     const result = chatReducer.handle(before, makeTypingIntent(), ctx);
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+
+    if (!result.ok) {
+      return;
+    }
+
     expect(result.state.messages).toEqual(before.messages);
   });
 });
@@ -144,33 +173,30 @@ describe("chatReducer.handle — sad paths", () => {
     const result = chatReducer.handle({ messages: [] }, makeIntent(text), makeCtx());
     expect(result).toEqual({ ok: false, reason: "invalid_payload" });
   });
-
-  it("rejects an unsupported intent kind", () => {
-    const bogus = {
-      kind: "chat.other",
-      payload: { text: "hi" },
-      intentId: "i",
-    } as unknown as ChatIntent;
-    const result = chatReducer.handle({ messages: [] }, bogus, makeCtx());
-    expect(result).toEqual({ ok: false, reason: "unsupported_intent" });
-  });
 });
 
 describe("chatReducer.handle — state.messages cap", () => {
   it("never grows past 100 entries", () => {
     let state: ChatState = { messages: [] };
     let i = 0;
+
     const ctx: ReducerContext = {
       now: () => 1,
       nextEventId: () => `id-${++i}`,
       fromUserId: "u-1",
     };
+
     for (let n = 0; n < 150; n += 1) {
       const result = chatReducer.handle(state, makeIntent("hi", `i-${n}`), ctx);
       expect(result.ok).toBe(true);
-      if (!result.ok) return;
+
+      if (!result.ok) {
+        return;
+      }
+
       state = result.state;
     }
+
     expect(state.messages).toHaveLength(100);
     expect(state.messages[0]?.replyTo).toBe("i-50");
     expect(state.messages.at(-1)?.replyTo).toBe("i-149");

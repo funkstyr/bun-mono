@@ -1,26 +1,21 @@
+import { type } from "arktype";
 import { eq, sql } from "drizzle-orm";
 
 import { roomEvent } from "@bun-mono/db/schema/room";
 import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
-import { durable, type EventKind } from "@bun-mono/room-protocol/kinds";
+import { durable, knownEvent } from "@bun-mono/room-protocol/kinds";
+import type { KnownEvent } from "@bun-mono/room-protocol/kinds";
 
-import { loadMembers, type MemberInfo } from "./member-presence";
-import type { AnyLibSQLDatabase, RoomRow } from "./types";
+import { loadMembers } from "./member-presence";
+import type { MemberInfo } from "./member-presence";
+import type { RoomServerDb, RoomRow } from "./types";
 
 const EVENT_LOG_CAP = 500;
 
-type RoomEventRow = {
-  roomId: string;
-  position: number;
-  id: string;
-  kind: string;
-  fromUserId: string | null;
-  payload: string;
-  ts: number;
-};
+type RoomEventRow = typeof roomEvent.$inferSelect;
 
 export type RehydratedRoom = {
-  durableEvents: readonly EventEnvelope[];
+  durableEvents: ReadonlyArray<KnownEvent>;
   nextPosition: number;
   members: ReadonlyMap<string, MemberInfo>;
 };
@@ -28,17 +23,22 @@ export type RehydratedRoom = {
 // Loads every durable event for the room plus the current member set.
 // Returns *all* durable events; the caller (RoomActor) slices the tail it
 // wants for its snapshot cache.
-export async function rehydrateRoom(db: AnyLibSQLDatabase, room: RoomRow): Promise<RehydratedRoom> {
-  const rows = (await db
+export async function rehydrateRoom(db: RoomServerDb, room: RoomRow): Promise<RehydratedRoom> {
+  const rows = await db
     .select()
     .from(roomEvent)
     .where(eq(roomEvent.roomId, room.id))
-    .orderBy(roomEvent.position)) as RoomEventRow[];
+    .orderBy(roomEvent.position);
 
-  const durableEvents: EventEnvelope[] = [];
+  const durableEvents: Array<KnownEvent> = [];
+
   for (const row of rows) {
     const event = rowToDurableEvent(row);
-    if (event === null) continue;
+
+    if (event === null) {
+      continue;
+    }
+
     durableEvents.push(event);
   }
 
@@ -53,7 +53,7 @@ export async function rehydrateRoom(db: AnyLibSQLDatabase, room: RoomRow): Promi
 // Append a durable event and prune the room's log to EVENT_LOG_CAP rows
 // in one transaction.
 export async function persistAndPruneEvent(
-  db: AnyLibSQLDatabase,
+  db: RoomServerDb,
   roomId: string,
   ev: EventEnvelope,
 ): Promise<void> {
@@ -69,10 +69,11 @@ export async function persistAndPruneEvent(
     });
 
     const countRow = await tx
-      .select({ count: sql<number>`count(*)`.as("count") })
+      .select({ count: sql<number>`count(*)`.mapWith(Number).as("count") })
       .from(roomEvent)
       .where(eq(roomEvent.roomId, roomId));
-    const count = Number(countRow[0]?.count ?? 0);
+
+    const count = countRow[0]?.count ?? 0;
 
     if (count > EVENT_LOG_CAP) {
       const toDelete = count - EVENT_LOG_CAP;
@@ -90,21 +91,32 @@ export async function persistAndPruneEvent(
   });
 }
 
-function rowToDurableEvent(row: RoomEventRow): EventEnvelope | null {
+function rowToDurableEvent(row: RoomEventRow): KnownEvent | null {
   // Source of truth for "is this kind durable" lives in
   // `@bun-mono/room-protocol/kinds`. A row whose kind isn't in the registry
-  // (legacy data) or is registered as transient (shouldn't be in the log,
-  // but defensive) is dropped from rehydration.
-  if (!Object.hasOwn(durable, row.kind)) return null;
-  const kind = row.kind as EventKind;
-  if (!durable[kind]) return null;
-  return {
-    kind,
-    payload: JSON.parse(row.payload),
+  // (legacy data), whose payload no longer matches its kind's schema, or
+  // whose kind is registered as transient (shouldn't be in the log, but
+  // defensive) is dropped from rehydration.
+  // Stored payloads are untrusted until `knownEvent` validates them below.
+  const payload: unknown = JSON.parse(row.payload);
+
+  const event = knownEvent({
+    kind: row.kind,
+    payload,
     id: row.id,
     ts: row.ts,
     position: row.position,
     from: row.fromUserId,
     durable: true,
-  };
+  });
+
+  if (event instanceof type.errors) {
+    return null;
+  }
+
+  if (!durable[event.kind]) {
+    return null;
+  }
+
+  return event;
 }

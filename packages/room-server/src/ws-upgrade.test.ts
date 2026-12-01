@@ -1,32 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createTestDb, seedRoom, seedUser, type TestDb } from "./_test-utils";
+import { createTestDb, seedRoom, seedUser } from "./_test-utils";
+import type { TestDb } from "./_test-utils";
 import { resetRegistryForTests } from "./room-registry";
+import { authoriseRoomUpgrade } from "./ws-upgrade";
+import type { SessionLookup } from "./ws-upgrade";
 
-type SessionResult = { user: { id: string } } | null;
-const sessionMock = vi.fn<(args: { headers: Headers }) => Promise<SessionResult>>();
-
-vi.mock("@bun-mono/auth", () => ({
-  auth: {
-    api: {
-      getSession: sessionMock,
-    },
-  },
-}));
-
-vi.mock("@bun-mono/db", () => ({
-  db: {},
-}));
-
-// Import after mocks so the registry and ws-upgrade see the stubs.
-const { authoriseRoomUpgrade } = await import("./ws-upgrade");
+// Faithful stand-in for the better-auth lookup: resolves the request's
+// session to a userId (or null), injected through `UpgradeDeps.lookupSession`.
+const lookupSession = vi.fn<SessionLookup>();
 
 let testDb: TestDb;
 
 beforeEach(async () => {
   testDb = await createTestDb();
   resetRegistryForTests();
-  sessionMock.mockReset();
+  lookupSession.mockReset();
 });
 
 afterEach(() => {
@@ -43,21 +32,26 @@ describe("authoriseRoomUpgrade", () => {
   it("returns ok with userId=null when there is no session — cookie-less spectator attach", async () => {
     await seedUser(testDb, "alice");
     await seedRoom(testDb, "room-1", "abc", "alice");
-    sessionMock.mockResolvedValueOnce(null);
+    lookupSession.mockResolvedValueOnce(null);
 
-    const result = await authoriseRoomUpgrade(makeRequest(), "abc", { db: testDb });
+    const result = await authoriseRoomUpgrade(makeRequest(), "abc", { db: testDb, lookupSession });
 
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+
+    if (!result.ok) {
+      return;
+    }
+
     expect(result.ctx.userId).toBeNull();
     expect(result.ctx.roomId).toBe("room-1");
   });
 
   it("returns 404 room_not_found for a valid session but missing slug", async () => {
-    sessionMock.mockResolvedValueOnce({ user: { id: "alice" } });
+    lookupSession.mockResolvedValueOnce("alice");
 
     const result = await authoriseRoomUpgrade(makeRequest(), "no-such-room", {
       db: testDb,
+      lookupSession,
     });
 
     expect(result).toEqual({ ok: false, status: 404, reason: "room_not_found" });
@@ -66,12 +60,16 @@ describe("authoriseRoomUpgrade", () => {
   it("returns ok with a fresh upgrade context for a valid session + existing room", async () => {
     await seedUser(testDb, "alice");
     await seedRoom(testDb, "room-1", "abc", "alice");
-    sessionMock.mockResolvedValueOnce({ user: { id: "alice" } });
+    lookupSession.mockResolvedValueOnce("alice");
 
-    const result = await authoriseRoomUpgrade(makeRequest(), "abc", { db: testDb });
+    const result = await authoriseRoomUpgrade(makeRequest(), "abc", { db: testDb, lookupSession });
 
     expect(result.ok).toBe(true);
-    if (!result.ok) return;
+
+    if (!result.ok) {
+      return;
+    }
+
     expect(result.ctx.userId).toBe("alice");
     expect(result.ctx.slug).toBe("abc");
     expect(result.ctx.roomId).toBe("room-1");

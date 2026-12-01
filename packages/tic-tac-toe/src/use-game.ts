@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  applyMove,
-  emptyBoard,
-  nextAiMove,
-  status,
-  type Board,
-  type Difficulty,
-  type GameStatus,
-  type Side,
-} from "./engine";
-import { persistSide, readStats, writeStats, type Score, type StatsBlob } from "./storage";
+import { applyMove, emptyBoard, nextAiMove, status } from "./engine";
+import type { Board, Difficulty, GameStatus, Side } from "./engine";
+import { persistSide, readStats, writeStats } from "./storage";
+import type { Score, StatsBlob } from "./storage";
 
 const AI_DELAY_MS = 350;
 
@@ -39,45 +32,35 @@ export function useTicTacToeGame({
   const gameStatus = status(board);
   const isAiTurn = gameStatus.kind === "playing" && gameStatus.turn === aiSide;
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelTimer = useCallback(() => {
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  }, []);
-
   useEffect(() => {
-    if (!isAiTurn) return;
+    if (!isAiTurn) {
+      return undefined;
+    }
 
-    cancelTimer();
-    timerRef.current = setTimeout(() => {
-      timerRef.current = null;
-      setBoard((current) => {
-        const currentStatus = status(current);
-        if (currentStatus.kind !== "playing" || currentStatus.turn !== aiSide) {
-          return current;
-        }
-        const move = nextAiMove(current, aiSide, difficulty);
-        return applyMove(current, move, aiSide);
-      });
+    // Re-armed on every board change (including restart), so a pending AI
+    // move never lands on a board it was not computed for.
+    const timer = setTimeout(() => {
+      setBoard(applyMove(board, nextAiMove(board, aiSide, difficulty), aiSide));
     }, AI_DELAY_MS);
 
-    return cancelTimer;
-  }, [board, isAiTurn, aiSide, difficulty, cancelTimer]);
-
-  useEffect(() => cancelTimer, [cancelTimer]);
+    return () => clearTimeout(timer);
+  }, [board, isAiTurn, aiSide, difficulty]);
 
   useEffect(() => {
     if (gameStatus.kind === "playing") {
       recordedRef.current = false;
+
       return;
     }
-    if (recordedRef.current) return;
+
+    if (recordedRef.current) {
+      return;
+    }
 
     recordedRef.current = true;
     setStats((prev) => {
       const current = prev[difficulty];
+
       const nextForDifficulty: Score =
         gameStatus.kind === "draw"
           ? { ...current, draws: current.draws + 1 }
@@ -87,15 +70,24 @@ export function useTicTacToeGame({
 
       const next: StatsBlob = { ...prev, [difficulty]: nextForDifficulty };
       writeStats(next);
+
       return next;
     });
   }, [gameStatus, difficulty, playerSide]);
 
   const onCellClick = useCallback(
     (index: number) => {
-      if (isAiTurn) return;
-      if (gameStatus.kind !== "playing" || gameStatus.turn !== playerSide) return;
-      if (board[index] !== null) return;
+      if (isAiTurn) {
+        return;
+      }
+
+      if (gameStatus.kind !== "playing" || gameStatus.turn !== playerSide) {
+        return;
+      }
+
+      if (board[index] !== null) {
+        return;
+      }
 
       setBoard((current) => applyMove(current, index, playerSide));
       persistSide(playerSide);
@@ -104,10 +96,9 @@ export function useTicTacToeGame({
   );
 
   const restart = useCallback(() => {
-    cancelTimer();
     recordedRef.current = false;
     setBoard(emptyBoard());
-  }, [cancelTimer]);
+  }, []);
 
   return {
     board,

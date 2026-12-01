@@ -1,0 +1,9 @@
+{
+  "$schema": "https://react.doctor/schema/config.json",
+  "rules": {
+    // None of the flagged values exist at SSR time (query/WebSocket/mutation
+    // data rendered client-side only), so there is no hydration mismatch, and
+    // pinning a locale/timezone would show users the wrong local time.
+    "react-doctor/no-locale-format-in-render": "off"
+  }
+}

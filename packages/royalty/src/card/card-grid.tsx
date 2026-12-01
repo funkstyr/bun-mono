@@ -1,12 +1,14 @@
-import { type JSX, useCallback, useMemo } from "react";
+import { useCallback, useMemo } from "react";
+import type { JSX } from "react";
 
-import { type Card, type Rank, RANK_ORDER, SUIT_ORDER } from "../engine";
+import { RANK_ORDER, SUIT_ORDER } from "../engine";
+import type { Card } from "../engine";
 import { cardKey, isRedSuit, rankLabel, SUIT_LABEL } from "./card-labels";
 
 type CardGridProps = {
-  askerHand: readonly Card[];
-  missed: readonly Card[];
-  received: readonly Card[];
+  askerHand: ReadonlyArray<Card>;
+  missed: ReadonlyArray<Card>;
+  received: ReadonlyArray<Card>;
   interactive: boolean;
   onPick: (card: Card) => void;
   viewerIsTarget: boolean;
@@ -16,8 +18,8 @@ const GRID_STYLE = {
   gridTemplateColumns: `repeat(${RANK_ORDER.length}, minmax(0, 1fr))`,
 };
 
-const ALL_CARDS: readonly Card[] = SUIT_ORDER.flatMap((suit) =>
-  RANK_ORDER.map((rank) => ({ rank: rank as Rank, suit })),
+const ALL_CARDS: ReadonlyArray<Card> = SUIT_ORDER.flatMap((suit) =>
+  RANK_ORDER.map((rank) => ({ rank, suit })),
 );
 
 export function CardGrid({
@@ -30,9 +32,19 @@ export function CardGrid({
 }: CardGridProps): JSX.Element {
   const dimmedKeys = useMemo(() => {
     const set = new Set<string>();
-    for (const c of askerHand) set.add(cardKey(c));
-    for (const c of missed) set.add(cardKey(c));
-    for (const c of received) set.add(cardKey(c));
+
+    for (const c of askerHand) {
+      set.add(cardKey(c));
+    }
+
+    for (const c of missed) {
+      set.add(cardKey(c));
+    }
+
+    for (const c of received) {
+      set.add(cardKey(c));
+    }
+
     return set;
   }, [askerHand, missed, received]);
 
@@ -52,6 +64,7 @@ export function CardGrid({
         const isMissed = missedKeys.has(k);
         const dim = dimmedKeys.has(k) && !isReceived && !isMissed;
         const disabled = !interactive || isReceived || isMissed || dim;
+
         return (
           <GridCell
             key={k}
@@ -89,6 +102,7 @@ function GridCell({
   onPick,
 }: GridCellProps): JSX.Element {
   const handleClick = useCallback(() => onPick(card), [onPick, card]);
+
   return (
     <button
       type="button"

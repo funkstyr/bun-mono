@@ -9,9 +9,8 @@ import {
   resetAnchor,
   resumeAnchor,
   skipAnchor,
-  type EngineAnchor,
-  type PhaseDescriptor,
 } from "./engine";
+import type { EngineAnchor, PhaseDescriptor } from "./engine";
 import type { SavedSet, SavedWorkout, SetConfig } from "./schemas";
 
 const baseConfig: SetConfig = {
@@ -25,27 +24,30 @@ function makeSet(config: SetConfig): SavedSet {
   return { id: "s1", name: "Test Set", createdAt: 0, updatedAt: 0, config };
 }
 
-function makeSequence(config: SetConfig): PhaseDescriptor[] {
+function makeSequence(config: SetConfig): Array<PhaseDescriptor> {
   return buildPhaseSequence({ kind: "set", set: makeSet(config) });
 }
 
 function runSequence(
-  sequence: PhaseDescriptor[],
+  sequence: Array<PhaseDescriptor>,
   startTs: number,
 ): Array<{ anchor: EngineAnchor; descriptor: PhaseDescriptor; endsAt: number }> {
   const result: Array<{ anchor: EngineAnchor; descriptor: PhaseDescriptor; endsAt: number }> = [];
   let anchor = initialAnchor(sequence, startTs);
+
   while (sequence[anchor.phaseIndex]!.kind !== "complete") {
     const descriptor = sequence[anchor.phaseIndex]!;
     const endsAt = anchor.phaseStartTs + descriptor.durationMs;
     result.push({ anchor, descriptor, endsAt });
     anchor = advancePhase(sequence, anchor, endsAt);
   }
+
   result.push({
     anchor,
     descriptor: sequence[anchor.phaseIndex]!,
     endsAt: anchor.phaseStartTs,
   });
+
   return result;
 }
 
@@ -66,7 +68,7 @@ describe("buildPhaseSequence — standalone Set", () => {
   it("durations match config × 1000", () => {
     const sequence = makeSequence(baseConfig);
     expect(sequence.map((d) => d.durationMs)).toEqual([
-      5_000, // prep
+      5000, // prep
       30_000, // active 1
       10_000, // rest 1
       30_000, // active 2
@@ -126,7 +128,7 @@ describe("buildPhaseSequence — standalone Set", () => {
       { ...baseConfig, rounds: 1 },
     ]) {
       const sequence = makeSequence(cfg);
-      const last = sequence[sequence.length - 1]!;
+      const last = sequence.at(-1)!;
       expect(last.kind).toBe("complete");
       expect(last.durationMs).toBe(0);
     }
@@ -162,7 +164,7 @@ describe("engine — phase sequence walking", () => {
     const sequence = makeSequence(baseConfig);
     const walked = runSequence(sequence, 0);
     expect(walked.map((s) => s.endsAt)).toEqual([
-      5_000, 35_000, 45_000, 75_000, 85_000, 115_000, 115_000,
+      5000, 35_000, 45_000, 75_000, 85_000, 115_000, 115_000,
     ]);
   });
 
@@ -184,12 +186,14 @@ describe("engine — phase sequence walking", () => {
   it("advancePhase clamps at the final complete descriptor", () => {
     const sequence = makeSequence(baseConfig);
     const lastIdx = sequence.length - 1;
+
     const completeAnchor: EngineAnchor = {
       phaseIndex: lastIdx,
-      phaseStartTs: 1_000,
+      phaseStartTs: 1000,
       pausedRemainingMs: null,
     };
-    const same = advancePhase(sequence, completeAnchor, 2_000);
+
+    const same = advancePhase(sequence, completeAnchor, 2000);
     expect(same).toEqual(completeAnchor);
   });
 });
@@ -197,36 +201,42 @@ describe("engine — phase sequence walking", () => {
 describe("engine — computeState math", () => {
   it("remainingMs equals descriptor.durationMs - (now - phaseStartTs), clamped at 0", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: 1, // active round 1, duration 30_000
-      phaseStartTs: 1_000,
+      phaseStartTs: 1000,
       pausedRemainingMs: null,
     };
-    expect(computeState(sequence, anchor, 1_000).state.remainingMs).toBe(30_000);
-    expect(computeState(sequence, anchor, 8_000).state.remainingMs).toBe(23_000);
+
+    expect(computeState(sequence, anchor, 1000).state.remainingMs).toBe(30_000);
+    expect(computeState(sequence, anchor, 8000).state.remainingMs).toBe(23_000);
     expect(computeState(sequence, anchor, 31_000).state.remainingMs).toBe(0);
     expect(computeState(sequence, anchor, 61_000).state.remainingMs).toBe(0);
   });
 
   it("phaseEnded fires once elapsed reaches descriptor.durationMs", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: 0, // prep, duration 5_000
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
-    expect(computeState(sequence, anchor, 4_999).phaseEnded).toBe(false);
-    expect(computeState(sequence, anchor, 5_000).phaseEnded).toBe(true);
-    expect(computeState(sequence, anchor, 9_999).phaseEnded).toBe(true);
+
+    expect(computeState(sequence, anchor, 4999).phaseEnded).toBe(false);
+    expect(computeState(sequence, anchor, 5000).phaseEnded).toBe(true);
+    expect(computeState(sequence, anchor, 9999).phaseEnded).toBe(true);
   });
 
   it("never reports phaseEnded on the terminal complete descriptor", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: sequence.length - 1,
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
+
     expect(computeState(sequence, anchor, 999_999).phaseEnded).toBe(false);
     expect(computeState(sequence, anchor, 999_999).state.isComplete).toBe(true);
     expect(computeState(sequence, anchor, 999_999).state.remainingMs).toBe(0);
@@ -234,11 +244,13 @@ describe("engine — computeState math", () => {
 
   it("paused anchor freezes remainingMs and never reports phaseEnded", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: 3, // active round 2
       phaseStartTs: 0,
       pausedRemainingMs: 12_345,
     };
+
     const result = computeState(sequence, anchor, 99_999_999);
     expect(result.state.remainingMs).toBe(12_345);
     expect(result.state.isPaused).toBe(true);
@@ -250,10 +262,12 @@ describe("engine — totalRemainingMs", () => {
   it("at start equals prep + N×active + (N-1)×rest", () => {
     const sequence = makeSequence(baseConfig);
     const anchor = initialAnchor(sequence, 0);
+
     const expected =
       baseConfig.prepSec * 1000 +
       baseConfig.rounds * baseConfig.activeSec * 1000 +
       (baseConfig.rounds - 1) * baseConfig.restSec * 1000;
+
     expect(computeState(sequence, anchor, 0).state.totalRemainingMs).toBe(expected);
   });
 
@@ -261,6 +275,7 @@ describe("engine — totalRemainingMs", () => {
     const sequence = makeSequence(baseConfig);
     let anchor = initialAnchor(sequence, 0);
     let lastTotal = Infinity;
+
     while (sequence[anchor.phaseIndex]!.kind !== "complete") {
       const start = computeState(sequence, anchor, anchor.phaseStartTs).state.totalRemainingMs;
       expect(start).toBeLessThanOrEqual(lastTotal);
@@ -268,22 +283,25 @@ describe("engine — totalRemainingMs", () => {
       const descriptor = sequence[anchor.phaseIndex]!;
       anchor = advancePhase(sequence, anchor, anchor.phaseStartTs + descriptor.durationMs);
     }
+
     expect(computeState(sequence, anchor, anchor.phaseStartTs).state.totalRemainingMs).toBe(0);
   });
 });
 
 describe("engine — totality and catch-up", () => {
   it("computeState never throws across a fuzz of valid configs and times", () => {
-    const configs: SetConfig[] = [
+    const configs: Array<SetConfig> = [
       baseConfig,
       { rounds: 1, prepSec: 0, activeSec: 1, restSec: 0 },
       { rounds: 99, prepSec: 60, activeSec: 3600, restSec: 3600 },
       { rounds: 5, prepSec: 0, activeSec: 5, restSec: 0 },
     ];
+
     for (const config of configs) {
       const sequence = makeSequence(config);
       const anchor = initialAnchor(sequence, 0);
-      for (const now of [0, 1, 1_000, 9_999_999_999]) {
+
+      for (const now of [0, 1, 1000, 9_999_999_999]) {
         expect(() => computeState(sequence, anchor, now)).not.toThrow();
       }
     }
@@ -295,10 +313,12 @@ describe("engine — totality and catch-up", () => {
     const now = 100_000; // falls in active round 3 [85_000, 115_000]
     let { phaseEnded } = computeState(sequence, anchor, now);
     let safety = 100;
+
     while (phaseEnded && safety-- > 0) {
       anchor = advancePhase(sequence, anchor, now);
       ({ phaseEnded } = computeState(sequence, anchor, now));
     }
+
     const descriptor = sequence[anchor.phaseIndex]!;
     expect(descriptor.kind).toBe("active");
     expect(descriptor.round).toBe(3);
@@ -310,52 +330,61 @@ describe("engine — totality and catch-up", () => {
 describe("engine — pause / resume", () => {
   it("pause at 7s into a 30s active phase captures 23s remaining", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: 1,
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
-    const paused = pauseAnchor(sequence, anchor, 7_000);
+
+    const paused = pauseAnchor(sequence, anchor, 7000);
     expect(paused.pausedRemainingMs).toBe(23_000);
   });
 
   it("pause clamps remaining to [0, durationMs]", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: 1,
-      phaseStartTs: 1_000,
+      phaseStartTs: 1000,
       pausedRemainingMs: null,
     };
+
     expect(pauseAnchor(sequence, anchor, 0).pausedRemainingMs).toBe(30_000);
     expect(pauseAnchor(sequence, anchor, 999_999).pausedRemainingMs).toBe(0);
   });
 
   it("pause is idempotent and a no-op on the complete descriptor", () => {
     const sequence = makeSequence(baseConfig);
+
     const alreadyPaused: EngineAnchor = {
       phaseIndex: 1,
       phaseStartTs: 0,
       pausedRemainingMs: 12_000,
     };
-    expect(pauseAnchor(sequence, alreadyPaused, 1_000)).toBe(alreadyPaused);
+
+    expect(pauseAnchor(sequence, alreadyPaused, 1000)).toBe(alreadyPaused);
 
     const completeAnchor: EngineAnchor = {
       phaseIndex: sequence.length - 1,
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
-    expect(pauseAnchor(sequence, completeAnchor, 1_000)).toBe(completeAnchor);
+
+    expect(pauseAnchor(sequence, completeAnchor, 1000)).toBe(completeAnchor);
   });
 
   it("resume re-anchors so remaining is preserved exactly", () => {
     const sequence = makeSequence(baseConfig);
+
     const initial: EngineAnchor = {
       phaseIndex: 1, // active round 1, 30s
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
-    const paused = pauseAnchor(sequence, initial, 7_000);
-    const resumedAt = 7_000 + 5 * 60_000;
+
+    const paused = pauseAnchor(sequence, initial, 7000);
+    const resumedAt = 7000 + 5 * 60_000;
     const resumed = resumeAnchor(sequence, paused, resumedAt);
     expect(resumed.pausedRemainingMs).toBeNull();
 
@@ -368,66 +397,76 @@ describe("engine — pause / resume", () => {
 
   it("resume is a no-op on a non-paused anchor", () => {
     const sequence = makeSequence(baseConfig);
+
     const running: EngineAnchor = {
       phaseIndex: 1,
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
-    expect(resumeAnchor(sequence, running, 5_000)).toBe(running);
+
+    expect(resumeAnchor(sequence, running, 5000)).toBe(running);
   });
 });
 
 describe("engine — skip", () => {
   it("skip from active round 1 lands on rest round 1 anchored to now", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: 1, // active round 1
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
-    const skipped = skipAnchor(sequence, anchor, 5_000);
+
+    const skipped = skipAnchor(sequence, anchor, 5000);
     const descriptor = sequence[skipped.phaseIndex]!;
     expect(descriptor.kind).toBe("rest");
     expect(descriptor.round).toBe(1);
-    expect(skipped.phaseStartTs).toBe(5_000);
+    expect(skipped.phaseStartTs).toBe(5000);
     expect(skipped.pausedRemainingMs).toBeNull();
   });
 
   it("skip from rest round 2 lands on active round 3", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: 4, // rest round 2
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
-    const skipped = skipAnchor(sequence, anchor, 2_000);
+
+    const skipped = skipAnchor(sequence, anchor, 2000);
     const descriptor = sequence[skipped.phaseIndex]!;
     expect(descriptor.kind).toBe("active");
     expect(descriptor.round).toBe(3);
-    expect(skipped.phaseStartTs).toBe(2_000);
+    expect(skipped.phaseStartTs).toBe(2000);
   });
 
   it("skip from the last active phase transitions to complete", () => {
     const sequence = makeSequence(baseConfig);
     const lastActiveIdx = sequence.length - 2;
+
     const anchor: EngineAnchor = {
       phaseIndex: lastActiveIdx,
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
-    const skipped = skipAnchor(sequence, anchor, 1_000);
+
+    const skipped = skipAnchor(sequence, anchor, 1000);
     expect(sequence[skipped.phaseIndex]!.kind).toBe("complete");
     expect(skipped.pausedRemainingMs).toBeNull();
   });
 
   it("skip while paused remains paused on the next non-complete phase", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: 1, // active round 1
       phaseStartTs: 0,
       pausedRemainingMs: 12_000,
     };
-    const skipped = skipAnchor(sequence, anchor, 5_000);
+
+    const skipped = skipAnchor(sequence, anchor, 5000);
     const descriptor = sequence[skipped.phaseIndex]!;
     expect(descriptor.kind).toBe("rest");
     expect(skipped.pausedRemainingMs).toBe(baseConfig.restSec * 1000);
@@ -439,37 +478,43 @@ describe("engine — skip", () => {
 
   it("skip is a no-op when already on complete", () => {
     const sequence = makeSequence(baseConfig);
+
     const anchor: EngineAnchor = {
       phaseIndex: sequence.length - 1,
       phaseStartTs: 0,
       pausedRemainingMs: null,
     };
-    expect(skipAnchor(sequence, anchor, 5_000)).toBe(anchor);
+
+    expect(skipAnchor(sequence, anchor, 5000)).toBe(anchor);
   });
 });
 
 describe("engine — reset", () => {
   it("from mid-workout returns to phaseIndex 0 anchored to now", () => {
     const sequence = makeSequence(baseConfig);
+
     const mid: EngineAnchor = {
       phaseIndex: 4, // rest round 2
-      phaseStartTs: 1_000,
+      phaseStartTs: 1000,
       pausedRemainingMs: null,
     };
-    const reset = resetAnchor(sequence, mid, 9_999);
+
+    const reset = resetAnchor(sequence, mid, 9999);
     expect(reset.phaseIndex).toBe(0);
-    expect(reset.phaseStartTs).toBe(9_999);
+    expect(reset.phaseStartTs).toBe(9999);
     expect(reset.pausedRemainingMs).toBeNull();
     expect(sequence[reset.phaseIndex]!.kind).toBe("prep");
   });
 
   it("preserves paused state across reset (paused on first descriptor's full duration)", () => {
     const sequence = makeSequence(baseConfig);
+
     const mid: EngineAnchor = {
       phaseIndex: 3,
-      phaseStartTs: 1_000,
-      pausedRemainingMs: 5_000,
+      phaseStartTs: 1000,
+      pausedRemainingMs: 5000,
     };
+
     const reset = resetAnchor(sequence, mid, 50_000);
     expect(reset.phaseIndex).toBe(0);
     expect(reset.pausedRemainingMs).toBe(sequence[0]!.durationMs);
@@ -477,14 +522,16 @@ describe("engine — reset", () => {
 
   it("with prepSec=0, reset lands on active round 1 (first descriptor)", () => {
     const sequence = makeSequence({ ...baseConfig, prepSec: 0 });
+
     const mid: EngineAnchor = {
       phaseIndex: 2,
-      phaseStartTs: 1_000,
+      phaseStartTs: 1000,
       pausedRemainingMs: null,
     };
-    const reset = resetAnchor(sequence, mid, 7_777);
+
+    const reset = resetAnchor(sequence, mid, 7777);
     expect(reset.phaseIndex).toBe(0);
-    expect(reset.phaseStartTs).toBe(7_777);
+    expect(reset.phaseStartTs).toBe(7777);
     const descriptor = sequence[reset.phaseIndex]!;
     expect(descriptor.kind).toBe("active");
     expect(descriptor.round).toBe(1);
@@ -496,7 +543,7 @@ function makeNamedSet(id: string, name: string, config: SetConfig): SavedSet {
   return { id, name, createdAt: 0, updatedAt: 0, config };
 }
 
-function makeWorkout(prepSec: number, repeats: number, slotSetIds: string[]): SavedWorkout {
+function makeWorkout(prepSec: number, repeats: number, slotSetIds: Array<string>): SavedWorkout {
   return {
     id: "w1",
     name: "Test Workout",
@@ -577,7 +624,7 @@ describe("buildPhaseSequence — workout variant", () => {
     expect(preps.map((d) => d.upNextSetName)).toEqual(["Squats", "Lunges", "Calves"]);
     expect(preps.map((d) => d.setIdx)).toEqual([0, 1, 2]);
     expect(sequence[0]!.kind).toBe("prep");
-    expect(sequence[sequence.length - 1]!.kind).toBe("complete");
+    expect(sequence.at(-1)!.kind).toBe("complete");
   });
 
   it("multiple slots, multiple passes: emits A,B,A,B,A,B preceded by prep", () => {
@@ -593,7 +640,7 @@ describe("buildPhaseSequence — workout variant", () => {
       "Squats:2",
       "Lunges:2",
     ]);
-    expect(sequence[sequence.length - 1]!.kind).toBe("complete");
+    expect(sequence.at(-1)!.kind).toBe("complete");
   });
 
   it("workout.prepSec === 0 omits all prep descriptors (workout-start AND between-set)", () => {
@@ -611,11 +658,12 @@ describe("buildPhaseSequence — workout variant", () => {
       activeSec: 30,
       restSec: 0,
     });
+
     const workout = makeWorkout(5, 1, [setWithPrep.id]);
     const sequence = buildPhaseSequence({ kind: "workout", workout, sets: [setWithPrep] });
     const preps = sequence.filter((d) => d.kind === "prep");
     expect(preps).toHaveLength(1);
-    expect(preps[0]!.durationMs).toBe(5_000);
+    expect(preps[0]!.durationMs).toBe(5000);
   });
 
   it("set.config.restSec === 0 omits intra-set rest, but between-set prep still appears", () => {
@@ -625,6 +673,7 @@ describe("buildPhaseSequence — workout variant", () => {
       activeSec: 10,
       restSec: 0,
     });
+
     const workout = makeWorkout(5, 1, [zeroRest.id, zeroRest.id]);
     const sequence = buildPhaseSequence({ kind: "workout", workout, sets: [zeroRest, zeroRest] });
     expect(sequence.some((d) => d.kind === "rest")).toBe(false);
@@ -645,8 +694,8 @@ describe("buildPhaseSequence — workout variant", () => {
     const workout = makeWorkout(5, 2, [setA.id, setB.id]);
     const sequence = buildPhaseSequence({ kind: "workout", workout, sets: [setA, setB] });
     const nonComplete = sequence.filter((d) => d.kind !== "complete");
-    expect(nonComplete.every((d) => typeof d.setIdx === "number")).toBe(true);
-    expect(nonComplete.every((d) => typeof d.repeatIdx === "number")).toBe(true);
+    expect(nonComplete.every((d) => d.setIdx !== undefined)).toBe(true);
+    expect(nonComplete.every((d) => d.repeatIdx !== undefined)).toBe(true);
     const preps = sequence.filter((d) => d.kind === "prep");
     expect(preps.every((d) => d.upNextSetName !== undefined && d.setName === undefined)).toBe(true);
     const activesAndRests = sequence.filter((d) => d.kind === "active" || d.kind === "rest");
@@ -665,7 +714,7 @@ describe("buildPhaseSequence — workout variant", () => {
   it("final descriptor is always complete with durationMs 0", () => {
     const workout = makeWorkout(0, 2, [setA.id, setC.id]);
     const sequence = buildPhaseSequence({ kind: "workout", workout, sets: [setA, setC] });
-    const last = sequence[sequence.length - 1]!;
+    const last = sequence.at(-1)!;
     expect(last.kind).toBe("complete");
     expect(last.durationMs).toBe(0);
   });
@@ -675,14 +724,19 @@ describe("buildPhaseSequence — standalone Set parallel-correctness against wor
   it("a standalone Set produces a sequence whose computeState matches across ticks", () => {
     const setSequence = makeSequence(baseConfig);
     let anchor = initialAnchor(setSequence, 0);
-    const samples: number[] = [];
-    for (let t = 0; t <= 120_000; t += 1_000) {
+    const samples: Array<number> = [];
+
+    for (let t = 0; t <= 120_000; t += 1000) {
       const { state, phaseEnded } = computeState(setSequence, anchor, t);
       samples.push(state.remainingMs);
-      if (phaseEnded) anchor = advancePhase(setSequence, anchor, t);
+
+      if (phaseEnded) {
+        anchor = advancePhase(setSequence, anchor, t);
+      }
     }
+
     expect(samples.length).toBeGreaterThan(0);
-    expect(samples[samples.length - 1]).toBe(0);
+    expect(samples.at(-1)).toBe(0);
   });
 });
 
@@ -691,11 +745,13 @@ describe("engine — workout advancePhase clamp at complete", () => {
     const setA = makeNamedSet("a", "A", { rounds: 1, prepSec: 99, activeSec: 5, restSec: 0 });
     const workout = makeWorkout(0, 1, [setA.id]);
     const sequence = buildPhaseSequence({ kind: "workout", workout, sets: [setA] });
+
     const completeAnchor: EngineAnchor = {
       phaseIndex: sequence.length - 1,
-      phaseStartTs: 1_000,
+      phaseStartTs: 1000,
       pausedRemainingMs: null,
     };
-    expect(advancePhase(sequence, completeAnchor, 2_000)).toEqual(completeAnchor);
+
+    expect(advancePhase(sequence, completeAnchor, 2000)).toEqual(completeAnchor);
   });
 });

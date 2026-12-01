@@ -14,7 +14,7 @@ import {
 import type { TestDb } from "./_test-utils";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
-import type { AnyLibSQLDatabase, RoomRow } from "./types";
+import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -26,7 +26,7 @@ beforeEach(async () => {
 describe("RoomActor — WS `room.leave`", () => {
   it("for a Member: deletes the row, emits durable room.member_left{reason:'left'}, demotes their connection to Spectator", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -54,7 +54,7 @@ describe("RoomActor — WS `room.leave`", () => {
 
   it("rejects a Spectator (anonymous) submitter with reason='not_a_member'", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -74,8 +74,9 @@ describe("RoomActor — WS `room.leave`", () => {
     const { seedUser } = await import("./_test-utils");
     await seedUser(testDb, "dave", "Dave");
     await seedUser(testDb, "eve", "Eve");
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -99,7 +100,7 @@ describe("RoomActor — WS `room.leave`", () => {
 
   it("demotes every connection of the leaving User in this Room (not just the one that sent the intent)", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -126,7 +127,7 @@ describe("RoomActor — WS `room.leave`", () => {
 describe("RoomActor.leaveAsMember", () => {
   it("returns false (no side effects) for a non-Member", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -143,7 +144,7 @@ describe("RoomActor.leaveAsMember", () => {
 
   it("returns true and emits room.member_left{reason:'left'} for an offline Member (orpc path with no live conn)", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });

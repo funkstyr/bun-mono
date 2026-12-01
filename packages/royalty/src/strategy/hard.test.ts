@@ -1,31 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  KING_ASK_CAP,
-  QUEEN_ASK_CAP,
-  type Card,
-  type GameState,
-  type Hand,
-  type LogEntry,
-  type PlayerState,
-  type Seat,
-  type TributeState,
-} from "../engine";
+import { KING_ASK_CAP, QUEEN_ASK_CAP } from "../engine";
+import type { Card, GameState, Hand, LogEntry, PlayerState, Seat, TributeState } from "../engine";
 import { runBatch } from "../sim/run-batch";
 import { decidePlay, decideTributeAsk, decideTributeReturn } from "./hard";
 import type { StrategyName } from "./types";
 
-function fakeHand(size: number): readonly Card[] {
-  const out: Card[] = [];
-  for (let i = 0; i < size; i++) out.push({ rank: 3, suit: "C" });
+function fakeHand(size: number): ReadonlyArray<Card> {
+  const out: Array<Card> = [];
+
+  for (let i = 0; i < size; i++) {
+    out.push({ rank: 3, suit: "C" });
+  }
+
   return out;
 }
 
 function makeState(opts: {
-  hands: Record<Seat, readonly Card[]>;
+  hands: Record<Seat, ReadonlyArray<Card>>;
   top?: Hand;
   lastPlayer?: Seat;
-  log?: readonly LogEntry[];
+  log?: ReadonlyArray<LogEntry>;
 }): GameState {
   const players: [PlayerState, PlayerState, PlayerState, PlayerState] = [
     { hand: opts.hands[0], finishedAt: null },
@@ -33,6 +28,7 @@ function makeState(opts: {
     { hand: opts.hands[2], finishedAt: null },
     { hand: opts.hands[3], finishedAt: null },
   ];
+
   return {
     players,
     turn: 0,
@@ -46,7 +42,7 @@ function makeState(opts: {
   };
 }
 
-function fourOfSevens(): readonly Card[] {
+function fourOfSevens(): ReadonlyArray<Card> {
   return [
     { rank: 7, suit: "C" },
     { rank: 7, suit: "S" },
@@ -65,9 +61,14 @@ describe("hard.decidePlay — bomb policy", () => {
         3: fakeHand(5),
       },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.type).toBe("bomb");
   });
 
@@ -81,9 +82,14 @@ describe("hard.decidePlay — bomb policy", () => {
       },
       top: { type: "single", cards: [{ rank: 5, suit: "H" }] },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.type).not.toBe("bomb");
     expect(action.hand.cards[0]!.rank).toBe(6);
   });
@@ -98,9 +104,14 @@ describe("hard.decidePlay — bomb policy", () => {
       },
       top: { type: "single", cards: [{ rank: "K", suit: "H" }] },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.type).toBe("bomb");
   });
 });
@@ -120,9 +131,14 @@ describe("hard.decidePlay — combo preservation", () => {
       },
       top: { type: "single", cards: [{ rank: 6, suit: "H" }] },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.cards[0]!.rank).toBe(8);
   });
 
@@ -141,9 +157,14 @@ describe("hard.decidePlay — combo preservation", () => {
       },
       top: { type: "single", cards: [{ rank: 7, suit: "H" }] },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.type).toBe("single");
     expect(action.hand.cards[0]!.rank).toBe(8);
   });
@@ -170,9 +191,14 @@ describe("hard.decidePlay — leading", () => {
         3: fakeHand(5),
       },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.type).toBe("straight");
   });
 
@@ -189,9 +215,14 @@ describe("hard.decidePlay — leading", () => {
         3: fakeHand(5),
       },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.cards[0]!.rank).not.toBe("A");
     expect(action.hand.cards[0]!.rank).not.toBe("2");
   });
@@ -217,6 +248,7 @@ describe("hard.decidePlay — strategic pass", () => {
       },
       top: { type: "single", cards: [{ rank: "Q", suit: "H" }] },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("pass");
   });
@@ -231,9 +263,14 @@ describe("hard.decidePlay — strategic pass", () => {
       },
       top: { type: "single", cards: [{ rank: "Q", suit: "H" }] },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.cards[0]!.rank).toBe("K");
   });
 });
@@ -252,9 +289,14 @@ describe("hard.decidePlay — endgame override", () => {
         3: fakeHand(5),
       },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.type).toBe("single");
     expect(action.hand.cards[0]!.rank).toBe("J");
   });
@@ -272,9 +314,14 @@ describe("hard.decidePlay — endgame override", () => {
       },
       top: { type: "single", cards: [{ rank: "Q", suit: "H" }] },
     });
+
     const action = decidePlay(state, 0);
     expect(action.kind).toBe("play");
-    if (action.kind !== "play") return;
+
+    if (action.kind !== "play") {
+      return;
+    }
+
     expect(action.hand.cards[0]!.rank).toBe("A");
   });
 });
@@ -309,46 +356,62 @@ function freshQueenTribute(): TributeState {
 
 describe("hard.decideTributeAsk", () => {
   it("asks for the missing fourth card of a held triple (bomb completion)", () => {
-    const askerHand: Card[] = [
+    const askerHand: Array<Card> = [
       { rank: 7, suit: "C" },
       { rank: 7, suit: "S" },
       { rank: 7, suit: "D" },
       { rank: 4, suit: "H" },
     ];
+
     const action = decideTributeAsk(freshKingTribute(), askerHand);
     expect(action.kind).toBe("ask");
-    if (action.kind !== "ask") return;
+
+    if (action.kind !== "ask") {
+      return;
+    }
+
     expect(action.card.rank).toBe(7);
     expect(action.card.suit).toBe("H");
   });
 
   it("falls back to highest unknown rank after a bomb-completion miss", () => {
-    const askerHand: Card[] = [
+    const askerHand: Array<Card> = [
       { rank: 7, suit: "C" },
       { rank: 7, suit: "S" },
       { rank: 7, suit: "D" },
     ];
+
     const state: TributeState = {
       ...freshKingTribute(),
       missed: [{ rank: 7, suit: "H" }],
       capRemaining: KING_ASK_CAP - 1,
     };
+
     const action = decideTributeAsk(state, askerHand);
     expect(action.kind).toBe("ask");
-    if (action.kind !== "ask") return;
+
+    if (action.kind !== "ask") {
+      return;
+    }
+
     expect(action.card.rank).not.toBe(7);
     expect(action.card.rank).toBe("2");
   });
 
   it("uses highest unknown rank when the hand has no triple", () => {
-    const askerHand: Card[] = [
+    const askerHand: Array<Card> = [
       { rank: 3, suit: "C" },
       { rank: 5, suit: "S" },
       { rank: 7, suit: "D" },
     ];
+
     const action = decideTributeAsk(freshKingTribute(), askerHand);
     expect(action.kind).toBe("ask");
-    if (action.kind !== "ask") return;
+
+    if (action.kind !== "ask") {
+      return;
+    }
+
     expect(action.card.rank).toBe("2");
   });
 });
@@ -356,16 +419,22 @@ describe("hard.decideTributeAsk", () => {
 describe("hard.decideTributeReturn", () => {
   it("returns a mid-rank singleton before a 2 or Ace", () => {
     const state: TributeState = { ...freshKingTribute(), phase: "return" };
-    const giverHand: Card[] = [
+
+    const giverHand: Array<Card> = [
       { rank: 9, suit: "C" },
       { rank: "2", suit: "H" },
       { rank: 3, suit: "C" },
       { rank: 4, suit: "C" },
       { rank: 5, suit: "C" },
     ];
+
     const action = decideTributeReturn(state, giverHand);
     expect(action.kind).toBe("return");
-    if (action.kind !== "return") return;
+
+    if (action.kind !== "return") {
+      return;
+    }
+
     expect(action.cards).toHaveLength(2);
     const keys = new Set(action.cards.map((c) => `${c.rank}${c.suit}`));
     expect(keys.has("9C")).toBe(true);
@@ -374,15 +443,21 @@ describe("hard.decideTributeReturn", () => {
 
   it("returns singletons rather than breaking a pair", () => {
     const state: TributeState = { ...freshKingTribute(), phase: "return" };
-    const giverHand: Card[] = [
+
+    const giverHand: Array<Card> = [
       { rank: 7, suit: "C" },
       { rank: 7, suit: "S" },
       { rank: 9, suit: "C" },
       { rank: 10, suit: "C" },
     ];
+
     const action = decideTributeReturn(state, giverHand);
     expect(action.kind).toBe("return");
-    if (action.kind !== "return") return;
+
+    if (action.kind !== "return") {
+      return;
+    }
+
     const keys = new Set(action.cards.map((c) => `${c.rank}${c.suit}`));
     expect(keys.has("9C")).toBe(true);
     expect(keys.has("10C")).toBe(true);
@@ -392,7 +467,8 @@ describe("hard.decideTributeReturn", () => {
 
   it("never returns a bomb constituent", () => {
     const state: TributeState = { ...freshKingTribute(), phase: "return" };
-    const giverHand: Card[] = [
+
+    const giverHand: Array<Card> = [
       { rank: 7, suit: "C" },
       { rank: 7, suit: "S" },
       { rank: 7, suit: "D" },
@@ -400,23 +476,36 @@ describe("hard.decideTributeReturn", () => {
       { rank: 3, suit: "C" },
       { rank: 4, suit: "C" },
     ];
+
     const action = decideTributeReturn(state, giverHand);
     expect(action.kind).toBe("return");
-    if (action.kind !== "return") return;
-    for (const c of action.cards) expect(c.rank).not.toBe(7);
+
+    if (action.kind !== "return") {
+      return;
+    }
+
+    for (const c of action.cards) {
+      expect(c.rank).not.toBe(7);
+    }
   });
 
   it("prefers a low-rank singleton over breaking a pair", () => {
     const state: TributeState = { ...freshKingTribute(), phase: "return" };
-    const giverHand: Card[] = [
+
+    const giverHand: Array<Card> = [
       { rank: 3, suit: "C" },
       { rank: 4, suit: "C" },
       { rank: 7, suit: "C" },
       { rank: 7, suit: "S" },
     ];
+
     const action = decideTributeReturn(state, giverHand);
     expect(action.kind).toBe("return");
-    if (action.kind !== "return") return;
+
+    if (action.kind !== "return") {
+      return;
+    }
+
     const keys = new Set(action.cards.map((c) => `${c.rank}${c.suit}`));
     expect(keys.has("3C")).toBe(true);
     expect(keys.has("4C")).toBe(true);
@@ -424,26 +513,38 @@ describe("hard.decideTributeReturn", () => {
 
   it("returns 2 cards for a King tribute", () => {
     const state: TributeState = { ...freshKingTribute(), phase: "return" };
-    const giverHand: Card[] = [
+
+    const giverHand: Array<Card> = [
       { rank: 3, suit: "C" },
       { rank: 4, suit: "C" },
       { rank: 5, suit: "C" },
     ];
+
     const action = decideTributeReturn(state, giverHand);
     expect(action.kind).toBe("return");
-    if (action.kind !== "return") return;
+
+    if (action.kind !== "return") {
+      return;
+    }
+
     expect(action.cards).toHaveLength(2);
   });
 
   it("returns 1 card for a Queen tribute", () => {
     const state: TributeState = { ...freshQueenTribute(), phase: "return" };
-    const giverHand: Card[] = [
+
+    const giverHand: Array<Card> = [
       { rank: 3, suit: "C" },
       { rank: 4, suit: "C" },
     ];
+
     const action = decideTributeReturn(state, giverHand);
     expect(action.kind).toBe("return");
-    if (action.kind !== "return") return;
+
+    if (action.kind !== "return") {
+      return;
+    }
+
     expect(action.cards).toHaveLength(1);
   });
 });
@@ -459,7 +560,8 @@ describe("hard sim smoke", () => {
         2: "easy",
         3: "easy",
       };
-      const result = runBatch({ strategies, n: 200, seed: 12345 });
+
+      const result = runBatch({ strategies, n: 200, seed: 12_345 });
       expect(result[0].king - result[1].king).toBeGreaterThanOrEqual(5);
       expect(result[0].king - result[2].king).toBeGreaterThanOrEqual(5);
       expect(result[0].king - result[3].king).toBeGreaterThanOrEqual(5);

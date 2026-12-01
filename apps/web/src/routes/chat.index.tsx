@@ -21,7 +21,10 @@ export const Route = createFileRoute("/chat/")({
   // The Memberships list is per-user, so this index needs a session — `/chat/r/:slug` does not.
   beforeLoad: async () => {
     const session = await getUser();
-    if (!session) throw redirect({ to: "/login" });
+
+    if (!session) {
+      redirect({ to: "/login", throw: true });
+    }
   },
 });
 
@@ -31,7 +34,7 @@ type CappedMembership = {
   lastEventAt: number | null;
 };
 
-type CapErrorData = { memberships: CappedMembership[]; cap: number };
+type CapErrorData = { memberships: Array<CappedMembership>; cap: number };
 
 function RouteComponent(): React.ReactElement {
   const navigate = useNavigate();
@@ -45,7 +48,7 @@ function RouteComponent(): React.ReactElement {
         await queryClient.invalidateQueries({
           queryKey: orpc.room.list.queryOptions().queryKey,
         });
-        navigate({ to: "/chat/r/$slug", params: { slug } });
+        await navigate({ to: "/chat/r/$slug", params: { slug } });
       },
       onError: (err) => {
         // Cap error opens the inline "leave one first" modal; other errors fall through to the global toast in utils/orpc.ts.
@@ -81,7 +84,9 @@ function RouteComponent(): React.ReactElement {
   );
 
   const handleCapOpenChange = useCallback((next: boolean) => {
-    if (!next) setCapData(null);
+    if (!next) {
+      setCapData(null);
+    }
   }, []);
 
   return (
@@ -113,7 +118,7 @@ function RouteComponent(): React.ReactElement {
 
       {rooms.data?.length === 0 && (
         <p className="text-muted-foreground text-sm">
-          You haven't joined any rooms yet — create one to get started.
+          You haven&apos;t joined any rooms yet — create one to get started.
         </p>
       )}
 
@@ -144,11 +149,12 @@ function CapDialog({
   leavingSlug,
 }: CapDialogProps): React.ReactElement {
   const open = data !== null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>You're already a Member of {data?.cap ?? 10} Rooms</DialogTitle>
+          <DialogTitle>You&apos;re already a Member of {data?.cap ?? 10} Rooms</DialogTitle>
 
           <DialogDescription>
             Leave one below to free up a slot, then try creating again. You can be a Member of up to{" "}
@@ -189,6 +195,7 @@ function CapMembershipRow({
   leaving,
 }: CapMembershipRowProps): React.ReactElement {
   const handleClick = useCallback(() => onLeave(membership.slug), [onLeave, membership.slug]);
+
   return (
     <li className="flex items-center justify-between gap-3 rounded-none border px-3 py-2">
       <div className="min-w-0">

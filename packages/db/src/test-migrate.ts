@@ -1,13 +1,12 @@
 import type { Client } from "@libsql/client";
 import { readFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 // Single source of truth for applying the canonical schema to a fresh libsql
 // connection in tests. Both `apps/server` and `@bun-mono/room-server` consume
 // this so the DDL never drifts from `src/migrations/0000_*.sql`.
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 
 // In source (vitest reads the .ts here directly), `here` is packages/db/src
 // → ./migrations/0000_*.sql.
@@ -27,6 +26,7 @@ async function readMigrationSql(): Promise<string> {
       continue;
     }
   }
+
   throw new Error(
     `applyMigrations: could not locate 0000_neat_multiple_man.sql in ${candidates.join(", ")}`,
   );

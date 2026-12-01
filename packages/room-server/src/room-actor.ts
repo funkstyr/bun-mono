@@ -1,7 +1,7 @@
 import { customAlphabet } from "nanoid";
 
 import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
-import { broadcastToSpectators, type EventKind } from "@bun-mono/room-protocol/kinds";
+import { broadcastToSpectators, isEventKind } from "@bun-mono/room-protocol/kinds";
 import { MEMBERSHIP_CAP } from "@bun-mono/room-protocol/limits";
 import type {
   MemberJoinedPayload,
@@ -9,7 +9,11 @@ import type {
   MemberOfflinePayload,
   MemberOnlinePayload,
 } from "@bun-mono/room-protocol/member-events";
-import type { RoomMember, SpectatorReason } from "@bun-mono/room-protocol/system";
+import type {
+  RoomMember,
+  RoomSnapshotPayload,
+  SpectatorReason,
+} from "@bun-mono/room-protocol/system";
 
 import { AuthRevalidationCache } from "./auth-revalidate";
 import type { ChatEvent, ChatIntent, ChatState } from "./chat-reducer";
@@ -22,16 +26,13 @@ import {
   loadDisplayName,
   loadStaleMembers,
   setMemberLastSeen,
-  type MemberInfo,
 } from "./member-presence";
+import type { MemberInfo } from "./member-presence";
 import { persistAndPruneEvent, rehydrateRoom } from "./room-actor-persistence";
-import {
-  createSendRateLimitState,
-  tryRecordSend,
-  type SendRateLimitState,
-} from "./send-rate-limit";
+import { createSendRateLimitState, tryRecordSend } from "./send-rate-limit";
+import type { SendRateLimitState } from "./send-rate-limit";
 import { TTL_MS } from "./ttl";
-import type { AnyLibSQLDatabase, Connection, ReducerContext, RoomReducer, RoomRow } from "./types";
+import type { RoomServerDb, Connection, ReducerContext, RoomReducer, RoomRow } from "./types";
 
 const SNAPSHOT_EVENT_COUNT = 100;
 
@@ -45,17 +46,26 @@ const idAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 const generateEventId = customAlphabet(idAlphabet, 21);
 
 export type RoomActorDeps = {
-  db: AnyLibSQLDatabase;
+  db: RoomServerDb;
   now?: () => number;
   nextEventId?: () => string;
 };
 
 type PromoteResult = { ok: true } | { ok: false; reason: "room_full" | SpectatorReason };
 
+// Ties each member-lifecycle event kind to its payload so a mismatched
+// kind/payload pair fails to type-check.
+type SystemEventPayloads = {
+  "room.member_joined": MemberJoinedPayload;
+  "room.member_left": MemberLeftPayload;
+  "room.member_online": MemberOnlinePayload;
+  "room.member_offline": MemberOfflinePayload;
+};
+
 export class RoomActor {
   private readonly room: RoomRow;
   private readonly reducer: RoomReducer<ChatIntent, ChatEvent, ChatState>;
-  private readonly db: AnyLibSQLDatabase;
+  private readonly db: RoomServerDb;
   private readonly now: () => number;
   private readonly nextEventId: () => string;
   private readonly connections = new Map<string, Connection>();
@@ -71,7 +81,7 @@ export class RoomActor {
   private readonly sendRateLimit: SendRateLimitState = createSendRateLimitState();
   private admissionChain: Promise<unknown> = Promise.resolve();
   private state: ChatState;
-  private recentDurableEvents: EventEnvelope[] = [];
+  private recentDurableEvents: Array<EventEnvelope> = [];
   private nextPosition = 0;
   private rehydrated = false;
   private rehydratePromise: Promise<void> | null = null;
@@ -105,6 +115,7 @@ export class RoomActor {
 
     if (conn.userId === null) {
       this.attachAsSpectator(conn);
+
       return;
     }
 
@@ -113,17 +124,22 @@ export class RoomActor {
     if (existing === undefined) {
       // Snapshot reason lets the client prompt "leave one first" instead of sitting silently as a read-only Spectator.
       const underCap = await this.isUnderMembershipCap(conn.userId);
+
       if (!underCap) {
         this.attachAsSpectator(conn, "membership_cap");
+
         return;
       }
 
       const allocated = await this.ensureAdmitted(conn.userId);
+
       if (allocated === null) {
         // Full Room: downgrade to Spectator rather than close so the client can read along and wait for a slot.
         this.attachAsSpectator(conn);
+
         return;
       }
+
       existing = allocated;
     }
 
@@ -137,7 +153,7 @@ export class RoomActor {
       // Persist lastSeenAt=null so a future cold-start reads "currently
       // online" correctly until the next detach overwrites it.
       await setMemberLastSeen(this.db, this.room.id, conn.userId, null);
-      this.emitTransient<MemberOnlinePayload>("room.member_online", {
+      this.emitTransient("room.member_online", {
         userId: conn.userId,
         slot: existing.slot,
       });
@@ -157,27 +173,42 @@ export class RoomActor {
     this.authCache.evict(conn.connectionId);
 
     // Spectators have no slot, row, or presence — the count shift is observed on the next snapshot, not broadcast.
-    if (this.spectators.delete(conn.connectionId)) return;
+    if (this.spectators.delete(conn.connectionId)) {
+      return;
+    }
 
     const userId = conn.userId;
-    if (userId === null) return;
+
+    if (userId === null) {
+      return;
+    }
 
     const userConns = this.connectionsByUser.get(userId);
-    if (userConns === undefined) return;
+
+    if (userConns === undefined) {
+      return;
+    }
+
     userConns.delete(conn.connectionId);
-    if (userConns.size > 0) return;
+
+    if (userConns.size > 0) {
+      return;
+    }
 
     this.connectionsByUser.delete(userId);
 
     const info = this.members.get(userId);
-    if (info === undefined) return;
+
+    if (info === undefined) {
+      return;
+    }
 
     const lastSeenAt = this.now();
     this.members.set(userId, { ...info, lastSeenAt });
 
     await setMemberLastSeen(this.db, this.room.id, userId, lastSeenAt);
 
-    this.emitTransient<MemberOfflinePayload>("room.member_offline", {
+    this.emitTransient("room.member_offline", {
       userId,
       slot: info.slot,
     });
@@ -193,17 +224,23 @@ export class RoomActor {
 
     const threshold = this.now() - TTL_MS;
     const stale = await loadStaleMembers(this.db, this.room.id, threshold);
-    if (stale.length === 0) return;
+
+    if (stale.length === 0) {
+      return;
+    }
 
     for (const { userId, slot } of stale) {
       // eslint-disable-next-line no-await-in-loop -- monotonic position assignment requires sequential emission
       const deleted = await deleteStaleMember(this.db, this.room.id, userId, threshold);
-      if (!deleted) continue;
+
+      if (!deleted) {
+        continue;
+      }
 
       this.members.delete(userId);
 
       // eslint-disable-next-line no-await-in-loop -- monotonic position assignment requires sequential emission
-      await this.emitDurableSystem<MemberLeftPayload>("room.member_left", {
+      await this.emitDurableSystem("room.member_left", {
         userId,
         slot,
         reason: "ttl_expired",
@@ -215,11 +252,15 @@ export class RoomActor {
   async leave(conn: Connection, intentId: string): Promise<void> {
     if (conn.userId === null || this.spectators.has(conn.connectionId)) {
       this.sendRejection(conn, intentId, "not_a_member");
+
       return;
     }
 
     const ok = await this.leaveAsMember(conn.userId);
-    if (!ok) this.sendRejection(conn, intentId, "not_a_member");
+
+    if (!ok) {
+      this.sendRejection(conn, intentId, "not_a_member");
+    }
   }
 
   // Shared handler for WS `room.leave` and the orpc procedure. Returns false if `userId` isn't a Member; on success demotes the User's connections to Spectator (kept open for reading) and emits a durable member_left.
@@ -227,18 +268,25 @@ export class RoomActor {
     await this.ensureRehydrated();
 
     const info = this.members.get(userId);
-    if (info === undefined) return false;
+
+    if (info === undefined) {
+      return false;
+    }
 
     const userConns = this.connectionsByUser.get(userId);
+
     if (userConns !== undefined) {
-      for (const connId of userConns) this.spectators.add(connId);
+      for (const connId of userConns) {
+        this.spectators.add(connId);
+      }
+
       this.connectionsByUser.delete(userId);
     }
 
     this.members.delete(userId);
     await deleteMemberRow(this.db, this.room.id, userId);
 
-    await this.emitDurableSystem<MemberLeftPayload>("room.member_left", {
+    await this.emitDurableSystem("room.member_left", {
       userId,
       slot: info.slot,
       reason: "left",
@@ -251,19 +299,25 @@ export class RoomActor {
     await this.ensureRehydrated();
 
     const stillAuthorised = await this.revalidateConnection(conn);
+
     if (!stillAuthorised) {
       this.sendRejection(conn, intent.intentId, "auth_lost");
+
       return;
     }
 
     const fromUserId = await this.resolveSubmittingMember(conn, intent);
-    if (fromUserId === null) return;
+
+    if (fromUserId === null) {
+      return;
+    }
 
     if (
       intent.kind === "chat.send_message" &&
       !tryRecordSend(this.sendRateLimit, fromUserId, this.now())
     ) {
       this.sendRejection(conn, intent.intentId, "rate_limit_send_message");
+
       return;
     }
 
@@ -274,8 +328,10 @@ export class RoomActor {
     };
 
     const result = this.reducer.handle(this.state, intent, ctx);
+
     if (!result.ok) {
       this.sendRejection(conn, intent.intentId, result.reason);
+
       return;
     }
 
@@ -284,7 +340,9 @@ export class RoomActor {
       // debounce map lives on the actor and is consulted before broadcast
       // so a swallowed ping consumes nothing — no event id pressure, no
       // position increment, no listener wakeup.
-      if (ev.kind === "chat.typing" && !this.shouldEmitTyping(fromUserId)) continue;
+      if (ev.kind === "chat.typing" && !this.shouldEmitTyping(fromUserId)) {
+        continue;
+      }
 
       const positioned: ChatEvent = { ...ev, position: this.nextPosition };
 
@@ -307,8 +365,13 @@ export class RoomActor {
   private shouldEmitTyping(fromUserId: string): boolean {
     const now = this.now();
     const last = this.lastTypingAt.get(fromUserId);
-    if (last !== undefined && now - last < TYPING_DEBOUNCE_MS) return false;
+
+    if (last !== undefined && now - last < TYPING_DEBOUNCE_MS) {
+      return false;
+    }
+
     this.lastTypingAt.set(fromUserId, now);
+
     return true;
   }
 
@@ -318,20 +381,32 @@ export class RoomActor {
   // The check is skipped for Spectator connections (no Member to demote)
   // and for connections without a `revalidateAuth` hook (tests).
   private async revalidateConnection(conn: Connection): Promise<boolean> {
-    if (conn.revalidateAuth === undefined) return true;
-    if (this.spectators.has(conn.connectionId)) return true;
-    if (conn.userId === null) return true;
+    if (conn.revalidateAuth === undefined) {
+      return true;
+    }
 
-    if (this.authCache.isFresh(conn.connectionId)) return true;
+    if (this.spectators.has(conn.connectionId)) {
+      return true;
+    }
+
+    if (conn.userId === null) {
+      return true;
+    }
+
+    if (this.authCache.isFresh(conn.connectionId)) {
+      return true;
+    }
 
     let result: { userId: string } | null;
+
     try {
       result = await conn.revalidateAuth();
-    } catch (err) {
+    } catch (error) {
       // Fail-open: a transient auth-DB hiccup shouldn't demote every active
       // chatter. Skip the cache update so the next intent re-checks; a real
       // revocation surfaces promptly once the auth layer recovers.
-      console.error("revalidateAuth threw; treating session as still valid", err);
+      console.error("revalidateAuth threw; treating session as still valid", error);
+
       return true;
     }
 
@@ -341,6 +416,7 @@ export class RoomActor {
     // the same conn (defensive — shouldn't happen with better-auth tokens).
     if (result === null || result.userId !== conn.userId) {
       await this.demoteToSpectator(conn);
+
       return false;
     }
 
@@ -353,13 +429,21 @@ export class RoomActor {
   // broadcasts; it just can't act until promotion.
   private async demoteToSpectator(conn: Connection): Promise<void> {
     const userId = conn.userId;
-    if (userId === null) return;
+
+    if (userId === null) {
+      return;
+    }
 
     const userConns = this.connectionsByUser.get(userId);
+
     if (userConns !== undefined) {
       userConns.delete(conn.connectionId);
-      if (userConns.size === 0) this.connectionsByUser.delete(userId);
+
+      if (userConns.size === 0) {
+        this.connectionsByUser.delete(userId);
+      }
     }
+
     this.spectators.add(conn.connectionId);
     conn.userId = null;
     this.authCache.evict(conn.connectionId);
@@ -367,14 +451,20 @@ export class RoomActor {
     // Mirror the `detach` "last conn drops" path: the Member is now
     // effectively offline. Persist `lastSeenAt` so the TTL sweep can free
     // the slot if the User never reconnects, and emit `member_offline`.
-    if (this.isUserOnline(userId)) return;
+    if (this.isUserOnline(userId)) {
+      return;
+    }
+
     const info = this.members.get(userId);
-    if (info === undefined) return;
+
+    if (info === undefined) {
+      return;
+    }
 
     const lastSeenAt = this.now();
     this.members.set(userId, { ...info, lastSeenAt });
     await setMemberLastSeen(this.db, this.room.id, userId, lastSeenAt);
-    this.emitTransient<MemberOfflinePayload>("room.member_offline", {
+    this.emitTransient("room.member_offline", {
       userId,
       slot: info.slot,
     });
@@ -391,19 +481,31 @@ export class RoomActor {
     // resolves and finds the row the first admission inserted.
     const next = this.admissionChain.then(() => {
       const existing = this.members.get(userId);
-      if (existing !== undefined) return existing;
+
+      if (existing !== undefined) {
+        return existing;
+      }
+
       return this.admitNewMember(userId);
     });
+
     this.admissionChain = next.catch(() => undefined);
+
     return next;
   }
 
   private async admitNewMember(userId: string): Promise<MemberInfo | null> {
     const takenSlots = new Set<number>();
-    for (const info of this.members.values()) takenSlots.add(info.slot);
+
+    for (const info of this.members.values()) {
+      takenSlots.add(info.slot);
+    }
 
     const slot = allocateSlot(takenSlots);
-    if (slot === null) return null;
+
+    if (slot === null) {
+      return null;
+    }
 
     const displayName = (await loadDisplayName(this.db, userId)) ?? userId;
     const joinedAt = this.now();
@@ -413,7 +515,7 @@ export class RoomActor {
     const info: MemberInfo = { slot, displayName, lastSeenAt: null };
     this.members.set(userId, info);
 
-    await this.emitDurableSystem<MemberJoinedPayload>("room.member_joined", {
+    await this.emitDurableSystem("room.member_joined", {
       userId,
       slot,
       displayName,
@@ -424,23 +526,29 @@ export class RoomActor {
 
   // Short-circuits before the DB count: an existing Member of this Room isn't acquiring a new Membership.
   private async isUnderMembershipCap(userId: string): Promise<boolean> {
-    if (this.members.has(userId)) return true;
+    if (this.members.has(userId)) {
+      return true;
+    }
 
     const count = await countMembershipsForUser(this.db, userId);
+
     return count < MEMBERSHIP_CAP;
   }
 
   private isUserOnline(userId: string): boolean {
     const set = this.connectionsByUser.get(userId);
+
     return set !== undefined && set.size > 0;
   }
 
   private trackConnectionForUser(conn: Connection, userId: string): void {
     let set = this.connectionsByUser.get(userId);
+
     if (set === undefined) {
       set = new Set();
       this.connectionsByUser.set(userId, set);
     }
+
     set.add(conn.connectionId);
   }
 
@@ -452,12 +560,15 @@ export class RoomActor {
     if (this.spectators.has(conn.connectionId)) {
       if (conn.userId === null) {
         this.sendRejection(conn, intent.intentId, "spectator_cannot_act");
+
         return null;
       }
 
       const promoted = await this.tryPromoteSpectator(conn, conn.userId);
+
       if (!promoted.ok) {
         this.sendRejection(conn, intent.intentId, promoted.reason);
+
         return null;
       }
 
@@ -467,18 +578,26 @@ export class RoomActor {
     // Non-Spectator connection: attach() only tracks Members with a concrete userId. The null check is defensive; if it ever fires, the actor is in an inconsistent state.
     if (conn.userId === null) {
       this.sendRejection(conn, intent.intentId, "spectator_cannot_act");
+
       return null;
     }
+
     return conn.userId;
   }
 
   // Cap re-check matters: a cap-downgrade Spectator who left another Room in a different tab gets promoted here on their next action.
   private async tryPromoteSpectator(conn: Connection, userId: string): Promise<PromoteResult> {
     const underCap = await this.isUnderMembershipCap(userId);
-    if (!underCap) return { ok: false, reason: "membership_cap" };
+
+    if (!underCap) {
+      return { ok: false, reason: "membership_cap" };
+    }
 
     const allocated = await this.ensureAdmitted(userId);
-    if (allocated === null) return { ok: false, reason: "room_full" };
+
+    if (allocated === null) {
+      return { ok: false, reason: "room_full" };
+    }
 
     this.spectators.delete(conn.connectionId);
 
@@ -488,7 +607,7 @@ export class RoomActor {
     if (!wasOnline) {
       this.members.set(userId, { ...allocated, lastSeenAt: null });
       await setMemberLastSeen(this.db, this.room.id, userId, null);
-      this.emitTransient<MemberOnlinePayload>("room.member_online", {
+      this.emitTransient("room.member_online", {
         userId,
         slot: allocated.slot,
       });
@@ -507,11 +626,13 @@ export class RoomActor {
       from: null,
       durable: false,
     };
+
     conn.send(rejection);
   }
 
   private buildSnapshot(conn: Connection, reason?: SpectatorReason): EventEnvelope {
-    const members: RoomMember[] = [];
+    const members: Array<RoomMember> = [];
+
     for (const [userId, info] of this.members) {
       members.push({
         userId,
@@ -525,17 +646,22 @@ export class RoomActor {
     const own = conn.userId === null ? undefined : this.members.get(conn.userId);
     const isMember = own !== undefined;
 
+    const payload: RoomSnapshotPayload = {
+      members,
+      recentEvents: this.recentDurableEvents.slice(-SNAPSHOT_EVENT_COUNT),
+      spectatorCount: this.spectators.size,
+      yourRole: isMember ? "member" : "spectator",
+      yourSlot: own?.slot ?? null,
+      yourUserId: conn.userId,
+    };
+
+    if (reason !== undefined) {
+      payload.reason = reason;
+    }
+
     return {
       kind: "room.snapshot",
-      payload: {
-        members,
-        recentEvents: this.recentDurableEvents.slice(-SNAPSHOT_EVENT_COUNT),
-        spectatorCount: this.spectators.size,
-        yourRole: isMember ? "member" : "spectator",
-        yourSlot: own?.slot ?? null,
-        yourUserId: conn.userId,
-        ...(reason === undefined ? {} : { reason }),
-      },
+      payload,
       id: this.nextEventId(),
       ts: this.now(),
       position: this.nextPosition,
@@ -544,9 +670,9 @@ export class RoomActor {
     };
   }
 
-  private async emitDurableSystem<TPayload>(
-    kind: "room.member_joined" | "room.member_left",
-    payload: TPayload,
+  private async emitDurableSystem<TKind extends "room.member_joined" | "room.member_left">(
+    kind: TKind,
+    payload: SystemEventPayloads[TKind],
   ): Promise<void> {
     const event: EventEnvelope = {
       kind,
@@ -557,6 +683,7 @@ export class RoomActor {
       from: null,
       durable: true,
     };
+
     this.nextPosition += 1;
 
     await this.persistAndPrune(event);
@@ -564,9 +691,9 @@ export class RoomActor {
     this.broadcast(event);
   }
 
-  private emitTransient<TPayload>(
-    kind: "room.member_online" | "room.member_offline",
-    payload: TPayload,
+  private emitTransient<TKind extends "room.member_online" | "room.member_offline">(
+    kind: TKind,
+    payload: SystemEventPayloads[TKind],
   ): void {
     // Transient events use `nextPosition` as a marker for "the state up to
     // here"; they do not consume a durable slot. This matches the slice-01
@@ -586,16 +713,23 @@ export class RoomActor {
 
   private pushRecentDurable(ev: EventEnvelope): void {
     this.recentDurableEvents.push(ev);
+
     if (this.recentDurableEvents.length > SNAPSHOT_EVENT_COUNT) {
       this.recentDurableEvents = this.recentDurableEvents.slice(-SNAPSHOT_EVENT_COUNT);
     }
   }
 
   private async ensureRehydrated(): Promise<void> {
-    if (this.rehydrated) return;
-    if (this.rehydratePromise) return this.rehydratePromise;
+    if (this.rehydrated) {
+      return;
+    }
+
+    if (this.rehydratePromise) {
+      return this.rehydratePromise;
+    }
 
     this.rehydratePromise = this.runRehydrate();
+
     try {
       await this.rehydratePromise;
     } finally {
@@ -606,9 +740,12 @@ export class RoomActor {
   private async runRehydrate(): Promise<void> {
     const { durableEvents, nextPosition, members } = await rehydrateRoom(this.db, this.room);
 
-    const chatEvents: ChatEvent[] = [];
+    const chatEvents: Array<ChatEvent> = [];
+
     for (const event of durableEvents) {
-      if (event.kind === "chat.message_sent") chatEvents.push(event as ChatEvent);
+      if (event.kind === "chat.message_sent") {
+        chatEvents.push(event);
+      }
     }
 
     this.state = this.reducer.rehydrate(this.state, chatEvents);
@@ -616,7 +753,10 @@ export class RoomActor {
     this.nextPosition = nextPosition;
 
     this.members.clear();
-    for (const [userId, info] of members) this.members.set(userId, info);
+
+    for (const [userId, info] of members) {
+      this.members.set(userId, info);
+    }
 
     this.rehydrated = true;
   }
@@ -628,10 +768,13 @@ export class RoomActor {
   private broadcast(ev: EventEnvelope): void {
     // Per-kind toggle: some transient broadcasts (e.g. `chat.typing`) are
     // not meaningful to Spectators and the protocol opts them out.
-    const allowSpectators =
-      ev.kind in broadcastToSpectators ? broadcastToSpectators[ev.kind as EventKind] : true;
+    const allowSpectators = isEventKind(ev.kind) ? broadcastToSpectators[ev.kind] : true;
+
     for (const [connId, conn] of this.connections) {
-      if (!allowSpectators && this.spectators.has(connId)) continue;
+      if (!allowSpectators && this.spectators.has(connId)) {
+        continue;
+      }
+
       conn.send(ev);
     }
   }

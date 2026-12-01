@@ -1,15 +1,26 @@
 import type { PlopTypes } from "@turbo/gen";
-import * as fs from "node:fs";
-import * as path from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
 
-type PackageJson = {
-  name: string;
-  exports: Record<string, string | { types: string; import: string }>;
-};
+// Plop hands prompt answers over untyped; parse them once at the top of each
+// action so the rest of the generator works with known shapes.
+const packageAnswers = z.object({ flavor: z.enum(["lib", "ui"]) });
+
+const exportAnswers = z.object({ pkg: z.string(), duck: z.string() });
+
+// The whole manifest is kept as an ordered JSON record so every other field
+// round-trips untouched (and in place) on write; only `exports` is typed.
+const packageJsonRecord = z.record(z.string(), z.json());
+
+const packageExports = z.object({
+  exports: z.record(
+    z.string(),
+    z.union([z.string(), z.object({ types: z.string(), import: z.string() })]),
+  ),
+});
 
 export default function generator(plop: PlopTypes.NodePlopAPI): void {
-  plop.setHelper("eq", (a: unknown, b: unknown) => a === b);
-
   plop.setGenerator("package", {
     description: "Scaffold a new package in packages/<name>",
     prompts: [
@@ -37,9 +48,10 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
       },
     ],
     actions: (answers) => {
-      const flavor = answers?.["flavor"] as "lib" | "ui";
+      const { flavor } = packageAnswers.parse(answers);
       const base = "packages/{{name}}";
-      const actions: PlopTypes.ActionType[] = [
+
+      const actions: Array<PlopTypes.ActionType> = [
         {
           type: "add",
           path: `${base}/package.json`,
@@ -71,6 +83,7 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
           templateFile: `templates/${flavor}/starter.test.hbs`,
         },
       ];
+
       if (flavor === "ui") {
         actions.push({
           type: "add",
@@ -78,11 +91,13 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
           templateFile: "templates/ui/styles.css.hbs",
         });
       }
+
       actions.push({
         type: "add",
         path: `${base}/.gitignore`,
         templateFile: "templates/.gitignore.hbs",
       });
+
       return actions;
     },
   });
@@ -95,7 +110,7 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
         name: "pkg",
         message: "Package directory under packages/ (e.g., royalty):",
         validate: (input: string) =>
-          fs.existsSync(path.join("packages", input, "package.json")) ||
+          existsSync(join("packages", input, "package.json")) ||
           `packages/${input}/package.json not found`,
       },
       {
@@ -108,15 +123,18 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
     ],
     actions: [
       (answers) => {
-        const pkg = answers?.["pkg"] as string;
-        const duck = answers?.["duck"] as string;
-        const pkgPath = path.join("packages", pkg, "package.json");
-        const json = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as PackageJson;
-        json.exports[`./${duck}`] = {
+        const { pkg, duck } = exportAnswers.parse(answers);
+        const pkgPath = join("packages", pkg, "package.json");
+        const manifest = packageJsonRecord.parse(JSON.parse(readFileSync(pkgPath, "utf8")));
+        const { exports } = packageExports.parse(manifest);
+
+        exports[`./${duck}`] = {
           types: `./dist/${duck}.d.ts`,
           import: `./dist/${duck}.js`,
         };
-        fs.writeFileSync(pkgPath, `${JSON.stringify(json, null, 2)}\n`);
+
+        writeFileSync(pkgPath, `${JSON.stringify({ ...manifest, exports }, null, 2)}\n`);
+
         return `Added "./${duck}" to ${pkgPath}`;
       },
     ],

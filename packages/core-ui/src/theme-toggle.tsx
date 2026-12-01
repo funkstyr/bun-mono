@@ -1,17 +1,15 @@
-import { type JSX, useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
+import type { JSX } from "react";
 import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { Button } from "./button";
+import { useIsClient } from "./use-is-client";
 
 function ThemeToggle(): JSX.Element {
   const { resolvedTheme, setTheme } = useTheme();
 
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const isClient = useIsClient();
 
   const isDark = resolvedTheme === "dark";
 
@@ -24,7 +22,7 @@ function ThemeToggle(): JSX.Element {
       variant="ghost"
       size="icon"
       aria-label="Toggle dark mode"
-      aria-pressed={mounted ? isDark : undefined}
+      aria-pressed={isClient ? isDark : undefined}
       onClick={toggle}
     >
       <SunIcon aria-hidden="true" className="hidden dark:block" />

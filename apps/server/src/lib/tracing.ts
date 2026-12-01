@@ -31,7 +31,7 @@ const sdk = new NodeSDK({
   traceExporter,
   metricReader: new PeriodicExportingMetricReader({
     exporter: metricExporter,
-    exportIntervalMillis: 30000,
+    exportIntervalMillis: 30_000,
   }),
   instrumentations: [
     getNodeAutoInstrumentations({

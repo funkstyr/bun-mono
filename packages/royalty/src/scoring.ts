@@ -1,12 +1,14 @@
 import type { Seat, Title } from "./engine";
 import type { LifetimeBlob, RoleCounts, SessionBlob, SessionSummary } from "./storage";
 
-export function recordGameOver(
+export type GameOverResult = { lifetime: LifetimeBlob; sessionRoleCounts: RoleCounts };
+
+export function scoreGameOver(
   lifetime: LifetimeBlob,
   sessionRoleCounts: RoleCounts,
   humanSeat: Seat,
   titles: Record<Seat, Title>,
-): { lifetime: LifetimeBlob; sessionRoleCounts: RoleCounts } {
+): GameOverResult {
   const title = titles[humanSeat];
 
   const nextSessionCounts: RoleCounts = {

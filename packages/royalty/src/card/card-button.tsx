@@ -1,4 +1,5 @@
-import { type JSX, useCallback } from "react";
+import { useCallback } from "react";
+import type { JSX } from "react";
 
 import type { Card } from "../engine";
 import { isRedSuit, rankLabel, SUIT_LABEL } from "./card-labels";
@@ -17,6 +18,7 @@ export function CardButton({
   onClick,
 }: CardButtonProps): JSX.Element {
   const handleClick = useCallback(() => onClick(card), [onClick, card]);
+
   return (
     <button
       type="button"

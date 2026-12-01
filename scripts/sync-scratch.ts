@@ -7,38 +7,47 @@
  */
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { z } from "zod";
 
 const BACKUP_DIR = ".scratch/backup";
 
-type Issue = {
-  number: number;
-  title: string;
-  body: string;
-  state: "OPEN" | "CLOSED";
-  labels: { name: string }[];
-  createdAt: string;
-  updatedAt: string;
-  closedAt: string | null;
-};
+const issueSchema = z.object({
+  number: z.number().int(),
+  title: z.string(),
+  body: z.string(),
+  state: z.enum(["OPEN", "CLOSED"]),
+  labels: z.array(z.object({ name: z.string() })),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  closedAt: z.string().nullable(),
+});
+
+const issueListSchema = z.array(issueSchema);
+
+type Issue = z.infer<typeof issueSchema>;
 
 const slugify = (s: string) =>
   s
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replaceAll(/[^a-z0-9]+/g, "-")
+    .replaceAll(/^-+|-+$/g, "")
     .slice(0, 60);
 
-const ghJson = async <T>(args: string[]): Promise<T> => {
+const ghText = async (args: Array<string>): Promise<string> => {
   const proc = Bun.spawn(["gh", ...args], { stdout: "pipe", stderr: "pipe" });
   const out = await new Response(proc.stdout).text();
   const err = await new Response(proc.stderr).text();
   const code = await proc.exited;
-  if (code !== 0) throw new Error(`gh ${args.join(" ")} failed: ${err}`);
-  return JSON.parse(out) as T;
+
+  if (code !== 0) {
+    throw new Error(`gh ${args.join(" ")} failed: ${err}`);
+  }
+
+  return out;
 };
 
-const fetchAll = (): Promise<Issue[]> =>
-  ghJson<Issue[]>([
+const fetchAll = async (): Promise<Array<Issue>> => {
+  const out = await ghText([
     "issue",
     "list",
     "--state",
@@ -49,8 +58,12 @@ const fetchAll = (): Promise<Issue[]> =>
     "number,title,body,state,labels,createdAt,updatedAt,closedAt",
   ]);
 
+  return issueListSchema.parse(JSON.parse(out));
+};
+
 const renderIssue = (issue: Issue): string => {
   const labels = issue.labels.map((l) => l.name).toSorted();
+
   const fm = [
     "---",
     `number: ${issue.number}`,
@@ -63,6 +76,7 @@ const renderIssue = (issue: Issue): string => {
   ]
     .filter(Boolean)
     .join("\n");
+
   return `${fm}\n\n# ${issue.title}\n\n${issue.body.trim()}\n`;
 };
 

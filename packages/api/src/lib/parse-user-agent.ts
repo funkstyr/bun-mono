@@ -20,6 +20,7 @@ export function parseUserAgent(ua: string | null): ParsedUserAgent {
     const { type: deviceType, vendor, model } = result.device;
 
     let device: string;
+
     if (vendor && model) {
       device = `${vendor} ${model}`;
     } else if (model) {

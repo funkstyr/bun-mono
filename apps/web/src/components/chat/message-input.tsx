@@ -1,4 +1,5 @@
-import { useCallback, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 
@@ -16,7 +17,10 @@ export function MessageInput({ onSend, onTyping, disabled }: Props): React.React
   const handleChange = useCallback(
     (e: ChangeEvent<HTMLTextAreaElement>): void => {
       setText(e.target.value);
-      if (e.target.value.length > 0) onTyping();
+
+      if (e.target.value.length > 0) {
+        onTyping();
+      }
     },
     [onTyping],
   );
@@ -25,7 +29,11 @@ export function MessageInput({ onSend, onTyping, disabled }: Props): React.React
     (e: FormEvent): void => {
       e.preventDefault();
       const trimmed = text.trim();
-      if (trimmed.length === 0 || trimmed.length > MAX) return;
+
+      if (trimmed.length === 0 || trimmed.length > MAX) {
+        return;
+      }
+
       onSend(trimmed);
       setText("");
     },

@@ -68,6 +68,14 @@
       "types": "./dist/theme-toggle.d.ts",
       "import": "./dist/theme-toggle.js"
     },
+    "./toast": {
+      "types": "./dist/toast.d.ts",
+      "import": "./dist/toast.js"
+    },
+    "./use-is-client": {
+      "types": "./dist/use-is-client.d.ts",
+      "import": "./dist/use-is-client.js"
+    },
     "./utils": {
       "types": "./dist/utils.d.ts",
       "import": "./dist/utils.js"

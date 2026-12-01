@@ -25,6 +25,10 @@ function RouteComponent() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (messages.length === 0) {
+      return;
+    }
+
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
@@ -32,8 +36,13 @@ function RouteComponent() {
     (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       const text = input.trim();
-      if (!text) return;
-      sendMessage({ text });
+
+      if (!text) {
+        return;
+      }
+
+      // useChat catches request errors itself and surfaces them via `error`.
+      void sendMessage({ text });
       setInput("");
     },
     [input, sendMessage],
@@ -74,6 +83,7 @@ function RouteComponent() {
                     </Streamdown>
                   );
                 }
+
                 return null;
               })}
             </div>

@@ -15,7 +15,11 @@ export const Route = createFileRoute("/tic-tac-toe")({
   component: RouteComponent,
   validateSearch: (search): TicTacToeSearch => {
     const parsed = ticTacToeSearchSchema(search);
-    if (parsed instanceof type.errors) return { difficulty: "easy" };
+
+    if (parsed instanceof type.errors) {
+      return { difficulty: "easy" };
+    }
+
     return { difficulty: parsed.difficulty ?? "easy" };
   },
 });

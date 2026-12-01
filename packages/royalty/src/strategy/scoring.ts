@@ -1,14 +1,7 @@
-import {
-  ALL_SEATS,
-  rankIndex,
-  type Card,
-  type GameState,
-  type Hand,
-  type HandType,
-  type Rank,
-  type Seat,
-} from "../engine";
-import { cardKey, type CardKey } from "./cards-out";
+import { ALL_SEATS, rankIndex, topCard } from "../engine";
+import type { Card, GameState, Hand, HandType, Rank, Seat } from "../engine";
+import { cardKey } from "./cards-out";
+import type { CardKey } from "./cards-out";
 import {
   COMBO_BREAK_COST,
   ENDGAME_HAND_SIZE,
@@ -51,7 +44,7 @@ const COST_MID_SINGLETON = 10;
 export function scorePlay(
   candidate: Hand,
   state: GameState,
-  ownHand: readonly Card[],
+  ownHand: ReadonlyArray<Card>,
   _cardsOut: Set<CardKey>,
   ownSeat: Seat,
 ): number {
@@ -60,8 +53,14 @@ export function scorePlay(
   const isLead = state.trick.top === null;
 
   if (candidate.type === "bomb") {
-    if (isFinisher) return BOMB_FINISHER_SCORE;
-    if (!isLead && opponentAtEndgame) return BOMB_DEFENSIVE_SCORE;
+    if (isFinisher) {
+      return BOMB_FINISHER_SCORE;
+    }
+
+    if (!isLead && opponentAtEndgame) {
+      return BOMB_DEFENSIVE_SCORE;
+    }
+
     return BOMB_PRESERVE_SCORE;
   }
 
@@ -70,18 +69,23 @@ export function scorePlay(
   if (isLead) {
     if (opponentAtEndgame) {
       if (candidate.type === "single") {
-        return ENDGAME_SINGLE_BASE + rankIndex(candidate.cards[0]!.rank);
+        return ENDGAME_SINGLE_BASE + rankIndex(topCard(candidate).rank);
       }
+
       return ENDGAME_NON_SINGLE_BASE - breakCost;
     }
 
     if (candidate.type === "single") {
-      const r = candidate.cards[0]!.rank;
-      if (r === "A" || r === "2") return NO_A2_LEAD_SCORE;
+      const r = topCard(candidate).rank;
+
+      if (r === "A" || r === "2") {
+        return NO_A2_LEAD_SCORE;
+      }
     }
 
     const typeScore = leadTypeScore(candidate.type);
-    const rankAdj = -rankIndex(topCardOf(candidate).rank);
+    const rankAdj = -rankIndex(topCard(candidate).rank);
+
     return typeScore + rankAdj - breakCost;
   }
 
@@ -91,44 +95,84 @@ export function scorePlay(
     !opponentAtEndgame &&
     ownHand.length >= STRATEGIC_PASS_MIN_HAND_SIZE
   ) {
-    const r = rankIndex(candidate.cards[0]!.rank);
-    if (r >= rankIndex(HIGH_SINGLE_PASS_THRESHOLD)) return STRATEGIC_PASS_SCORE;
+    const r = rankIndex(topCard(candidate).rank);
+
+    if (r >= rankIndex(HIGH_SINGLE_PASS_THRESHOLD)) {
+      return STRATEGIC_PASS_SCORE;
+    }
   }
 
-  const rankAdj = -rankIndex(topCardOf(candidate).rank);
+  const rankAdj = -rankIndex(topCard(candidate).rank);
   const finisherBonus = isFinisher ? FINISHER_BONUS : 0;
+
   return RESPOND_BASE + rankAdj - breakCost + finisherBonus;
 }
 
-export function scoreReturnCard(card: Card, ownHand: readonly Card[]): number {
+export function scoreReturnCard(card: Card, ownHand: ReadonlyArray<Card>): number {
   const sameRankCount = ownHand.filter((c) => c.rank === card.rank).length;
-  if (sameRankCount >= 4) return Number.POSITIVE_INFINITY;
-  if (card.rank === "2" || card.rank === "A") return COST_VERY_HIGH;
-  if (card.rank === "K") return COST_HIGH;
-  if (sameRankCount >= 3) return COST_TRIPLE_MEMBER;
-  if (sameRankCount >= 2) return pairMemberCost(card.rank);
+
+  if (sameRankCount >= 4) {
+    return Number.POSITIVE_INFINITY;
+  }
+
+  if (card.rank === "2" || card.rank === "A") {
+    return COST_VERY_HIGH;
+  }
+
+  if (card.rank === "K") {
+    return COST_HIGH;
+  }
+
+  if (sameRankCount >= 3) {
+    return COST_TRIPLE_MEMBER;
+  }
+
+  if (sameRankCount >= 2) {
+    return pairMemberCost(card.rank);
+  }
 
   const r = rankIndex(card.rank);
   const bandLo = rankIndex(MID_RANK_RETURN_BAND[0]);
   const bandHi = rankIndex(MID_RANK_RETURN_BAND[1]);
-  if (r >= bandLo && r <= bandHi) return COST_MID_SINGLETON;
+
+  if (r >= bandLo && r <= bandHi) {
+    return COST_MID_SINGLETON;
+  }
+
   return COST_LOW_SINGLETON;
 }
 
 function pairMemberCost(rank: Rank): number {
   const r = rankIndex(rank);
-  if (r <= rankIndex(5)) return COST_LOW_PAIR_MEMBER;
-  if (r >= rankIndex("J")) return COST_HIGH_PAIR_MEMBER;
+
+  if (r <= rankIndex(5)) {
+    return COST_LOW_PAIR_MEMBER;
+  }
+
+  if (r >= rankIndex("J")) {
+    return COST_HIGH_PAIR_MEMBER;
+  }
+
   return COST_MID_PAIR_MEMBER;
 }
 
 function hasOpponentAtEndgame(state: GameState, ownSeat: Seat): boolean {
   for (const seat of ALL_SEATS) {
-    if (seat === ownSeat) continue;
+    if (seat === ownSeat) {
+      continue;
+    }
+
     const p = state.players[seat];
-    if (p.finishedAt !== null) continue;
-    if (p.hand.length === ENDGAME_HAND_SIZE) return true;
+
+    if (p.finishedAt !== null) {
+      continue;
+    }
+
+    if (p.hand.length === ENDGAME_HAND_SIZE) {
+      return true;
+    }
   }
+
   return false;
 }
 
@@ -146,47 +190,80 @@ function leadTypeScore(type: HandType): number {
       return LEAD_BASE_SINGLE;
     case "bomb":
       return 0;
+    default: {
+      const unknownType: never = type;
+
+      throw new Error(`unknown hand type: ${String(unknownType)}`);
+    }
   }
 }
 
-function topCardOf(hand: Hand): Card {
-  return hand.cards[hand.cards.length - 1]!;
-}
-
-function comboBreakCost(candidate: Hand, ownHand: readonly Card[]): number {
+function comboBreakCost(candidate: Hand, ownHand: ReadonlyArray<Card>): number {
   const usedKeys = new Set<CardKey>();
-  for (const c of candidate.cards) usedKeys.add(cardKey(c));
 
-  const byRank = new Map<Rank, Card[]>();
+  for (const c of candidate.cards) {
+    usedKeys.add(cardKey(c));
+  }
+
+  const byRank = new Map<Rank, Array<Card>>();
+
   for (const c of ownHand) {
     let arr = byRank.get(c.rank);
+
     if (!arr) {
       arr = [];
       byRank.set(c.rank, arr);
     }
+
     arr.push(c);
   }
 
   let cost = 0;
+
   for (const [rank, group] of byRank) {
     const n = group.length;
-    if (n < 2) continue;
-    let used = 0;
-    for (const c of group) {
-      if (usedKeys.has(cardKey(c))) used++;
+
+    if (n < 2) {
+      continue;
     }
-    if (used === 0 || used === n) continue;
+
+    let used = 0;
+
+    for (const c of group) {
+      if (usedKeys.has(cardKey(c))) {
+        used++;
+      }
+    }
+
+    if (used === 0 || used === n) {
+      continue;
+    }
+
     cost += brokenRankCost(rank, n);
   }
+
   return cost;
 }
 
 function brokenRankCost(rank: Rank, groupSize: number): number {
-  if (groupSize === 4) return COMBO_BREAK_COST.bomb;
-  if (groupSize === 3) return COMBO_BREAK_COST.triple;
+  if (groupSize === 4) {
+    return COMBO_BREAK_COST.bomb;
+  }
+
+  if (groupSize === 3) {
+    return COMBO_BREAK_COST.triple;
+  }
+
   const base = COMBO_BREAK_COST.pair;
   const r = rankIndex(rank);
-  if (r <= rankIndex(5)) return base * LOW_PAIR_BREAK_FACTOR;
-  if (r >= rankIndex("J")) return base * HIGH_PAIR_BREAK_FACTOR;
+
+  if (r <= rankIndex(5)) {
+    return base * LOW_PAIR_BREAK_FACTOR;
+  }
+
+  if (r >= rankIndex("J")) {
+    return base * HIGH_PAIR_BREAK_FACTOR;
+  }
+
   return base;
 }

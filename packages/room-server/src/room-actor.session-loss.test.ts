@@ -15,7 +15,7 @@ import {
 import type { TestDb } from "./_test-utils";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
-import type { AnyLibSQLDatabase, AuthRevalidator, RoomRow } from "./types";
+import type { AuthRevalidator, RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -26,10 +26,11 @@ beforeEach(async () => {
 
 describe("RoomActor — session-loss demotion on intent", () => {
   it("calls the per-conn revalidator at most once per ~60s for repeated intents", async () => {
-    let clock = 1_000;
+    let clock = 1000;
     const revalidator = vi.fn<AuthRevalidator>(async () => ({ userId: "alice" }));
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -53,12 +54,14 @@ describe("RoomActor — session-loss demotion on intent", () => {
 
   it("demotes the conn and rejects with auth_lost when the revalidator returns null", async () => {
     let sessionValid = true;
+
     const revalidator = vi.fn<AuthRevalidator>(async () =>
       sessionValid ? { userId: "alice" } : null,
     );
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
-      now: () => 1_000,
+      db: testDb,
+      now: () => 1000,
       nextEventId: makeIdCounter(),
     });
 
@@ -81,9 +84,10 @@ describe("RoomActor — session-loss demotion on intent", () => {
   it("emits member_offline on the demotion when the conn was the User's only one", async () => {
     let sessionValid = true;
     const revalidator: AuthRevalidator = async () => (sessionValid ? { userId: "alice" } : null);
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
-      now: () => 1_000,
+      db: testDb,
+      now: () => 1000,
       nextEventId: makeIdCounter(),
     });
 
@@ -104,9 +108,10 @@ describe("RoomActor — session-loss demotion on intent", () => {
   it("leaves the User's room_member row intact after session-loss demotion", async () => {
     let sessionValid = true;
     const revalidator: AuthRevalidator = async () => (sessionValid ? { userId: "alice" } : null);
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
-      now: () => 1_000,
+      db: testDb,
+      now: () => 1000,
       nextEventId: makeIdCounter(),
     });
 
@@ -124,9 +129,10 @@ describe("RoomActor — session-loss demotion on intent", () => {
   it("rejects subsequent intents from a demoted conn with spectator_cannot_act", async () => {
     let sessionValid = true;
     const revalidator: AuthRevalidator = async () => (sessionValid ? { userId: "alice" } : null);
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
-      now: () => 1_000,
+      db: testDb,
+      now: () => 1000,
       nextEventId: makeIdCounter(),
     });
 
@@ -147,9 +153,10 @@ describe("RoomActor — session-loss demotion on intent", () => {
   it("does not emit member_offline when another conn keeps the User online", async () => {
     let sessionValid = true;
     const revalidator: AuthRevalidator = async () => (sessionValid ? { userId: "alice" } : null);
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
-      now: () => 1_000,
+      db: testDb,
+      now: () => 1000,
       nextEventId: makeIdCounter(),
     });
 
@@ -179,9 +186,10 @@ describe("RoomActor — session-loss demotion on intent", () => {
     // emitted (her `room_member` row was never deleted).
     let sessionValid = true;
     const revalidator: AuthRevalidator = async () => (sessionValid ? { userId: "alice" } : null);
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
-      now: () => 1_000,
+      db: testDb,
+      now: () => 1000,
       nextEventId: makeIdCounter(),
     });
 
@@ -216,9 +224,10 @@ describe("RoomActor — session-loss demotion on intent", () => {
 
   it("does not run the revalidator on Spectator intents", async () => {
     const revalidator = vi.fn<AuthRevalidator>(async () => ({ userId: "alice" }));
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
-      now: () => 1_000,
+      db: testDb,
+      now: () => 1000,
       nextEventId: makeIdCounter(),
     });
 

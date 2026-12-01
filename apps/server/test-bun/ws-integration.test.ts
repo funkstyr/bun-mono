@@ -16,32 +16,31 @@ import { createClient } from "@libsql/client";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import type { RouterClient } from "@orpc/server";
+import { type } from "arktype";
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdirSync, rmSync } from "node:fs";
-import { dirname, resolve as resolvePath } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve as resolvePath } from "node:path";
 
 import type { AppRouter } from "@bun-mono/api/routers/index";
 import { applyMigrations } from "@bun-mono/db/test-migrate";
 
 const TEST_PORT = 3987;
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 const tmpDir = resolvePath(here, "..", ".vitest-tmp");
 const dbFile = resolvePath(tmpDir, "test.db");
 
 // Set env BEFORE importing ../src/index — `@bun-mono/env/server` reads
 // process.env at module init and `@bun-mono/db` opens libsql in the same tick.
 process.env["DATABASE_URL"] = `file:${dbFile}`;
-process.env["BETTER_AUTH_SECRET"] = "test-secret-32-chars-long-1234567";
-process.env["BETTER_AUTH_URL"] = `http://localhost:${TEST_PORT}`;
-process.env["CORS_ORIGIN"] = `http://localhost:${TEST_PORT}`;
-process.env["NODE_ENV"] = "test";
 
-type AppExport = {
-  fetch: (req: Request) => Response | Promise<Response>;
-  websocket: Bun.WebSocketHandler<unknown>;
-};
+process.env["BETTER_AUTH_SECRET"] = "test-secret-32-chars-long-1234567";
+
+process.env["BETTER_AUTH_URL"] = `http://localhost:${TEST_PORT}`;
+
+process.env["CORS_ORIGIN"] = `http://localhost:${TEST_PORT}`;
+
+process.env["NODE_ENV"] = "test";
 
 let server: ReturnType<typeof Bun.serve> | null = null;
 
@@ -54,10 +53,12 @@ async function resetDb(): Promise<void> {
 }
 
 async function startServer(): Promise<void> {
-  const mod = (await import("../src/index")) as { default: AppExport };
+  const mod = await import("../src/index");
+
   if (!mod.default.websocket) {
     throw new Error("apps/server default export missing `websocket`");
   }
+
   server = Bun.serve({
     port: TEST_PORT,
     fetch: mod.default.fetch,
@@ -74,62 +75,85 @@ beforeAll(async () => {
   await startServer();
 });
 
-afterAll(() => {
-  server?.stop(true);
+afterAll(async () => {
+  await server?.stop(true);
 });
+
+const signupResponse = type({ user: { id: "string" } });
 
 async function signup(name: string): Promise<{ userId: string; cookie: string }> {
   const email = `${name}@test.local`;
+
   const res = await fetch(`http://localhost:${TEST_PORT}/api/auth/sign-up/email`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password: "password123", name }),
   });
-  if (!res.ok) throw new Error(`signup failed: ${res.status} ${await res.text()}`);
+
+  if (!res.ok) {
+    throw new Error(`signup failed: ${res.status} ${await res.text()}`);
+  }
+
   const setCookie = res.headers.get("set-cookie");
-  if (!setCookie) throw new Error("no cookie set");
+
+  if (!setCookie) {
+    throw new Error("no cookie set");
+  }
+
   const cookie = setCookie.split(";")[0]!;
-  const body = (await res.json()) as { user: { id: string } };
+  const body = signupResponse.assert(await res.json());
+
   return { userId: body.user.id, cookie };
 }
 
 function rpcClient(cookie: string): RouterClient<AppRouter> {
   const link = new RPCLink({
     url: `http://localhost:${TEST_PORT}/rpc`,
-    fetch: (url, options) => {
-      const headers = new Headers((options as RequestInit | undefined)?.headers);
-      headers.set("Cookie", cookie);
-      return fetch(url, { ...options, headers });
-    },
+    headers: { Cookie: cookie },
   });
-  return createORPCClient(link) as RouterClient<AppRouter>;
+
+  return createORPCClient<RouterClient<AppRouter>>(link);
 }
 
 async function createRoom(cookie: string): Promise<string> {
   const client = rpcClient(cookie);
   const { slug } = await client.room.create({ kind: "chat" });
+
   return slug;
 }
 
-type Buffered = { ws: WebSocket; queue: unknown[]; waiters: ((m: unknown) => void)[] };
+// Every server frame is an envelope with a `kind` discriminator; tests parse
+// the rest of the shape per-kind via `.assert` on the event they await.
+const serverFrame = type({ kind: "string", payload: "unknown" });
+
+type ServerFrame = typeof serverFrame.infer;
+
+type Buffered = {
+  ws: WebSocket;
+  queue: Array<ServerFrame>;
+  waiters: Array<(m: ServerFrame) => void>;
+};
 
 function openWs(slug: string, cookie: string | null): Promise<Buffered> {
   return new Promise((resolve, reject) => {
     const url = `ws://localhost:${TEST_PORT}/ws/room/${slug}`;
+
     // Bun's WebSocket accepts a 2nd-arg `headers` option (not in browser spec).
-    const ws = cookie
-      ? new WebSocket(url, { headers: { Cookie: cookie } } as unknown as string)
-      : new WebSocket(url);
+    const ws = cookie ? new WebSocket(url, { headers: { Cookie: cookie } }) : new WebSocket(url);
 
     // Attach the message listener BEFORE `open` resolves so we don't miss the
     // first snapshot frame between the handshake and the listener.
-    const queue: unknown[] = [];
-    const waiters: ((m: unknown) => void)[] = [];
+    const queue: Array<ServerFrame> = [];
+    const waiters: Array<(m: ServerFrame) => void> = [];
     ws.addEventListener("message", (ev) => {
-      const msg: unknown = JSON.parse(ev.data as string);
+      const msg = serverFrame.assert(JSON.parse(String(ev.data)));
       const waiter = waiters.shift();
-      if (waiter) waiter(msg);
-      else queue.push(msg);
+
+      if (waiter) {
+        waiter(msg);
+      } else {
+        queue.push(msg);
+      }
     });
 
     ws.addEventListener("open", () => resolve({ ws, queue, waiters }), { once: true });
@@ -137,32 +161,46 @@ function openWs(slug: string, cookie: string | null): Promise<Buffered> {
   });
 }
 
-function nextMessage<T = unknown>(b: Buffered, kind: string, timeoutMs = 2000): Promise<T> {
+function nextMessage(b: Buffered, kind: string, timeoutMs = 2000): Promise<ServerFrame> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`timeout waiting for ${kind}`)), timeoutMs);
 
-    const tryConsume = (msg: unknown): boolean => {
-      if ((msg as { kind?: string }).kind === kind) {
+    const tryConsume = (msg: ServerFrame): boolean => {
+      if (msg.kind === kind) {
         clearTimeout(timer);
-        resolve(msg as T);
+        resolve(msg);
+
         return true;
       }
+
       return false;
     };
 
     // Drain already-queued messages first.
     while (b.queue.length > 0) {
       const msg = b.queue.shift()!;
-      if (tryConsume(msg)) return;
+
+      if (tryConsume(msg)) {
+        return;
+      }
     }
 
     // Otherwise wait for the next arrival.
-    const onArrival = (msg: unknown): void => {
-      if (!tryConsume(msg)) b.waiters.push(onArrival);
+    const onArrival = (msg: ServerFrame): void => {
+      if (!tryConsume(msg)) {
+        b.waiters.push(onArrival);
+      }
     };
+
     b.waiters.push(onArrival);
   });
 }
+
+const chatMessageSent = type({ payload: { text: "string" }, from: "string" });
+
+const roomSnapshot = type({ payload: { yourRole: "string", yourUserId: "string | null" } });
+
+const intentRejected = type({ payload: { intentId: "string" } });
 
 describe("ws integration", () => {
   it("two members exchange a chat message", async () => {
@@ -181,12 +219,11 @@ describe("ws integration", () => {
       payload: { text: "hello" },
       intentId: "i-1",
     };
+
     wsA.ws.send(JSON.stringify(intent));
 
-    const ev = await nextMessage<{
-      payload: { text: string };
-      from: string;
-    }>(wsB, "chat.message_sent");
+    const ev = chatMessageSent.assert(await nextMessage(wsB, "chat.message_sent"));
+
     expect(ev.payload.text).toBe("hello");
     expect(ev.from).toBe(a.userId);
 
@@ -203,10 +240,9 @@ describe("ws integration", () => {
     const slug = await createRoom(c.cookie);
 
     const buf = await openWs(slug, null);
-    const snap = await nextMessage<{ payload: { yourRole: string; yourUserId: string | null } }>(
-      buf,
-      "room.snapshot",
-    );
+
+    const snap = roomSnapshot.assert(await nextMessage(buf, "room.snapshot"));
+
     expect(snap.payload.yourRole).toBe("spectator");
     expect(snap.payload.yourUserId).toBeNull();
     buf.ws.close();
@@ -225,10 +261,9 @@ describe("ws integration", () => {
         intentId: "i-bad",
       }),
     );
-    const rejected = await nextMessage<{ payload: { intentId: string } }>(
-      buf,
-      "room.intent_rejected",
-    );
+
+    const rejected = intentRejected.assert(await nextMessage(buf, "room.intent_rejected"));
+
     expect(rejected.payload.intentId).toBe("i-bad");
     buf.ws.close();
   });

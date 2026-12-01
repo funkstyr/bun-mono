@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@bun-mono/core-ui/button";
@@ -35,8 +35,6 @@ export default function UserMenu() {
     });
   }, [navigate]);
 
-  const trigger = useMemo(() => triggerButton, []);
-
   if (isPending) {
     return <Skeleton className="h-9 w-24" />;
   }
@@ -51,7 +49,7 @@ export default function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={trigger}>{session.user.name}</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={triggerButton}>{session.user.name}</DropdownMenuTrigger>
 
       <DropdownMenuContent className="bg-card">
         <DropdownMenuGroup>

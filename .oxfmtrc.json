@@ -5,18 +5,27 @@
         "groupName": "react",
         "elementNamePattern": ["react", "react/**", "react-dom", "react-dom/**"]
       },
-      { "groupName": "workspace", "elementNamePattern": ["@bun-mono/**"] }
+      {
+        "groupName": "workspace",
+        "elementNamePattern": ["@bun-mono/**"]
+      }
     ],
     "groups": [
       "side_effect",
       "react",
-      { "newlinesBetween": false },
+      {
+        "newlinesBetween": false
+      },
       ["builtin", "external"],
       "workspace",
-      { "newlinesBetween": false },
+      {
+        "newlinesBetween": false
+      },
       ["internal", "subpath"],
       "style",
-      { "newlinesBetween": false },
+      {
+        "newlinesBetween": false
+      },
       ["parent", "sibling", "index"],
       "unknown"
     ],
@@ -29,6 +38,8 @@
     "**/routeTree.gen.ts",
     "turbo/generators/templates/**",
     ".agents/**",
-    ".claude/skills/**"
+    ".claude/skills/**",
+    ".claude/**",
+    "tools/oxlint/anti-slop/**"
   ]
 }

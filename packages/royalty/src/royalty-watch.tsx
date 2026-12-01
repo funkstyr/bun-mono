@@ -1,4 +1,5 @@
-import { useEffect, useState, type JSX } from "react";
+import { useSyncExternalStore } from "react";
+import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 
@@ -12,11 +13,11 @@ import { TributeReadout } from "./tribute/tribute-readout";
 import { useRoyaltyGame } from "./use-game";
 
 export function RoyaltyWatch(): JSX.Element {
-  const [simEnabled, setSimEnabled] = useState(false);
-  useEffect(() => {
-    setSimEnabled(readSimFromUrl());
-  }, []);
-  if (simEnabled) return <SimPanel />;
+  const simEnabled = useSyncExternalStore(subscribeToUrl, readSimFromUrl, serverSimSnapshot);
+
+  if (simEnabled) {
+    return <SimPanel />;
+  }
 
   return <VisualViewer />;
 }
@@ -25,6 +26,7 @@ function VisualViewer(): JSX.Element {
   const { session, game, finishedTitles, lastPassEvent, tribute, restart } = useRoyaltyGame({
     mode: "watch",
   });
+
   const passingSeat = usePassIndicator(lastPassEvent);
 
   if (session === null || game === null) {
@@ -84,8 +86,18 @@ function VisualViewer(): JSX.Element {
   );
 }
 
+function subscribeToUrl(onChange: () => void): () => void {
+  window.addEventListener("popstate", onChange);
+
+  return () => window.removeEventListener("popstate", onChange);
+}
+
+function serverSimSnapshot(): boolean {
+  return false;
+}
+
 function readSimFromUrl(): boolean {
-  if (typeof window === "undefined") return false;
   const sim = new URLSearchParams(window.location.search).get("sim");
+
   return sim !== null && sim !== "";
 }

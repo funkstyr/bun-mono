@@ -13,9 +13,8 @@ import {
   isMemberOnline,
   isRoomSnapshot,
   isTimelineEntry,
-  type MemberView,
-  type RoomTimelineEntry,
 } from "./room-events";
+import type { MemberView, RoomTimelineEntry } from "./room-events";
 
 export type { SpectatorReason };
 
@@ -29,11 +28,11 @@ export type RoomState = {
   myRole: MyRole;
   spectatorReason: SpectatorReason | null;
   spectatorCount: number;
-  members: readonly MemberView[];
+  members: ReadonlyArray<MemberView>;
   // Persists across `member_left` so the message list can still render the User's name after they leave.
   displayNamesByUserId: Readonly<Record<string, string>>;
-  timeline: readonly RoomTimelineEntry[];
-  typingUserIds: readonly string[];
+  timeline: ReadonlyArray<RoomTimelineEntry>;
+  typingUserIds: ReadonlyArray<string>;
   // Set by an `auth_lost` rejection — the server demoted this connection
   // because the handshake cookie was revoked/expired. Drives a sticky
   // "session expired" banner with a sign-in link.
@@ -84,11 +83,13 @@ export function applyEvent(store: RoomStore, event: EventEnvelope): void {
       typingUserIds: [],
       sessionExpired: false,
     }));
+
     return;
   }
 
   if (isIntentRejected(event)) {
     const { reason } = event.payload;
+
     if (reason === "auth_lost") {
       // Server demoted us in place: we keep reading messages but can't send.
       // Flip local role/identity to match so the input swap (Member → Spectator
@@ -100,6 +101,7 @@ export function applyEvent(store: RoomStore, event: EventEnvelope): void {
         sessionExpired: true,
       }));
     }
+
     // `rate_limit_send_message` is handled imperatively (toast) in the
     // socket consumer; nothing to fold into the store. Any other rejection
     // kind already has dedicated handling (membership_cap snapshot, etc.).
@@ -108,6 +110,7 @@ export function applyEvent(store: RoomStore, event: EventEnvelope): void {
 
   if (isChatMessage(event)) {
     store.setState((s) => ({ ...s, timeline: [...s.timeline, event] }));
+
     return;
   }
 
@@ -120,6 +123,7 @@ export function applyEvent(store: RoomStore, event: EventEnvelope): void {
       const isMe = userId === s.myUserId;
       const myRole: MyRole = isMe ? "member" : s.myRole;
       const spectatorReason: SpectatorReason | null = isMe ? null : s.spectatorReason;
+
       return {
         ...s,
         myRole,
@@ -132,6 +136,7 @@ export function applyEvent(store: RoomStore, event: EventEnvelope): void {
         timeline: [...s.timeline, event],
       };
     });
+
     return;
   }
 
@@ -142,32 +147,42 @@ export function applyEvent(store: RoomStore, event: EventEnvelope): void {
       members: s.members.filter((m) => m.userId !== userId),
       timeline: [...s.timeline, event],
     }));
+
     return;
   }
 
   if (isMemberOnline(event)) {
     patchMember(store, event.payload.userId, { online: true, lastSeenAt: null });
+
     return;
   }
 
   if (isMemberOffline(event)) {
     patchMember(store, event.payload.userId, { online: false, lastSeenAt: event.ts });
+
     return;
   }
 
   if (isChatTyping(event)) {
     const { userId } = event.payload;
     store.setState((s) => {
-      if (s.typingUserIds.includes(userId)) return s;
+      if (s.typingUserIds.includes(userId)) {
+        return s;
+      }
+
       return { ...s, typingUserIds: [...s.typingUserIds, userId] };
     });
+
     return;
   }
 }
 
 export function removeTypingUser(store: RoomStore, userId: string): void {
   store.setState((s) => {
-    if (!s.typingUserIds.includes(userId)) return s;
+    if (!s.typingUserIds.includes(userId)) {
+      return s;
+    }
+
     return { ...s, typingUserIds: s.typingUserIds.filter((id) => id !== userId) };
   });
 }
@@ -179,21 +194,26 @@ function patchMember(store: RoomStore, userId: string, patch: Partial<MemberView
   }));
 }
 
-function sortBySlot(members: readonly MemberView[]): MemberView[] {
+function sortBySlot(members: ReadonlyArray<MemberView>): Array<MemberView> {
   return [...members].toSorted((a, b) => a.slot - b.slot);
 }
 
 // Includes historical member_joined events so a User who left before the snapshot but is still in the recent-events window keeps their name.
 function collectDisplayNames(
-  members: readonly MemberView[],
-  timeline: readonly RoomTimelineEntry[],
-): Record<string, string> {
+  members: ReadonlyArray<MemberView>,
+  timeline: ReadonlyArray<RoomTimelineEntry>,
+) {
   const out: Record<string, string> = {};
-  for (const m of members) out[m.userId] = m.displayName;
+
+  for (const m of members) {
+    out[m.userId] = m.displayName;
+  }
+
   for (const entry of timeline) {
     if (isMemberJoined(entry)) {
       out[entry.payload.userId] = entry.payload.displayName;
     }
   }
+
   return out;
 }

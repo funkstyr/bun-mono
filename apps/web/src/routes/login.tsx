@@ -1,14 +1,20 @@
 import { useCallback, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { type } from "arktype";
 
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 
-import { validateLoginSearch } from "./-login-search";
+import { loginSearchSchema } from "./-login-search";
+import type { LoginSearch } from "./-login-search";
 
 export const Route = createFileRoute("/login")({
   component: RouteComponent,
-  validateSearch: validateLoginSearch,
+  validateSearch: (search): LoginSearch => {
+    const parsed = loginSearchSchema(search);
+
+    return parsed instanceof type.errors ? {} : parsed;
+  },
 });
 
 function RouteComponent() {

@@ -1,15 +1,10 @@
 import { useEffect, useRef } from "react";
 
-import {
-  isChatMessage,
-  isMemberJoined,
-  type MemberJoinedEvent,
-  type MemberLeftEvent,
-  type RoomTimelineEntry,
-} from "./room-events";
+import { isChatMessage, isMemberJoined } from "./room-events";
+import type { MemberJoinedEvent, MemberLeftEvent, RoomTimelineEntry } from "./room-events";
 
 type Props = {
-  timeline: readonly RoomTimelineEntry[];
+  timeline: ReadonlyArray<RoomTimelineEntry>;
   displayNamesByUserId: Readonly<Record<string, string>>;
 };
 
@@ -17,13 +12,16 @@ function systemText(
   e: MemberJoinedEvent | MemberLeftEvent,
   names: Readonly<Record<string, string>>,
 ): string {
-  if (isMemberJoined(e)) return `${e.payload.displayName} joined`;
+  if (isMemberJoined(e)) {
+    return `${e.payload.displayName} joined`;
+  }
 
   const name = names[e.payload.userId] ?? `slot ${e.payload.slot}`;
 
   if (e.payload.reason === "ttl_expired") {
     return `${name}'s slot reopened after 24h idle`;
   }
+
   return `${name} left the Room`;
 }
 
@@ -32,7 +30,11 @@ export function MessageList({ timeline, displayNamesByUserId }: Props): React.Re
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+
+    if (!el || timeline.length === 0) {
+      return;
+    }
+
     el.scrollTop = el.scrollHeight;
   }, [timeline]);
 

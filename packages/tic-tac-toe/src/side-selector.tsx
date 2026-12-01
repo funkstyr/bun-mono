@@ -1,10 +1,11 @@
-import { type JSX, useCallback } from "react";
+import { useCallback } from "react";
+import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 
 import type { Side } from "./engine";
 
-const SIDES: readonly { value: Side; label: string }[] = [
+const SIDES: ReadonlyArray<{ value: Side; label: string }> = [
   { value: "X", label: "X" },
   { value: "O", label: "O" },
 ];
@@ -39,7 +40,9 @@ type SideOptionProps = {
 
 function SideOption({ value, label, selected, onChange }: SideOptionProps): JSX.Element {
   const handleClick = useCallback(() => {
-    if (!selected) onChange(value);
+    if (!selected) {
+      onChange(value);
+    }
   }, [selected, onChange, value]);
 
   return (

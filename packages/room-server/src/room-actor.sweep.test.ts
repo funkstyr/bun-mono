@@ -9,12 +9,13 @@ import {
   makeIdCounter,
   setupRoomTest,
   snapshotPayload,
+  userIdOf,
 } from "./_room-actor-test-utils";
 import type { TestDb } from "./_test-utils";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
 import { TTL_MS } from "./ttl";
-import type { AnyLibSQLDatabase, RoomRow } from "./types";
+import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -33,8 +34,9 @@ async function backdateLastSeen(db: TestDb, roomId: string, userId: string, ts: 
 describe("RoomActor.sweepStaleMembers — stale row past TTL", () => {
   it("deletes the row, writes a durable room.member_left{reason: ttl_expired}, and broadcasts to attached connections", async () => {
     let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -61,14 +63,15 @@ describe("RoomActor.sweepStaleMembers — stale row past TTL", () => {
       .from(roomEvent)
       .where(eq(roomEvent.roomId, room.id))
       .orderBy(roomEvent.position);
+
     const left = events.filter((e) => e.kind === "room.member_left");
     expect(left).toHaveLength(1);
-    const payload = JSON.parse(left[0]!.payload) as {
-      userId: string;
-      slot: number;
-      reason: string;
-    };
-    expect(payload).toEqual({ userId: "alice", slot: 0, reason: "ttl_expired" });
+
+    expect(JSON.parse(left[0]!.payload)).toEqual({
+      userId: "alice",
+      slot: 0,
+      reason: "ttl_expired",
+    });
 
     const bobNew = bob.events.slice(bobEventsBefore);
     const memberLeft = bobNew.filter((e) => e.kind === "room.member_left");
@@ -82,8 +85,9 @@ describe("RoomActor.sweepStaleMembers — stale row past TTL", () => {
 
   it("does not delete a row whose lastSeenAt is younger than TTL", async () => {
     let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -107,6 +111,7 @@ describe("RoomActor.sweepStaleMembers — stale row past TTL", () => {
       .from(roomEvent)
       .where(eq(roomEvent.roomId, room.id))
       .orderBy(roomEvent.position);
+
     expect(events.filter((e) => e.kind === "room.member_left")).toHaveLength(0);
   });
 });
@@ -114,8 +119,9 @@ describe("RoomActor.sweepStaleMembers — stale row past TTL", () => {
 describe("RoomActor.attach — lazy sweep on connect", () => {
   it("sweeps a stale Member before computing the snapshot, so the snapshot has no ghost row", async () => {
     let clock = 1000;
+
     const first = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -128,11 +134,13 @@ describe("RoomActor.attach — lazy sweep on connect", () => {
     await backdateLastSeen(testDb, room.id, "alice", clock - TTL_MS - 1);
 
     clock = 10_000_000;
+
     const second = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
+
     const bob = makeConnection("c-bob", "bob");
     await second.attach(bob);
 
@@ -148,11 +156,13 @@ describe("RoomActor.attach — lazy sweep on connect", () => {
 
   it("a returning User whose own row expired re-joins as a fresh Member (member_joined broadcast to others, slot may differ)", async () => {
     let clock = 1000;
+
     const first = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
+
     await first.attach(makeConnection("c-b", "bob"));
     const alice1 = makeConnection("c-a1", "alice");
     await first.attach(alice1);
@@ -163,11 +173,13 @@ describe("RoomActor.attach — lazy sweep on connect", () => {
     await backdateLastSeen(testDb, room.id, "alice", clock - TTL_MS - 1);
 
     clock = 10_000_000;
+
     const second = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
+
     const bobNew = makeConnection("c-bnew", "bob");
     await second.attach(bobNew);
 
@@ -184,10 +196,11 @@ describe("RoomActor.attach — lazy sweep on connect", () => {
     expect(payload.yourSlot).toBe(1);
 
     const bobNewEvents = bobNew.events.slice(bobEventsBeforeAlice);
+
     const memberJoinedForAlice = bobNewEvents.filter(
-      (e) =>
-        e.kind === "room.member_joined" && (e.payload as { userId: string }).userId === "alice",
+      (e) => e.kind === "room.member_joined" && userIdOf(e) === "alice",
     );
+
     expect(memberJoinedForAlice).toHaveLength(1);
   });
 });
@@ -195,8 +208,9 @@ describe("RoomActor.attach — lazy sweep on connect", () => {
 describe("RoomActor.attach — reconnect within TTL keeps the same slot", () => {
   it("re-attaches the same slot_index, clears lastSeenAt, and does not emit member_joined", async () => {
     let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });

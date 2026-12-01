@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { ToasterProps } from "sonner";
-import { Toaster as Sonner, toast } from "sonner";
+import { Toaster as Sonner } from "sonner";
 
 const toasterIcons = {
   success: <CircleCheckIcon className="size-4" />,
@@ -17,12 +17,16 @@ const toasterIcons = {
   loading: <Loader2Icon className="size-4 animate-spin" />,
 };
 
-const toasterStyle = {
+type ToasterTheme = NonNullable<ToasterProps["theme"]>;
+
+type CssVariables = React.CSSProperties & Record<`--${string}`, string>;
+
+const toasterStyle: CssVariables = {
   "--normal-bg": "var(--popover)",
   "--normal-text": "var(--popover-foreground)",
   "--normal-border": "var(--border)",
   "--border-radius": "var(--radius)",
-} as React.CSSProperties;
+};
 
 const toasterToastOptions = {
   classNames: {
@@ -30,12 +34,20 @@ const toasterToastOptions = {
   },
 };
 
+function toToasterTheme(theme: string | undefined): ToasterTheme {
+  if (theme === "light" || theme === "dark") {
+    return theme;
+  }
+
+  return "system";
+}
+
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
+  const { theme } = useTheme();
 
   return (
     <Sonner
-      theme={(theme ?? "system") as Exclude<ToasterProps["theme"], undefined>}
+      theme={toToasterTheme(theme)}
       className="toaster group"
       icons={toasterIcons}
       style={toasterStyle}
@@ -45,4 +57,4 @@ const Toaster = ({ ...props }: ToasterProps) => {
   );
 };
 
-export { Toaster, toast };
+export { Toaster };

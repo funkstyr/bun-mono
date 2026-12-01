@@ -15,6 +15,7 @@ export class AuthRevalidationCache {
 
   isFresh(connectionId: string): boolean {
     const last = this.validatedAt.get(connectionId);
+
     return last !== undefined && this.now() - last < AUTH_REVALIDATE_TTL_MS;
   }
 

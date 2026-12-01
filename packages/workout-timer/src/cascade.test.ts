@@ -36,7 +36,7 @@ describe("cascadeDeleteSet", () => {
 
     expect(nextWorkouts).toHaveLength(2);
     expect(nextWorkouts[0]).not.toBe(w1);
-    expect(nextWorkouts[0]!.slots).toEqual<Slot[]>([{ setId: "a" }, { setId: "b" }]);
+    expect(nextWorkouts[0]!.slots).toEqual<Array<Slot>>([{ setId: "a" }, { setId: "b" }]);
     expect(nextWorkouts[1]).toBe(w2);
     expect(removedSlots).toEqual([{ workoutId: "w1", slotIndex: 1, slot: { setId: "target" } }]);
   });
@@ -45,7 +45,7 @@ describe("cascadeDeleteSet", () => {
     const w1 = makeWorkout("w1", ["target", "a", "target", "b", "target"]);
     const { nextWorkouts, removedSlots } = cascadeDeleteSet([w1], "target");
 
-    expect(nextWorkouts[0]!.slots).toEqual<Slot[]>([{ setId: "a" }, { setId: "b" }]);
+    expect(nextWorkouts[0]!.slots).toEqual<Array<Slot>>([{ setId: "a" }, { setId: "b" }]);
     expect(removedSlots).toEqual([
       { workoutId: "w1", slotIndex: 0, slot: { setId: "target" } },
       { workoutId: "w1", slotIndex: 2, slot: { setId: "target" } },
@@ -53,7 +53,11 @@ describe("cascadeDeleteSet", () => {
     ]);
 
     const restored = [...nextWorkouts[0]!.slots];
-    for (const r of removedSlots) restored.splice(r.slotIndex, 0, r.slot);
+
+    for (const r of removedSlots) {
+      restored.splice(r.slotIndex, 0, r.slot);
+    }
+
     expect(restored).toEqual(w1.slots);
   });
 
@@ -63,8 +67,8 @@ describe("cascadeDeleteSet", () => {
     const w3 = makeWorkout("w3", ["c"]);
     const { nextWorkouts, removedSlots } = cascadeDeleteSet([w1, w2, w3], "target");
 
-    expect(nextWorkouts[0]!.slots).toEqual<Slot[]>([{ setId: "a" }]);
-    expect(nextWorkouts[1]!.slots).toEqual<Slot[]>([{ setId: "b" }]);
+    expect(nextWorkouts[0]!.slots).toEqual<Array<Slot>>([{ setId: "a" }]);
+    expect(nextWorkouts[1]!.slots).toEqual<Array<Slot>>([{ setId: "b" }]);
     expect(nextWorkouts[2]).toBe(w3);
 
     expect(removedSlots).toEqual([
@@ -86,7 +90,7 @@ describe("cascadeDeleteSet", () => {
 
   it("does not mutate the input workouts", () => {
     const w1 = makeWorkout("w1", ["target", "a"]);
-    const original = JSON.parse(JSON.stringify(w1));
+    const original = structuredClone(w1);
     cascadeDeleteSet([w1], "target");
     expect(w1).toEqual(original);
   });

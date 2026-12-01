@@ -25,16 +25,16 @@ bun-mono/
 
 ## Tooling
 
-| Concern      | Tool                                                   |
-| ------------ | ------------------------------------------------------ |
-| Runtime / PM | Bun (`bun@1.4.5`)                                      |
-| Task runner  | Turbo (`turbo.json`)                                   |
-| Linter       | **oxlint** (`.oxlintrc.json`)                          |
-| Formatter    | **oxfmt** (`.oxfmtrc.json`)                            |
-| Typechecker  | **tsgo** (`@typescript/native-preview`)                |
-| Bundler      | **tsdown** (packages compile to `dist/`)               |
-| Pre-commit   | lefthook (`lefthook.yml`)                              |
-| Dep versions | Shared via `workspaces.catalog` in root `package.json` |
+| Concern      | Tool                                                         |
+| ------------ | ------------------------------------------------------------ |
+| Runtime / PM | Bun (`bun@1.4.5`)                                            |
+| Task runner  | Turbo (`turbo.json`)                                         |
+| Linter       | **oxlint** (`oxlint.config.ts`, `@cloudflare/oxlint-config`) |
+| Formatter    | **oxfmt** (`.oxfmtrc.json`)                                  |
+| Typechecker  | **tsgo** (`@typescript/native-preview`)                      |
+| Bundler      | **tsdown** (packages compile to `dist/`)                     |
+| Pre-commit   | lefthook (`lefthook.yml`)                                    |
+| Dep versions | Shared via `workspaces.catalog` in root `package.json`       |
 
 ## Root commands
 

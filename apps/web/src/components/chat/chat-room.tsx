@@ -49,7 +49,7 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
         queryKey: orpc.room.list.queryOptions().queryKey,
       });
       setConfirmOpen(false);
-      navigate({ to: "/chat" });
+      await navigate({ to: "/chat" });
     },
   });
 
@@ -60,7 +60,9 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
   const onLeaveConfirm = useCallback(() => leave.mutate(), [leave]);
 
   const onDialogOpenChange = useCallback((next: boolean) => {
-    if (!next) setConfirmOpen(false);
+    if (!next) {
+      setConfirmOpen(false);
+    }
   }, []);
 
   // Spectator UX splits on whether the user has a session: anonymous → sign-in CTA, authenticated full-room → banner, cap-downgrade → cap prompt.
@@ -125,12 +127,13 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
   );
 }
 
-function FullRoomBanner({ members }: { members: readonly MemberView[] }): React.ReactElement {
+function FullRoomBanner({ members }: { members: ReadonlyArray<MemberView> }): React.ReactElement {
   const names = members.map((m) => m.displayName).join(", ");
+
   return (
     <Card className="mx-4 my-2">
       <CardContent className="text-sm">
-        This Room is full. You're watching as a spectator. Members in this Room: {names}.
+        This Room is full. You&apos;re watching as a spectator. Members in this Room: {names}.
       </CardContent>
     </Card>
   );
@@ -138,6 +141,7 @@ function FullRoomBanner({ members }: { members: readonly MemberView[] }): React.
 
 function SessionExpiredBanner({ slug }: { slug: string }): React.ReactElement {
   const loginSearch = useMemo(() => ({ redirect: `/chat/r/${slug}` }), [slug]);
+
   return (
     <Card className="mx-4 my-2">
       <CardContent className="text-sm">
@@ -155,7 +159,7 @@ function CapSpectatorBanner(): React.ReactElement {
   return (
     <Card className="mx-4 my-2">
       <CardContent className="text-sm">
-        You're already a Member of 10 Rooms. To join this one, leave another first — visit{" "}
+        You&apos;re already a Member of 10 Rooms. To join this one, leave another first — visit{" "}
         <Link to="/chat" className="text-primary font-medium hover:underline">
           your rooms
         </Link>{" "}

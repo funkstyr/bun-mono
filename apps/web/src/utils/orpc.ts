@@ -14,7 +14,7 @@ export const queryClient = new QueryClient({
       toast.error(`Error: ${error.message}`, {
         action: {
           label: "retry",
-          onClick: query.invalidate,
+          onClick: () => query.invalidate(),
         },
       });
     },
@@ -31,10 +31,6 @@ const link = new RPCLink({
   },
 });
 
-const getORPCClient = () => {
-  return createORPCClient(link) as RouterClient<AppRouter>;
-};
-
-export const client: RouterClient<AppRouter> = getORPCClient();
+export const client = createORPCClient<RouterClient<AppRouter>>(link);
 
 export const orpc = createTanstackQueryUtils(client);

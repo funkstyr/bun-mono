@@ -50,7 +50,7 @@ export const savedTimerV1Schema = type({
   name: "1 <= string <= 60",
   createdAt: "number",
   updatedAt: "number",
-  sets: setConfigSchema.array().exactlyLength(1),
+  sets: [setConfigSchema],
 });
 
 export type SavedTimerV1 = typeof savedTimerV1Schema.infer;

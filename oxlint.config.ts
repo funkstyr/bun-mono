@@ -1,0 +1,121 @@
+import cloudflare from "@cloudflare/oxlint-config";
+import { defineConfig } from "oxlint";
+
+// Base: @cloudflare/oxlint-config (nkzw + type-aware safety rules, including
+// the `quality/*` rules it adopted from anti-slop).
+//
+// The vendored anti-slop plugin (tools/oxlint/anti-slop) stays registered
+// only for rules the preset does not cover. Overlapping anti-slop rules are
+// left off so nothing reports twice. See tools/oxlint/anti-slop/UPSTREAM.md.
+export default defineConfig({
+  extends: [cloudflare],
+  env: cloudflare.env,
+  ignorePatterns: [
+    ...cloudflare.ignorePatterns,
+    "**/routeTree.gen.ts",
+    "**/drizzle/migrations/**",
+    "**/.turbo/**",
+    "**/dist/**",
+    "**/prototype-*/**",
+    ".agent/**",
+    ".agents/**",
+    ".claude/**",
+    ".codex/**",
+    ".cursor/**",
+    "tools/oxlint/anti-slop/**",
+  ],
+  plugins: [
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "react-perf",
+    "jsx-a11y",
+    "import",
+    "promise",
+    "vitest",
+  ],
+  jsPlugins: [
+    { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
+    { name: "anti-slop-effect", specifier: "./tools/oxlint/anti-slop/effect/index.ts" },
+  ],
+  // Project policy predating the preset: keep oxlint's category defaults on.
+  categories: {
+    correctness: "error",
+    suspicious: "error",
+    perf: "error",
+  },
+  rules: {
+    "unicorn/no-null": "off",
+    "unicorn/filename-case": "off",
+    "react/react-in-jsx-scope": "off",
+
+    // Preset rules adjusted for this repo:
+    // - arktype's documented narrowing is `result instanceof type.errors`, and
+    //   anti-slop/no-runtime-typeof steers runtime checks toward `instanceof`.
+    "@nkzw/no-instanceof": "off",
+    // Packages have no logger dependency; warn/error are the reporting
+    // channel there. Plain `console.log` stays banned outside scripts.
+    "no-console": ["error", { allow: ["warn", "error"] }],
+    // Global stylesheets are side-effect imports by design.
+    "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
+
+    // anti-slop rules with no equivalent in the preset.
+    "anti-slop/no-module-mocking": "error",
+    "anti-slop/no-runtime-typeof": "error",
+    "anti-slop/no-shape-in-symbol-names": "error",
+    "anti-slop/no-unknown-parameters": "error",
+    "anti-slop/require-readable-spacing": "error",
+    "anti-slop/require-safety-comment-for-type-assertion": "error",
+    "anti-slop-effect/no-manual-effect-error-tag": "error",
+    "anti-slop-effect/no-manual-tag-comparison": "error",
+    "anti-slop-effect/no-manual-tagged-construction": "error",
+    "anti-slop-effect/no-service-constructor-imports": "error",
+    "anti-slop-effect/prefer-effect-match": "error",
+  },
+  overrides: [
+    {
+      files: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/test/**", "**/test-bun/**"],
+      rules: { "no-console": "off" },
+    },
+    {
+      files: ["apps/e2e/**"],
+      rules: { "no-await-in-loop": "off" },
+    },
+    {
+      // CLIs and boot-time logging that runs before the pino logger exists.
+      files: [
+        "scripts/**",
+        "**/scripts/**",
+        "turbo/generators/**",
+        "apps/server/src/lib/tracing.ts",
+      ],
+      rules: { "no-console": "off" },
+    },
+    {
+      // Drizzle's client takes each schema module as a namespace object.
+      files: [
+        "packages/db/src/index.ts",
+        "packages/auth/src/index.ts",
+        "packages/room-server/src/types.ts",
+        "packages/room-server/src/_test-utils.ts",
+      ],
+      rules: { "import/no-namespace": "off" },
+    },
+    {
+      // Tool configs and tests excluded from their package's tsconfig are
+      // outside every TS project, so tsrs resolves their imports as the
+      // `error` type and reports every call on them as unsafe.
+      files: ["**/{vitest,tsdown}.config.ts", "**/*.test.{ts,tsx}"],
+      rules: { "typescript/no-unsafe-call": "off" },
+    },
+    {
+      // The localStorage blob is trusted once its schema-version tag matches
+      // (documented by the SAFETY comment at the cast). Removing the cast
+      // needs a runtime schema for the whole serialized GameState — tracked
+      // as a follow-up rather than done as lint cleanup.
+      files: ["packages/royalty/src/storage.ts"],
+      rules: { "typescript/no-unsafe-type-assertion": "off" },
+    },
+  ],
+});

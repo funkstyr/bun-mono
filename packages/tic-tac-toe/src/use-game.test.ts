@@ -1,13 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  readLastUsedSide,
-  readStats,
-  SIDE_STORAGE_KEY,
-  STATS_STORAGE_KEY,
-  type StatsBlob,
-} from "./storage";
+import { readLastUsedSide, readStats, SIDE_STORAGE_KEY, STATS_STORAGE_KEY } from "./storage";
+import type { StatsBlob } from "./storage";
 import { useTicTacToeGame } from "./use-game";
 
 describe("useTicTacToeGame", () => {
@@ -60,6 +55,7 @@ describe("useTicTacToeGame", () => {
     const { result: x } = renderHook(() =>
       useTicTacToeGame({ difficulty: "easy", playerSide: "X" }),
     );
+
     act(() => {
       x.current.onCellClick(4);
     });
@@ -70,10 +66,11 @@ describe("useTicTacToeGame", () => {
     const { result: o } = renderHook(() =>
       useTicTacToeGame({ difficulty: "easy", playerSide: "O" }),
     );
+
     act(() => {
       vi.advanceTimersByTime(350);
     });
-    const firstEmpty = o.current.board.findIndex((cell) => cell === null);
+    const firstEmpty = o.current.board.indexOf(null);
     act(() => {
       o.current.onCellClick(firstEmpty);
     });
@@ -83,7 +80,7 @@ describe("useTicTacToeGame", () => {
 
 function playSequence(
   result: { current: ReturnType<typeof useTicTacToeGame> },
-  moves: readonly number[],
+  moves: ReadonlyArray<number>,
 ): void {
   for (const move of moves) {
     act(() => {
@@ -126,6 +123,7 @@ describe("useTicTacToeGame stats", () => {
       medium: { wins: 4, losses: 5, draws: 6 },
       hard: { wins: 7, losses: 8, draws: 9 },
     };
+
     window.localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stored));
 
     const { result } = renderHook(() => useTicTacToeGame({ difficulty: "hard", playerSide: "X" }));
@@ -184,9 +182,11 @@ describe("useTicTacToeGame stats", () => {
 
   it("falls back to all-zero scores when the stored blob is the wrong shape", () => {
     window.localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify({ medium: "broken" }));
+
     const { result } = renderHook(() =>
       useTicTacToeGame({ difficulty: "medium", playerSide: "X" }),
     );
+
     expect(result.current.score).toEqual({ wins: 0, losses: 0, draws: 0 });
   });
 
@@ -196,11 +196,13 @@ describe("useTicTacToeGame stats", () => {
       medium: { wins: 2, losses: 1, draws: 0 },
       hard: { wins: 0, losses: 0, draws: 0 },
     };
+
     window.localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(seed));
 
     const { result } = renderHook(() =>
       useTicTacToeGame({ difficulty: "medium", playerSide: "X" }),
     );
+
     expect(result.current.score).toEqual({ wins: 2, losses: 1, draws: 0 });
 
     act(() => {

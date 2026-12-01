@@ -8,12 +8,13 @@ import {
   makeConnection,
   makeIdCounter,
   makeIntent,
+  rejectionPayload,
   setupRoomTest,
 } from "./_room-actor-test-utils";
 import type { TestDb } from "./_test-utils";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
-import type { AnyLibSQLDatabase, RoomRow } from "./types";
+import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -25,10 +26,11 @@ beforeEach(async () => {
 describe("RoomActor.submit — broadcast", () => {
   it("broadcasts a valid chat.message_sent to every attached connection", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 2000,
       nextEventId: makeIdCounter(),
     });
+
     const a = makeConnection("c-a", "alice");
     const b = makeConnection("c-b", "bob");
 
@@ -49,10 +51,11 @@ describe("RoomActor.submit — broadcast", () => {
 describe("RoomActor.submit — rejection", () => {
   it("sends room.intent_rejected only to the sender for empty text", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 3000,
       nextEventId: makeIdCounter(),
     });
+
     const a = makeConnection("c-a", "alice");
     const b = makeConnection("c-b", "bob");
 
@@ -67,7 +70,7 @@ describe("RoomActor.submit — rejection", () => {
     const bNew = b.events.slice(bBefore);
     expect(aNew.map((e) => e.kind)).toEqual(["room.intent_rejected"]);
     expect(bNew).toEqual([]);
-    expect((aNew[0]!.payload as { intentId: string }).intentId).toBe("i-empty");
+    expect(rejectionPayload(aNew[0]!).intentId).toBe("i-empty");
   });
 });
 
@@ -76,11 +79,13 @@ describe("RoomActor.submit — event-log cap of 500", () => {
     // Advance the clock past the rate-limit window between sends so the
     // 500-burst lands without tripping the per-Member 5-per-10s limit.
     let clock = 1;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
+
     const conn = makeConnection("c-1", "alice");
     await actor.attach(conn);
     // attach emitted 1 durable event (member_joined), so we need 500 more chat
@@ -97,6 +102,7 @@ describe("RoomActor.submit — event-log cap of 500", () => {
       .from(roomEvent)
       .where(eq(roomEvent.roomId, room.id))
       .orderBy(roomEvent.position);
+
     expect(rows).toHaveLength(500);
     // First row is position 1 because position 0 (member_joined) was pruned.
     expect(rows[0]?.position).toBe(1);

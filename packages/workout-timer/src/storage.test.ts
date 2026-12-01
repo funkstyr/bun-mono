@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { storedV2Schema, type StoredV1, type StoredV2 } from "./schemas";
+import { storedV2Schema } from "./schemas";
+import type { StoredV1, StoredV2 } from "./schemas";
 import { loadAndMigrate, STORAGE_KEY } from "./storage";
 
 const emptyV2: StoredV2 = { schemaVersion: 2, sets: [], workouts: [] };
@@ -44,6 +45,7 @@ describe("loadAndMigrate", () => {
         },
       ],
     };
+
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(v1));
 
     const result = loadAndMigrate();
@@ -51,6 +53,7 @@ describe("loadAndMigrate", () => {
     expect(result.schemaVersion).toBe(2);
     expect(result.workouts).toEqual([]);
     expect(result.sets).toHaveLength(2);
+
     for (const [i, timer] of v1.timers.entries()) {
       const set = result.sets[i]!;
       expect(set.id).toBe(timer.id);
@@ -75,12 +78,13 @@ describe("loadAndMigrate", () => {
       ],
       workouts: [],
     };
+
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(v2));
     expect(loadAndMigrate()).toEqual(v2);
   });
 
   it("result always satisfies current v2 arktype schema", () => {
-    const cases: string[] = [
+    const cases: Array<string> = [
       "garbage",
       JSON.stringify({ schemaVersion: 99 }),
       JSON.stringify({ schemaVersion: 1, timers: [] }),
@@ -97,6 +101,7 @@ describe("loadAndMigrate", () => {
         ],
       }),
     ];
+
     for (const raw of cases) {
       window.localStorage.setItem(STORAGE_KEY, raw);
       const result = loadAndMigrate();

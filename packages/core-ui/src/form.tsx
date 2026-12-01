@@ -1,11 +1,21 @@
-import * as React from "react";
+import { cloneElement, createContext, useContext, useId, useMemo } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { Label } from "./label";
 import { cn } from "./utils";
 
+type FieldError = { message?: string } | string | undefined;
+
 type FieldLike = {
   name: string;
-  state: { meta: { errors: Array<{ message?: string } | string | undefined> } };
+  state: { meta: { errors: Array<FieldError> } };
+};
+
+type FormControlSlotProps = {
+  id?: string | undefined;
+  name?: string | undefined;
+  "aria-invalid"?: boolean | undefined;
+  "aria-describedby"?: string | undefined;
 };
 
 type FormFieldContextValue = {
@@ -13,33 +23,44 @@ type FormFieldContextValue = {
   name: string;
   errorIds: string;
   hasError: boolean;
-  errorMessages: string[];
+  errorMessages: Array<string>;
 };
 
-const FormFieldContext = React.createContext<FormFieldContextValue | null>(null);
+const FormFieldContext = createContext<FormFieldContextValue | null>(null);
 
 function useFormFieldContext() {
-  const ctx = React.useContext(FormFieldContext);
-  if (!ctx) throw new Error("FormField components must be used inside <FormField>");
+  const ctx = useContext(FormFieldContext);
+
+  if (!ctx) {
+    throw new Error("FormField components must be used inside <FormField>");
+  }
+
   return ctx;
 }
 
-function getErrorMessage(error: { message?: string } | string | undefined): string | undefined {
-  if (!error) return undefined;
-  if (typeof error === "string") return error;
-  return error.message;
+function getErrorMessage(error: FieldError): string | undefined {
+  if (!error) {
+    return undefined;
+  }
+
+  if (error instanceof Object) {
+    return error.message;
+  }
+
+  return error;
 }
 
-function FormField({ field, children }: { field: FieldLike; children: React.ReactNode }) {
-  const id = React.useId();
+function FormField({ field, children }: { field: FieldLike; children: ReactNode }) {
+  const id = useId();
 
   const errorMessages = field.state.meta.errors
     .map(getErrorMessage)
     .filter((m): m is string => Boolean(m));
+
   const hasError = errorMessages.length > 0;
   const errorIds = hasError ? `${id}-error` : "";
 
-  const contextValue = React.useMemo(
+  const contextValue = useMemo(
     () => ({ id, name: field.name, errorIds, hasError, errorMessages }),
     [id, field.name, errorIds, hasError, errorMessages],
   );
@@ -51,8 +72,9 @@ function FormField({ field, children }: { field: FieldLike; children: React.Reac
   );
 }
 
-function FormLabel({ className, ...props }: React.ComponentProps<typeof Label>) {
+function FormLabel({ className, ...props }: ComponentProps<typeof Label>) {
   const { id, hasError } = useFormFieldContext();
+
   return (
     <Label
       htmlFor={id}
@@ -63,9 +85,10 @@ function FormLabel({ className, ...props }: React.ComponentProps<typeof Label>) 
   );
 }
 
-function FormControl({ children }: { children: React.ReactElement }) {
+function FormControl({ children }: { children: ReactElement<FormControlSlotProps> }) {
   const { id, name, errorIds, hasError } = useFormFieldContext();
-  return React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
+
+  return cloneElement(children, {
     id,
     name,
     "aria-invalid": hasError || undefined,
@@ -73,9 +96,13 @@ function FormControl({ children }: { children: React.ReactElement }) {
   });
 }
 
-function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
+function FormMessage({ className, ...props }: ComponentProps<"p">) {
   const { errorIds, errorMessages } = useFormFieldContext();
-  if (errorMessages.length === 0) return null;
+
+  if (errorMessages.length === 0) {
+    return null;
+  }
+
   return (
     <p id={errorIds} className={cn("text-destructive text-xs", className)} role="alert" {...props}>
       {errorMessages[0]}

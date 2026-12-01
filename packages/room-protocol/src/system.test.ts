@@ -77,6 +77,7 @@ describe("roomSnapshotPayload", () => {
       yourSlot: null,
       yourUserId: null,
     });
+
     expect(result instanceof type.errors).toBe(false);
   });
 
@@ -85,6 +86,7 @@ describe("roomSnapshotPayload", () => {
       ...validSnapshot(),
       yourUserId: null,
     });
+
     expect(result instanceof type.errors).toBe(false);
   });
 
@@ -113,10 +115,12 @@ describe("roomSnapshotPayload", () => {
       from: "u",
       durable: true,
     };
+
     const result = roomSnapshotPayload({
       ...validSnapshot(),
       recentEvents: Array.from({ length: 100 }, () => ev),
     });
+
     expect(result instanceof type.errors).toBe(false);
   });
 
@@ -130,16 +134,17 @@ describe("roomSnapshotPayload", () => {
       from: "u",
       durable: true,
     };
+
     const result = roomSnapshotPayload({
       ...validSnapshot(),
       recentEvents: Array.from({ length: 101 }, () => ev),
     });
+
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects missing yourRole", () => {
-    const snap = validSnapshot() as Partial<ReturnType<typeof validSnapshot>>;
-    delete snap.yourRole;
+    const { yourRole: _yourRole, ...snap } = validSnapshot();
     const result = roomSnapshotPayload(snap);
     expect(result instanceof type.errors).toBe(true);
   });
@@ -151,6 +156,7 @@ describe("roomSnapshotPayload", () => {
       yourSlot: null,
       reason: "membership_cap",
     });
+
     expect(result instanceof type.errors).toBe(false);
   });
 
@@ -160,6 +166,7 @@ describe("roomSnapshotPayload", () => {
       yourRole: "spectator",
       reason: "room_full",
     });
+
     expect(result instanceof type.errors).toBe(true);
   });
 });

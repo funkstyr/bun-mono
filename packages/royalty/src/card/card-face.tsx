@@ -10,6 +10,7 @@ type CardFaceProps = {
 
 export function CardFace({ card, compact = false }: CardFaceProps): JSX.Element {
   const color = isRedSuit(card.suit) ? "text-red-600" : "text-foreground";
+
   if (compact) {
     return (
       <span
@@ -23,6 +24,7 @@ export function CardFace({ card, compact = false }: CardFaceProps): JSX.Element 
       </span>
     );
   }
+
   return (
     <span
       className={[

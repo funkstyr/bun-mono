@@ -1,4 +1,5 @@
-import { type JSX, useCallback } from "react";
+import { useCallback } from "react";
+import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 import { Confetti } from "@bun-mono/core-ui/confetti";
@@ -112,23 +113,23 @@ function ScoreLine({ score }: { score: Score }): JSX.Element {
   );
 }
 
+const HIGHLIGHT_CLASSES = {
+  win: "bg-primary text-primary-foreground border-primary",
+  loss: "bg-muted text-muted-foreground border-muted",
+} as const;
+
 type BoardCellProps = {
   index: number;
   value: Cell;
   disabled: boolean;
-  highlight: "win" | "loss" | null;
+  highlight: keyof typeof HIGHLIGHT_CLASSES | null;
   onClick: (index: number) => void;
 };
 
 function BoardCell({ index, value, disabled, highlight, onClick }: BoardCellProps): JSX.Element {
   const handleClick = useCallback(() => onClick(index), [onClick, index]);
 
-  const highlightClass =
-    highlight === "win"
-      ? "bg-primary text-primary-foreground border-primary"
-      : highlight === "loss"
-        ? "bg-muted text-muted-foreground border-muted"
-        : "";
+  const highlightClass = highlight === null ? "" : HIGHLIGHT_CLASSES[highlight];
 
   return (
     <button

@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
-import { toast } from "@bun-mono/core-ui/sonner";
+import { toast } from "@bun-mono/core-ui/toast";
 
 const OFFLINE_TOAST_ID = "pwa-offline-ready";
 const UPDATE_TOAST_ID = "pwa-update-available";
@@ -15,7 +15,9 @@ export default function PwaUpdate() {
   } = useRegisterSW();
 
   useEffect(() => {
-    if (!offlineReady) return;
+    if (!offlineReady) {
+      return;
+    }
 
     toast.success("Ready to use offline.", {
       id: OFFLINE_TOAST_ID,
@@ -25,7 +27,9 @@ export default function PwaUpdate() {
   }, [offlineReady, setOfflineReady]);
 
   useEffect(() => {
-    if (!needRefresh) return;
+    if (!needRefresh) {
+      return;
+    }
 
     toast("New version available.", {
       id: UPDATE_TOAST_ID,

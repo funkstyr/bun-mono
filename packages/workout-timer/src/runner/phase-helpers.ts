@@ -7,22 +7,18 @@ export type RunnerViewProps =
   | {
       kind: "workout";
       workout: SavedWorkout;
-      resolvedSets: SavedSet[];
+      resolvedSets: Array<SavedSet>;
       onNavigate: TimerAppNavigate;
     };
 
-export const phaseLabel = (kind: PhaseKind): string => {
-  switch (kind) {
-    case "prep":
-      return "GET READY";
-    case "active":
-      return "ACTIVE";
-    case "rest":
-      return "REST";
-    case "complete":
-      return "DONE";
-  }
-};
+const PHASE_LABELS = {
+  prep: "GET READY",
+  active: "ACTIVE",
+  rest: "REST",
+  complete: "DONE",
+} as const satisfies Record<PhaseKind, string>;
+
+export const phaseLabel = (kind: PhaseKind): string => PHASE_LABELS[kind];
 
 export const phaseColor = (kind: PhaseKind): string => {
   switch (kind) {
@@ -37,12 +33,14 @@ export const phaseColor = (kind: PhaseKind): string => {
   }
 };
 
-export const rootStyle = {
+type CssVarStyle = React.CSSProperties & Record<`--${string}`, string>;
+
+export const rootStyle: CssVarStyle = {
   "--ring-size": "min(clamp(240px, 70dvmin, 1200px), 50dvh)",
   "--rhythm-gap": "clamp(12px, calc(var(--ring-size) * 0.06), 80px)",
   "--btn-size": "max(44px, calc(var(--ring-size) * 0.18))",
   "--btn-pause-size": "max(48px, calc(var(--ring-size) * 0.22))",
-} as React.CSSProperties;
+};
 
 export const rhythmGapStyle = { gap: "var(--rhythm-gap)" } as const;
 
@@ -94,14 +92,14 @@ export const totalLineStyle = {
   lineHeight: 1.4,
 } as const;
 
-export function computePositional(
-  props: RunnerViewProps,
-  d: PhaseDescriptor,
-): { upper: string; lower: string } {
+export type PositionalLines = { upper: string; lower: string };
+
+export function computePositional(props: RunnerViewProps, d: PhaseDescriptor): PositionalLines {
   if (props.kind === "set") {
     if (d.kind === "active" || d.kind === "rest") {
       return { upper: `Round ${d.round} of ${props.set.config.rounds}`, lower: "" };
     }
+
     return { upper: "", lower: "" };
   }
 

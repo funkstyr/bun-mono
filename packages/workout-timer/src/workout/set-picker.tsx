@@ -38,7 +38,9 @@ export function SetPicker({
 }) {
   const handleOpenChange = useCallback(
     (next: boolean) => {
-      if (!next) onClose();
+      if (!next) {
+        onClose();
+      }
     },
     [onClose],
   );

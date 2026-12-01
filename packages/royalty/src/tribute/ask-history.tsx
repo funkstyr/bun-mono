@@ -5,8 +5,8 @@ import { cardKey, rankLabel, SUIT_LABEL } from "../card/card-labels";
 import type { Card } from "../engine";
 
 type AskHistoryProps = {
-  received: readonly Card[];
-  missed: readonly Card[];
+  received: ReadonlyArray<Card>;
+  missed: ReadonlyArray<Card>;
 };
 
 export function AskHistory({ received, missed }: AskHistoryProps): JSX.Element {

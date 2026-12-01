@@ -88,15 +88,16 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
           displayUsername: value.username,
         },
         {
-          onSuccess: () => {
-            navigate({
+          onSuccess: async () => {
+            toast.success("Sign up successful");
+            await navigate({
               to: "/dashboard",
             });
-            toast.success("Sign up successful");
           },
           onError: (error) => {
             const message = error.error.message || error.error.statusText;
             const lower = message.toLowerCase();
+
             if (
               lower.includes("username") &&
               (lower.includes("taken") || lower.includes("exist"))
@@ -107,6 +108,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                 errorMap: { ...prev.errorMap, onSubmit: "That username is already taken" },
               }));
             }
+
             toast.error(message);
           },
         },
@@ -119,6 +121,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
         password: z.string().min(8, "Password must be at least 8 characters"),
         username: z.string().superRefine((value, ctx) => {
           const result = validateUsername(value);
+
           if (!result.ok) {
             ctx.addIssue({
               code: z.ZodIssueCode.custom,

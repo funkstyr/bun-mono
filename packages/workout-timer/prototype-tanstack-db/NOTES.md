@@ -51,5 +51,5 @@ latest workout, `[d]` delete latest set (watch the workout's slot flip to
 
 - `rm -rf packages/workout-timer/prototype-tanstack-db`
 - `bun remove @tanstack/db --cwd packages/workout-timer` (added as a throwaway dev dep)
-- revert the `**/prototype-*/**` entry in `.oxlintrc.json`
+- revert the `**/prototype-*/**` entry in `oxlint.config.ts`
 - drop the `proto:db` script from `packages/workout-timer/package.json`

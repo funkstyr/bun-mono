@@ -1,15 +1,8 @@
 import { useCallback, useMemo } from "react";
-import { MoreVerticalIcon } from "lucide-react";
 
 import { Button } from "@bun-mono/core-ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@bun-mono/core-ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@bun-mono/core-ui/dropdown-menu";
-import { toast } from "@bun-mono/core-ui/sonner";
+import { toast } from "@bun-mono/core-ui/toast";
 
 import { computeWorkoutDuration, formatMmSs } from "../format";
 import type { SavedSet, SavedWorkout } from "../schemas";
@@ -21,7 +14,7 @@ import {
   useTimers,
   useWorkouts,
 } from "../use-timers";
-import { stopEvent } from "./list-utils";
+import { SavedItemCard } from "./saved-item-card";
 
 export function WorkoutsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
   const workouts = useWorkouts();
@@ -29,7 +22,11 @@ export function WorkoutsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
 
   const setsById = useMemo(() => {
     const map = new Map<string, SavedSet>();
-    for (const set of sets) map.set(set.id, set);
+
+    for (const set of sets) {
+      map.set(set.id, set);
+    }
+
     return map;
   }, [sets]);
 
@@ -135,47 +132,15 @@ function WorkoutCard({
   const handleDuplicate = useCallback(() => onDuplicate(workout.id), [onDuplicate, workout.id]);
   const handleDelete = useCallback(() => onDelete(workout), [onDelete, workout]);
 
-  const triggerRender = useMemo(
-    () => (
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label={`More actions for ${workout.name}`}
-        onClick={stopEvent}
-      />
-    ),
-    [workout.name],
-  );
-
   return (
-    <Card className="hover:bg-accent/40 focus-within:ring-ring relative transition-colors focus-within:ring-2">
-      <button
-        type="button"
-        onClick={handleStart}
-        className="w-full cursor-pointer bg-transparent text-left focus-visible:outline-none"
-        aria-label={`Start ${workout.name}`}
-      >
-        <CardContent className="space-y-1 pr-10">
-          <CardTitle className="text-base">{workout.name}</CardTitle>
-          <CardDescription>{summary}</CardDescription>
-        </CardContent>
-      </button>
-
-      <div className="absolute top-2 right-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger render={triggerRender}>
-            <MoreVerticalIcon />
-          </DropdownMenuTrigger>
-
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={handleEdit}>Edit</DropdownMenuItem>
-            <DropdownMenuItem onClick={handleDuplicate}>Duplicate</DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={handleDelete}>
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </Card>
+    <SavedItemCard
+      name={workout.name}
+      onStart={handleStart}
+      onEdit={handleEdit}
+      onDuplicate={handleDuplicate}
+      onDelete={handleDelete}
+    >
+      <CardDescription>{summary}</CardDescription>
+    </SavedItemCard>
   );
 }

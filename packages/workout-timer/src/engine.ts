@@ -12,12 +12,22 @@ export type PhaseDescriptor = {
   upNextSetName?: string;
 };
 
+export function phaseAt(sequence: ReadonlyArray<PhaseDescriptor>, index: number): PhaseDescriptor {
+  const descriptor = sequence[index];
+
+  if (!descriptor) {
+    throw new Error(`Phase index ${index} out of range (sequence length ${sequence.length})`);
+  }
+
+  return descriptor;
+}
+
 export type BuildSequenceInput =
   | { kind: "set"; set: SavedSet }
-  | { kind: "workout"; workout: SavedWorkout; sets: SavedSet[] };
+  | { kind: "workout"; workout: SavedWorkout; sets: Array<SavedSet> };
 
-export function buildPhaseSequence(input: BuildSequenceInput): PhaseDescriptor[] {
-  const sequence: PhaseDescriptor[] = [];
+export function buildPhaseSequence(input: BuildSequenceInput): Array<PhaseDescriptor> {
+  const sequence: Array<PhaseDescriptor> = [];
 
   if (input.kind === "set") {
     const { config } = input.set;
@@ -29,6 +39,7 @@ export function buildPhaseSequence(input: BuildSequenceInput): PhaseDescriptor[]
     for (let r = 1; r <= config.rounds; r++) {
       sequence.push({ kind: "active", durationMs: config.activeSec * 1000, round: r });
       const isLastRound = r === config.rounds;
+
       if (!isLastRound && config.restSec > 0) {
         sequence.push({ kind: "rest", durationMs: config.restSec * 1000, round: r });
       }
@@ -36,9 +47,15 @@ export function buildPhaseSequence(input: BuildSequenceInput): PhaseDescriptor[]
   } else {
     const { workout, sets } = input;
     const prepMs = workout.prepSec * 1000;
+
     for (let p = 0; p < workout.repeats; p++) {
       for (let i = 0; i < workout.slots.length; i++) {
-        const set = sets[i]!;
+        const set = sets[i];
+
+        if (!set) {
+          throw new Error(`Workout slot ${i} has no resolved set`);
+        }
+
         const { config } = set;
 
         if (prepMs > 0) {
@@ -61,6 +78,7 @@ export function buildPhaseSequence(input: BuildSequenceInput): PhaseDescriptor[]
             round: r,
           });
           const isLastRound = r === config.rounds;
+
           if (!isLastRound && config.restSec > 0) {
             sequence.push({
               kind: "rest",
@@ -77,6 +95,7 @@ export function buildPhaseSequence(input: BuildSequenceInput): PhaseDescriptor[]
   }
 
   sequence.push({ kind: "complete", durationMs: 0 });
+
   return sequence;
 }
 
@@ -94,28 +113,33 @@ export type EngineState = {
   isComplete: boolean;
 };
 
-export function initialAnchor(_sequence: PhaseDescriptor[], now: number): EngineAnchor {
+export function initialAnchor(_sequence: Array<PhaseDescriptor>, now: number): EngineAnchor {
   return { phaseIndex: 0, phaseStartTs: now, pausedRemainingMs: null };
 }
 
-function sumDurationsFrom(sequence: PhaseDescriptor[], fromIndex: number): number {
+function sumDurationsFrom(sequence: Array<PhaseDescriptor>, fromIndex: number): number {
   let total = 0;
-  for (let i = fromIndex; i < sequence.length; i++) {
-    total += sequence[i]!.durationMs;
+
+  for (const descriptor of sequence.slice(fromIndex)) {
+    total += descriptor.durationMs;
   }
+
   return total;
 }
 
+export type ComputedState = { state: EngineState; phaseEnded: boolean };
+
 export function computeState(
-  sequence: PhaseDescriptor[],
+  sequence: Array<PhaseDescriptor>,
   anchor: EngineAnchor,
   now: number,
-): { state: EngineState; phaseEnded: boolean } {
-  const descriptor = sequence[anchor.phaseIndex]!;
+): ComputedState {
+  const descriptor = phaseAt(sequence, anchor.phaseIndex);
   const isComplete = descriptor.kind === "complete";
   const isPaused = anchor.pausedRemainingMs !== null;
 
   let remainingMs: number;
+
   if (isComplete) {
     remainingMs = 0;
   } else if (isPaused) {
@@ -143,12 +167,16 @@ export function computeState(
 }
 
 export function advancePhase(
-  sequence: PhaseDescriptor[],
+  sequence: Array<PhaseDescriptor>,
   anchor: EngineAnchor,
   _now: number,
 ): EngineAnchor {
-  if (anchor.phaseIndex >= sequence.length - 1) return anchor;
-  const currentDuration = sequence[anchor.phaseIndex]!.durationMs;
+  if (anchor.phaseIndex >= sequence.length - 1) {
+    return anchor;
+  }
+
+  const currentDuration = phaseAt(sequence, anchor.phaseIndex).durationMs;
+
   return {
     phaseIndex: anchor.phaseIndex + 1,
     phaseStartTs: anchor.phaseStartTs + currentDuration,
@@ -157,26 +185,41 @@ export function advancePhase(
 }
 
 export function pauseAnchor(
-  sequence: PhaseDescriptor[],
+  sequence: Array<PhaseDescriptor>,
   anchor: EngineAnchor,
   now: number,
 ): EngineAnchor {
-  if (anchor.pausedRemainingMs !== null) return anchor;
-  const descriptor = sequence[anchor.phaseIndex]!;
-  if (descriptor.kind === "complete") return anchor;
+  if (anchor.pausedRemainingMs !== null) {
+    return anchor;
+  }
+
+  const descriptor = phaseAt(sequence, anchor.phaseIndex);
+
+  if (descriptor.kind === "complete") {
+    return anchor;
+  }
+
   const elapsed = now - anchor.phaseStartTs;
   const remaining = Math.max(0, Math.min(descriptor.durationMs, descriptor.durationMs - elapsed));
+
   return { ...anchor, pausedRemainingMs: remaining };
 }
 
 export function resumeAnchor(
-  sequence: PhaseDescriptor[],
+  sequence: Array<PhaseDescriptor>,
   anchor: EngineAnchor,
   now: number,
 ): EngineAnchor {
-  if (anchor.pausedRemainingMs === null) return anchor;
-  const descriptor = sequence[anchor.phaseIndex]!;
-  if (descriptor.kind === "complete") return anchor;
+  if (anchor.pausedRemainingMs === null) {
+    return anchor;
+  }
+
+  const descriptor = phaseAt(sequence, anchor.phaseIndex);
+
+  if (descriptor.kind === "complete") {
+    return anchor;
+  }
+
   return {
     phaseIndex: anchor.phaseIndex,
     phaseStartTs: now - (descriptor.durationMs - anchor.pausedRemainingMs),
@@ -185,16 +228,21 @@ export function resumeAnchor(
 }
 
 export function skipAnchor(
-  sequence: PhaseDescriptor[],
+  sequence: Array<PhaseDescriptor>,
   anchor: EngineAnchor,
   now: number,
 ): EngineAnchor {
-  const current = sequence[anchor.phaseIndex]!;
-  if (current.kind === "complete") return anchor;
+  const current = phaseAt(sequence, anchor.phaseIndex);
+
+  if (current.kind === "complete") {
+    return anchor;
+  }
+
   const wasPaused = anchor.pausedRemainingMs !== null;
   const nextIndex = Math.min(anchor.phaseIndex + 1, sequence.length - 1);
-  const nextDescriptor = sequence[nextIndex]!;
+  const nextDescriptor = phaseAt(sequence, nextIndex);
   const isNextComplete = nextDescriptor.kind === "complete";
+
   return {
     phaseIndex: nextIndex,
     phaseStartTs: now,
@@ -203,13 +251,18 @@ export function skipAnchor(
 }
 
 export function resetAnchor(
-  sequence: PhaseDescriptor[],
+  sequence: Array<PhaseDescriptor>,
   anchor: EngineAnchor,
   now: number,
 ): EngineAnchor {
   const wasPaused = anchor.pausedRemainingMs !== null;
   const fresh = initialAnchor(sequence, now);
-  if (!wasPaused) return fresh;
-  const firstDescriptor = sequence[0]!;
+
+  if (!wasPaused) {
+    return fresh;
+  }
+
+  const firstDescriptor = phaseAt(sequence, 0);
+
   return { ...fresh, pausedRemainingMs: firstDescriptor.durationMs };
 }

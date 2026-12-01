@@ -1,11 +1,10 @@
 import { createClient } from "@libsql/client";
 import { mkdirSync, rmSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 import { applyMigrations } from "@bun-mono/db/test-migrate";
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 const tmpDir = resolve(here, "../../.vitest-tmp");
 const dbFile = resolve(tmpDir, "test.db");
 

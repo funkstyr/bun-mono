@@ -1,29 +1,22 @@
-import { type JSX, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 
 import { CardButton } from "../card/card-button";
 import { CardFace } from "../card/card-face";
 import { cardKey, handLabel } from "../card/card-labels";
-import {
-  beats,
-  type Card,
-  classifyHand,
-  enumerateLegalPlays,
-  type Hand,
-  type HandType,
-  rankIndex,
-  type Seat,
-} from "../engine";
+import { beats, classifyHand, enumerateLegalPlays, rankIndex } from "../engine";
+import type { Card, Hand, HandType, Seat } from "../engine";
 
 type HumanSeatProps = {
   seat: Seat;
-  hand: readonly Card[];
+  hand: ReadonlyArray<Card>;
   active: boolean;
   top: Hand | null;
   finished: boolean;
   passing: boolean;
-  onPlay: (cards: readonly Card[]) => void;
+  onPlay: (cards: ReadonlyArray<Card>) => void;
   onPass: () => void;
 };
 
@@ -60,7 +53,13 @@ export function HumanSeat({
 
   const playableKeys = useMemo(() => {
     const set = new Set<string>();
-    for (const p of legalPlays) for (const c of p.cards) set.add(cardKey(c));
+
+    for (const p of legalPlays) {
+      for (const c of p.cards) {
+        set.add(cardKey(c));
+      }
+    }
+
     return set;
   }, [legalPlays]);
 
@@ -68,8 +67,13 @@ export function HumanSeat({
     setSelectedKeys((prev) => {
       const next = new Set(prev);
       const key = cardKey(card);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+
       return next;
     });
   }, []);
@@ -79,14 +83,18 @@ export function HumanSeat({
   }, []);
 
   const submitPlay = useCallback(() => {
-    if (!canPlay) return;
+    if (!canPlay) {
+      return;
+    }
 
     onPlay(selectedCards);
     setSelectedKeys(new Set());
   }, [canPlay, onPlay, selectedCards]);
 
   const submitPass = useCallback(() => {
-    if (!canPass) return;
+    if (!canPass) {
+      return;
+    }
 
     onPass();
     setSelectedKeys(new Set());
@@ -137,6 +145,7 @@ export function HumanSeat({
       <div className="flex flex-wrap gap-1">
         {hand.map((c) => {
           const key = cardKey(c);
+
           return (
             <CardButton
               key={key}
@@ -172,7 +181,9 @@ type SelectionBadgeProps = {
 };
 
 function SelectionBadge({ selectedCount, candidate }: SelectionBadgeProps): JSX.Element | null {
-  if (selectedCount === 0) return null;
+  if (selectedCount === 0) {
+    return null;
+  }
 
   if (candidate === null) {
     return (
@@ -190,7 +201,7 @@ function SelectionBadge({ selectedCount, candidate }: SelectionBadgeProps): JSX.
 }
 
 type QuickPlayStripProps = {
-  plays: readonly Hand[];
+  plays: ReadonlyArray<Hand>;
   onPick: (play: Hand) => void;
 };
 
@@ -216,6 +227,7 @@ type QuickPlayRowProps = {
 
 function QuickPlayRow({ play, onPick }: QuickPlayRowProps): JSX.Element {
   const handleClick = useCallback(() => onPick(play), [onPick, play]);
+
   return (
     <li>
       <button
@@ -242,18 +254,24 @@ function playKey(play: Hand): string {
 
 function playSignature(play: Hand): string {
   const ranks = play.cards
-    .map((c) => c.rank)
-    .toSorted()
+    .map((c) => rankIndex(c.rank))
+    .toSorted((a, b) => a - b)
     .join(",");
+
   return `${play.type}:${ranks}`;
 }
 
-function dedupePlays(plays: readonly Hand[]): Hand[] {
+function dedupePlays(plays: ReadonlyArray<Hand>): Array<Hand> {
   const seen = new Map<string, Hand>();
+
   for (const p of plays) {
     const sig = playSignature(p);
-    if (!seen.has(sig)) seen.set(sig, p);
+
+    if (!seen.has(sig)) {
+      seen.set(sig, p);
+    }
   }
+
   return Array.from(seen.values());
 }
 
@@ -271,19 +289,28 @@ function lowestRankIndex(play: Hand): number {
 
   for (const c of play.cards) {
     const idx = rankIndex(c.rank);
-    if (idx < min) min = idx;
+
+    if (idx < min) {
+      min = idx;
+    }
   }
 
   return min;
 }
 
-function sortPlays(plays: readonly Hand[]): Hand[] {
+function sortPlays(plays: ReadonlyArray<Hand>): Array<Hand> {
   return plays.toSorted((a, b) => {
     const typeDiff = TYPE_ORDER[a.type] - TYPE_ORDER[b.type];
-    if (typeDiff !== 0) return typeDiff;
+
+    if (typeDiff !== 0) {
+      return typeDiff;
+    }
 
     const lenDiff = a.cards.length - b.cards.length;
-    if (lenDiff !== 0) return lenDiff;
+
+    if (lenDiff !== 0) {
+      return lenDiff;
+    }
 
     return lowestRankIndex(a) - lowestRankIndex(b);
   });

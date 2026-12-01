@@ -1,19 +1,8 @@
 import { cardKey } from "./card/card-labels";
-import {
-  type Card,
-  dealGame,
-  type GameState,
-  type Seat,
-  tributeComplete,
-  type TributeState,
-} from "./engine";
-import {
-  emptyLifetime,
-  emptyRoleCounts,
-  load,
-  type LifetimeBlob,
-  type SessionBlob,
-} from "./storage";
+import { ALL_SEATS, dealGame, tributeComplete } from "./engine";
+import type { Card, GameState, Seat, TributeState } from "./engine";
+import { emptyLifetime, emptyRoleCounts, load } from "./storage";
+import type { LifetimeBlob, SessionBlob } from "./storage";
 import type { StrategyName } from "./strategy";
 
 export type TributeBundle = {
@@ -28,27 +17,30 @@ export type RoyaltyState = {
   lifetime: LifetimeBlob;
 };
 
-export function makeSeed(): number {
-  return Math.floor(Math.random() * 0x7fffffff);
+export function randomSeed(): number {
+  return Math.floor(Math.random() * 0x7f_ff_ff_ff);
 }
 
 export function pickHumanSeat(): Seat {
-  return Math.floor(Math.random() * 4) as Seat;
+  return ALL_SEATS[Math.floor(Math.random() * ALL_SEATS.length)] ?? 0;
 }
 
-export function effectiveTargetHand(fresh: GameState, t: TributeState): readonly Card[] {
+export function effectiveTargetHand(fresh: GameState, t: TributeState): ReadonlyArray<Card> {
   const receivedKeys = new Set(t.received.map(cardKey));
+
   return fresh.players[t.target].hand.filter((c) => !receivedKeys.has(cardKey(c)));
 }
 
-export function effectiveAskerHand(fresh: GameState, t: TributeState): readonly Card[] {
+export function effectiveAskerHand(fresh: GameState, t: TributeState): ReadonlyArray<Card> {
   const returnedKeys = new Set(t.returned.map(cardKey));
+
   return fresh.players[t.asker].hand.filter((c) => !returnedKeys.has(cardKey(c)));
 }
 
 export function newPlaySession(tier: StrategyName = "easy"): SessionBlob {
-  const seed = makeSeed();
+  const seed = randomSeed();
   const humanSeat = pickHumanSeat();
+
   return {
     humanSeat,
     seed,
@@ -62,7 +54,8 @@ export function newPlaySession(tier: StrategyName = "easy"): SessionBlob {
 }
 
 export function newWatchSession(): SessionBlob {
-  const seed = makeSeed();
+  const seed = randomSeed();
+
   return {
     humanSeat: null,
     seed,
@@ -78,14 +71,20 @@ export function newWatchSession(): SessionBlob {
 function strategiesForPlay(humanSeat: Seat, tier: StrategyName): Record<Seat, StrategyName | null> {
   const result: Record<Seat, StrategyName | null> = { 0: tier, 1: tier, 2: tier, 3: tier };
   result[humanSeat] = null;
+
   return result;
 }
 
 export function currentRoleAndTribute(
   bundle: TributeBundle,
 ): { role: "king" | "queen"; tribute: TributeState } | null {
-  if (!tributeComplete(bundle.king)) return { role: "king", tribute: bundle.king };
-  if (!tributeComplete(bundle.queen)) return { role: "queen", tribute: bundle.queen };
+  if (!tributeComplete(bundle.king)) {
+    return { role: "king", tribute: bundle.king };
+  }
+
+  if (!tributeComplete(bundle.queen)) {
+    return { role: "queen", tribute: bundle.queen };
+  }
 
   return null;
 }
@@ -102,6 +101,7 @@ export function loadInitial(mode: "play" | "watch"): RoyaltyState {
   if (mode === "watch") {
     return { session: newWatchSession(), lifetime: emptyLifetime() };
   }
+
   const stored = load();
 
   return {

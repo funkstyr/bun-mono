@@ -2,16 +2,17 @@ import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 
 import { eventEnvelope, intentEnvelope } from "./envelope";
+import type { EventEnvelope, IntentEnvelope } from "./envelope";
 
-function validIntent(): unknown {
+function validIntent() {
   return {
     kind: "chat.send_message",
     payload: { text: "hi" },
     intentId: "i-1",
-  };
+  } satisfies IntentEnvelope;
 }
 
-function validEvent(): unknown {
+function validEvent() {
   return {
     kind: "chat.message_sent",
     payload: { text: "hi" },
@@ -20,7 +21,7 @@ function validEvent(): unknown {
     position: 0,
     from: "user-1",
     durable: true,
-  };
+  } satisfies EventEnvelope;
 }
 
 describe("intentEnvelope — happy path", () => {
@@ -35,30 +36,31 @@ describe("intentEnvelope — happy path", () => {
       payload: { whatever: 42, nested: { deep: [1, 2, 3] } },
       intentId: "i-1",
     });
+
     expect(result instanceof type.errors).toBe(false);
   });
 });
 
 describe("intentEnvelope — sad paths", () => {
   it("rejects when intentId is missing", () => {
-    const { intentId: _intentId, ...without } = validIntent() as Record<string, unknown>;
+    const { intentId: _intentId, ...without } = validIntent();
     const result = intentEnvelope(without);
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects when intentId is an empty string", () => {
-    const result = intentEnvelope({ ...(validIntent() as object), intentId: "" });
+    const result = intentEnvelope({ ...validIntent(), intentId: "" });
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects when kind is missing", () => {
-    const { kind: _kind, ...without } = validIntent() as Record<string, unknown>;
+    const { kind: _kind, ...without } = validIntent();
     const result = intentEnvelope(without);
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects when kind is an empty string", () => {
-    const result = intentEnvelope({ ...(validIntent() as object), kind: "" });
+    const result = intentEnvelope({ ...validIntent(), kind: "" });
     expect(result instanceof type.errors).toBe(true);
   });
 
@@ -76,22 +78,22 @@ describe("eventEnvelope — happy path", () => {
   });
 
   it("accepts from: null (system-emitted event)", () => {
-    const result = eventEnvelope({ ...(validEvent() as object), from: null });
+    const result = eventEnvelope({ ...validEvent(), from: null });
     expect(result instanceof type.errors).toBe(false);
   });
 
   it("accepts position: 0", () => {
-    const result = eventEnvelope({ ...(validEvent() as object), position: 0 });
+    const result = eventEnvelope({ ...validEvent(), position: 0 });
     expect(result instanceof type.errors).toBe(false);
   });
 
   it("accepts optional replyTo when present", () => {
-    const result = eventEnvelope({ ...(validEvent() as object), replyTo: "i-42" });
+    const result = eventEnvelope({ ...validEvent(), replyTo: "i-42" });
     expect(result instanceof type.errors).toBe(false);
   });
 
   it("accepts absence of replyTo", () => {
-    const event = validEvent() as Record<string, unknown>;
+    const event = validEvent();
     expect("replyTo" in event).toBe(false);
     const result = eventEnvelope(event);
     expect(result instanceof type.errors).toBe(false);
@@ -100,40 +102,40 @@ describe("eventEnvelope — happy path", () => {
 
 describe("eventEnvelope — sad paths", () => {
   it("rejects when durable is missing", () => {
-    const { durable: _durable, ...without } = validEvent() as Record<string, unknown>;
+    const { durable: _durable, ...without } = validEvent();
     const result = eventEnvelope(without);
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects when durable is not a boolean", () => {
-    const result = eventEnvelope({ ...(validEvent() as object), durable: "yes" });
+    const result = eventEnvelope({ ...validEvent(), durable: "yes" });
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects negative position", () => {
-    const result = eventEnvelope({ ...(validEvent() as object), position: -1 });
+    const result = eventEnvelope({ ...validEvent(), position: -1 });
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects non-integer position", () => {
-    const result = eventEnvelope({ ...(validEvent() as object), position: 1.5 });
+    const result = eventEnvelope({ ...validEvent(), position: 1.5 });
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects when id is missing", () => {
-    const { id: _id, ...without } = validEvent() as Record<string, unknown>;
+    const { id: _id, ...without } = validEvent();
     const result = eventEnvelope(without);
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects when from is undefined (must be string or null)", () => {
-    const { from: _from, ...without } = validEvent() as Record<string, unknown>;
+    const { from: _from, ...without } = validEvent();
     const result = eventEnvelope(without);
     expect(result instanceof type.errors).toBe(true);
   });
 
   it("rejects empty-string replyTo when present", () => {
-    const result = eventEnvelope({ ...(validEvent() as object), replyTo: "" });
+    const result = eventEnvelope({ ...validEvent(), replyTo: "" });
     expect(result instanceof type.errors).toBe(true);
   });
 

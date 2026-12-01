@@ -13,5 +13,6 @@ export const Route = createFileRoute("/chat/r/$slug")({
 
 function RouteComponent(): React.ReactElement {
   const { slug } = Route.useParams();
+
   return <ChatRoom slug={slug} />;
 }

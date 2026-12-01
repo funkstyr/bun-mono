@@ -32,7 +32,7 @@ export function WelcomeEmail({
 
           <Text style={text}>Hi {username},</Text>
 
-          <Text style={text}>Thanks for signing up! We're excited to have you on board.</Text>
+          <Text style={text}>Thanks for signing up! We&apos;re excited to have you on board.</Text>
 
           <Section style={buttonContainer}>
             <Button style={button} href={loginUrl}>
@@ -41,7 +41,7 @@ export function WelcomeEmail({
           </Section>
 
           <Text style={footer}>
-            If you didn't create an account, you can safely ignore this email.
+            If you didn&apos;t create an account, you can safely ignore this email.
           </Text>
         </Container>
       </Body>

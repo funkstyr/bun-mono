@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ALL_SEATS,
   applyPlay,
   askCard,
   beats,
@@ -14,20 +15,14 @@ import {
   gameIsOver,
   KING_ASK_CAP,
   QUEEN_ASK_CAP,
+  RANK_ORDER,
   returnCards,
   shuffle,
   startKingTribute,
   startQueenTribute,
   tributeComplete,
-  type Card,
-  type GameState,
-  type Hand,
-  type PlayerState,
-  type Rank,
-  type Seat,
-  type Suit,
-  type TributeState,
 } from "./engine";
+import type { Card, GameState, Hand, PlayerState, Rank, Seat, Suit, TributeState } from "./engine";
 
 function card(rank: Rank, suit: Suit): Card {
   return { rank, suit };
@@ -49,14 +44,15 @@ function bomb(a: Card, b: Card, c: Card, d: Card): Hand {
   return { type: "bomb", cards: [a, b, c, d].toSorted(compareCards) };
 }
 
-function straight(...cards: Card[]): Hand {
+function straight(...cards: Array<Card>): Hand {
   return { type: "straight", cards: cards.toSorted(compareCards) };
 }
 
-function seatedGame(hand: Card[]): GameState {
+function seatedGame(hand: Array<Card>): GameState {
   const base = dealGame(7, 0);
-  const players = base.players.slice() as [PlayerState, PlayerState, PlayerState, PlayerState];
+  const players: [PlayerState, PlayerState, PlayerState, PlayerState] = [...base.players];
   players[0] = { ...players[0], hand };
+
   return { ...base, players };
 }
 
@@ -74,8 +70,8 @@ describe("freshDeck", () => {
 
 describe("shuffle", () => {
   it("is deterministic for a fixed seed", () => {
-    const a = shuffle(freshDeck(), 12345);
-    const b = shuffle(freshDeck(), 12345);
+    const a = shuffle(freshDeck(), 12_345);
+    const b = shuffle(freshDeck(), 12_345);
     expect(a).toEqual(b);
   });
 
@@ -96,8 +92,9 @@ describe("shuffle", () => {
 describe("dealGame", () => {
   it("gives each of the 4 seats 13 cards", () => {
     const state = dealGame(7, "three-of-clubs-holder");
-    for (let seat = 0; seat < 4; seat++) {
-      expect(state.players[seat as Seat].hand).toHaveLength(13);
+
+    for (const seat of ALL_SEATS) {
+      expect(state.players[seat].hand).toHaveLength(13);
     }
   });
 
@@ -171,6 +168,7 @@ describe("classifyHand", () => {
       card(6, "H"),
       card(7, "C"),
     ]);
+
     expect(result?.type).toBe("straight");
     expect(result?.cards).toEqual([
       card(3, "C"),
@@ -189,8 +187,9 @@ describe("classifyHand", () => {
       card("K", "H"),
       card("A", "C"),
     ]);
+
     expect(result?.type).toBe("straight");
-    expect(result?.cards[result.cards.length - 1]).toEqual(card("A", "C"));
+    expect(result?.cards.at(-1)).toEqual(card("A", "C"));
   });
 
   it("classifies a 7-card straight", () => {
@@ -203,6 +202,7 @@ describe("classifyHand", () => {
       card(8, "D"),
       card(9, "S"),
     ]);
+
     expect(result?.type).toBe("straight");
     expect(result?.cards).toHaveLength(7);
   });
@@ -336,6 +336,7 @@ describe("beats — straights", () => {
       card(7, "C"),
       card(8, "H"),
     );
+
     const clubsTop = straight(card(4, "S"), card(5, "S"), card(6, "S"), card(7, "S"), card(8, "C"));
     expect(beats(heartsTop, clubsTop)).toBe(true);
     expect(beats(clubsTop, heartsTop)).toBe(false);
@@ -343,6 +344,7 @@ describe("beats — straights", () => {
 
   it("different-length straights never beat one another", () => {
     const five = straight(card(3, "C"), card(4, "C"), card(5, "C"), card(6, "C"), card(7, "C"));
+
     const six = straight(
       card(3, "S"),
       card(4, "S"),
@@ -351,6 +353,7 @@ describe("beats — straights", () => {
       card(7, "S"),
       card(8, "S"),
     );
+
     expect(beats(six, five)).toBe(false);
     expect(beats(five, six)).toBe(false);
   });
@@ -373,7 +376,7 @@ describe("beats — straights", () => {
   });
 });
 
-function doublesStraight(...cards: Card[]): Hand {
+function doublesStraight(...cards: Array<Card>): Hand {
   return { type: "doubles-straight", cards: cards.toSorted(compareCards) };
 }
 
@@ -387,6 +390,7 @@ describe("doubles-straight (consecutive pairs)", () => {
       card(5, "C"),
       card(5, "S"),
     ]);
+
     expect(result?.type).toBe("doubles-straight");
     expect(result?.cards).toHaveLength(6);
   });
@@ -443,6 +447,7 @@ describe("doubles-straight (consecutive pairs)", () => {
       card(5, "C"),
       card(5, "S"),
     );
+
     const higher = doublesStraight(
       card(4, "D"),
       card(4, "H"),
@@ -451,6 +456,7 @@ describe("doubles-straight (consecutive pairs)", () => {
       card(6, "D"),
       card(6, "H"),
     );
+
     expect(beats(higher, lower)).toBe(true);
     expect(beats(lower, higher)).toBe(false);
   });
@@ -464,6 +470,7 @@ describe("doubles-straight (consecutive pairs)", () => {
       card(5, "C"),
       card(5, "S"),
     );
+
     const four = doublesStraight(
       card(3, "D"),
       card(3, "H"),
@@ -474,6 +481,7 @@ describe("doubles-straight (consecutive pairs)", () => {
       card(6, "C"),
       card(6, "S"),
     );
+
     expect(beats(four, three)).toBe(false);
     expect(beats(three, four)).toBe(false);
   });
@@ -487,6 +495,7 @@ describe("doubles-straight (consecutive pairs)", () => {
       card(5, "C"),
       card(5, "S"),
     );
+
     const aBomb = bomb(card(7, "C"), card(7, "S"), card(7, "D"), card(7, "H"));
     expect(beats(aBomb, ds)).toBe(true);
     expect(beats(ds, aBomb)).toBe(false);
@@ -502,6 +511,7 @@ describe("doubles-straight (consecutive pairs)", () => {
       card(5, "S"),
       card(7, "D"),
     ];
+
     const plays = enumerateLegalPlays(holding, null);
     const ds = plays.filter((p) => p.type === "doubles-straight");
     expect(ds.length).toBeGreaterThan(0);
@@ -519,12 +529,22 @@ describe("enumerateLegalPlays", () => {
       card(7, "C"),
       card(7, "S"),
     ];
+
     const plays = enumerateLegalPlays(holding, null);
-    const counts = { single: 0, pair: 0, triple: 0, bomb: 0, straight: 0 } as Record<
-      Hand["type"],
-      number
-    >;
-    for (const h of plays) counts[h.type] += 1;
+
+    const counts: Record<Hand["type"], number> = {
+      single: 0,
+      pair: 0,
+      triple: 0,
+      bomb: 0,
+      straight: 0,
+      "doubles-straight": 0,
+    };
+
+    for (const h of plays) {
+      counts[h.type] += 1;
+    }
+
     expect(counts.single).toBe(6);
     expect(counts.pair).toBe(7);
     expect(counts.triple).toBe(4);
@@ -555,6 +575,7 @@ describe("enumerateLegalPlays", () => {
       card(7, "C"),
       card("J", "H"),
     ];
+
     const plays = enumerateLegalPlays(holding, null);
     const straights = plays.filter((p) => p.type === "straight");
     expect(straights.some((s) => s.cards.length === 5)).toBe(true);
@@ -578,11 +599,14 @@ describe("enumerateLegalPlays", () => {
       card(8, "C"),
       card(9, "C"),
     ];
+
     const straights = enumerateLegalPlays(holding, null).filter((p) => p.type === "straight");
     const byLength = new Map<number, number>();
+
     for (const s of straights) {
       byLength.set(s.cards.length, (byLength.get(s.cards.length) ?? 0) + 1);
     }
+
     expect(byLength.get(5)).toBe(3);
     expect(byLength.get(6)).toBe(2);
     expect(byLength.get(7)).toBe(1);
@@ -597,8 +621,10 @@ describe("enumerateLegalPlays", () => {
       card("A", "C"),
       card("2", "C"),
     ];
+
     const straights = enumerateLegalPlays(holding, null).filter((p) => p.type === "straight");
     expect(straights.length).toBeGreaterThan(0);
+
     for (const s of straights) {
       expect(s.cards.some((c) => c.rank === "2")).toBe(false);
     }
@@ -613,14 +639,18 @@ describe("enumerateLegalPlays", () => {
       card(8, "C"),
       card(9, "C"),
     ];
+
     const top = straight(card(3, "S"), card(4, "S"), card(5, "S"), card(6, "S"), card(7, "S"));
     const plays = enumerateLegalPlays(holding, top);
     const straights = plays.filter((p) => p.type === "straight");
     expect(straights).toHaveLength(2);
-    const tops = straights.map((s) => s.cards[s.cards.length - 1]);
+    const tops = straights.map((s) => s.cards.at(-1));
     expect(tops).toContainEqual(card(8, "C"));
     expect(tops).toContainEqual(card(9, "C"));
-    for (const s of straights) expect(s.cards).toHaveLength(5);
+
+    for (const s of straights) {
+      expect(s.cards).toHaveLength(5);
+    }
   });
 });
 
@@ -632,7 +662,7 @@ describe("compareCards orders by rank then suit", () => {
 
   it("orders 2♥ as the highest card", () => {
     const deck = freshDeck().toSorted(compareCards);
-    expect(deck[deck.length - 1]).toEqual({ rank: "2", suit: "H" });
+    expect(deck.at(-1)).toEqual({ rank: "2", suit: "H" });
   });
 });
 
@@ -668,12 +698,15 @@ describe("applyPlay — singles", () => {
   it("rejects a play that does not beat the current top", () => {
     const initial = dealGame(7, 0);
     const seat0Hand = initial.players[0].hand.toSorted(compareCards);
-    const highest = seat0Hand[seat0Hand.length - 1]!;
+    const highest = seat0Hand.at(-1)!;
     const afterHigh = applyPlay(initial, 0, { kind: "play", hand: single(highest) });
 
     const seat1Hand = afterHigh.players[1].hand;
     const lower = seat1Hand.find((c) => compareCards(c, highest) < 0);
-    if (!lower) return;
+
+    if (!lower) {
+      return;
+    }
 
     const blocked = applyPlay(afterHigh, 1, { kind: "play", hand: single(lower) });
     expect(blocked).toEqual(afterHigh);
@@ -684,10 +717,12 @@ describe("applyPlay — multi-card hands", () => {
   it("plays a pair, removes the two cards, advances turn and top", () => {
     const cards = [card(5, "C"), card(5, "S"), card(9, "D")];
     const state = seatedGame(cards);
+
     const next = applyPlay(state, 0, {
       kind: "play",
       hand: pair(card(5, "C"), card(5, "S")),
     });
+
     expect(next.players[0].hand).toEqual([card(9, "D")]);
     expect(next.trick.top?.type).toBe("pair");
     expect(next.turn).toBe(1);
@@ -696,10 +731,12 @@ describe("applyPlay — multi-card hands", () => {
   it("plays a triple and removes three cards", () => {
     const cards = [card("J", "C"), card("J", "S"), card("J", "D"), card(4, "H")];
     const state = seatedGame(cards);
+
     const next = applyPlay(state, 0, {
       kind: "play",
       hand: triple(card("J", "C"), card("J", "S"), card("J", "D")),
     });
+
     expect(next.players[0].hand).toEqual([card(4, "H")]);
     expect(next.trick.top?.type).toBe("triple");
   });
@@ -707,19 +744,18 @@ describe("applyPlay — multi-card hands", () => {
   it("a bomb plays successfully on top of a single", () => {
     const cards = [card(4, "C"), card(4, "S"), card(4, "D"), card(4, "H")];
     const state = seatedGame(cards);
+
     const afterLead = applyPlay(state, 0, {
       kind: "play",
       hand: single(card(4, "C")),
     });
+
     expect(afterLead.trick.top?.type).toBe("single");
 
     const cardsSeat1 = [card(7, "C"), card(7, "S"), card(7, "D"), card(7, "H"), card(5, "C")];
-    const players = afterLead.players.slice() as [
-      PlayerState,
-      PlayerState,
-      PlayerState,
-      PlayerState,
-    ];
+
+    const players: [PlayerState, PlayerState, PlayerState, PlayerState] = [...afterLead.players];
+
     players[1] = { ...players[1], hand: cardsSeat1 };
     const ready: GameState = { ...afterLead, players };
 
@@ -727,12 +763,16 @@ describe("applyPlay — multi-card hands", () => {
       kind: "play",
       hand: bomb(card(7, "C"), card(7, "S"), card(7, "D"), card(7, "H")),
     });
+
     expect(after.trick.top?.type).toBe("bomb");
     expect(after.players[1].hand).toEqual([card(5, "C")]);
   });
 });
 
-function customGame(hands: readonly [Card[], Card[], Card[], Card[]], turn: Seat = 0): GameState {
+function customGame(
+  hands: readonly [Array<Card>, Array<Card>, Array<Card>, Array<Card>],
+  turn: Seat = 0,
+): GameState {
   return {
     players: [
       { hand: hands[0], finishedAt: null },
@@ -771,6 +811,7 @@ describe("applyPlay — pass", () => {
       ],
       0,
     );
+
     const afterLead = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     const afterPass = applyPlay(afterLead, 1, { kind: "pass" });
     expect(afterPass.trick.passedThisTrick).toEqual(new Set([1]));
@@ -788,6 +829,7 @@ describe("applyPlay — pass", () => {
       ],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     s = applyPlay(s, 1, { kind: "pass" });
     s = applyPlay(s, 2, { kind: "play", hand: single(card(5, "C")) });
@@ -810,6 +852,7 @@ describe("applyPlay — pass", () => {
       ],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     s = applyPlay(s, 1, { kind: "pass" });
     expect(s.turn).toBe(2);
@@ -829,6 +872,7 @@ describe("applyPlay — pass", () => {
       ],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     s = applyPlay(s, 1, { kind: "pass" });
     s = applyPlay(s, 2, { kind: "pass" });
@@ -851,6 +895,7 @@ describe("applyPlay — going out mid-trick", () => {
       ],
       0,
     );
+
     const next = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     expect(next.players[0].hand).toEqual([]);
     expect(next.players[0].finishedAt).toBe(0);
@@ -871,6 +916,7 @@ describe("applyPlay — going out mid-trick", () => {
       ],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     expect(s.finishingOrder).toEqual([0]);
     s = applyPlay(s, 1, { kind: "pass" });
@@ -890,6 +936,7 @@ describe("applyPlay — going out mid-trick", () => {
       ],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     s = applyPlay(s, 1, { kind: "pass" });
     s = applyPlay(s, 2, { kind: "pass" });
@@ -907,11 +954,14 @@ describe("applyPlay — going out mid-trick", () => {
       ],
       0,
     );
+
     const lead = applyPlay(state, 0, { kind: "play", hand: single(card(4, "C")) });
+
     const next = applyPlay(lead, 1, {
       kind: "play",
       hand: bomb(card(4, "C"), card(4, "S"), card(4, "D"), card(4, "H")),
     });
+
     expect(next).toBe(lead);
 
     const bombGame = customGame(
@@ -923,10 +973,12 @@ describe("applyPlay — going out mid-trick", () => {
       ],
       0,
     );
+
     const afterBomb = applyPlay(bombGame, 0, {
       kind: "play",
       hand: bomb(card(4, "C"), card(4, "S"), card(4, "D"), card(4, "H")),
     });
+
     expect(afterBomb.players[0].hand).toEqual([]);
     expect(afterBomb.finishingOrder).toEqual([0]);
   });
@@ -947,6 +999,7 @@ describe("play log", () => {
       ],
       0,
     );
+
     const after = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     expect(after.log).toHaveLength(1);
     expect(after.log[0]).toEqual({
@@ -967,6 +1020,7 @@ describe("play log", () => {
       ],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     s = applyPlay(s, 1, { kind: "pass" });
     expect(s.log).toHaveLength(2);
@@ -983,6 +1037,7 @@ describe("play log", () => {
       ],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     s = applyPlay(s, 1, { kind: "pass" });
     s = applyPlay(s, 2, { kind: "pass" });
@@ -995,10 +1050,12 @@ describe("play log", () => {
 
   it("does not append on a no-op (rejected) action", () => {
     const state = dealGame(7, 0);
+
     const blocked = applyPlay(state, 1, {
       kind: "play",
       hand: single(state.players[1].hand[0]!),
     });
+
     expect(blocked.log).toEqual([]);
   });
 
@@ -1023,6 +1080,7 @@ describe("gameIsOver and finalTitles", () => {
       ],
       0,
     );
+
     expect(gameIsOver(state)).toBe(false);
     const oneDone = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     expect(gameIsOver(oneDone)).toBe(false);
@@ -1033,6 +1091,7 @@ describe("gameIsOver and finalTitles", () => {
       [[card(3, "C")], [card(4, "C")], [card(5, "C")], [card(6, "C"), card(7, "C")]],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     s = applyPlay(s, 1, { kind: "play", hand: single(card(4, "C")) });
     s = applyPlay(s, 2, { kind: "play", hand: single(card(5, "C")) });
@@ -1045,6 +1104,7 @@ describe("gameIsOver and finalTitles", () => {
       [[card(3, "C")], [card(4, "C")], [card(5, "C")], [card(6, "C"), card(7, "C")]],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     s = applyPlay(s, 1, { kind: "play", hand: single(card(4, "C")) });
     s = applyPlay(s, 2, { kind: "play", hand: single(card(5, "C")) });
@@ -1057,6 +1117,7 @@ describe("gameIsOver and finalTitles", () => {
       [[card(3, "C")], [card(4, "C")], [card(5, "C")], [card(6, "C"), card(7, "C")]],
       0,
     );
+
     let s = applyPlay(state, 0, { kind: "play", hand: single(card(3, "C")) });
     s = applyPlay(s, 1, { kind: "play", hand: single(card(4, "C")) });
     s = applyPlay(s, 2, { kind: "play", hand: single(card(5, "C")) });
@@ -1076,10 +1137,13 @@ function finishedGameWithSeatOrder(order: readonly [Seat, Seat, Seat, Seat]): Ga
     { hand: [], finishedAt: null },
     { hand: [], finishedAt: null },
   ];
+
   for (let i = 0; i < 3; i++) {
     players[order[i]!] = { hand: [], finishedAt: i };
   }
-  players[order[3]!] = { hand: [card(7, "C")], finishedAt: null };
+
+  players[order[3]] = { hand: [card(7, "C")], finishedAt: null };
+
   return {
     players,
     turn: order[3],
@@ -1118,11 +1182,11 @@ describe("startQueenTribute", () => {
   });
 });
 
-describe("askCard", () => {
-  function freshTribute(): TributeState {
-    return startKingTribute(finishedGameWithSeatOrder([0, 1, 2, 3]));
-  }
+function freshTribute(): TributeState {
+  return startKingTribute(finishedGameWithSeatOrder([0, 1, 2, 3]));
+}
 
+describe("askCard", () => {
   it("hit: moves the asked card into received and decrements cap", () => {
     const t = freshTribute();
     const targetHand = [card(8, "H"), card("K", "C")];
@@ -1156,9 +1220,11 @@ describe("askCard", () => {
     const t = freshTribute();
     const targetHand = [card("K", "C")];
     let s = t;
-    for (let i = 0; i < KING_ASK_CAP; i++) {
-      s = askCard(s, card((3 + i) as Rank, "H"), targetHand).state;
+
+    for (const rank of RANK_ORDER.slice(0, KING_ASK_CAP)) {
+      s = askCard(s, card(rank, "H"), targetHand).state;
     }
+
     expect(s.capRemaining).toBe(0);
     expect(s.phase).toBe("return");
     expect(s.missed).toHaveLength(KING_ASK_CAP);
@@ -1168,9 +1234,11 @@ describe("askCard", () => {
     const t = freshTribute();
     const targetHand = [card("K", "C")];
     let s = t;
-    for (let i = 0; i < KING_ASK_CAP; i++) {
-      s = askCard(s, card((3 + i) as Rank, "H"), targetHand).state;
+
+    for (const rank of RANK_ORDER.slice(0, KING_ASK_CAP)) {
+      s = askCard(s, card(rank, "H"), targetHand).state;
     }
+
     const before = s;
     const { state, hit } = askCard(s, card("K", "C"), targetHand);
     expect(hit).toBe(false);
@@ -1189,15 +1257,16 @@ describe("askCard", () => {
   });
 });
 
-describe("returnCards", () => {
-  function inReturnPhase(): TributeState {
-    const t = startKingTribute(finishedGameWithSeatOrder([0, 1, 2, 3]));
-    const targetHand = [card(8, "H"), card("K", "C")];
-    let s = askCard(t, card(8, "H"), targetHand).state;
-    s = askCard(s, card("K", "C"), targetHand).state;
-    return s;
-  }
+function inReturnPhase(): TributeState {
+  const t = startKingTribute(finishedGameWithSeatOrder([0, 1, 2, 3]));
+  const targetHand = [card(8, "H"), card("K", "C")];
+  let s = askCard(t, card(8, "H"), targetHand).state;
+  s = askCard(s, card("K", "C"), targetHand).state;
 
+  return s;
+}
+
+describe("returnCards", () => {
   it("accepts the matching count of cards and marks tribute complete", () => {
     const s = inReturnPhase();
     const out = returnCards(s, [card(3, "C"), card(4, "D")]);
@@ -1239,13 +1308,17 @@ function completedTribute(
   const fresh = dealGame(seed, 0);
   let t = role === "king" ? startKingTribute(prev) : startQueenTribute(prev);
   const targetHand = fresh.players[t.target].hand;
+
   for (let i = 0; i < receiveCount; i++) {
     t = askCard(t, targetHand[i]!, targetHand).state;
   }
+
   const giverHand = fresh.players[t.asker].hand;
+
   if (t.returnsRemaining > 0) {
     t = returnCards(t, giverHand.slice(0, returnCount));
   }
+
   return t;
 }
 
@@ -1259,11 +1332,16 @@ describe("finalizeTribute", () => {
 
     let total = 0;
     const keys = new Set<string>();
-    for (const seat of [0, 1, 2, 3] as Seat[]) {
+
+    for (const seat of ALL_SEATS) {
       expect(next.players[seat].hand).toHaveLength(13);
       total += 13;
-      for (const c of next.players[seat].hand) keys.add(`${c.rank}${c.suit}`);
+
+      for (const c of next.players[seat].hand) {
+        keys.add(`${c.rank}${c.suit}`);
+      }
     }
+
     expect(total).toBe(52);
     expect(keys.size).toBe(52);
   });
@@ -1276,9 +1354,11 @@ describe("finalizeTribute", () => {
     const next = finalizeTribute(prev, king, queen, seed);
     const kingHand = next.players[0].hand;
     const jokerHand = next.players[3].hand;
+
     for (const c of king.received) {
       expect(kingHand.some((h) => h.rank === c.rank && h.suit === c.suit)).toBe(true);
     }
+
     for (const c of king.returned) {
       expect(jokerHand.some((h) => h.rank === c.rank && h.suit === c.suit)).toBe(true);
     }
@@ -1292,9 +1372,11 @@ describe("finalizeTribute", () => {
     const next = finalizeTribute(prev, king, queen, seed);
     const queenHand = next.players[1].hand;
     const thirdHand = next.players[2].hand;
+
     for (const c of queen.received) {
       expect(queenHand.some((h) => h.rank === c.rank && h.suit === c.suit)).toBe(true);
     }
+
     for (const c of queen.returned) {
       expect(thirdHand.some((h) => h.rank === c.rank && h.suit === c.suit)).toBe(true);
     }

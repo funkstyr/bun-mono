@@ -73,17 +73,19 @@ export default function SignInForm({
     },
     onSubmit: async ({ value }) => {
       const isEmail = value.identifier.includes("@");
+
       const callbacks = {
-        onSuccess: () => {
+        onSuccess: async () => {
+          toast.success("Sign in successful");
           // `redirectTo` is validated at the route layer to be a same-origin
           // path (starts with "/"). Falls back to /dashboard.
-          navigate(redirectTo ? { to: redirectTo } : { to: "/dashboard" });
-          toast.success("Sign in successful");
+          await navigate(redirectTo ? { to: redirectTo } : { to: "/dashboard" });
         },
         onError: (error: { error: { message?: string; statusText?: string } }) => {
           toast.error(error.error.message || error.error.statusText);
         },
       };
+
       if (isEmail) {
         await authClient.signIn.email(
           {

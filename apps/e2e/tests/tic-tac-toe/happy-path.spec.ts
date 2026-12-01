@@ -15,15 +15,23 @@ test("plays a full game until a terminal state is rendered", async ({ page }) =>
   const yourTurn = page.getByText("Your turn", { exact: true });
 
   for (let move = 0; move < 5; move++) {
-    if (await endBanner.isVisible()) break;
+    if (await endBanner.isVisible()) {
+      break;
+    }
 
     await emptyCells.first().click();
 
     await expect
       .poll(
         async () => {
-          if (await endBanner.isVisible()) return "over";
-          if (await yourTurn.isVisible()) return "ready";
+          if (await endBanner.isVisible()) {
+            return "over";
+          }
+
+          if (await yourTurn.isVisible()) {
+            return "ready";
+          }
+
           return "waiting";
         },
         { timeout: 5000 },

@@ -8,10 +8,11 @@ import {
   rejectionPayload,
   setupRoomTest,
 } from "./_room-actor-test-utils";
-import { seedRoom, type TestDb } from "./_test-utils";
+import { seedRoom } from "./_test-utils";
+import type { TestDb } from "./_test-utils";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
-import type { AnyLibSQLDatabase, RoomRow } from "./types";
+import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -20,15 +21,16 @@ beforeEach(async () => {
   ({ testDb, room } = await setupRoomTest());
 });
 
-function countOfKind(events: { kind: string }[], kind: string): number {
+function countOfKind(events: Array<{ kind: string }>, kind: string): number {
   return events.filter((e) => e.kind === kind).length;
 }
 
 describe("RoomActor — chat.send_message rate limit (5 per rolling 10s)", () => {
   it("admits the first five sends and rejects the sixth with rate_limit_send_message", async () => {
-    let clock = 1_000;
+    let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -58,9 +60,10 @@ describe("RoomActor — chat.send_message rate limit (5 per rolling 10s)", () =>
   });
 
   it("admits a fresh send once the oldest stamp ages out past the 10s window", async () => {
-    let clock = 1_000;
+    let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -84,9 +87,10 @@ describe("RoomActor — chat.send_message rate limit (5 per rolling 10s)", () =>
   });
 
   it("keeps separate budgets per Member in the same Room", async () => {
-    let clock = 1_000;
+    let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -104,11 +108,13 @@ describe("RoomActor — chat.send_message rate limit (5 per rolling 10s)", () =>
 
     // Alice is now at her cap. Bob's first five should still all pass.
     const bobBefore = bob.events.length;
+
     for (let i = 0; i < 5; i++) {
       // eslint-disable-next-line no-await-in-loop -- sequential bursts
       await actor.submit(bob, makeIntent(`bob-${i}`, `b-${i}`));
       clock += 100;
     }
+
     const bobNew = bob.events.slice(bobBefore);
     expect(countOfKind(bobNew, "chat.message_sent")).toBe(5);
     expect(countOfKind(bobNew, "room.intent_rejected")).toBe(0);
@@ -122,9 +128,10 @@ describe("RoomActor — chat.send_message rate limit (5 per rolling 10s)", () =>
   });
 
   it("keeps separate budgets per Room for the same Member (in-memory state is per actor)", async () => {
-    let clock = 1_000;
+    let clock = 1000;
+
     const actorA = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -137,9 +144,11 @@ describe("RoomActor — chat.send_message rate limit (5 per rolling 10s)", () =>
       createdBy: "alice",
       createdAt: 0,
     };
+
     await seedRoom(testDb, roomB.id, roomB.slug, roomB.createdBy);
+
     const actorB = new RoomActor(roomB, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -163,9 +172,10 @@ describe("RoomActor — chat.send_message rate limit (5 per rolling 10s)", () =>
   });
 
   it("does not rate-limit chat.typing_ping", async () => {
-    let clock = 1_000;
+    let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -180,30 +190,34 @@ describe("RoomActor — chat.send_message rate limit (5 per rolling 10s)", () =>
     for (let i = 0; i < 10; i++) {
       // eslint-disable-next-line no-await-in-loop -- sequential bursts
       await actor.submit(alice, makeTypingIntent(`t-${i}`));
-      clock += 1_600;
+      clock += 1600;
     }
 
     const newEvents = alice.events.slice(before);
+
     const rateLimited = newEvents.filter(
       (e) =>
         e.kind === "room.intent_rejected" &&
         rejectionPayload(e).reason === "rate_limit_send_message",
     );
+
     expect(rateLimited).toHaveLength(0);
   });
 });
 
 describe("RoomActor — rate-limit state is in-memory only", () => {
   it("resets the budget on a fresh actor instance (hibernation rehydrate)", async () => {
-    let clock = 1_000;
+    let clock = 1000;
+
     const actorOne = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
 
     const aliceOne = makeConnection("c-a1", "alice");
     await actorOne.attach(aliceOne);
+
     for (let i = 0; i < 5; i++) {
       // eslint-disable-next-line no-await-in-loop -- sequential bursts
       await actorOne.submit(aliceOne, makeIntent(`hi-${i}`, `i-${i}`));
@@ -212,10 +226,11 @@ describe("RoomActor — rate-limit state is in-memory only", () => {
 
     // New actor over the same room (simulating wake-up after hibernation).
     const actorTwo = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
+
     const aliceTwo = makeConnection("c-a2", "alice");
     await actorTwo.attach(aliceTwo);
     const before = aliceTwo.events.length;

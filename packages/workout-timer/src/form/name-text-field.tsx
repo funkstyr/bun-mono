@@ -6,15 +6,16 @@ import { Label } from "@bun-mono/core-ui/label";
 import { FieldError } from "./field-error";
 import { firstStringError } from "./form-utils";
 
-export type NameFieldShape = {
+export type NameFieldApi = {
   name: string;
-  state: { value: string; meta: { errors: ReadonlyArray<unknown> } };
+  state: { value: string; meta: { errors: ReadonlyArray<string | null | undefined> } };
   handleBlur: () => void;
   handleChange: (value: string) => void;
 };
 
-export function NameTextField({ field }: { field: NameFieldShape }) {
+export function NameTextField({ field }: { field: NameFieldApi }) {
   const errorMsg = firstStringError(field.state.meta.errors);
+
   const onChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => field.handleChange(e.target.value),
     [field],

@@ -1,4 +1,5 @@
-import { type JSX, useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 
@@ -7,9 +8,9 @@ import { cardKey } from "../card/card-labels";
 import type { Card } from "../engine";
 
 type ReturnSelectorProps = {
-  hand: readonly Card[];
+  hand: ReadonlyArray<Card>;
   returnsRemaining: number;
-  onReturn: (cards: readonly Card[]) => void;
+  onReturn: (cards: ReadonlyArray<Card>) => void;
 };
 
 export function ReturnSelector({
@@ -24,8 +25,11 @@ export function ReturnSelector({
       const next = new Set(prev);
       const key = cardKey(card);
 
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
 
       return next;
     });
@@ -39,7 +43,9 @@ export function ReturnSelector({
   const canSubmit = selected.length === returnsRemaining;
 
   const submit = useCallback(() => {
-    if (!canSubmit) return;
+    if (!canSubmit) {
+      return;
+    }
 
     onReturn(selected);
     setSelectedKeys(new Set());

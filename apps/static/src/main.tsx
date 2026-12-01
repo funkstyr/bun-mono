@@ -1,9 +1,9 @@
+import "./index.css";
+
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 
-import * as indexCss from "./index.css";
-void indexCss;
 import { routeTree } from "./routeTree.gen";
 
 const router = createRouter({
@@ -21,7 +21,11 @@ declare module "@tanstack/react-router" {
 }
 
 const container = document.getElementById("app");
-if (!container) throw new Error("missing #app root");
+
+if (!container) {
+  throw new Error("missing #app root");
+}
+
 createRoot(container).render(
   <StrictMode>
     <RouterProvider router={router} />

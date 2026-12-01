@@ -1,10 +1,11 @@
-import { type JSX, useCallback } from "react";
+import { useCallback } from "react";
+import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 
 import type { Difficulty } from "./engine";
 
-const DIFFICULTIES: readonly { value: Difficulty; label: string }[] = [
+const DIFFICULTIES: ReadonlyArray<{ value: Difficulty; label: string }> = [
   { value: "easy", label: "Easy" },
   { value: "medium", label: "Medium" },
   { value: "hard", label: "Hard" },
@@ -45,7 +46,9 @@ function DifficultyOption({
   onChange,
 }: DifficultyOptionProps): JSX.Element {
   const handleClick = useCallback(() => {
-    if (!selected) onChange?.(value);
+    if (!selected) {
+      onChange?.(value);
+    }
   }, [selected, onChange, value]);
 
   return (

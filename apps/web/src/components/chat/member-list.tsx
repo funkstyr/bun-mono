@@ -1,7 +1,7 @@
 import type { MemberView } from "./room-events";
 
 type Props = {
-  members: readonly MemberView[];
+  members: ReadonlyArray<MemberView>;
   myUserId: string | null;
   spectatorCount: number;
 };

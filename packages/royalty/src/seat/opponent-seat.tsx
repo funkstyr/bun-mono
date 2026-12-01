@@ -21,6 +21,7 @@ export function OpponentSeat({
   titles,
 }: OpponentSeatProps): JSX.Element {
   const title = titles?.[seat] ?? null;
+
   return (
     <section
       className={[

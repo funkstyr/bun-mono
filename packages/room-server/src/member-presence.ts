@@ -3,7 +3,7 @@ import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 import { user } from "@bun-mono/db/schema/auth";
 import { roomMember } from "@bun-mono/db/schema/room";
 
-import type { AnyLibSQLDatabase } from "./types";
+import type { RoomServerDb } from "./types";
 
 export type Slot = 0 | 1 | 2 | 3;
 
@@ -13,12 +13,15 @@ export type MemberInfo = {
   lastSeenAt: number | null;
 };
 
-const SLOTS: readonly Slot[] = [0, 1, 2, 3] as const;
+const SLOTS: ReadonlyArray<Slot> = [0, 1, 2, 3] as const;
 
 export function allocateSlot(taken: ReadonlySet<number>): Slot | null {
   for (const s of SLOTS) {
-    if (!taken.has(s)) return s;
+    if (!taken.has(s)) {
+      return s;
+    }
   }
+
   return null;
 }
 
@@ -27,7 +30,7 @@ function isSlot(n: number): n is Slot {
 }
 
 export async function loadMembers(
-  db: AnyLibSQLDatabase,
+  db: RoomServerDb,
   roomId: string,
 ): Promise<Map<string, MemberInfo>> {
   const rows = await db
@@ -42,6 +45,7 @@ export async function loadMembers(
     .where(eq(roomMember.roomId, roomId));
 
   const out = new Map<string, MemberInfo>();
+
   for (const row of rows) {
     if (!isSlot(row.slotIndex)) {
       console.warn("loadMembers: skipping row with out-of-range slotIndex", {
@@ -51,25 +55,25 @@ export async function loadMembers(
       });
       continue;
     }
+
     out.set(row.userId, {
       slot: row.slotIndex,
       displayName: row.displayName,
       lastSeenAt: row.lastSeenAt instanceof Date ? row.lastSeenAt.getTime() : row.lastSeenAt,
     });
   }
+
   return out;
 }
 
-export async function loadDisplayName(
-  db: AnyLibSQLDatabase,
-  userId: string,
-): Promise<string | null> {
+export async function loadDisplayName(db: RoomServerDb, userId: string): Promise<string | null> {
   const rows = await db.select({ name: user.name }).from(user).where(eq(user.id, userId)).limit(1);
+
   return rows[0]?.name ?? null;
 }
 
 export async function insertMemberRow(
-  db: AnyLibSQLDatabase,
+  db: RoomServerDb,
   roomId: string,
   userId: string,
   slot: Slot,
@@ -85,7 +89,7 @@ export async function insertMemberRow(
 }
 
 export async function setMemberLastSeen(
-  db: AnyLibSQLDatabase,
+  db: RoomServerDb,
   roomId: string,
   userId: string,
   lastSeenAt: number | null,
@@ -98,7 +102,7 @@ export async function setMemberLastSeen(
 
 // Unconditional delete for explicit leave — no reconnect race to guard against.
 export async function deleteMemberRow(
-  db: AnyLibSQLDatabase,
+  db: RoomServerDb,
   roomId: string,
   userId: string,
 ): Promise<void> {
@@ -108,15 +112,13 @@ export async function deleteMemberRow(
 }
 
 // Count of Memberships owned by this User across all Rooms — drives the soft cap.
-export async function countMembershipsForUser(
-  db: AnyLibSQLDatabase,
-  userId: string,
-): Promise<number> {
+export async function countMembershipsForUser(db: RoomServerDb, userId: string): Promise<number> {
   const rows = await db
-    .select({ count: sql<number>`count(*)` })
+    .select({ count: sql<number>`count(*)`.mapWith(Number) })
     .from(roomMember)
     .where(eq(roomMember.userId, userId));
-  return Number(rows[0]?.count ?? 0);
+
+  return rows[0]?.count ?? 0;
 }
 
 export type StaleMemberRow = { userId: string; slot: Slot };
@@ -124,10 +126,10 @@ export type StaleMemberRow = { userId: string; slot: Slot };
 // Loads rows whose `last_seen_at` is non-null and older than `threshold`.
 // Online Members have `last_seen_at = null` and are excluded by `isNotNull`.
 export async function loadStaleMembers(
-  db: AnyLibSQLDatabase,
+  db: RoomServerDb,
   roomId: string,
   threshold: number,
-): Promise<readonly StaleMemberRow[]> {
+): Promise<ReadonlyArray<StaleMemberRow>> {
   const rows = await db
     .select({ userId: roomMember.userId, slotIndex: roomMember.slotIndex })
     .from(roomMember)
@@ -139,11 +141,16 @@ export async function loadStaleMembers(
       ),
     );
 
-  const out: StaleMemberRow[] = [];
+  const out: Array<StaleMemberRow> = [];
+
   for (const row of rows) {
-    if (!isSlot(row.slotIndex)) continue;
+    if (!isSlot(row.slotIndex)) {
+      continue;
+    }
+
     out.push({ userId: row.userId, slot: row.slotIndex });
   }
+
   return out;
 }
 
@@ -153,7 +160,7 @@ export async function loadStaleMembers(
 // excludes the row — `rowsAffected` is 0 and the caller skips emitting a
 // member_left event.
 export async function deleteStaleMember(
-  db: AnyLibSQLDatabase,
+  db: RoomServerDb,
   roomId: string,
   userId: string,
   threshold: number,

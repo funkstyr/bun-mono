@@ -11,6 +11,7 @@ type CompleteViewProps = {
 
 export function CompleteView({ elapsedMs, heading, onRepeat, onDone }: CompleteViewProps) {
   const elapsedSeconds = Math.round(elapsedMs / 1000);
+
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="flex flex-1 flex-col items-center justify-center gap-8 px-4 text-center">

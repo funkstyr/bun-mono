@@ -1,2 +1,3 @@
-export const firstStringError = (errors: ReadonlyArray<unknown>): string | undefined =>
-  errors.find((m): m is string => typeof m === "string");
+export const firstStringError = (
+  errors: ReadonlyArray<string | null | undefined>,
+): string | undefined => errors.find((m) => m !== null && m !== undefined) ?? undefined;

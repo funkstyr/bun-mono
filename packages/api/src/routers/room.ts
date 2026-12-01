@@ -4,7 +4,8 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 
 import { db } from "@bun-mono/db";
-import { room, roomMember, type RoomKind } from "@bun-mono/db/schema/room";
+import { room, roomMember } from "@bun-mono/db/schema/room";
+import type { RoomKind } from "@bun-mono/db/schema/room";
 import { MEMBERSHIP_CAP } from "@bun-mono/room-protocol/limits";
 import { countMembershipsForUser } from "@bun-mono/room-server/member-presence";
 import { getOrCreateActorBySlug } from "@bun-mono/room-server/room-registry";
@@ -31,7 +32,7 @@ type MembershipSummary = {
   lastEventAt: number | null;
 };
 
-async function loadOwnMemberships(userId: string): Promise<MembershipSummary[]> {
+async function loadOwnMemberships(userId: string): Promise<Array<MembershipSummary>> {
   const rows = await db
     .select({
       slug: room.slug,
@@ -50,7 +51,7 @@ async function loadOwnMemberships(userId: string): Promise<MembershipSummary[]> 
   return rows.map((r) => ({
     slug: r.slug,
     name: r.name,
-    lastEventAt: r.lastEventAt === null ? null : Number(r.lastEventAt),
+    lastEventAt: r.lastEventAt,
   }));
 }
 
@@ -92,7 +93,7 @@ const create = protectedProcedure
           await tx.insert(room).values({
             id: roomId,
             slug,
-            kind: input.kind as RoomKind,
+            kind: input.kind,
             name: input.name ?? null,
             createdBy: userId,
             createdAt: new Date(),
@@ -105,19 +106,26 @@ const create = protectedProcedure
             lastSeenAt: null,
           });
         });
+
         return { collided: false, roomId };
-      } catch (e) {
-        const msg = e instanceof Error ? e.message.toLowerCase() : "";
-        if (msg.includes("unique") && msg.includes("slug")) return { collided: true };
-        throw e;
+      } catch (error) {
+        const msg = error instanceof Error ? error.message.toLowerCase() : "";
+
+        if (msg.includes("unique") && msg.includes("slug")) {
+          return { collided: true };
+        }
+
+        throw error;
       }
     };
 
     let slug = generateSlug();
     let r = await tryInsert(slug);
+
     if (r.collided) {
       slug = generateSlug();
       r = await tryInsert(slug);
+
       if (r.collided) {
         throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "slug_collision_after_retry" });
       }
@@ -135,15 +143,19 @@ type ListRow = {
   mySlotIndex: number;
 };
 
-const list = protectedProcedure.handler(async ({ context }): Promise<ListRow[]> => {
+const list = protectedProcedure.handler(async ({ context }): Promise<Array<ListRow>> => {
   const userId = context.session.user.id;
+
   const rows = await db
     .select({
       slug: room.slug,
       kind: room.kind,
       name: room.name,
       mySlotIndex: roomMember.slotIndex,
-      memberCount: sql<number>`(select count(*) from room_member rm where rm.room_id = ${room.id})`,
+      memberCount:
+        sql<number>`(select count(*) from room_member rm where rm.room_id = ${room.id})`.mapWith(
+          Number,
+        ),
       lastEventAt: sql<
         number | null
       >`(select max(ts) from room_event re where re.room_id = ${room.id})`,
@@ -157,10 +169,10 @@ const list = protectedProcedure.handler(async ({ context }): Promise<ListRow[]> 
 
   return rows.map((r) => ({
     slug: r.slug,
-    kind: r.kind as RoomKind,
+    kind: r.kind,
     name: r.name,
-    memberCount: Number(r.memberCount),
-    lastEventAt: r.lastEventAt === null ? null : Number(r.lastEventAt),
+    memberCount: r.memberCount,
+    lastEventAt: r.lastEventAt,
     mySlotIndex: r.mySlotIndex,
   }));
 });
@@ -192,6 +204,7 @@ const leave = protectedProcedure
     }
 
     const found = await getOrCreateActorBySlug(input.slug);
+
     if (!found) {
       throw new ORPCError("NOT_FOUND", {
         message: "Room not found.",

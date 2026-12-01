@@ -1,14 +1,15 @@
-import type { Context as HonoContext } from "hono";
-
 import { auth } from "@bun-mono/auth";
 
+// Only the incoming request is read, so any Hono `Context` (whatever its
+// env/path generics) satisfies this without widening through `any`.
 export type CreateContextOptions = {
-  context: HonoContext;
+  context: { req: { raw: Request } };
 };
 
 export async function createContext({ context }: CreateContextOptions) {
   const headers = context.req.raw.headers;
   const session = await auth.api.getSession({ headers });
+
   return {
     session,
     headers,

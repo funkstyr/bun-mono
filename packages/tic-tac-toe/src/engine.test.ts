@@ -1,24 +1,28 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  applyMove,
-  emptyBoard,
-  legalMoves,
-  nextAiMove,
-  status,
-  type Board,
-  type Cell,
-  type Side,
-} from "./engine";
+import { applyMove, emptyBoard, isBoard, legalMoves, nextAiMove, status } from "./engine";
+import type { Board, Cell, Side } from "./engine";
 
 function boardFrom(cells: string): Board {
-  if (cells.length !== 9) throw new Error("board string must be 9 chars");
-  const arr: Cell[] = [];
-  for (const ch of cells) {
-    if (ch === "X" || ch === "O") arr.push(ch as Side);
-    else arr.push(null);
+  if (cells.length !== 9) {
+    throw new Error("board string must be 9 chars");
   }
-  return arr as unknown as Board;
+
+  const arr: Array<Cell> = [];
+
+  for (const ch of cells) {
+    if (ch === "X" || ch === "O") {
+      arr.push(ch);
+    } else {
+      arr.push(null);
+    }
+  }
+
+  if (!isBoard(arr)) {
+    throw new Error("board must have 9 cells");
+  }
+
+  return arr;
 }
 
 describe("emptyBoard", () => {
@@ -33,11 +37,13 @@ describe("status — winning lines", () => {
     ["...XXX...", [3, 4, 5]],
     ["......XXX", [6, 7, 8]],
   ] as const;
+
   const cols = [
     ["X..X..X..", [0, 3, 6]],
     [".X..X..X.", [1, 4, 7]],
     ["..X..X..X", [2, 5, 8]],
   ] as const;
+
   const diags = [
     ["X...X...X", [0, 4, 8]],
     ["..X.X.X..", [2, 4, 6]],
@@ -106,6 +112,7 @@ describe("nextAiMove — Easy", () => {
 
   it("only returns indices of empty cells across many samples", () => {
     const board = boardFrom("XOXOX.O.X");
+
     for (let i = 0; i < 100; i++) {
       const move = nextAiMove(board, "O", "easy");
       expect(board[move]).toBeNull();
@@ -138,6 +145,7 @@ describe("nextAiMove — Medium", () => {
 
   it("falls back to a legal random cell when neither win nor block is available", () => {
     const board = boardFrom("X...O....");
+
     for (let i = 0; i < 50; i++) {
       const move = nextAiMove(board, "O", "medium");
       expect(board[move]).toBeNull();
@@ -153,8 +161,12 @@ function findImmediateWin(board: Board, side: Side): number | null {
   for (const m of legalMoves(board)) {
     const next = applyMove(board, m, side);
     const s = status(next);
-    if (s.kind === "won" && s.winner === side) return m;
+
+    if (s.kind === "won" && s.winner === side) {
+      return m;
+    }
   }
+
   return null;
 }
 
@@ -171,26 +183,36 @@ describe("nextAiMove — Hard", () => {
     // where the opponent has an immediate winning reply. Use a seeded
     // helper so positions vary across iterations even with Math.random mocked.
     let seed = 1;
+
     const rand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 0x100000000;
+      seed = (seed * 1_664_525 + 1_013_904_223) >>> 0;
+
+      return seed / 0x1_00_00_00_00;
     };
 
-    const violations: { game: number; board: Board; winAt: number }[] = [];
+    const violations: Array<{ game: number; board: Board; winAt: number }> = [];
 
     for (let game = 0; game < 50; game++) {
       let board = emptyBoard();
       const hardSide: Side = rand() < 0.5 ? "X" : "O";
       const oppSide = opposite(hardSide);
+
       while (status(board).kind === "playing") {
         const s = status(board);
-        if (s.kind !== "playing") break;
+
+        if (s.kind !== "playing") {
+          break;
+        }
+
         if (s.turn === hardSide) {
           const move = nextAiMove(board, hardSide, "hard");
           board = applyMove(board, move, hardSide);
           const after = status(board);
           const oppWin = after.kind === "playing" ? findImmediateWin(board, oppSide) : null;
-          if (oppWin !== null) violations.push({ game, board, winAt: oppWin });
+
+          if (oppWin !== null) {
+            violations.push({ game, board, winAt: oppWin });
+          }
         } else {
           const moves = legalMoves(board);
           const pick = moves[Math.floor(rand() * moves.length)]!;
@@ -209,31 +231,46 @@ describe("nextAiMove — Hard", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.99);
 
     let seed = 42;
+
     const rand = () => {
-      seed = (seed * 1664525 + 1013904223) >>> 0;
-      return seed / 0x100000000;
+      seed = (seed * 1_664_525 + 1_013_904_223) >>> 0;
+
+      return seed / 0x1_00_00_00_00;
     };
 
     let losses = 0;
+
     for (let g = 0; g < 100; g++) {
       let board = emptyBoard();
       const hardSide: Side = g % 2 === 0 ? "X" : "O";
+
       while (status(board).kind === "playing") {
         const s = status(board);
-        if (s.kind !== "playing") break;
+
+        if (s.kind !== "playing") {
+          break;
+        }
+
         const toMove = s.turn;
         let move: number;
+
         if (toMove === hardSide) {
           move = nextAiMove(board, hardSide, "hard");
         } else {
           const moves = legalMoves(board);
           move = moves[Math.floor(rand() * moves.length)]!;
         }
+
         board = applyMove(board, move, toMove);
       }
+
       const final = status(board);
-      if (final.kind === "won" && final.winner !== hardSide) losses++;
+
+      if (final.kind === "won" && final.winner !== hardSide) {
+        losses++;
+      }
     }
+
     expect(losses).toBe(0);
   });
 });

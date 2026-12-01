@@ -11,11 +11,12 @@ import {
   setupRoomTest,
   snapshotPayload,
 } from "./_room-actor-test-utils";
-import { seedRoom, seedUser, type TestDb } from "./_test-utils";
+import { seedRoom, seedUser } from "./_test-utils";
+import type { TestDb } from "./_test-utils";
 import { chatReducer } from "./chat-reducer";
 import { countMembershipsForUser } from "./member-presence";
 import { RoomActor } from "./room-actor";
-import type { AnyLibSQLDatabase, RoomRow } from "./types";
+import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -47,7 +48,7 @@ describe("RoomActor — 10-Membership soft cap on WS attach", () => {
     await fillCapForAlice();
 
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -59,7 +60,7 @@ describe("RoomActor — 10-Membership soft cap on WS attach", () => {
     const snap = snapshotPayload(alice.events[0]!);
     expect(snap.yourRole).toBe("spectator");
     expect(snap.yourSlot).toBeNull();
-    expect((alice.events[0]!.payload as { reason?: string }).reason).toBe("membership_cap");
+    expect(snap.reason).toBe("membership_cap");
   });
 
   it("does NOT downgrade a User who is already a Member of THIS Room, even if other rooms put them at the cap", async () => {
@@ -70,6 +71,7 @@ describe("RoomActor — 10-Membership soft cap on WS attach", () => {
       INSERT INTO room_member (room_id, user_id, slot_index, joined_at, last_seen_at)
       VALUES (${room.id}, 'alice', 0, ${Date.now()}, NULL)
     `);
+
     // Add another 9 rooms to push her to 10 total.
     for (let i = 0; i < MEMBERSHIP_CAP - 1; i++) {
       const roomId = `room-cap-${i}`;
@@ -84,7 +86,7 @@ describe("RoomActor — 10-Membership soft cap on WS attach", () => {
     }
 
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -103,7 +105,7 @@ describe("RoomActor — 10-Membership soft cap on WS attach", () => {
     await fillCapForAlice();
 
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -134,9 +136,9 @@ describe("countMembershipsForUser", () => {
       VALUES (${room.id}, 'bob', 1, ${Date.now()}, NULL)
     `);
 
-    const aliceCount = await countMembershipsForUser(testDb as AnyLibSQLDatabase, "alice");
-    const bobCount = await countMembershipsForUser(testDb as AnyLibSQLDatabase, "bob");
-    const daveCount = await countMembershipsForUser(testDb as AnyLibSQLDatabase, "dave");
+    const aliceCount = await countMembershipsForUser(testDb, "alice");
+    const bobCount = await countMembershipsForUser(testDb, "bob");
+    const daveCount = await countMembershipsForUser(testDb, "dave");
 
     expect(aliceCount).toBe(1);
     expect(bobCount).toBe(1);

@@ -31,7 +31,7 @@ function chatMessage(text: string, from: string, ts: number, position: number): 
 
 function snapshot(
   members: ReadonlyArray<MemberView>,
-  recentEvents: EventEnvelope[] = [],
+  recentEvents: Array<EventEnvelope> = [],
   yourUserId: string | null = "alice",
   yourRole: "member" | "spectator" = "member",
   spectatorCount = 0,
@@ -143,6 +143,7 @@ const alice = {
   online: true,
   lastSeenAt: null,
 };
+
 const bob = { userId: "bob", slot: 1 as const, displayName: "Bob", online: true, lastSeenAt: null };
 
 describe("createRoomStore", () => {
@@ -206,6 +207,7 @@ describe("applyEvent — room.snapshot", () => {
 
   it("sorts members by slot", () => {
     const store = createRoomStore();
+
     const carol: MemberView = {
       userId: "carol",
       slot: 2,
@@ -213,6 +215,7 @@ describe("applyEvent — room.snapshot", () => {
       online: true,
       lastSeenAt: null,
     };
+
     applyEvent(store, snapshot([carol, alice, bob]));
     expect(store.state.members.map((m) => m.slot)).toEqual([0, 1, 2]);
   });
@@ -220,12 +223,14 @@ describe("applyEvent — room.snapshot", () => {
   it("seeds the timeline from snapshot.recentEvents, filtered to chat + durable system events", () => {
     const store = createRoomStore();
     const transient = online("alice", 0, 99);
-    const events: EventEnvelope[] = [
+
+    const events: Array<EventEnvelope> = [
       joined("alice", 0, "Alice", 0),
       chatMessage("hi", "alice", 1100, 1),
       transient,
       left("bob", 1, "left", 2),
     ];
+
     applyEvent(store, snapshot([alice], events));
     const kinds = store.state.timeline.map((e) => e.kind);
     expect(kinds).toEqual(["room.member_joined", "chat.message_sent", "room.member_left"]);

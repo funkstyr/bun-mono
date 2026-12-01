@@ -28,6 +28,7 @@ test("deals a hand, plays a turn, sees a bot act", async ({ page }) => {
   // always forms a valid single. If nothing is playable (top hand unbeatable)
   // pass instead — the test still exercises the human → bot handoff.
   const enabled = page.locator('button[aria-label*=" of "]:not([disabled])');
+
   if ((await enabled.count()) > 0) {
     await enabled.first().click();
     await page.getByRole("button", { name: "Play", exact: true }).click();

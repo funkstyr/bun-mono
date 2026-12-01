@@ -1,23 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  broadcastToSpectators,
-  durable,
-  parseEvent,
-  parseIntent,
-  type EventKind,
-  type ParseResult,
-} from "./kinds";
+import { broadcastToSpectators, decodeEvent, decodeIntent, durable } from "./kinds";
+import type { EventKind, IntentDecodeResult, KnownEvent, KnownIntent, ParseResult } from "./kinds";
 
-function validSendMessageIntent(): unknown {
+function validSendMessageIntent() {
   return {
     kind: "chat.send_message",
     payload: { text: "hello" },
     intentId: "i-1",
-  };
+  } satisfies KnownIntent;
 }
 
-function validMessageSentEvent(): unknown {
+function validMessageSentEvent() {
   return {
     kind: "chat.message_sent",
     payload: { text: "hello" },
@@ -26,10 +20,10 @@ function validMessageSentEvent(): unknown {
     position: 0,
     from: "user-1",
     durable: true,
-  };
+  } satisfies KnownEvent;
 }
 
-function validIntentRejectedEvent(): unknown {
+function validIntentRejectedEvent() {
   return {
     kind: "room.intent_rejected",
     payload: { intentId: "i-1", reason: "rate_limit_send_message" },
@@ -39,10 +33,10 @@ function validIntentRejectedEvent(): unknown {
     from: null,
     durable: false,
     replyTo: "i-1",
-  };
+  } satisfies KnownEvent;
 }
 
-function validRoomSnapshotEvent(): unknown {
+function validRoomSnapshotEvent() {
   return {
     kind: "room.snapshot",
     payload: {
@@ -66,10 +60,10 @@ function validRoomSnapshotEvent(): unknown {
     position: 2,
     from: null,
     durable: false,
-  };
+  } satisfies KnownEvent;
 }
 
-function errorOf<T>(result: ParseResult<T>): string {
+function errorOf<T>(result: ParseResult<T> | IntentDecodeResult): string {
   return result.ok ? "" : result.error;
 }
 
@@ -77,144 +71,186 @@ function valueOf<T>(result: ParseResult<T>): T | null {
   return result.ok ? result.value : null;
 }
 
-describe("parseIntent — happy path", () => {
+function intentOf(result: IntentDecodeResult): KnownIntent | null {
+  return result.ok ? result.value : null;
+}
+
+const nonObjectFrames = ["null", '"foo"', "42", "true", "[]"] as const;
+
+describe("decodeIntent — happy path", () => {
   it("accepts a well-formed chat.send_message intent", () => {
-    const result = parseIntent(validSendMessageIntent());
+    const result = decodeIntent(JSON.stringify(validSendMessageIntent()));
     expect(result.ok).toBe(true);
-    expect(valueOf(result)?.kind).toBe("chat.send_message");
-    expect(valueOf(result)?.intentId).toBe("i-1");
+    expect(intentOf(result)?.kind).toBe("chat.send_message");
+    expect(intentOf(result)?.intentId).toBe("i-1");
   });
 
   it("accepts a chat.typing_ping intent with an empty payload", () => {
-    const result = parseIntent({
-      kind: "chat.typing_ping",
-      payload: {},
-      intentId: "i-typing",
-    });
+    const result = decodeIntent(
+      JSON.stringify({
+        kind: "chat.typing_ping",
+        payload: {},
+        intentId: "i-typing",
+      }),
+    );
+
     expect(result.ok).toBe(true);
-    expect(valueOf(result)?.kind).toBe("chat.typing_ping");
+    expect(intentOf(result)?.kind).toBe("chat.typing_ping");
   });
 
   it("accepts a room.leave intent with an empty payload", () => {
-    const result = parseIntent({
-      kind: "room.leave",
-      payload: {},
-      intentId: "i-leave",
-    });
+    const result = decodeIntent(
+      JSON.stringify({
+        kind: "room.leave",
+        payload: {},
+        intentId: "i-leave",
+      }),
+    );
+
     expect(result.ok).toBe(true);
-    expect(valueOf(result)?.kind).toBe("room.leave");
+    expect(intentOf(result)?.kind).toBe("room.leave");
   });
 });
 
-describe("parseIntent — sad paths", () => {
+describe("decodeIntent — sad paths", () => {
   it("rejects an unknown kind with unknown_intent_kind:<kind>", () => {
-    const result = parseIntent({
-      kind: "chat.unknown_action",
-      payload: {},
-      intentId: "i-1",
-    });
+    const result = decodeIntent(
+      JSON.stringify({
+        kind: "chat.unknown_action",
+        payload: {},
+        intentId: "i-1",
+      }),
+    );
+
     expect(result).toEqual({
       ok: false,
       error: "unknown_intent_kind:chat.unknown_action",
+      intentId: "i-1",
     });
   });
 
   it("rejects a malformed envelope (missing intentId) with a non-empty error", () => {
-    const result = parseIntent({ kind: "chat.send_message", payload: { text: "hi" } });
+    const result = decodeIntent(
+      JSON.stringify({ kind: "chat.send_message", payload: { text: "hi" } }),
+    );
+
     expect(result.ok).toBe(false);
     expect(errorOf(result).length).toBeGreaterThan(0);
     expect(errorOf(result).startsWith("unknown_intent_kind:")).toBe(false);
   });
 
   it("rejects a malformed payload (empty text) with a non-empty error", () => {
-    const result = parseIntent({
-      kind: "chat.send_message",
-      payload: { text: "" },
-      intentId: "i-1",
-    });
+    const result = decodeIntent(
+      JSON.stringify({
+        kind: "chat.send_message",
+        payload: { text: "" },
+        intentId: "i-1",
+      }),
+    );
+
     expect(result.ok).toBe(false);
     expect(errorOf(result).length).toBeGreaterThan(0);
     expect(errorOf(result).startsWith("unknown_intent_kind:")).toBe(false);
   });
 
   it("rejects a malformed payload (text too long)", () => {
-    const result = parseIntent({
-      kind: "chat.send_message",
-      payload: { text: "a".repeat(2001) },
-      intentId: "i-1",
-    });
+    const result = decodeIntent(
+      JSON.stringify({
+        kind: "chat.send_message",
+        payload: { text: "a".repeat(2001) },
+        intentId: "i-1",
+      }),
+    );
+
     expect(result.ok).toBe(false);
   });
 
-  for (const bad of [null, "foo", 42, true, undefined, []] as const) {
-    it(`rejects non-object input (${String(bad)})`, () => {
-      const result = parseIntent(bad);
+  it("echoes the intentId of a rejected intent when one is readable", () => {
+    const result = decodeIntent(
+      JSON.stringify({ kind: "chat.send_message", payload: {}, intentId: "i-9" }),
+    );
+
+    expect(result).toMatchObject({ ok: false, intentId: "i-9" });
+  });
+
+  for (const bad of nonObjectFrames) {
+    it(`rejects non-object input (${bad})`, () => {
+      const result = decodeIntent(bad);
       expect(result.ok).toBe(false);
       expect(errorOf(result).length).toBeGreaterThan(0);
     });
   }
 
-  it("never throws on absurd input", () => {
-    expect(() => parseIntent(Symbol("x"))).not.toThrow();
-    expect(() => parseIntent(() => 0)).not.toThrow();
+  it("rejects a frame that is not JSON with invalid_json", () => {
+    expect(decodeIntent("{not json")).toEqual({ ok: false, error: "invalid_json", intentId: "" });
   });
 });
 
-describe("parseEvent — happy paths for each event kind", () => {
+describe("decodeEvent — happy paths for each event kind", () => {
   it("accepts chat.message_sent", () => {
-    const result = parseEvent(validMessageSentEvent());
+    const result = decodeEvent(JSON.stringify(validMessageSentEvent()));
     expect(result.ok).toBe(true);
     expect(valueOf(result)?.kind).toBe("chat.message_sent");
   });
 
   it("accepts chat.typing", () => {
-    const result = parseEvent({
-      kind: "chat.typing",
-      payload: { userId: "user-1" },
-      id: "e-typing",
-      ts: 1_700_000_000_010,
-      position: 5,
-      from: "user-1",
-      durable: false,
-    });
+    const result = decodeEvent(
+      JSON.stringify({
+        kind: "chat.typing",
+        payload: { userId: "user-1" },
+        id: "e-typing",
+        ts: 1_700_000_000_010,
+        position: 5,
+        from: "user-1",
+        durable: false,
+      }),
+    );
+
     expect(result.ok).toBe(true);
     expect(valueOf(result)?.kind).toBe("chat.typing");
   });
 
   it("accepts room.intent_rejected with a replyTo", () => {
-    const result = parseEvent(validIntentRejectedEvent());
+    const result = decodeEvent(JSON.stringify(validIntentRejectedEvent()));
     expect(result.ok).toBe(true);
     expect(valueOf(result)?.kind).toBe("room.intent_rejected");
     expect(valueOf(result)?.replyTo).toBe("i-1");
   });
 
   it("accepts room.snapshot, including nested recentEvents", () => {
-    const result = parseEvent(validRoomSnapshotEvent());
+    const result = decodeEvent(JSON.stringify(validRoomSnapshotEvent()));
     expect(result.ok).toBe(true);
     expect(valueOf(result)?.kind).toBe("room.snapshot");
   });
 
   it("accepts room.snapshot with yourUserId: null (Spectator connection)", () => {
-    const base = validRoomSnapshotEvent() as { payload: Record<string, unknown> };
-    const result = parseEvent({
-      ...base,
-      payload: { ...base.payload, yourRole: "spectator", yourSlot: null, yourUserId: null },
-    });
+    const base = validRoomSnapshotEvent();
+
+    const result = decodeEvent(
+      JSON.stringify({
+        ...base,
+        payload: { ...base.payload, yourRole: "spectator", yourSlot: null, yourUserId: null },
+      }),
+    );
+
     expect(result.ok).toBe(true);
   });
 });
 
-describe("parseEvent — sad paths", () => {
+describe("decodeEvent — sad paths", () => {
   it("rejects an unknown kind with unknown_event_kind:<kind>", () => {
-    const result = parseEvent({
-      kind: "chat.something_else",
-      payload: {},
-      id: "e-1",
-      ts: 0,
-      position: 0,
-      from: null,
-      durable: false,
-    });
+    const result = decodeEvent(
+      JSON.stringify({
+        kind: "chat.something_else",
+        payload: {},
+        id: "e-1",
+        ts: 0,
+        position: 0,
+        from: null,
+        durable: false,
+      }),
+    );
+
     expect(result).toEqual({
       ok: false,
       error: "unknown_event_kind:chat.something_else",
@@ -222,65 +258,79 @@ describe("parseEvent — sad paths", () => {
   });
 
   it("rejects a malformed envelope (missing durable)", () => {
-    const { durable: _durable, ...without } = validMessageSentEvent() as Record<string, unknown>;
-    const result = parseEvent(without);
+    const { durable: _durable, ...without } = validMessageSentEvent();
+    const result = decodeEvent(JSON.stringify(without));
     expect(result.ok).toBe(false);
     expect(errorOf(result).length).toBeGreaterThan(0);
     expect(errorOf(result).startsWith("unknown_event_kind:")).toBe(false);
   });
 
   it("rejects a malformed envelope (negative position)", () => {
-    const result = parseEvent({ ...(validMessageSentEvent() as object), position: -1 });
+    const result = decodeEvent(JSON.stringify({ ...validMessageSentEvent(), position: -1 }));
     expect(result.ok).toBe(false);
   });
 
   it("rejects a malformed chat.message_sent payload (empty text)", () => {
-    const result = parseEvent({
-      ...(validMessageSentEvent() as object),
-      payload: { text: "" },
-    });
+    const result = decodeEvent(
+      JSON.stringify({
+        ...validMessageSentEvent(),
+        payload: { text: "" },
+      }),
+    );
+
     expect(result.ok).toBe(false);
   });
 
   it("rejects a malformed room.snapshot payload (recentEvents > 100)", () => {
-    const base = validRoomSnapshotEvent() as { payload: Record<string, unknown> };
+    const base = validRoomSnapshotEvent();
     const oversized = Array.from({ length: 101 }, () => validMessageSentEvent());
-    const result = parseEvent({
-      ...base,
-      payload: { ...base.payload, recentEvents: oversized },
-    });
+
+    const result = decodeEvent(
+      JSON.stringify({
+        ...base,
+        payload: { ...base.payload, recentEvents: oversized },
+      }),
+    );
+
     expect(result.ok).toBe(false);
   });
 
   it("rejects a malformed room.snapshot payload (bad yourRole)", () => {
-    const base = validRoomSnapshotEvent() as { payload: Record<string, unknown> };
-    const result = parseEvent({
-      ...base,
-      payload: { ...base.payload, yourRole: "guest" },
-    });
+    const base = validRoomSnapshotEvent();
+
+    const result = decodeEvent(
+      JSON.stringify({
+        ...base,
+        payload: { ...base.payload, yourRole: "guest" },
+      }),
+    );
+
     expect(result.ok).toBe(false);
   });
 
   it("rejects a malformed room.intent_rejected payload (missing reason)", () => {
-    const base = validIntentRejectedEvent() as { payload: Record<string, unknown> };
-    const result = parseEvent({
-      ...base,
-      payload: { intentId: "i-1" },
-    });
+    const base = validIntentRejectedEvent();
+
+    const result = decodeEvent(
+      JSON.stringify({
+        ...base,
+        payload: { intentId: "i-1" },
+      }),
+    );
+
     expect(result.ok).toBe(false);
   });
 
-  for (const bad of [null, "foo", 42, true, undefined, []] as const) {
-    it(`rejects non-object input (${String(bad)})`, () => {
-      const result = parseEvent(bad);
+  for (const bad of nonObjectFrames) {
+    it(`rejects non-object input (${bad})`, () => {
+      const result = decodeEvent(bad);
       expect(result.ok).toBe(false);
       expect(errorOf(result).length).toBeGreaterThan(0);
     });
   }
 
-  it("never throws on absurd input", () => {
-    expect(() => parseEvent(Symbol("x"))).not.toThrow();
-    expect(() => parseEvent(() => 0)).not.toThrow();
+  it("rejects a frame that is not JSON with invalid_json", () => {
+    expect(decodeEvent("{not json")).toEqual({ ok: false, error: "invalid_json" });
   });
 });
 

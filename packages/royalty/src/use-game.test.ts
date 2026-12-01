@@ -54,7 +54,10 @@ describe("useRoyaltyGame", () => {
 
     const { result } = renderHook(() => useRoyaltyGame({ mode: "play" }));
     const before = result.current.game!;
-    if (before.turn === result.current.humanSeat) return;
+
+    if (before.turn === result.current.humanSeat) {
+      return;
+    }
 
     act(() => {
       const someCard = before.players[before.turn].hand[0]!;
@@ -69,7 +72,10 @@ describe("useRoyaltyGame", () => {
     const clearSpy = vi.spyOn(globalThis, "clearTimeout");
 
     const { result, unmount } = renderHook(() => useRoyaltyGame({ mode: "play" }));
-    if (result.current.game!.turn === result.current.humanSeat) return;
+
+    if (result.current.game!.turn === result.current.humanSeat) {
+      return;
+    }
 
     clearSpy.mockClear();
     unmount();
@@ -99,7 +105,11 @@ describe("useRoyaltyGame", () => {
   it("re-arms a pending bot turn after remount", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     const first = renderHook(() => useRoyaltyGame({ mode: "play" }));
-    if (first.result.current.game!.turn === first.result.current.humanSeat) return;
+
+    if (first.result.current.game!.turn === first.result.current.humanSeat) {
+      return;
+    }
+
     first.unmount();
 
     const second = renderHook(() => useRoyaltyGame({ mode: "play" }));
@@ -210,12 +220,22 @@ describe("useRoyaltyGame", () => {
       const startGameCount = result.current.session!.gameCount;
       let sawTribute = false;
       let sawGameOver = false;
+
       // Each act() advances one bot-action's worth of fake time, then lets
       // React flush state + re-arm the next setTimeout via useEffect.
       for (let step = 0; step < 2000; step++) {
-        if (result.current.tribute !== null) sawTribute = true;
-        if (result.current.finishedTitles !== null) sawGameOver = true;
-        if (result.current.session!.gameCount > startGameCount) break;
+        if (result.current.tribute !== null) {
+          sawTribute = true;
+        }
+
+        if (result.current.finishedTitles !== null) {
+          sawGameOver = true;
+        }
+
+        if (result.current.session!.gameCount > startGameCount) {
+          break;
+        }
+
         act(() => {
           vi.advanceTimersByTime(MAX_WATCH_TICK_MS);
         });

@@ -11,11 +11,12 @@ export const Route = createFileRoute("/account")({
   component: RouteComponent,
   beforeLoad: async () => {
     const session = await getUser();
+
     return { session };
   },
   loader: async ({ context }) => {
     if (!context.session) {
-      throw redirect({ to: "/login" });
+      redirect({ to: "/login", throw: true });
     }
   },
 });
@@ -23,7 +24,9 @@ export const Route = createFileRoute("/account")({
 function RouteComponent() {
   const { session } = Route.useRouteContext();
 
-  if (!session) return null;
+  if (!session) {
+    return null;
+  }
 
   return (
     <div className="overflow-y-auto">

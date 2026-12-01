@@ -9,12 +9,13 @@ import {
   makeIdCounter,
   setupRoomTest,
   snapshotPayload,
+  userIdOf,
 } from "./_room-actor-test-utils";
 import type { TestDb } from "./_test-utils";
 import { seedUser } from "./_test-utils";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
-import type { AnyLibSQLDatabase, RoomRow } from "./types";
+import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -26,10 +27,11 @@ beforeEach(async () => {
 describe("RoomActor.attach — first connection", () => {
   it("emits a durable room.member_joined and a transient room.member_online, then sends the snapshot to the joining conn", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
+
     const conn = makeConnection("c-1", "alice");
 
     await actor.attach(conn);
@@ -54,10 +56,11 @@ describe("RoomActor.attach — first connection", () => {
 
   it("inserts a room_member row with slot 0 for the very first joiner", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
+
     await actor.attach(makeConnection("c-1", "alice"));
 
     const rows = await testDb.select().from(roomMember).where(eq(roomMember.roomId, room.id));
@@ -69,10 +72,11 @@ describe("RoomActor.attach — first connection", () => {
 
   it("persists the room.member_joined as a durable event in room_event", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
+
     await actor.attach(makeConnection("c-1", "alice"));
 
     const rows = await testDb
@@ -80,24 +84,26 @@ describe("RoomActor.attach — first connection", () => {
       .from(roomEvent)
       .where(eq(roomEvent.roomId, room.id))
       .orderBy(roomEvent.position);
+
     expect(rows).toHaveLength(1);
     expect(rows[0]?.kind).toBe("room.member_joined");
-    const payload = JSON.parse(rows[0]!.payload) as {
-      userId: string;
-      slot: number;
-      displayName: string;
-    };
-    expect(payload).toEqual({ userId: "alice", slot: 0, displayName: "Alice" });
+
+    expect(JSON.parse(rows[0]!.payload)).toEqual({
+      userId: "alice",
+      slot: 0,
+      displayName: "Alice",
+    });
   });
 });
 
 describe("RoomActor.attach — second User joining", () => {
   it("broadcasts member_joined + member_online to the already-attached connection and includes both in the joiner's snapshot", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
+
     const a = makeConnection("c-a", "alice");
     const b = makeConnection("c-b", "bob");
 
@@ -107,9 +113,7 @@ describe("RoomActor.attach — second User joining", () => {
 
     const aNewEvents = a.events.slice(aEventsBeforeBJoin);
     expect(aNewEvents.map((e) => e.kind)).toEqual(["room.member_joined", "room.member_online"]);
-    const joinPayload = aNewEvents[0]!.payload as { userId: string; slot: number };
-    expect(joinPayload.userId).toBe("bob");
-    expect(joinPayload.slot).toBe(1);
+    expect(aNewEvents[0]!.payload).toMatchObject({ userId: "bob", slot: 1 });
 
     const bSnap = b.events.find((e) => e.kind === "room.snapshot")!;
     const bSnapPayload = snapshotPayload(bSnap);
@@ -123,7 +127,7 @@ describe("RoomActor.attach — second User joining", () => {
 
   it("allocates the lowest free slot when an earlier slot is vacated mid-session", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -142,8 +146,9 @@ describe("RoomActor.attach — second User joining", () => {
   it("attaches an authenticated 5th joiner as a spectator when all four slots are taken", async () => {
     await seedUser(testDb, "dave", "Dave");
     await seedUser(testDb, "eve", "Eve");
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -171,10 +176,11 @@ describe("RoomActor.attach — second User joining", () => {
 describe("RoomActor.attach — concurrent first-join", () => {
   it("admits only once across two concurrent first-attaches from the same user, no PK violation", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
+
     const a1 = makeConnection("c-a1", "alice");
     const a2 = makeConnection("c-a2", "alice");
 
@@ -189,6 +195,7 @@ describe("RoomActor.attach — concurrent first-join", () => {
       .from(roomEvent)
       .where(eq(roomEvent.roomId, room.id))
       .orderBy(roomEvent.position);
+
     const joinedEvents = eventRows.filter((r) => r.kind === "room.member_joined");
     expect(joinedEvents).toHaveLength(1);
 
@@ -198,10 +205,11 @@ describe("RoomActor.attach — concurrent first-join", () => {
 
   it("admits two concurrent first-attaches from different users into different slots", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
+
     const a = makeConnection("c-a", "alice");
     const b = makeConnection("c-b", "bob");
 
@@ -209,7 +217,7 @@ describe("RoomActor.attach — concurrent first-join", () => {
 
     const rows = await testDb.select().from(roomMember).where(eq(roomMember.roomId, room.id));
     expect(rows).toHaveLength(2);
-    const slots = rows.map((r) => r.slotIndex).toSorted();
+    const slots = rows.map((r) => r.slotIndex).toSorted((left, right) => left - right);
     expect(slots).toEqual([0, 1]);
 
     expect(a.closed).toBe(false);
@@ -220,7 +228,7 @@ describe("RoomActor.attach — concurrent first-join", () => {
 describe("RoomActor.attach — reconnect", () => {
   it("does not re-emit member_joined for a reconnect (existing room_member row)", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -237,22 +245,23 @@ describe("RoomActor.attach — reconnect", () => {
     await actor.attach(alice2);
 
     const bobNewEvents = bob.events.slice(bobEventsBefore);
+
     const memberJoinedForAlice = bobNewEvents.filter(
-      (e) =>
-        e.kind === "room.member_joined" && (e.payload as { userId: string }).userId === "alice",
+      (e) => e.kind === "room.member_joined" && userIdOf(e) === "alice",
     );
+
     expect(memberJoinedForAlice).toHaveLength(0);
 
     const memberOnlineForAlice = bobNewEvents.filter(
-      (e) =>
-        e.kind === "room.member_online" && (e.payload as { userId: string }).userId === "alice",
+      (e) => e.kind === "room.member_online" && userIdOf(e) === "alice",
     );
+
     expect(memberOnlineForAlice).toHaveLength(1);
   });
 
   it("does not emit a second member_online when the same user opens a second concurrent connection", async () => {
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
     });
@@ -274,8 +283,9 @@ describe("RoomActor.attach — reconnect", () => {
 
   it("clears lastSeenAt on the row and reports online: true in the snapshot after reconnect", async () => {
     let clock = 1000;
+
     const actor = new RoomActor(room, chatReducer, {
-      db: testDb as AnyLibSQLDatabase,
+      db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
     });
@@ -289,6 +299,7 @@ describe("RoomActor.attach — reconnect", () => {
       .select()
       .from(roomMember)
       .where(eq(roomMember.roomId, room.id));
+
     expect(rowsAfterDetach[0]?.lastSeenAt).toBeInstanceOf(Date);
 
     clock = 3000;
@@ -299,6 +310,7 @@ describe("RoomActor.attach — reconnect", () => {
       .select()
       .from(roomMember)
       .where(eq(roomMember.roomId, room.id));
+
     expect(rowsAfterReattach[0]?.lastSeenAt).toBeNull();
 
     const snap = alice2.events.find((e) => e.kind === "room.snapshot")!;

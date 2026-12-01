@@ -1,10 +1,11 @@
-import { type JSX, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
+import type { JSX } from "react";
 
 import { cardKey, handLabel, isRedSuit, rankLabel, SUIT_LABEL } from "./card/card-labels";
 import type { LogEntry, Seat } from "./engine";
 
 type PlayLogProps = {
-  log: readonly LogEntry[];
+  log: ReadonlyArray<LogEntry>;
   humanSeat: Seat | null;
 };
 

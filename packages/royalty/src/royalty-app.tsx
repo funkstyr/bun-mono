@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type JSX } from "react";
+import { useCallback, useState } from "react";
+import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 
@@ -33,17 +34,19 @@ export function RoyaltyApp(): JSX.Element {
     startSession,
     restart,
   } = useRoyaltyGame({ mode: "play" });
+
   const [tier, setTier] = useState<StrategyName>("easy");
   const isOver = finishedTitles !== null;
   const passingSeat = usePassIndicator(lastPassEvent);
 
-  useEffect(() => {
-    if (session === null) setTier("easy");
-  }, [session]);
-
   const pickEasy = useCallback(() => setTier("easy"), []);
   const pickHard = useCallback(() => setTier("hard"), []);
   const onStart = useCallback(() => startSession(tier), [startSession, tier]);
+
+  const endSession = useCallback(() => {
+    setTier("easy");
+    onEndSession();
+  }, [onEndSession]);
 
   if (session === null || game === null || humanSeat === null) {
     return (
@@ -96,7 +99,7 @@ export function RoyaltyApp(): JSX.Element {
           <Button onClick={restart} size="sm" variant="outline">
             Restart
           </Button>
-          <Button onClick={onEndSession} size="sm" variant="outline">
+          <Button onClick={endSession} size="sm" variant="outline">
             End session
           </Button>
         </div>

@@ -10,7 +10,7 @@ For codebase orientation, conventions, and per-package gotchas, the source of tr
 | ------------ | --------------------------------------- |
 | Runtime / PM | Bun (`bun@1.4.5`) — see `package.json`  |
 | Task runner  | Turbo (`turbo.json`)                    |
-| Linter       | **oxlint** (`.oxlintrc.json`)           |
+| Linter       | **oxlint** (`oxlint.config.ts`)         |
 | Formatter    | **oxfmt** (`.oxfmtrc.json`)             |
 | Typechecker  | **tsgo** (`@typescript/native-preview`) |
 | Bundler      | **tsdown** (packages → `dist/`)         |
