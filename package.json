@@ -23,6 +23,7 @@
       "@effect/platform": "^0.97.2",
       "arktype": "^2.2.10",
       "@types/react": "^19.3.3",
+      "@types/react-dom": "^19.3.0",
       "@effect/vitest": "^4.1.7",
       "vitest": "^5.1.2",
       "@vitest/ui": "^5.1.2",
@@ -84,9 +85,6 @@
     "tsrs": "7.1.0-beta.tsrs7",
     "turbo": "^2.11.13",
     "vitest": "catalog:"
-  },
-  "overrides": {
-    "@tanstack/query-core": "5.100.13"
   },
   "packageManager": "bun@1.4.5"
 }

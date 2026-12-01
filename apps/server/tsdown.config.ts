@@ -5,5 +5,5 @@ export default defineConfig({
   format: "esm",
   outDir: "./dist",
   clean: true,
-  noExternal: [/@bun-mono\/.*/],
+  deps: { alwaysBundle: [/@bun-mono\/.*/] },
 });

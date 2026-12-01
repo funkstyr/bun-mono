@@ -77,7 +77,7 @@
     "@bun-mono/config": "workspace:*",
     "@tanstack/db": "^0.15.2",
     "@types/react": "catalog:",
-    "@types/react-dom": "19.2.3",
+    "@types/react-dom": "catalog:",
     "@typescript/native-preview": "catalog:",
     "jsdom": "catalog:",
     "tsdown": "catalog:",

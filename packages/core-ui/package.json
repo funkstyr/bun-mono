@@ -97,7 +97,7 @@
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
     "@types/react": "catalog:",
-    "@types/react-dom": "19.2.3",
+    "@types/react-dom": "catalog:",
     "@typescript/native-preview": "catalog:",
     "tsdown": "catalog:"
   },
