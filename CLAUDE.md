@@ -73,7 +73,7 @@ Shared dep versions live in `package.json` → `workspaces.catalog`. Individual 
 
 ## When you finish a turn
 
-A `Stop` hook (`.claude/hooks/stop-fix-and-check.sh`) automatically runs `bun fix` and `bun check-types`. If either fails, the hook blocks Stop and surfaces the error so you can resolve it before declaring done.
+A `Stop` hook (`.claude/hooks/stop-fix-and-check.sh`) runs the full quality gate: `bun fix`, then `bun lint` (oxlint + anti-slop), `bun format`, `bun check-types`, `bun run test`, and `bun doctor` (react-doctor, warnings block). Any failure blocks Stop and surfaces every error so you can resolve them before declaring done. Turns that leave HEAD and the working tree unchanged skip the gate.
 
 ## Maintenance
 

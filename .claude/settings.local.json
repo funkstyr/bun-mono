@@ -52,7 +52,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stop-fix-and-check.sh"
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/stop-fix-and-check.sh",
+            "timeout": 600,
+            "statusMessage": "Running quality gate (lint, anti-slop, format, types, tests, react-doctor)…"
           }
         ]
       }
