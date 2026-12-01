@@ -1,0 +1,19 @@
+## What
+
+<!-- One or two sentences on the change. -->
+
+Closes #
+
+## Why
+
+<!-- The problem this solves, or the issue/PRD context. -->
+
+## How to verify
+
+<!-- Commands or steps a reviewer can run. -->
+
+## Checklist
+
+- [ ] `bun check` passes locally (lint → format → check-types → test → build)
+- [ ] Tests added or updated for new behaviour
+- [ ] Workspace `CLAUDE.md` / `CONTEXT.md` / ADR updated if conventions, domain terms or decisions changed

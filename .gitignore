@@ -57,4 +57,4 @@ temp
 # Claude Code
 .scratch/
 .claude/worktrees/
-CONTEXT.md
+.claude/settings.local.json

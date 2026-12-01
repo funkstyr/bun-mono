@@ -1,0 +1,39 @@
+# packages/room-protocol
+
+Wire protocol for realtime **Rooms**: arktype schemas for the intent/event envelopes, per-kind payloads, and shared limits. Pure, with no I/O, so both `@bun-mono/room-server` and web clients import it.
+
+Domain terms (Room, Member, Spectator, Intent, Event, durable/transient lanes) are defined in `apps/server/CONTEXT.md`.
+
+## Layout
+
+```
+src/
+├── envelope.ts        # intentEnvelope (client → server) / eventEnvelope (server → clients)
+├── kinds.ts           # Registry of every intent/event kind: decodeIntent, knownEvent, durable flag, spectator visibility
+├── chat.ts            # chat.* payloads (send_message, message_sent, typing)
+├── member-events.ts   # member_joined / left / online / offline payloads
+├── room-intents.ts    # Room-level intents (leave)
+├── system.ts          # room_snapshot, intent_rejected, RoomMember
+└── limits.ts          # MEMBERSHIP_CAP, send rate-limit constants (shared with UI copy)
+```
+
+Each module has a co-located `*.test.ts`.
+
+## Subpath exports
+
+`./envelope`, `./chat`, `./system`, `./member-events`, `./room-intents`, `./limits`, `./kinds`.
+
+## Commands
+
+| Command                                            | Purpose        |
+| -------------------------------------------------- | -------------- |
+| `bun --filter @bun-mono/room-protocol dev`         | tsdown --watch |
+| `bun --filter @bun-mono/room-protocol build`       | tsdown         |
+| `bun --filter @bun-mono/room-protocol test`        | vitest run     |
+| `bun --filter @bun-mono/room-protocol check-types` | tsc --build    |
+
+## Conventions
+
+- **Adding a kind** means adding its payload schema to the feature module and registering it in `kinds.ts`, including whether it is durable and whether Spectators receive it. An unregistered kind fails `decodeIntent`.
+- Intents carry no authoritative facts (`id`, `ts`, `from`); the server assigns them on the event.
+- Limits that the UI quotes live in `limits.ts`, so client copy and server enforcement can't drift.

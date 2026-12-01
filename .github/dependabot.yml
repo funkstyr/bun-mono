@@ -1,0 +1,14 @@
+# npm/bun dependencies are bumped with `bun up-deps` (taze) so the bun catalog
+# stays the single source of versions. Dependabot only keeps the SHA-pinned
+# GitHub Actions current. Security updates for npm stay on (repo setting).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore

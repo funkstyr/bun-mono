@@ -120,3 +120,11 @@ A Claude Code `Stop` hook also runs `bun fix` + `bun check-types` at the end of 
 - **Domain terminology**: see `CONTEXT-MAP.md` → per-context `CONTEXT.md` files.
 - **Architectural decisions**: `docs/adr/` (e.g. `0007-room-primitive-server-authoritative.md` for the realtime model).
 - **Issues**: tracked on GitHub via the `gh` CLI; see `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately per [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE)

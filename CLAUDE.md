@@ -18,6 +18,8 @@ bun-mono/
     ├── core-ui/         # shadcn-derived primitives (button, card, dialog, …)
     ├── db/              # drizzle schema + libsql client + db:* scripts
     ├── env/             # @t3-oss/env-core schemas (./server, ./web, ./native)
+    ├── room-protocol/   # arktype schemas for Room intents/events + limits
+    ├── room-server/     # Room actor, registry, presence, WS upgrade
     ├── royalty/         # Card-game engine + React UI
     ├── tic-tac-toe/     # Game engine + React UI
     └── workout-timer/   # Timer engine + React UI
@@ -40,22 +42,22 @@ bun-mono/
 
 All run from the repo root. They fan out via Turbo.
 
-| Command                                                                 | Purpose                                                   |
-| ----------------------------------------------------------------------- | --------------------------------------------------------- |
-| `bun install`                                                           | Install all workspaces                                    |
-| `bun dev`                                                               | Build packages, then run all `dev` tasks                  |
-| `bun dev:web` / `dev:server`                                            | Scope `dev` to one app                                    |
-| `bun build`                                                             | Build everything                                          |
-| `bun build:packages`                                                    | Build only `packages/*` (needed before app dev)           |
-| `bun check`                                                             | **Full gate**: lint + format + check-types + test + build |
-| `bun fix`                                                               | `oxlint --fix` + `oxfmt --write`                          |
-| `bun lint` / `lint:fix`                                                 | oxlint                                                    |
-| `bun format` / `format:fix`                                             | oxfmt                                                     |
-| `bun check-types`                                                       | `turbo check-types` (tsc across all packages)             |
-| `bun test`                                                              | `turbo test`                                              |
-| `bun e2e`                                                               | Playwright suite (`apps/e2e`)                             |
-| `bun db:push` / `db:studio` / `db:generate` / `db:migrate` / `db:local` | Drizzle / Turso, scoped to `@bun-mono/db`                 |
-| `bun up-deps`                                                           | `taze` minor upgrades across workspaces                   |
+| Command                                                                 | Purpose                                                            |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `bun install`                                                           | Install all workspaces                                             |
+| `bun dev`                                                               | Build packages, then run all `dev` tasks                           |
+| `bun dev:web` / `dev:server`                                            | Scope `dev` to one app                                             |
+| `bun build`                                                             | Build everything                                                   |
+| `bun build:packages`                                                    | Build only `packages/*` (needed before app dev)                    |
+| `bun check`                                                             | **Full gate**: lint + format + check-types + test + build + doctor |
+| `bun fix`                                                               | `oxlint --fix` + `oxfmt --write`                                   |
+| `bun lint` / `lint:fix`                                                 | oxlint                                                             |
+| `bun format` / `format:fix`                                             | oxfmt                                                              |
+| `bun check-types`                                                       | `turbo check-types` (tsc across all packages)                      |
+| `bun test`                                                              | `turbo test`                                                       |
+| `bun e2e`                                                               | Playwright suite (`apps/e2e`)                                      |
+| `bun db:push` / `db:studio` / `db:generate` / `db:migrate` / `db:local` | Drizzle / Turso, scoped to `@bun-mono/db`                          |
+| `bun up-deps`                                                           | `taze` minor upgrades across workspaces                            |
 
 **Use `bun --filter <name> <script>`** to run a script in a single workspace (e.g. `bun --filter web dev`, `bun --filter @bun-mono/db build`).
 
@@ -68,6 +70,8 @@ Shared dep versions live in `package.json` → `workspaces.catalog`. Individual 
 - **House style** (`house-style` skill): duck/feature layout, file-size limits, blank-line groups, strict TS, fast tests. Loaded automatically when relevant; consult it before non-trivial code changes.
 - **Domain language**: see `CONTEXT-MAP.md` at the repo root, which points to per-context `CONTEXT.md` files (currently `packages/royalty/` and the forward-looking `apps/server/`).
 - **Architectural decisions**: see `docs/adr/`.
+- **Contributing / community files**: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/` issue + PR templates. `AGENTS.md` points non-Claude agents here.
+- **Claude Code settings**: shared team config (permissions, Stop hook) lives in `.claude/settings.json`; personal overrides go in the gitignored `.claude/settings.local.json`.
 - **Issues**: tracked on GitHub Issues via the `gh` CLI (see `docs/agents/issue-tracker.md`). PRDs carry the `prd` label; their child slice issues link back via `Parent: #N`.
 - **Triage labels**: canonical roles `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` (see `docs/agents/triage-labels.md`).
 

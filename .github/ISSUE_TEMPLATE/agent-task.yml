@@ -1,0 +1,48 @@
+name: Agent task (slice)
+description: A fully specified slice an AFK agent can implement end to end.
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A maintainer swaps `needs-triage` for `ready-for-agent` once this is complete enough to build without questions.
+        See docs/agents/triage-labels.md.
+  - type: input
+    id: parent
+    attributes:
+      label: Parent
+      description: The PRD issue this slice belongs to.
+      placeholder: "Parent: #50"
+  - type: input
+    id: workspaces
+    attributes:
+      label: Workspaces touched
+      placeholder: packages/royalty, apps/web
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What to build
+      description: The behaviour to add, in domain terms (see CONTEXT-MAP.md).
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Checkable outcomes. Each one should map to a test.
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+  - type: textarea
+    id: refs
+    attributes:
+      label: References
+      description: Related ADRs, CONTEXT.md sections, prior PRs.

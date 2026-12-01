@@ -1,0 +1,33 @@
+name: Bug report
+description: Something is broken.
+labels: [bug, needs-triage]
+body:
+  - type: input
+    id: area
+    attributes:
+      label: Workspace
+      description: Which app or package? e.g. apps/web, packages/royalty
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. bun dev:web
+        2. Open /royalty
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      render: shell

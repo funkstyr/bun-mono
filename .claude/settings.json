@@ -20,14 +20,9 @@
       "mcp__cclsp__find_definition",
       "mcp__cclsp__find_references",
       "mcp__cclsp__get_diagnostics",
-      "Bash(gh auth *)",
-      "Bash(gh repo *)",
-      "Bash(gh label *)",
-      "Bash(gh issue *)",
-      "Bash(gh project *)",
+      "Bash(gh *)",
       "Bash(git checkout *)",
       "Skill(pr-review)",
-      "Bash(gh pr *)",
       "Bash(bun fix *)",
       "Bash(bunx playwright *)",
       "Bash(bun e2e *)"
@@ -41,7 +36,15 @@
       "Read(**/.vite/**)",
       "Read(**/.tanstack/**)",
       "Read(**/bun.lock)",
-      "Read(**/*.tsbuildinfo)"
+      "Read(**/*.tsbuildinfo)",
+      "Bash(gh auth token*)",
+      "Bash(gh auth status -t*)",
+      "Bash(gh auth status --show-token*)",
+      "Bash(gh auth logout*)",
+      "Bash(gh repo delete*)",
+      "Bash(gh repo archive*)",
+      "Bash(gh secret *)",
+      "Bash(gh release delete*)"
     ]
   },
   "enabledMcpjsonServers": ["cclsp"],
@@ -59,6 +62,5 @@
         ]
       }
     ]
-  },
-  "enableAllProjectMcpServers": true
+  }
 }

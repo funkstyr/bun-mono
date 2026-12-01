@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest an idea. A maintainer triages it into a PRD or slice issues.
+labels: [enhancement, needs-triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't you do today, or what is painful?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you'd like to happen. Use terms from the relevant CONTEXT.md where you can.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

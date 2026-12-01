@@ -1,0 +1,42 @@
+# Realtime rooms (iteration 2)
+
+A generic realtime **Room** primitive, seeded by a chat feature and intended to host Royalty multiplayer in the iteration after. Chat is the vehicle; the primitive is the goal. Built on PartyKit (already a workspace dependency; not yet used in code).
+
+This context describes work that has **not yet been built**. Terms and rules below are decided; implementation lives ahead. When this work lands, code will sit in `apps/server` (PartyKit binding) with consumer hooks in `@bun-mono/api` and clients.
+
+## Language
+
+**Room**:
+A realtime container — one PartyKit room — that holds a bounded set of acting participants and an unbounded set of observers. The unit of broadcast: events published in a Room are delivered to every connection attached to it. Rooms are addressable (each has a stable ID).
+_Avoid_: "channel" (collides with chat-app conventions and with PartyKit terminology), "session" (already taken — `currentSession` is the localStorage blob for single-player [[royalty]]).
+
+**Member**:
+An authenticated participant in a Room. Has a stable `userId` (via better-auth), can publish events, and occupies one of the Room's bounded acting slots. v1 cap: **4 Members per Room**. A Member's slot survives reconnection; closing a tab does not free the slot.
+_Avoid_: "user" (too generic; a `User` is the auth-layer concept that exists independently of any Room), "participant" (acceptable in prose, but **Member** is the code term).
+
+**Spectator**:
+An anonymous connection attached to a Room. Receives broadcasts but cannot publish. Has only a transient connection ID — no stable identity, no slot, no presence across reconnects. **No cap.**
+_Avoid_: "guest" (collides with auth conventions), "viewer" (acceptable in UI copy, but **Spectator** is the code term), "lurker" (informal).
+
+**Player** (refinement of existing term):
+Reserved for **[[royalty]] seat-holders**. A Player is either a bot or a Member who has taken a Royalty seat. Every Player is in a Room; not every Member in a Room is a Player (a Member may be in a chat-only Room, or in a Royalty Room without yet claiming a seat). Bots are Players but never Members.
+
+**Intent**:
+Something a client _asks_ the Room to do. Sent client → server. Carries no authoritative facts (no id, no timestamp, no `from` — the server fills those in). Examples: `send_message`, `claim_seat`, `play_hand`. May be rejected by the Room or its reducer.
+_Avoid_: "command" (collides with CQRS conventions and is overloaded), "request" (already taken by HTTP).
+
+**Event**:
+Something the Room _announces happened_. Emitted server → all attached connections (Members and Spectators). Carries server-assigned facts (`id`, `ts`, `from`) and is the authoritative record of what occurred. Every event in a Room has a monotonic position. Examples: `message_sent`, `seat_claimed`, `hand_played`.
+_Avoid_: "broadcast" (implies the mechanism, not the meaning), "message" (reserved — a `Message` is a specific chat-kind event).
+
+## Rules locked in so far
+
+- **Join model (v1):** invite-link only. A Member creates a Room and receives a URL with an **opaque slug** (~10 URL-safe chars). No public listing, no matchmaking, no DM directory. Discovery features (public lists, "find me a game" matchmaking) are deferred to iteration 3 and will be scoped to Royalty Rooms specifically — chat itself never gets discovery.
+- **Caps:** up to **4 Members per Room**. **Spectators are uncapped.**
+- **Identity for joining:** signed-in opens the URL → joins as a Member (if a slot is free; otherwise as a Spectator). Signed-out opens the URL → joins as a Spectator. The signed-out → signed-in upgrade path promotes a Spectator to a Member if a slot is free at upgrade time.
+- **Member slot persistence:** a Member's slot is held through disconnect. Slot auto-releases after **24 hours of inactivity** with no reconnect. While disconnected-but-held, the Member is still listed in the Room and shown to others with an **offline marker** — they do not vanish from the roster (this is required so that Royalty multiplayer can hold a seat through a tab-crash or overnight pause without leaking the existence of an absent player).
+- **Server authority:** the server is the authoritative source of what happened in a Room. Clients submit **intents**; the server validates and emits **events**. Clients never "publish" facts directly — there is no peer-broadcast. Spectators and Members receive **identical broadcasts** in v1; per-Room-kind reducers are responsible for any payload redaction (e.g., Royalty hides each Player's hand from non-owners before emission).
+- **Spectator visibility (v1):** Spectators see message/event history, the Member list (with online/offline markers), and a Spectator count. Spectators do **not** see typing indicators or any private payload. Member display names are visible to Spectators; whether real names or handles is determined by the auth layer's user profile.
+- **Memberships per User (soft cap):** a User can be a Member of at most **10 Rooms** at one time. Creating or joining an 11th surfaces a prompt to leave one first. Prevents Room-graveyard accumulation without blocking normal use. Creating a Room auto-joins the creator into slot 0.
+- **Two broadcast lanes:** every event kind is marked **durable** or **transient** in the protocol. **Durable** events are written to the Room's event log and replayed to any newly-attached connection (so the latest state is visible on reconnect or first arrival) — examples: `chat.message_sent`, future `royalty.hand_played`. **Transient** events are broadcast to currently-attached connections only and never stored — examples: `chat.typing`, future `royalty.thinking`. The same intent/event envelope shape is used for both lanes.
+- **24h TTL is a _disconnect_ clock:** the 24-hour Member-slot timer runs only while the Member has no active connection. Any active WebSocket connection holds the slot indefinitely; the clock resets to zero on every reconnect. The slot's `last_seen_at` is the timestamp of the most recent disconnect.
