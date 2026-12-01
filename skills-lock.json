@@ -31,6 +31,13 @@
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
       "computedHash": ""
     },
+    "install-anti-slop": {
+      "source": "dmmulroy/anti-slop",
+      "commit": "63dbb09f73438e550a6991dc6d778f979ffbf183",
+      "sourceType": "github",
+      "skillPath": "skills/install-anti-slop/SKILL.md",
+      "computedHash": "3d0294ca7cca885e1c676fe52ca49f127089ec7aa6e6e3e5fb2d9a38333ad1b3"
+    },
     "prototype": {
       "source": "mattpocock/skills",
       "sourceType": "github",
