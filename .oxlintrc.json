@@ -39,7 +39,8 @@
     "**/drizzle/migrations/**",
     "**/.turbo/**",
     "**/dist/**",
-    "**/node_modules/**"
+    "**/node_modules/**",
+    "**/prototype-*/**"
   ],
   "env": {
     "builtin": true

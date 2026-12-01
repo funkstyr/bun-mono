@@ -61,7 +61,8 @@
     "dev": "tsdown --watch",
     "build": "tsdown",
     "check-types": "tsgo --build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "proto:db": "bun run prototype-tanstack-db/cli.ts"
   },
   "dependencies": {
     "@bun-mono/core-ui": "workspace:*",
@@ -74,6 +75,7 @@
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
+    "@tanstack/db": "^0.6.10",
     "@types/react": "catalog:",
     "@types/react-dom": "19.2.3",
     "@typescript/native-preview": "catalog:",

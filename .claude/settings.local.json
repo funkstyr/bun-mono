@@ -44,6 +44,7 @@
       "Read(**/*.tsbuildinfo)"
     ]
   },
+  "enabledMcpjsonServers": ["cclsp"],
   "hooks": {
     "Stop": [
       {
@@ -56,5 +57,6 @@
         ]
       }
     ]
-  }
+  },
+  "enableAllProjectMcpServers": true
 }
