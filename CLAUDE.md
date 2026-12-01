@@ -27,7 +27,7 @@ bun-mono/
 
 | Concern      | Tool                                                   |
 | ------------ | ------------------------------------------------------ |
-| Runtime / PM | Bun (`bun@1.3.14`)                                     |
+| Runtime / PM | Bun (`bun@1.4.5`)                                      |
 | Task runner  | Turbo (`turbo.json`)                                   |
 | Linter       | **oxlint** (`.oxlintrc.json`)                          |
 | Formatter    | **oxfmt** (`.oxfmtrc.json`)                            |

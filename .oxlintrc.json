@@ -40,7 +40,9 @@
     "**/.turbo/**",
     "**/dist/**",
     "**/node_modules/**",
-    "**/prototype-*/**"
+    "**/prototype-*/**",
+    ".agents/**",
+    ".claude/skills/**"
   ],
   "env": {
     "builtin": true

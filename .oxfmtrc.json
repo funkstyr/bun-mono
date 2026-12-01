@@ -25,5 +25,10 @@
   },
   "sortPackageJson": true,
   "sortTailwindcss": true,
-  "ignorePatterns": ["**/routeTree.gen.ts", "turbo/generators/templates/**"]
+  "ignorePatterns": [
+    "**/routeTree.gen.ts",
+    "turbo/generators/templates/**",
+    ".agents/**",
+    ".claude/skills/**"
+  ]
 }

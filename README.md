@@ -8,7 +8,7 @@ For codebase orientation, conventions, and per-package gotchas, the source of tr
 
 | Layer        | Tool                                    |
 | ------------ | --------------------------------------- |
-| Runtime / PM | Bun (`bun@1.3.14`) — see `package.json` |
+| Runtime / PM | Bun (`bun@1.4.5`) — see `package.json`  |
 | Task runner  | Turbo (`turbo.json`)                    |
 | Linter       | **oxlint** (`.oxlintrc.json`)           |
 | Formatter    | **oxfmt** (`.oxfmtrc.json`)             |
