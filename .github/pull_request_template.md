@@ -14,6 +14,6 @@ Closes #
 
 ## Checklist
 
-- [ ] `bun check` passes locally (lint → format → check-types → test → build)
+- [ ] `bun check` passes locally (check-types → lint → format → test → build → doctor)
 - [ ] Tests added or updated for new behaviour
 - [ ] Workspace `CLAUDE.md` / `CONTEXT.md` / ADR updated if conventions, domain terms or decisions changed

@@ -1,9 +1,0 @@
-{
-  "servers": [
-    {
-      "extensions": ["ts", "tsx", "js", "jsx", "mts", "cts", "mjs", "cjs"],
-      "command": ["bunx", "tsc", "--lsp", "--stdio"],
-      "rootDir": "."
-    }
-  ]
-}

@@ -7,7 +7,7 @@ This repo keeps its agent instructions in `CLAUDE.md` files. **Read [`CLAUDE.md`
 Essentials:
 
 - Runtime and package manager: **Bun** (`bun install`, `bun --filter <name> <script>`).
-- Done means `bun check` passes (lint → format → check-types → test → build), the same command CI runs.
+- Done means `bun check` passes (check-types → lint → format → test → build → doctor), the same command CI runs.
 - Domain vocabulary: [`CONTEXT-MAP.md`](CONTEXT-MAP.md) → per-context `CONTEXT.md`. Decisions: [`docs/adr/`](docs/adr/).
 - Issues: GitHub Issues via `gh`; pick up issues labelled `ready-for-agent`. See [`docs/agents/`](docs/agents/).
 - Process: [`CONTRIBUTING.md`](CONTRIBUTING.md).

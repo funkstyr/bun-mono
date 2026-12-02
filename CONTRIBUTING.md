@@ -25,7 +25,7 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
 4. **Run the full gate** before opening a PR:
 
    ```bash
-   bun check   # lint → format → check-types → test → build
+   bun check   # check-types → lint → format → test → build → doctor
    ```
 
    This is the same command CI runs ([ADR-0001](docs/adr/0001-ci-cd-quality-gates.md)). `bun fix` applies the mechanical lint and format fixes.

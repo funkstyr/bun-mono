@@ -49,7 +49,7 @@ All run from the repo root. They fan out via Turbo.
 | `bun dev:web` / `dev:server`                                            | Scope `dev` to one app                                             |
 | `bun build`                                                             | Build everything                                                   |
 | `bun build:packages`                                                    | Build only `packages/*` (needed before app dev)                    |
-| `bun check`                                                             | **Full gate**: lint + format + check-types + test + build + doctor |
+| `bun check`                                                             | **Full gate**: check-types + lint + format + test + build + doctor |
 | `bun fix`                                                               | `oxlint --fix` + `oxfmt --write`                                   |
 | `bun lint` / `lint:fix`                                                 | oxlint                                                             |
 | `bun format` / `format:fix`                                             | oxfmt                                                              |

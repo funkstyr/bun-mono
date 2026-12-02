@@ -30,10 +30,10 @@ bun scripts/next-issue.ts --all    # include blocked / claimed, with blockers
    ```sh
    git fetch origin main
    git worktree add .claude/worktrees/issue-N -b issue/N-<slug> origin/main
-   cd .claude/worktrees/issue-N && bun install && bun run build:packages
+   cd .claude/worktrees/issue-N && bun install && bun check-types
    ```
 
-   Building packages first matters: type-aware lint reads workspace types from `dist/`, so a fresh worktree fails lint with hundreds of `error`-type findings until it is built.
+   Type-checking first matters: type-aware lint reads workspace types from each package's `dist/*.d.ts`, which only `tsc --build` emits. A fresh worktree fails lint with hundreds of `error`-type findings until `check-types` has run.
 
 4. **Load context**, in this order: `gh issue view N --comments`; the parent PRD (`Parent:` / `PRD: #M`); `CONTEXT-MAP.md` → the relevant `CONTEXT.md`; `CLAUDE.md` of every workspace touched; ADRs in `docs/adr/` for the area. Use glossary terms in code, tests, commits and the PR.
 

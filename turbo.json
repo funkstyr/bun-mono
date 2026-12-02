@@ -6,14 +6,19 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**"]
-    },
-    "lint": {
-      "dependsOn": ["^lint"]
+      "outputs": ["dist/**", "!dist/**/*.d.ts", "!dist/**/*.d.ts.map", "!dist/.tsbuildinfo"]
     },
     "check-types": {
       "dependsOn": ["^check-types"],
       "outputs": ["dist/**/*.d.ts", "dist/**/*.d.ts.map", "dist/.tsbuildinfo"]
+    },
+    "//#oxlint": {
+      "dependsOn": ["web#check-types", "server#check-types", "static#check-types"],
+      "cache": false
+    },
+    "//#oxlint:fix": {
+      "dependsOn": ["web#check-types", "server#check-types", "static#check-types"],
+      "cache": false
     },
     "test": {
       "dependsOn": ["^build"],
