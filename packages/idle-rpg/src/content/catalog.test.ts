@@ -48,3 +48,33 @@ test("every Skill has at least one Action at Level 1", () => {
 
   expect(withoutStarter).toEqual([]);
 });
+
+test("every input can be produced at or below the Level of the Action that needs it", () => {
+  const blocked = ACTIONS.flatMap((action) =>
+    action.inputs
+      .filter(
+        ({ item }) =>
+          !ACTIONS.some(
+            (producer) =>
+              producer.levelRequirement <= action.levelRequirement &&
+              producer.outputs.some((output) => output.item === item),
+          ),
+      )
+      .map(({ item }) => `${action.id} needs ${item}`),
+  );
+
+  expect(blocked).toEqual([]);
+});
+
+function levelsFor(skill: string): ReadonlyArray<number> {
+  return [
+    ...new Set(ACTIONS.filter((a) => a.skill === skill).map((a) => a.levelRequirement)),
+  ].toSorted((a, b) => a - b);
+}
+
+test("each Skill has Actions at every Tier Level", () => {
+  expect(levelsFor("mining")).toEqual([1, 15, 30, 40]);
+  expect(levelsFor("fishing")).toEqual([1, 15, 30, 40]);
+  expect(levelsFor("cooking")).toEqual([1, 15, 30, 40]);
+  expect(levelsFor("smithing")).toEqual([1, 6, 15, 20, 30, 35, 40, 45]);
+});

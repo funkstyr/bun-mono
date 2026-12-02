@@ -299,3 +299,50 @@ test("with a Tool, the next Completion is due one shortened interval after the l
   expect(nextCompletionAt(active, items)).toBe(T0 + COPPER.intervalMs * 0.9);
   expect(completionProgress(active, items, T0 + COPPER.intervalMs * 0.45)).toBe(0.5);
 });
+
+test("owning several pickaxes applies only the highest-Tier one", () => {
+  const items = { "bronze-pickaxe": 1, "iron-pickaxe": 1, "steel-pickaxe": 1 };
+
+  expect(effectiveIntervalMs(COPPER, items)).toBe(COPPER.intervalMs * 0.7);
+});
+
+test("the mithril harpoon shortens Fishing by 40%", () => {
+  const lobster = getAction("catch-lobster");
+
+  expect(effectiveIntervalMs(lobster, { "mithril-harpoon": 1 })).toBe(lobster.intervalMs * 0.6);
+});
+
+function miningAt(level: number): Save {
+  return { ...emptySave(), xp: { ...emptySave().xp, mining: xpForLevel(level) } };
+}
+
+test("higher-Tier Actions stay locked until their Level Requirement is reached", () => {
+  const iron = getAction("mine-iron-ore");
+  expect(startRefusal(miningAt(14), iron)).toEqual({ kind: "level", level: 15 });
+  expect(startRefusal(miningAt(15), iron)).toBeNull();
+});
+
+test("steel bars take iron ore and two coal", () => {
+  const steel = getAction("smelt-steel-bar");
+
+  const smith = {
+    ...holding({ "iron-ore": 1, coal: 3 }),
+    xp: { ...emptySave().xp, smithing: xpForLevel(30) },
+  };
+
+  const started = startAction(smith, "smelt-steel-bar", T0);
+
+  const { save } = settle(started, T0 + 5 * steel.intervalMs);
+
+  expect(save.items).toEqual({ "iron-ore": 0, coal: 1, "steel-bar": 1 });
+  expect(save.stopReason).toEqual({ kind: "out-of", item: "iron-ore" });
+});
+
+test("XP keeps accumulating at Level 50", () => {
+  const maxed = { ...emptySave(), xp: { ...emptySave().xp, mining: xpForLevel(50) } };
+  const started = startAction(maxed, "mine-copper-ore", T0);
+
+  const { save } = settle(started, T0 + 2 * COPPER.intervalMs);
+
+  expect(save.xp.mining).toBe(xpForLevel(50) + 2 * COPPER.xp);
+});

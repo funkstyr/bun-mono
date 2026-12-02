@@ -12,7 +12,8 @@ test("each gathering Skill's Tools form a strict Tier order", () => {
     const tiers = tools.map((tool) => tool.tier);
     const bonuses = tools.map((tool) => tool.speedBonus);
 
-    expect(tools.length).toBeGreaterThan(0);
+    expect(tiers).toEqual([1, 2, 3, 4]);
+    expect(bonuses).toEqual([0.1, 0.2, 0.3, 0.4]);
     expect(tiers).toEqual(tiers.toSorted((a, b) => a - b));
     expect(new Set(tiers).size).toBe(tiers.length);
     expect(bonuses).toEqual(bonuses.toSorted((a, b) => a - b));
