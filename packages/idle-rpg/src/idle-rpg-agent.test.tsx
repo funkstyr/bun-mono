@@ -34,18 +34,6 @@ function pressStart(action: Action) {
   });
 }
 
-// Opens the Action's Skill tab, then presses its Start, in one act. Pressing a
-// Start in a closed tab makes the agent open every closed tab (and Smithing's
-// recipe tabs) to search for it, which is slow enough to time out on CI.
-function pressStart(action: Action) {
-  return agent.act({
-    steps: [
-      { ref: "Skills", action: "setValue", args: [action.skill] },
-      { ref: `Start ${action.name}`, action: "press" },
-    ],
-  });
-}
-
 // Opens a Skill's tab and checks its Level Meter; only the open tab's Meter is visible.
 async function expectLevelOne(skill: SkillId): Promise<void> {
   await agent.act({ steps: [{ ref: "Skills", action: "setValue", args: [skill] }] });
@@ -238,11 +226,7 @@ test("an agent chops oak and reads its logs and Woodcutting level", async () => 
 
   await advance(20);
 
-  await agent.act({ steps: [{ ref: "Skills", action: "setValue", args: ["woodcutting"] }] });
-
-  await advance(20);
-
-  const chopped = await agent.act({ steps: [{ ref: "Start Chop oak", action: "press" }] });
+  const chopped = await pressStart(OAK);
 
   expect(chopped.error?.message).toBeUndefined();
 
