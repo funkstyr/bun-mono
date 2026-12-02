@@ -9,10 +9,10 @@ import {
 } from "@bun-mono/core-ui/progress";
 
 import { getAction } from "../content/catalog";
-import { ITEM_NAMES } from "../content/items";
 import { completionProgress } from "../engine/engine";
 import type { ActiveAction, Save, StopReason } from "../engine/engine";
 import { useNow } from "../use-now";
+import { stopReasonLabel } from "./stop-reason-label";
 
 type ActiveActionBarProps = {
   activeAction: ActiveAction | null;
@@ -20,9 +20,6 @@ type ActiveActionBarProps = {
   stopReason: StopReason | null;
   onStop: () => void;
 };
-
-const stopReasonLabel = (reason: StopReason): string =>
-  reason.kind === "stopped" ? "Stopped." : `Out of ${ITEM_NAMES[reason.item].toLowerCase()}.`;
 
 export function ActiveActionBar({
   activeAction,

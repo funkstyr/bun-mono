@@ -8,11 +8,12 @@ Idle RPG: a local-first idle skilling game. Pure engine + TanStack DB save store
 src/
 ├── content/                 # Skills, Items, Actions (one file per Skill), Tools + Best Tool, catalog lookups
 ├── progression/xp-curve.ts  # XP Curve: levelForXp, xpForLevel, levelProgress
-├── engine/engine.ts         # Pure: startAction, stopAction, settle(save, now)
+├── engine/engine.ts         # Pure: startAction, stopAction, settle(save, now), OFFLINE_CAP_MS
+├── engine/away-summary.ts   # Pure: awaySummary(before, after), AWAY_SUMMARY_MIN_MS
 ├── store/save-store.ts      # TanStack DB localStorage collections ↔ Save
-├── use-idle-game.ts         # Hook: live queries + schedules the next settle
+├── use-idle-game.ts         # Hook: live queries, schedules the next settle, catches up on load / tab visible
 ├── use-now.ts               # Ticking clock for progress display only
-├── active-action/, actions/, skills/, inventory/   # UI ducks
+├── active-action/, actions/, skills/, inventory/, away/   # UI ducks
 ├── idle-rpg-app.tsx         # App shell (subpath-exported)
 └── idle-rpg-agent.test.tsx  # ui-sdk agent mines ore, reads inventory and Level
 ```
@@ -32,8 +33,9 @@ src/
 
 ## Conventions
 
+- **The Away Summary diffs two Saves** (when the player left vs after catching up), so it stays right even when a throttled background timer settled part of the absence.
 - **Engine is pure.** No React, DOM, I/O or `Date.now()`; time is always a parameter. Online and offline progress both go through `settle`; never add a second path.
 - **The Save is the engine's value type.** The store only maps it to and from collection rows (`readSave`, `writeSave`); no rules live there. XP is stored, Level is always derived.
 - **Content is data.** Balancing means editing `content/*`, not the engine.
-- **Agent-operable UI.** Skills are a ui-sdk Tabs list ("Skills"); Action buttons read "Start <Action name>"; the Active Action is a Progress named "Active Action: <name>"; Levels and Item counts are Meters ("Mining level", "Copper ore in inventory"). A refused Start stays focusable (`focusableWhenDisabled`) and is described by its reason ("Locked until Level 15", "Not enough Tin ore"); with no Active Action the top bar is a `status` carrying the Stop Reason. Keep these names stable: the agent test and e2e match them.
+- **Agent-operable UI.** Skills are a ui-sdk Tabs list ("Skills"); Action buttons read "Start <Action name>"; the Active Action is a Progress named "Active Action: <name>"; Levels and Item counts are Meters ("Mining level", "Copper ore in inventory"). A refused Start stays focusable (`focusableWhenDisabled`) and is described by its reason ("Locked until Level 15", "Not enough Tin ore"); with no Active Action the top bar is a `status` carrying the Stop Reason. The Away Summary is a dialog named "Away Summary", closed by "Continue". Keep these names stable: the agent test and e2e match them.
 - Route files render a Skeleton until `useIsClient()`, because the store reads localStorage.

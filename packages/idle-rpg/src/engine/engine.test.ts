@@ -7,6 +7,7 @@ import {
   effectiveIntervalMs,
   emptySave,
   nextCompletionAt,
+  OFFLINE_CAP_MS,
   settle,
   startAction,
   startRefusal,
@@ -345,4 +346,54 @@ test("XP keeps accumulating at Level 50", () => {
   const { save } = settle(started, T0 + 2 * COPPER.intervalMs);
 
   expect(save.xp.mining).toBe(xpForLevel(50) + 2 * COPPER.xp);
+});
+
+test("an hour away while mining credits an hour of Completions", () => {
+  const started = startAction(emptySave(), "mine-copper-ore", T0);
+
+  const { save, completions } = settle(started, T0 + 3_600_000);
+
+  expect(completions).toBe(3_600_000 / COPPER.intervalMs);
+  expect(save.items["copper-ore"]).toBe(3_600_000 / COPPER.intervalMs);
+});
+
+test("the Offline Cap is 12 hours", () => {
+  expect(OFFLINE_CAP_MS).toBe(12 * 60 * 60 * 1000);
+});
+
+test("an absence longer than the Offline Cap credits exactly the cap", () => {
+  const started = startAction(emptySave(), "mine-copper-ore", T0);
+
+  const { completions } = settle(started, T0 + OFFLINE_CAP_MS + 5 * 3_600_000);
+
+  expect(completions).toBe(OFFLINE_CAP_MS / COPPER.intervalMs);
+});
+
+test("time beyond the Offline Cap isn't credited later either", () => {
+  const started = startAction(emptySave(), "mine-copper-ore", T0);
+  const back = T0 + OFFLINE_CAP_MS + 5 * 3_600_000;
+  const capped = settle(started, back).save;
+
+  expect(settle(capped, back).completions).toBe(0);
+  expect(settle(capped, back + COPPER.intervalMs).completions).toBe(1);
+});
+
+test("elapsed time of zero or less does nothing", () => {
+  const started = startAction(emptySave(), "mine-copper-ore", T0);
+
+  expect(settle(started, T0)).toEqual({ save: started, completions: 0 });
+  expect(settle(started, T0 - 60_000)).toEqual({ save: started, completions: 0 });
+});
+
+test("settling an hour of mining in small steps gives the same Save as settling once", () => {
+  const started = startAction(holding({ "bronze-pickaxe": 1 }), "mine-copper-ore", T0);
+  let stepped = started;
+
+  for (let t = T0; t <= T0 + 3_600_000; t += 1234) {
+    stepped = settle(stepped, t).save;
+  }
+
+  stepped = settle(stepped, T0 + 3_600_000).save;
+
+  expect(stepped).toEqual(settle(started, T0 + 3_600_000).save);
 });
