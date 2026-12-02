@@ -10,7 +10,8 @@ src/
 ├── progression/xp-curve.ts  # XP Curve: levelForXp, xpForLevel, levelProgress
 ├── engine/engine.ts         # Pure: startAction, stopAction, settle(save, now), OFFLINE_CAP_MS
 ├── engine/away-summary.ts   # Pure: awaySummary(before, after), AWAY_SUMMARY_MIN_MS
-├── store/save-store.ts      # TanStack DB localStorage collections ↔ Save
+├── store/save-store.ts      # TanStack DB localStorage collections ↔ Save; meta row (saveId, revision)
+├── store/snapshot.ts        # Whole-Save snapshot: toSnapshot, parseSnapshot (arktype), fromSnapshot
 ├── use-idle-game.ts         # Hook: live queries, schedules the next settle, catches up on load / tab visible
 ├── use-now.ts               # Ticking clock for progress display only
 ├── active-action/, actions/, skills/, inventory/, away/   # UI ducks
@@ -35,6 +36,7 @@ src/
 
 - **The Away Summary diffs two Saves** (when the player left vs after catching up), so it stays right even when a throttled background timer settled part of the absence.
 - **Engine is pure.** No React, DOM, I/O or `Date.now()`; time is always a parameter. Online and offline progress both go through `settle`; never add a second path.
+- **Sync-ready, not synced (ADR 0008).** Every changing `writeSave` bumps `revision`; `saveId` is made on the device. Rows are keyed by domain ids only (Skill id, Item id, `active`), never a server id. Restore a Save only through `parseSnapshot` → `fromSnapshot`, which replaces it whole.
 - **The Save is the engine's value type.** The store only maps it to and from collection rows (`readSave`, `writeSave`); no rules live there. XP is stored, Level is always derived.
 - **Content is data.** Balancing means editing `content/*`, not the engine.
 - **Agent-operable UI.** Skills are a ui-sdk Tabs list ("Skills"); Action buttons read "Start <Action name>"; the Active Action is a Progress named "Active Action: <name>"; Levels and Item counts are Meters ("Mining level", "Copper ore in inventory"). A refused Start stays focusable (`focusableWhenDisabled`) and is described by its reason ("Locked until Level 15", "Not enough Tin ore"); with no Active Action the top bar is a `status` carrying the Stop Reason. The Away Summary is a dialog named "Away Summary", closed by "Continue". Keep these names stable: the agent test and e2e match them.

@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 
 import { emptySave, settle, startAction, stopAction } from "../engine/engine";
-import { createSaveStore, readSave, writeSave } from "./save-store";
+import { createSaveStore, readMeta, readSave, writeSave } from "./save-store";
 
 const T0 = 1_000_000;
 
@@ -50,4 +50,61 @@ test("the Stop Reason survives a reload until another Action starts", () => {
   writeSave(store, ended, restarted);
 
   expect(readSave(createSaveStore()).stopReason).toBeNull();
+});
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+test("a new Save gets a UUID saveId that stays the same across reloads", () => {
+  const { saveId } = readMeta(createSaveStore());
+
+  expect(saveId).toMatch(UUID);
+  expect(readMeta(createSaveStore()).saveId).toBe(saveId);
+});
+
+test("separate Saves get separate saveIds", () => {
+  expect(readMeta(createSaveStore("a")).saveId).not.toBe(readMeta(createSaveStore("b")).saveId);
+});
+
+test("a new Save starts at revision 0", () => {
+  expect(readMeta(createSaveStore()).revision).toBe(0);
+});
+
+test("start, a crediting settle and stop each bump the revision", () => {
+  const store = createSaveStore();
+  const started = startAction(emptySave(), "mine-copper-ore", T0);
+  const { save: settled } = settle(started, T0 + 6000);
+  const stopped = stopAction(settled, T0 + 7000);
+
+  writeSave(store, emptySave(), started);
+
+  expect(readMeta(store).revision).toBe(1);
+
+  writeSave(store, started, settled);
+
+  expect(readMeta(store).revision).toBe(2);
+
+  writeSave(store, settled, stopped);
+
+  expect(readMeta(createSaveStore()).revision).toBe(3);
+});
+
+test("writing an unchanged Save leaves the revision alone", () => {
+  const store = createSaveStore();
+  const started = startAction(emptySave(), "mine-copper-ore", T0);
+
+  writeSave(store, emptySave(), started);
+  writeSave(store, started, started);
+
+  expect(readMeta(store).revision).toBe(1);
+});
+
+test("the Save's lastSettledAt survives a reload", () => {
+  const store = createSaveStore();
+  const started = startAction(emptySave(), "mine-copper-ore", T0);
+  const { save: settled } = settle(started, T0 + 6500);
+
+  writeSave(store, emptySave(), started);
+  writeSave(store, started, settled);
+
+  expect(readSave(createSaveStore()).lastSettledAt).toBe(T0 + 6000);
 });
