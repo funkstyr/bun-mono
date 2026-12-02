@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { broadcastToSpectators, decodeEvent, decodeIntent, durable } from "./kinds";
+import {
+  broadcastToSpectators,
+  decodeEvent,
+  decodeIntent,
+  durable,
+  systemOnlyIntent,
+} from "./kinds";
 import type { EventKind, IntentDecodeResult, KnownEvent, KnownIntent, ParseResult } from "./kinds";
 
 function validSendMessageIntent() {
@@ -344,6 +350,11 @@ describe("durable registry", () => {
     ["room.member_left", true],
     ["room.member_online", false],
     ["room.member_offline", false],
+    ["royalty.state_snapshot", false],
+    ["royalty.game_started", true],
+    ["royalty.hand_played", true],
+    ["royalty.passed", true],
+    ["royalty.game_ended", true],
   ];
 
   for (const [kind, expected] of cases) {
@@ -363,6 +374,11 @@ describe("durable registry", () => {
         "room.member_left",
         "room.member_online",
         "room.member_offline",
+        "royalty.state_snapshot",
+        "royalty.game_started",
+        "royalty.hand_played",
+        "royalty.passed",
+        "royalty.game_ended",
       ].toSorted(),
     );
   });
@@ -378,6 +394,11 @@ describe("broadcastToSpectators registry", () => {
     ["room.member_left", true],
     ["room.member_online", true],
     ["room.member_offline", true],
+    ["royalty.state_snapshot", true],
+    ["royalty.game_started", true],
+    ["royalty.hand_played", true],
+    ["royalty.passed", true],
+    ["royalty.game_ended", true],
   ];
 
   for (const [kind, expected] of cases) {
@@ -388,5 +409,51 @@ describe("broadcastToSpectators registry", () => {
 
   it("has an entry for every event kind in the durable registry", () => {
     expect(Object.keys(broadcastToSpectators).toSorted()).toEqual(Object.keys(durable).toSorted());
+  });
+});
+
+describe("systemOnlyIntent registry", () => {
+  it("only the server's own bot_tick is system-only", () => {
+    expect(systemOnlyIntent).toEqual({
+      "chat.send_message": false,
+      "chat.typing_ping": false,
+      "room.leave": false,
+      "royalty.bot_tick": true,
+    });
+  });
+});
+
+describe("royalty kinds", () => {
+  it("decodes a royalty.bot_tick intent", () => {
+    const raw = JSON.stringify({
+      kind: "royalty.bot_tick",
+      payload: { action: "pass", seat: 1 },
+      intentId: "i-9",
+    });
+
+    expect(decodeIntent(raw)).toEqual({ ok: true, value: JSON.parse(raw) });
+  });
+
+  it("decodes a royalty.hand_played event", () => {
+    const event = {
+      kind: "royalty.hand_played",
+      payload: {
+        seat: 0,
+        hand: {
+          type: "pair",
+          cards: [
+            { rank: "K", suit: "C" },
+            { rank: "K", suit: "H" },
+          ],
+        },
+      },
+      id: "e-9",
+      ts: 1,
+      position: 4,
+      from: null,
+      durable: true,
+    } satisfies KnownEvent;
+
+    expect(decodeEvent(JSON.stringify(event))).toEqual({ ok: true, value: event });
   });
 });
