@@ -1,3 +1,5 @@
+import "./arktype-config";
+
 import { isAllowedOrigin, parseAllowedOrigins } from "./origin";
 import type { Env } from "./room-object";
 

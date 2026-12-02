@@ -2,6 +2,7 @@ import { type } from "arktype";
 
 import { sendMessagePayload, messageSentPayload, typingPingPayload, typingPayload } from "./chat";
 import { eventEnvelope, intentEnvelope } from "./envelope";
+import type { EventEnvelope } from "./envelope";
 import {
   memberJoinedPayload,
   memberLeftPayload,
@@ -26,113 +27,144 @@ import {
   stateSnapshotPayload as tictactoeStateSnapshotPayload,
 } from "./tictactoe";
 
+// Builds a schema the first time it's used, then reuses it. arktype does
+// real work per schema; the Cloudflare rooms-worker has a startup CPU limit,
+// so kinds are built on first decode instead of at import.
+function lazy<T>(build: () => T): () => T {
+  let built: T | undefined;
+
+  return () => {
+    built ??= build();
+
+    return built;
+  };
+}
+
 // One full-envelope schema per registered kind. Each pins `kind` to its
 // literal and swaps the envelope's opaque `payload` for the kind's payload
 // schema, so a parse yields a discriminated union keyed on `kind`.
 const intentSchemas = {
-  "chat.send_message": intentEnvelope.and({
-    kind: "'chat.send_message'",
-    payload: sendMessagePayload,
-  }),
-  "chat.typing_ping": intentEnvelope.and({
-    kind: "'chat.typing_ping'",
-    payload: typingPingPayload,
-  }),
-  "room.leave": intentEnvelope.and({ kind: "'room.leave'", payload: leaveRoomPayload }),
-  "royalty.bot_tick": intentEnvelope.and({
-    kind: "'royalty.bot_tick'",
-    payload: botTickPayload,
-  }),
-  "tictactoe.move": intentEnvelope.and({ kind: "'tictactoe.move'", payload: movePayload }),
-  "tictactoe.rematch": intentEnvelope.and({
-    kind: "'tictactoe.rematch'",
-    payload: rematchPayload,
-  }),
+  "chat.send_message": lazy(() =>
+    intentEnvelope.and({
+      kind: "'chat.send_message'",
+      payload: sendMessagePayload,
+    }),
+  ),
+  "chat.typing_ping": lazy(() =>
+    intentEnvelope.and({
+      kind: "'chat.typing_ping'",
+      payload: typingPingPayload,
+    }),
+  ),
+  "room.leave": lazy(() => intentEnvelope.and({ kind: "'room.leave'", payload: leaveRoomPayload })),
+  "royalty.bot_tick": lazy(() =>
+    intentEnvelope.and({
+      kind: "'royalty.bot_tick'",
+      payload: botTickPayload,
+    }),
+  ),
+  "tictactoe.move": lazy(() =>
+    intentEnvelope.and({ kind: "'tictactoe.move'", payload: movePayload }),
+  ),
+  "tictactoe.rematch": lazy(() =>
+    intentEnvelope.and({
+      kind: "'tictactoe.rematch'",
+      payload: rematchPayload,
+    }),
+  ),
 };
 
 const eventSchemas = {
-  "chat.message_sent": eventEnvelope.and({
-    kind: "'chat.message_sent'",
-    payload: messageSentPayload,
-  }),
-  "chat.typing": eventEnvelope.and({ kind: "'chat.typing'", payload: typingPayload }),
-  "room.snapshot": eventEnvelope.and({ kind: "'room.snapshot'", payload: roomSnapshotPayload }),
-  "room.intent_rejected": eventEnvelope.and({
-    kind: "'room.intent_rejected'",
-    payload: intentRejectedPayload,
-  }),
-  "room.member_joined": eventEnvelope.and({
-    kind: "'room.member_joined'",
-    payload: memberJoinedPayload,
-  }),
-  "room.member_left": eventEnvelope.and({ kind: "'room.member_left'", payload: memberLeftPayload }),
-  "room.member_online": eventEnvelope.and({
-    kind: "'room.member_online'",
-    payload: memberOnlinePayload,
-  }),
-  "room.member_offline": eventEnvelope.and({
-    kind: "'room.member_offline'",
-    payload: memberOfflinePayload,
-  }),
-  "royalty.state_snapshot": eventEnvelope.and({
-    kind: "'royalty.state_snapshot'",
-    payload: stateSnapshotPayload,
-  }),
-  "royalty.game_started": eventEnvelope.and({
-    kind: "'royalty.game_started'",
-    payload: gameStartedPayload,
-  }),
-  "royalty.hand_played": eventEnvelope.and({
-    kind: "'royalty.hand_played'",
-    payload: handPlayedPayload,
-  }),
-  "royalty.passed": eventEnvelope.and({ kind: "'royalty.passed'", payload: passedPayload }),
-  "royalty.game_ended": eventEnvelope.and({
-    kind: "'royalty.game_ended'",
-    payload: gameEndedPayload,
-  }),
-  "tictactoe.state_snapshot": eventEnvelope.and({
-    kind: "'tictactoe.state_snapshot'",
-    payload: tictactoeStateSnapshotPayload,
-  }),
-  "tictactoe.game_started": eventEnvelope.and({
-    kind: "'tictactoe.game_started'",
-    payload: tictactoeGameStartedPayload,
-  }),
-  "tictactoe.moved": eventEnvelope.and({ kind: "'tictactoe.moved'", payload: movedPayload }),
+  "chat.message_sent": lazy(() =>
+    eventEnvelope.and({
+      kind: "'chat.message_sent'",
+      payload: messageSentPayload,
+    }),
+  ),
+  "chat.typing": lazy(() => eventEnvelope.and({ kind: "'chat.typing'", payload: typingPayload })),
+  "room.snapshot": lazy(() =>
+    eventEnvelope.and({ kind: "'room.snapshot'", payload: roomSnapshotPayload }),
+  ),
+  "room.intent_rejected": lazy(() =>
+    eventEnvelope.and({
+      kind: "'room.intent_rejected'",
+      payload: intentRejectedPayload,
+    }),
+  ),
+  "room.member_joined": lazy(() =>
+    eventEnvelope.and({
+      kind: "'room.member_joined'",
+      payload: memberJoinedPayload,
+    }),
+  ),
+  "room.member_left": lazy(() =>
+    eventEnvelope.and({ kind: "'room.member_left'", payload: memberLeftPayload }),
+  ),
+  "room.member_online": lazy(() =>
+    eventEnvelope.and({
+      kind: "'room.member_online'",
+      payload: memberOnlinePayload,
+    }),
+  ),
+  "room.member_offline": lazy(() =>
+    eventEnvelope.and({
+      kind: "'room.member_offline'",
+      payload: memberOfflinePayload,
+    }),
+  ),
+  "royalty.state_snapshot": lazy(() =>
+    eventEnvelope.and({
+      kind: "'royalty.state_snapshot'",
+      payload: stateSnapshotPayload,
+    }),
+  ),
+  "royalty.game_started": lazy(() =>
+    eventEnvelope.and({
+      kind: "'royalty.game_started'",
+      payload: gameStartedPayload,
+    }),
+  ),
+  "royalty.hand_played": lazy(() =>
+    eventEnvelope.and({
+      kind: "'royalty.hand_played'",
+      payload: handPlayedPayload,
+    }),
+  ),
+  "royalty.passed": lazy(() =>
+    eventEnvelope.and({ kind: "'royalty.passed'", payload: passedPayload }),
+  ),
+  "royalty.game_ended": lazy(() =>
+    eventEnvelope.and({
+      kind: "'royalty.game_ended'",
+      payload: gameEndedPayload,
+    }),
+  ),
+  "tictactoe.state_snapshot": lazy(() =>
+    eventEnvelope.and({
+      kind: "'tictactoe.state_snapshot'",
+      payload: tictactoeStateSnapshotPayload,
+    }),
+  ),
+  "tictactoe.game_started": lazy(() =>
+    eventEnvelope.and({
+      kind: "'tictactoe.game_started'",
+      payload: tictactoeGameStartedPayload,
+    }),
+  ),
+  "tictactoe.moved": lazy(() =>
+    eventEnvelope.and({ kind: "'tictactoe.moved'", payload: movedPayload }),
+  ),
 };
 
 export type IntentKind = keyof typeof intentSchemas;
 
 export type EventKind = keyof typeof eventSchemas;
 
-export const knownIntent = intentSchemas["chat.send_message"]
-  .or(intentSchemas["chat.typing_ping"])
-  .or(intentSchemas["room.leave"])
-  .or(intentSchemas["royalty.bot_tick"])
-  .or(intentSchemas["tictactoe.move"])
-  .or(intentSchemas["tictactoe.rematch"]);
+// Unions of every kind's parsed shape. Types only: no union schema is built,
+// since every decode looks up its kind's own schema.
+export type KnownIntent = ReturnType<(typeof intentSchemas)[IntentKind]>["infer"];
 
-export type KnownIntent = typeof knownIntent.infer;
-
-export const knownEvent = eventSchemas["chat.message_sent"]
-  .or(eventSchemas["chat.typing"])
-  .or(eventSchemas["room.snapshot"])
-  .or(eventSchemas["room.intent_rejected"])
-  .or(eventSchemas["room.member_joined"])
-  .or(eventSchemas["room.member_left"])
-  .or(eventSchemas["room.member_online"])
-  .or(eventSchemas["room.member_offline"])
-  .or(eventSchemas["royalty.state_snapshot"])
-  .or(eventSchemas["royalty.game_started"])
-  .or(eventSchemas["royalty.hand_played"])
-  .or(eventSchemas["royalty.passed"])
-  .or(eventSchemas["royalty.game_ended"])
-  .or(eventSchemas["tictactoe.state_snapshot"])
-  .or(eventSchemas["tictactoe.game_started"])
-  .or(eventSchemas["tictactoe.moved"]);
-
-export type KnownEvent = typeof knownEvent.infer;
+export type KnownEvent = ReturnType<(typeof eventSchemas)[EventKind]>["infer"];
 
 export const durable: Record<EventKind, boolean> = {
   "chat.message_sent": true,
@@ -230,13 +262,30 @@ export function decodeIntent(raw: string): IntentDecodeResult {
     return { ok: false, error: `unknown_intent_kind:${envelope.kind}`, intentId };
   }
 
-  const intent = intentSchemas[envelope.kind](json);
+  const intent = intentSchemas[envelope.kind]()(json);
 
   if (intent instanceof type.errors) {
     return { ok: false, error: intent.summary, intentId };
   }
 
   return { ok: true, value: intent };
+}
+
+// Narrows an event envelope to a registered kind with a valid payload. The
+// envelope's own shape is already checked (by `decodeEvent`, or by the caller
+// building it from trusted columns); only `kind` and `payload` are open here.
+export function parseKnownEvent(envelope: EventEnvelope): ParseResult<KnownEvent> {
+  if (!isEventKind(envelope.kind)) {
+    return { ok: false, error: `unknown_event_kind:${envelope.kind}` };
+  }
+
+  const event = eventSchemas[envelope.kind]()(envelope);
+
+  if (event instanceof type.errors) {
+    return { ok: false, error: event.summary };
+  }
+
+  return { ok: true, value: event };
 }
 
 // Decodes one raw WebSocket frame into a registered event (client side of
@@ -254,15 +303,5 @@ export function decodeEvent(raw: string): ParseResult<KnownEvent> {
     return { ok: false, error: envelope.summary };
   }
 
-  if (!isEventKind(envelope.kind)) {
-    return { ok: false, error: `unknown_event_kind:${envelope.kind}` };
-  }
-
-  const event = eventSchemas[envelope.kind](json);
-
-  if (event instanceof type.errors) {
-    return { ok: false, error: event.summary };
-  }
-
-  return { ok: true, value: event };
+  return parseKnownEvent(envelope);
 }

@@ -57,8 +57,9 @@ export default defineConfig({
     // Packages have no logger dependency; warn/error are the reporting
     // channel there. Plain `console.log` stays banned outside scripts.
     "no-console": ["error", { allow: ["warn", "error"] }],
-    // Global stylesheets are side-effect imports by design.
-    "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }],
+    // Global stylesheets are side-effect imports by design, and so is the
+    // rooms-worker's arktype config, which must run before arktype loads.
+    "import/no-unassigned-import": ["error", { allow: ["**/*.css", "./arktype-config"] }],
 
     // anti-slop rules with no equivalent in the preset.
     "anti-slop/no-module-mocking": "error",

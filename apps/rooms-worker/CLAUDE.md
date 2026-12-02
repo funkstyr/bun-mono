@@ -9,6 +9,7 @@ Today it hosts the `tictactoe` kind. The web app uses it when `VITE_ROOM_HOST` i
 ```
 src/
 ├── worker.ts        # Entry: checks Origin, routes `WS /ws/room/:slug` to that slug's RoomObject
+├── arktype-config.ts # Puts arktype in jitless mode; must stay worker.ts's first import
 ├── origin.ts        # Pure: ALLOWED_ORIGINS parsing + exact-match check (unit-tested)
 ├── room-object.ts   # RoomObject Durable Object: sockets, SQLite event log, rehydrate on wake
 ├── room-session.ts  # Pure: guest identity, one reducer step, view/rejection envelopes (unit-tested)
@@ -41,4 +42,6 @@ The browser sends `?guest=<secret>` (a UUID it keeps in localStorage) and `?kind
 - Durable events are written to SQLite **before** the in-memory state moves; the state is rebuilt from them in the constructor whenever the object wakes from hibernation.
 - Workspace packages are bundled from their `dist/`, so run `bun build:packages` before `dev`.
 - Adding a kind: register its reducer in `room-kinds.ts`. Royalty also needs its bot driver moved onto Durable Object alarms (`setTimeout` dies on hibernation).
+- **arktype runs jitless here.** Workers forbid `new Function` during a request, and `@projects/room-protocol` builds kind schemas on first decode (inside a request), so JIT arktype throws `EvalError: Code generation from strings disallowed`. `arktype-config.ts` must be imported before anything that loads arktype. Unit tests run in Node and can't catch this: check Room changes against `wrangler dev`, which runs the real runtime.
+- **Startup CPU is capped by Cloudflare** (deploy error `10021`). Startup is ~40ms locally, which is arktype's own fixed cost; `@projects/room-protocol` builds its kind schemas lazily so they add nothing. Measure with `bunx wrangler check startup` before adding module-level work. The deploy workflow retries `10021` up to 3 times because Cloudflare's check is noisy.
 - Only the pure modules (`room-session.ts`, `origin.ts`) have unit tests. `room-object.ts` was checked by hand against `wrangler dev`; `@cloudflare/vitest-pool-workers` is the route to automate that.
