@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "projects-rooms",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  // One SQLite-backed Durable Object per Room, addressed by slug. SQLite
+  // classes are what the Workers Free plan allows.
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "RoomObject" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject"] }],
+}

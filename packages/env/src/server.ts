@@ -11,6 +11,10 @@ export const env = createEnv({
     BETTER_AUTH_URL: z.url(),
     CORS_ORIGIN: z.url(),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+    // OTLP/HTTP base URL of an OpenTelemetry Collector (e.g. the local stack in
+    // `infra/observability`, http://localhost:4318). Unset: telemetry is off.
+    OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
+    OTEL_SERVICE_NAME: z.string().min(1).default("projects-server"),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

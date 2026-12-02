@@ -9,8 +9,11 @@ projects/
 ├── apps/
 │   ├── web/             # TanStack Start SPA (primary product UI)
 │   ├── server/          # Hono + oRPC API, room WS
+│   ├── rooms-worker/    # Cloudflare Worker + Durable Objects: guest Rooms (VITE_ROOM_HOST)
 │   ├── static/          # Vite SPA host for game/timer packages
 │   └── e2e/             # Playwright end-to-end suite
+├── infra/
+│   └── observability/   # OTel Collector + Prometheus + Tempo + Grafana (Compose and k8s)
 └── packages/
     ├── api/             # oRPC routers + arktype/zod schemas (shared client/server)
     ├── auth/            # better-auth wiring + drizzle adapter
@@ -62,6 +65,8 @@ All run from the repo root. They fan out via Turbo.
 | `bun db:push` / `db:studio` / `db:generate` / `db:migrate` / `db:local` | Drizzle / Turso, scoped to `@projects/db`                                                     |
 | `bun db:check`                                                          | Fail if the schema has changes with no committed migration                                    |
 | `bun up-deps`                                                           | `taze` minor upgrades across workspaces                                                       |
+| `bun obs:up` / `obs:down`                                               | Local observability stack (Grafana on :3002); see `infra/observability/CLAUDE.md`             |
+| `bun load`                                                              | Load-test tic-tac-toe Rooms on a running server (`--help`); see `apps/server/CLAUDE.md`       |
 
 **Use `bun --filter <name> <script>`** to run a script in a single workspace (e.g. `bun --filter web dev`, `bun --filter @projects/db build`).
 

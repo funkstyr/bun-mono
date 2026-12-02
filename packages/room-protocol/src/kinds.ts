@@ -18,6 +18,13 @@ import {
   stateSnapshotPayload,
 } from "./royalty";
 import { intentRejectedPayload, roomSnapshotPayload } from "./system";
+import {
+  gameStartedPayload as tictactoeGameStartedPayload,
+  movedPayload,
+  movePayload,
+  rematchPayload,
+  stateSnapshotPayload as tictactoeStateSnapshotPayload,
+} from "./tictactoe";
 
 // One full-envelope schema per registered kind. Each pins `kind` to its
 // literal and swaps the envelope's opaque `payload` for the kind's payload
@@ -35,6 +42,11 @@ const intentSchemas = {
   "royalty.bot_tick": intentEnvelope.and({
     kind: "'royalty.bot_tick'",
     payload: botTickPayload,
+  }),
+  "tictactoe.move": intentEnvelope.and({ kind: "'tictactoe.move'", payload: movePayload }),
+  "tictactoe.rematch": intentEnvelope.and({
+    kind: "'tictactoe.rematch'",
+    payload: rematchPayload,
   }),
 };
 
@@ -79,6 +91,15 @@ const eventSchemas = {
     kind: "'royalty.game_ended'",
     payload: gameEndedPayload,
   }),
+  "tictactoe.state_snapshot": eventEnvelope.and({
+    kind: "'tictactoe.state_snapshot'",
+    payload: tictactoeStateSnapshotPayload,
+  }),
+  "tictactoe.game_started": eventEnvelope.and({
+    kind: "'tictactoe.game_started'",
+    payload: tictactoeGameStartedPayload,
+  }),
+  "tictactoe.moved": eventEnvelope.and({ kind: "'tictactoe.moved'", payload: movedPayload }),
 };
 
 export type IntentKind = keyof typeof intentSchemas;
@@ -88,7 +109,9 @@ export type EventKind = keyof typeof eventSchemas;
 export const knownIntent = intentSchemas["chat.send_message"]
   .or(intentSchemas["chat.typing_ping"])
   .or(intentSchemas["room.leave"])
-  .or(intentSchemas["royalty.bot_tick"]);
+  .or(intentSchemas["royalty.bot_tick"])
+  .or(intentSchemas["tictactoe.move"])
+  .or(intentSchemas["tictactoe.rematch"]);
 
 export type KnownIntent = typeof knownIntent.infer;
 
@@ -104,7 +127,10 @@ export const knownEvent = eventSchemas["chat.message_sent"]
   .or(eventSchemas["royalty.game_started"])
   .or(eventSchemas["royalty.hand_played"])
   .or(eventSchemas["royalty.passed"])
-  .or(eventSchemas["royalty.game_ended"]);
+  .or(eventSchemas["royalty.game_ended"])
+  .or(eventSchemas["tictactoe.state_snapshot"])
+  .or(eventSchemas["tictactoe.game_started"])
+  .or(eventSchemas["tictactoe.moved"]);
 
 export type KnownEvent = typeof knownEvent.infer;
 
@@ -122,6 +148,9 @@ export const durable: Record<EventKind, boolean> = {
   "royalty.hand_played": true,
   "royalty.passed": true,
   "royalty.game_ended": true,
+  "tictactoe.state_snapshot": false,
+  "tictactoe.game_started": true,
+  "tictactoe.moved": true,
 };
 
 // Per-kind toggle for whether an event reaches Spectator connections. Default
@@ -142,6 +171,9 @@ export const broadcastToSpectators: Record<EventKind, boolean> = {
   "royalty.hand_played": true,
   "royalty.passed": true,
   "royalty.game_ended": true,
+  "tictactoe.state_snapshot": true,
+  "tictactoe.game_started": true,
+  "tictactoe.moved": true,
 };
 
 // Intents only the server may submit (into its own actors). The WS boundary
@@ -151,6 +183,8 @@ export const systemOnlyIntent: Record<IntentKind, boolean> = {
   "chat.typing_ping": false,
   "room.leave": false,
   "royalty.bot_tick": true,
+  "tictactoe.move": false,
+  "tictactoe.rematch": false,
 };
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: string };

@@ -16,6 +16,10 @@
       "types": "./dist/slug.d.ts",
       "import": "./dist/slug.js"
     },
+    "./tictactoe-reducer": {
+      "types": "./dist/tictactoe-reducer.d.ts",
+      "import": "./dist/tictactoe-reducer.js"
+    },
     "./chat-reducer": {
       "types": "./dist/chat-reducer.d.ts",
       "import": "./dist/chat-reducer.js"
@@ -52,10 +56,12 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@opentelemetry/api": "catalog:",
     "@projects/auth": "workspace:*",
     "@projects/db": "workspace:*",
     "@projects/room-protocol": "workspace:*",
     "@projects/royalty": "workspace:*",
+    "@projects/tic-tac-toe": "workspace:*",
     "arktype": "catalog:",
     "drizzle-orm": "^0.45.2",
     "effect": "catalog:",
@@ -64,6 +70,7 @@
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "@libsql/client": "catalog:",
+    "@opentelemetry/sdk-metrics": "catalog:",
     "@projects/config": "workspace:*",
     "@types/bun": "catalog:",
     "tsdown": "catalog:",

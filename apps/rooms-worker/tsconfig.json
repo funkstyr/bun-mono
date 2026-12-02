@@ -1,0 +1,10 @@
+{
+  "extends": "@projects/config/tsconfig.base.json",
+  "include": ["src/**/*.ts"],
+  "exclude": ["dist", "node_modules"],
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2024"],
+    "types": ["@cloudflare/workers-types"]
+  }
+}

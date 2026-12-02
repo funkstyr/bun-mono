@@ -14,6 +14,7 @@ src/
 ├── member-events.ts   # member_joined / left / online / offline payloads
 ├── room-intents.ts    # Room-level intents (leave)
 ├── royalty.ts         # royalty.* payloads (bot_tick, game_started/ended, hand_played, passed, state_snapshot Table)
+├── tictactoe.ts       # tictactoe.* payloads (move, rematch, moved, game_started, state_snapshot board)
 ├── system.ts          # room_snapshot, intent_rejected, RoomMember
 └── limits.ts          # MEMBERSHIP_CAP, send rate-limit constants (shared with UI copy)
 ```
@@ -22,7 +23,7 @@ Each module has a co-located `*.test.ts`.
 
 ## Subpath exports
 
-`./envelope`, `./chat`, `./system`, `./member-events`, `./room-intents`, `./royalty`, `./limits`, `./kinds`.
+`./envelope`, `./chat`, `./system`, `./member-events`, `./room-intents`, `./royalty`, `./tictactoe`, `./limits`, `./kinds`.
 
 ## Commands
 
