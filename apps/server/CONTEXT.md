@@ -1,14 +1,19 @@
 # Realtime rooms (iteration 2)
 
-A generic realtime **Room** primitive, seeded by a chat feature and intended to host Royalty multiplayer in the iteration after. Chat is the vehicle; the primitive is the goal. Built on PartyKit (already a workspace dependency; not yet used in code).
+A generic realtime **Room** primitive, seeded by a chat feature and now the foundation for Royalty multiplayer (PRD #50). Chat was the vehicle; the primitive is the goal.
 
-This context describes work that has **not yet been built**. Terms and rules below are decided; implementation lives ahead. When this work lands, code will sit in `apps/server` (PartyKit binding) with consumer hooks in `@bun-mono/api` and clients.
+**Status: built.** The Room runtime is a server-authoritative actor on Bun WebSockets (ADR-0007), not PartyKit — only `partysocket` is used, on the web client, for reconnect/queue ergonomics. Code homes:
+
+- `packages/room-protocol` — intent/event envelopes, per-kind payload schemas, limits
+- `packages/room-server` — the Room actor, registry, presence, persistence, WS upgrade, per-kind reducers (`chat` today)
+- `apps/server` — mounts `WS /ws/room/:slug`
+- `apps/web` — `use-room-socket` client hook and chat UI
 
 ## Language
 
 **Room**:
-A realtime container — one PartyKit room — that holds a bounded set of acting participants and an unbounded set of observers. The unit of broadcast: events published in a Room are delivered to every connection attached to it. Rooms are addressable (each has a stable ID).
-_Avoid_: "channel" (collides with chat-app conventions and with PartyKit terminology), "session" (already taken — `currentSession` is the localStorage blob for single-player [[royalty]]).
+A realtime container — one server-side Room actor, addressed by slug — that holds a bounded set of acting participants and an unbounded set of observers. The unit of broadcast: events published in a Room are delivered to every connection attached to it. Rooms are addressable (each has a stable ID).
+_Avoid_: "channel" (collides with chat-app conventions), "session" (already taken — `currentSession` is the localStorage blob for single-player [[royalty]]).
 
 **Member**:
 An authenticated participant in a Room. Has a stable `userId` (via better-auth), can publish events, and occupies one of the Room's bounded acting slots. v1 cap: **4 Members per Room**. A Member's slot survives reconnection; closing a tab does not free the slot.

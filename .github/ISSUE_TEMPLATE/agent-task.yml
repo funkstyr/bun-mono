@@ -12,7 +12,13 @@ body:
     attributes:
       label: Parent
       description: The PRD issue this slice belongs to.
-      placeholder: "Parent: #50"
+      placeholder: "PRD: #50"
+  - type: textarea
+    id: blocked-by
+    attributes:
+      label: Blocked by
+      description: Issues that must be closed before this one can start, one per line. `bun issue:next` skips this issue until they are. Leave "None" if it can start now.
+      value: None - can start immediately
   - type: input
     id: workspaces
     attributes:

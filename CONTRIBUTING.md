@@ -17,6 +17,10 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
    - `ready-for-agent` → fully specified; an AFK agent can implement it
    - `ready-for-human` → needs a person
    - `wontfix` → will not be actioned
+   - `agent-in-progress` → claimed; don't start it in parallel
+
+   Slices list their dependencies under `## Blocked by`. Agents run the `work-issue` skill, which picks the next unblocked issue with `bun scripts/next-issue.ts`, claims it, and carries it through to a PR.
+
 3. **Branch** off `main` (`feat/…`, `fix/…`, `chore/…`). Never push to `main` directly.
 4. **Run the full gate** before opening a PR:
 

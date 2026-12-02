@@ -8,7 +8,7 @@ TypeScript monorepo on Bun. Per the Claude Code best-practices guide, this root 
 bun-mono/
 ├── apps/
 │   ├── web/             # TanStack Start SPA (primary product UI)
-│   ├── server/          # Hono + oRPC API, OpenTelemetry, partykit, react-email
+│   ├── server/          # Hono + oRPC API, room WS, OpenTelemetry, react-email
 │   ├── static/          # Vite SPA host for game/timer packages
 │   └── e2e/             # Playwright end-to-end suite
 └── packages/
@@ -71,9 +71,39 @@ Shared dep versions live in `package.json` → `workspaces.catalog`. Individual 
 - **Domain language**: see `CONTEXT-MAP.md` at the repo root, which points to per-context `CONTEXT.md` files (currently `packages/royalty/` and the forward-looking `apps/server/`).
 - **Architectural decisions**: see `docs/adr/`.
 - **Contributing / community files**: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/` issue + PR templates. `AGENTS.md` points non-Claude agents here.
-- **Claude Code settings**: shared team config (permissions, Stop hook) lives in `.claude/settings.json`; personal overrides go in the gitignored `.claude/settings.local.json`.
+- **Claude Code settings**: shared team config (permissions, Stop hook, plugins) lives in `.claude/settings.json`; personal overrides go in the gitignored `.claude/settings.local.json`.
 - **Issues**: tracked on GitHub Issues via the `gh` CLI (see `docs/agents/issue-tracker.md`). PRDs carry the `prd` label; their child slice issues link back via `Parent: #N`.
 - **Triage labels**: canonical roles `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` (see `docs/agents/triage-labels.md`).
+
+## Which skill for which step
+
+The repo skills in `.claude/skills/` are canonical. When a personal plugin (e.g. superpowers, feature-dev) offers an overlapping skill, use the repo one.
+
+| Step                                       | Use                                                           |
+| ------------------------------------------ | ------------------------------------------------------------- |
+| Stress-test an idea or plan                | `grill-with-docs` (updates `CONTEXT.md` / ADRs) or `grill-me` |
+| Throwaway exploration                      | `prototype`                                                   |
+| Write the PRD                              | `to-prd`                                                      |
+| Slice a PRD into issues                    | `to-issues`                                                   |
+| Label / ready issues for agents            | `triage`                                                      |
+| Implement                                  | `tdd` (with `house-style`)                                    |
+| Pick up and ship a `ready-for-agent` issue | `work-issue` (claims, builds via `tdd`, opens the PR)         |
+| Debug a bug or perf regression             | `diagnose`                                                    |
+| Refactor / architecture                    | `improve-codebase-architecture`, `zoom-out`                   |
+| Web platform or React questions            | `modern-web-guidance`, `vercel-react-best-practices`          |
+| Library docs (TanStack, oRPC, drizzle…)    | `context7` plugin — don't trust memory for fast-moving deps   |
+| Drive the browser / check UI               | `playwright` plugin                                           |
+| Review own branch before PR                | `pr-review`; `pr-review-toolkit` agents for a deeper pass     |
+| Review someone else's PR                   | `pr-review-pr`                                                |
+| Merge-ready gate                           | `pr-ready`                                                    |
+| Keep `CLAUDE.md` files current             | `claude-md-management` plugin                                 |
+| Write a new skill                          | `write-a-skill`                                               |
+
+Shared plugins (`enabledPlugins` in `.claude/settings.json`): `security-guidance`, `playwright`, `claude-md-management`, `pr-review-toolkit`, `context7`.
+
+## Protected files
+
+A `PreToolUse` hook (`.claude/hooks/guard-protected-files.sh`) blocks hand edits to `.env` / `.env.*` (templates allowed), `bun.lock` (run `bun install`), and drizzle migrations under `*/migrations/` (edit the schema, run `bun db:generate`).
 
 ## When you finish a turn
 

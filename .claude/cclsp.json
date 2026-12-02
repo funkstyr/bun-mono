@@ -2,7 +2,7 @@
   "servers": [
     {
       "extensions": ["ts", "tsx", "js", "jsx", "mts", "cts", "mjs", "cjs"],
-      "command": ["bunx", "typescript-language-server", "--stdio"],
+      "command": ["bunx", "tsc", "--lsp", "--stdio"],
       "rootDir": "."
     }
   ]
