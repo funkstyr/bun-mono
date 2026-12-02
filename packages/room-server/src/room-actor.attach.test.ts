@@ -14,6 +14,7 @@ import {
 import type { TestDb } from "./_test-utils";
 import { seedUser } from "./_test-utils";
 import { chatReducer } from "./chat-reducer";
+import { insertMemberRow } from "./member-presence";
 import { RoomActor } from "./room-actor";
 import type { RoomRow } from "./types";
 
@@ -174,6 +175,31 @@ describe("RoomActor.attach — second User joining", () => {
 });
 
 describe("RoomActor.attach — concurrent first-join", () => {
+  it("a failed admission does not block the next one", async () => {
+    const actor = new RoomActor(room, chatReducer, {
+      db: testDb,
+      now: () => 1000,
+      nextEventId: makeIdCounter(),
+    });
+
+    await actor.attach(makeConnection("c-a", "alice"));
+
+    // A row the actor's in-memory roster doesn't know about: bob's admission
+    // picks a free slot and its insert hits the (room_id, user_id) PK.
+    await insertMemberRow(testDb, room.id, "bob", 3, 0);
+
+    await expect(actor.attach(makeConnection("c-b", "bob"))).rejects.toThrow(
+      'Failed query: insert into "room_member"',
+    );
+
+    const carol = makeConnection("c-c", "carol");
+    await actor.attach(carol);
+
+    const snap = eventsOfKind(carol, "room.snapshot").at(-1)!;
+    expect(snapshotPayload(snap).yourRole).toBe("member");
+    expect(snapshotPayload(snap).yourSlot).toBe(1);
+  });
+
   it("admits only once across two concurrent first-attaches from the same user, no PK violation", async () => {
     const actor = new RoomActor(room, chatReducer, {
       db: testDb,

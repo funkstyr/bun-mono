@@ -43,3 +43,4 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 - Time is injected (`now: () => number`) everywhere; tests drive clocks, never sleep.
 - Tests run against real temp libsql databases built from the `@bun-mono/db` schema, not mocks.
 - Tuning constants (`TTL_MS`, rate limits) are code constants, not runtime config.
+- Effect v4 is used internally (sweeper, auth cache, actor locks). Exports stay Promise-based — run effects at the module edge. The actor's injected `now` is bridged into Effect as a `Clock`; Effect-level unit tests use `@effect/vitest` + `TestClock`.

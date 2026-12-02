@@ -1,3 +1,4 @@
+import { Clock, Effect, Semaphore } from "effect";
 import { customAlphabet } from "nanoid";
 
 import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
@@ -15,7 +16,8 @@ import type {
   SpectatorReason,
 } from "@bun-mono/room-protocol/system";
 
-import { AuthRevalidationCache } from "./auth-revalidate";
+import { clockFromNow } from "./actor-clock";
+import { SessionRevalidator } from "./auth-revalidate";
 import type { ChatEvent, ChatIntent, ChatState } from "./chat-reducer";
 import {
   allocateSlot,
@@ -75,16 +77,17 @@ export class RoomActor {
   private readonly spectators = new Set<string>();
   // Last `chat.typing` broadcast timestamp per Member, for server-side debounce.
   private readonly lastTypingAt = new Map<string, number>();
-  private readonly authCache: AuthRevalidationCache;
+  private readonly sessions = new SessionRevalidator();
+  private readonly clock: Clock.Clock;
   // Rolling-window timestamps of `chat.send_message` intents per Member, for
   // the send-rate limit. Pruned in place on each check.
   private readonly sendRateLimit: SendRateLimitState = createSendRateLimitState();
-  private admissionChain: Promise<unknown> = Promise.resolve();
+  private readonly admissionLock = Semaphore.makeUnsafe(1);
   private state: ChatState;
   private recentDurableEvents: Array<EventEnvelope> = [];
   private nextPosition = 0;
   private rehydrated = false;
-  private rehydratePromise: Promise<void> | null = null;
+  private readonly rehydrateLock = Semaphore.makeUnsafe(1);
 
   constructor(
     room: RoomRow,
@@ -97,7 +100,7 @@ export class RoomActor {
     this.now = deps.now ?? (() => Date.now());
     this.nextEventId = deps.nextEventId ?? generateEventId;
     this.state = reducer.initialState(room);
-    this.authCache = new AuthRevalidationCache(this.now);
+    this.clock = clockFromNow(this.now);
   }
 
   get nextPositionForTests(): number {
@@ -170,7 +173,7 @@ export class RoomActor {
 
   async detach(conn: Connection): Promise<void> {
     this.connections.delete(conn.connectionId);
-    this.authCache.evict(conn.connectionId);
+    Effect.runSync(this.sessions.forget(conn.connectionId));
 
     // Spectators have no slot, row, or presence — the count shift is observed on the next snapshot, not broadcast.
     if (this.spectators.delete(conn.connectionId)) {
@@ -393,34 +396,23 @@ export class RoomActor {
       return true;
     }
 
-    if (this.authCache.isFresh(conn.connectionId)) {
-      return true;
-    }
+    // Cached ~60s per conn; fail-open on lookup errors (see SessionRevalidator).
+    const check = await this.run(
+      this.sessions.check(conn.connectionId, conn.userId, conn.revalidateAuth),
+    );
 
-    let result: { userId: string } | null;
-
-    try {
-      result = await conn.revalidateAuth();
-    } catch (error) {
-      // Fail-open: a transient auth-DB hiccup shouldn't demote every active
-      // chatter. Skip the cache update so the next intent re-checks; a real
-      // revocation surfaces promptly once the auth layer recovers.
-      console.error("revalidateAuth threw; treating session as still valid", error);
-
-      return true;
-    }
-
-    this.authCache.markValidated(conn.connectionId);
-
-    // Either a revoked/expired session (`null`) or a different user behind
-    // the same conn (defensive — shouldn't happen with better-auth tokens).
-    if (result === null || result.userId !== conn.userId) {
+    if (check === "lost") {
       await this.demoteToSpectator(conn);
 
       return false;
     }
 
     return true;
+  }
+
+  // Runs an Effect against the actor's injected clock.
+  private run<A, E>(effect: Effect.Effect<A, E>): Promise<A> {
+    return Effect.runPromise(effect.pipe(Effect.provideService(Clock.Clock, this.clock)));
   }
 
   // Demotes a Member connection in place to a Spectator. The `room_member`
@@ -446,7 +438,7 @@ export class RoomActor {
 
     this.spectators.add(conn.connectionId);
     conn.userId = null;
-    this.authCache.evict(conn.connectionId);
+    Effect.runSync(this.sessions.forget(conn.connectionId));
 
     // Mirror the `detach` "last conn drops" path: the Member is now
     // effectively offline. Persist `lastSeenAt` so the TTL sweep can free
@@ -475,23 +467,22 @@ export class RoomActor {
     // (same or different users) would otherwise both read an empty / stale
     // `members.values()` between awaits — same user races into a PK
     // violation on (roomId, userId); different users race into a unique
-    // violation on (roomId, slotIndex). The chain lets each admission run
-    // to completion before the next reads taken slots. Same-user races also
-    // fold in: the second caller re-checks `members` after the chain
-    // resolves and finds the row the first admission inserted.
-    const next = this.admissionChain.then(() => {
+    // violation on (roomId, slotIndex). The one-permit lock lets each
+    // admission run to completion before the next reads taken slots, and
+    // releases on failure so one bad insert can't wedge later admissions.
+    // Same-user races also fold in: the second caller re-checks `members`
+    // once it holds the permit and finds the row the first one inserted.
+    const admit = Effect.suspend(() => {
       const existing = this.members.get(userId);
 
       if (existing !== undefined) {
-        return existing;
+        return Effect.succeed(existing);
       }
 
-      return this.admitNewMember(userId);
+      return Effect.tryPromise({ try: () => this.admitNewMember(userId), catch: (cause) => cause });
     });
 
-    this.admissionChain = next.catch(() => undefined);
-
-    return next;
+    return this.run(Semaphore.withPermit(this.admissionLock, admit));
   }
 
   private async admitNewMember(userId: string): Promise<MemberInfo | null> {
@@ -719,22 +710,16 @@ export class RoomActor {
     }
   }
 
-  private async ensureRehydrated(): Promise<void> {
-    if (this.rehydrated) {
-      return;
-    }
+  // A lock rather than `Effect.cached`: a failed rehydrate must be retried
+  // on the next call, and `cached` would memoise the failure.
+  private ensureRehydrated(): Promise<void> {
+    const rehydrate = Effect.suspend(() =>
+      this.rehydrated
+        ? Effect.void
+        : Effect.tryPromise({ try: () => this.runRehydrate(), catch: (cause) => cause }),
+    );
 
-    if (this.rehydratePromise) {
-      return this.rehydratePromise;
-    }
-
-    this.rehydratePromise = this.runRehydrate();
-
-    try {
-      await this.rehydratePromise;
-    } finally {
-      this.rehydratePromise = null;
-    }
+    return this.run(Semaphore.withPermit(this.rehydrateLock, rehydrate));
   }
 
   private async runRehydrate(): Promise<void> {

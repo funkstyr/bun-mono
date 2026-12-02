@@ -76,7 +76,11 @@ export default defineConfig({
   overrides: [
     {
       files: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/test/**", "**/test-bun/**"],
-      rules: { "no-console": "off" },
+      rules: {
+        "no-console": "off",
+        // `@effect/vitest` registers Effect-returning tests via `it.effect`.
+        "vitest/no-standalone-expect": ["error", { additionalTestBlockFunctions: ["it.effect"] }],
+      },
     },
     {
       files: ["apps/e2e/**"],

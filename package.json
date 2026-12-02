@@ -7,6 +7,7 @@
       "packages/*"
     ],
     "catalog": {
+      "@effect/vitest": "^4.1.7",
       "@libsql/client": "^0.18.0",
       "@orpc/client": "^1.17.3",
       "@orpc/openapi": "^1.17.3",
@@ -23,6 +24,7 @@
       "arktype": "^2.2.10",
       "better-auth": "^1.7.29",
       "dotenv": "^18.0.10",
+      "effect": "^4.1.7",
       "hono": "^4.13.23",
       "jsdom": "^31.0.1",
       "lucide-react": "^1.85.0",

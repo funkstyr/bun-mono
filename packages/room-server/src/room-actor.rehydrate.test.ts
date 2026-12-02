@@ -1,4 +1,7 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { roomEvent } from "@bun-mono/db/schema/room";
 
 import {
   makeConnection,
@@ -21,6 +24,35 @@ beforeEach(async () => {
 });
 
 describe("RoomActor — rehydration", () => {
+  it("retries rehydration on the next attach after a failure", async () => {
+    // An undecodable payload makes rehydration throw at JSON.parse.
+    await testDb.insert(roomEvent).values({
+      roomId: room.id,
+      position: 0,
+      id: "corrupt",
+      kind: "chat.message_sent",
+      fromUserId: "alice",
+      payload: "{",
+      ts: 0,
+    });
+
+    const actor = new RoomActor(room, chatReducer, {
+      db: testDb,
+      now: () => 100,
+      nextEventId: makeIdCounter(),
+    });
+
+    await expect(actor.attach(makeConnection("c-1", "alice"))).rejects.toThrow("in JSON");
+
+    await testDb.delete(roomEvent).where(eq(roomEvent.id, "corrupt"));
+
+    const alice = makeConnection("c-2", "alice");
+    await actor.attach(alice);
+
+    const snap = alice.events.find((e) => e.kind === "room.snapshot")!;
+    expect(snapshotPayload(snap).yourRole).toBe("member");
+  });
+
   it("a fresh actor on the same DB replays prior chat events and reconstructs members", async () => {
     const first = new RoomActor(room, chatReducer, {
       db: testDb,
