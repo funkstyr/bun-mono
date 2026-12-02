@@ -1,0 +1,112 @@
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
+import type { ActorIntent } from "@projects/room-server/room-actor";
+import type { RoomReducer } from "@projects/room-server/types";
+
+// The pure half of a Room hosted in a Durable Object: guest identity and one
+// reducer step. The Durable Object owns sockets and storage; everything here
+// runs (and is tested) without the Workers runtime.
+
+// A kind's reducer, typed at the envelope level (as the Bun RoomActor does).
+export type KindReducer<TState> = RoomReducer<ActorIntent, EventEnvelope, TState>;
+
+export type RoomReducerAny = KindReducer<unknown>;
+
+export type Clock = { now: () => number; nextEventId: () => string };
+
+const GUEST_SECRET = /^[A-Za-z0-9-]{16,64}$/;
+
+// A guest's secret is a random token the browser keeps to itself. It is the
+// guest's only credential, so it must never appear in anything we broadcast.
+export function isGuestSecret(value: string): boolean {
+  return GUEST_SECRET.test(value);
+}
+
+// The public player id for a guest: a short SHA-256 of their secret. Other
+// players see this id in snapshots, and can't turn it back into the secret.
+export async function guestPlayerId(secret: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+
+  return `g-${hex.slice(0, 16)}`;
+}
+
+export type RoomStep<TState> =
+  | { ok: true; state: TState; events: Array<EventEnvelope>; nextPosition: number }
+  | { ok: false; rejection: EventEnvelope };
+
+// Runs one intent through the reducer and stamps each durable event with the
+// Room's next position. Nothing is committed: the caller persists `events`
+// before adopting `state`.
+export function stepRoom<TState>(
+  reducer: KindReducer<TState>,
+  state: TState,
+  intent: ActorIntent,
+  fromUserId: string,
+  nextPosition: number,
+  clock: Clock,
+): RoomStep<TState> {
+  const result = reducer.handle(state, intent, { ...clock, fromUserId });
+
+  if (!result.ok) {
+    return {
+      ok: false,
+      rejection: rejectionEnvelope(intent.intentId, result.reason, nextPosition, clock),
+    };
+  }
+
+  let position = nextPosition;
+  const events: Array<EventEnvelope> = [];
+
+  for (const event of result.emit) {
+    events.push({ ...event, position });
+
+    if (event.durable) {
+      position += 1;
+    }
+  }
+
+  return { ok: true, state: result.state, events, nextPosition: position };
+}
+
+export function rejectionEnvelope(
+  intentId: string,
+  reason: string,
+  position: number,
+  clock: Clock,
+): EventEnvelope {
+  return {
+    kind: "room.intent_rejected",
+    payload: { intentId, reason },
+    id: clock.nextEventId(),
+    ts: clock.now(),
+    position,
+    from: null,
+    durable: false,
+  };
+}
+
+// The kind's per-viewer view (e.g. the tic-tac-toe board), sent on connect
+// and after every change. Null when the kind has no view.
+export function viewEnvelope<TState>(
+  reducer: KindReducer<TState>,
+  state: TState,
+  viewerId: string | null,
+  position: number,
+  clock: Clock,
+): EventEnvelope | null {
+  const view = reducer.view?.(state, viewerId);
+
+  if (view === undefined || view === null) {
+    return null;
+  }
+
+  return {
+    kind: view.kind,
+    payload: view.payload,
+    id: clock.nextEventId(),
+    ts: clock.now(),
+    position,
+    from: null,
+    durable: false,
+  };
+}

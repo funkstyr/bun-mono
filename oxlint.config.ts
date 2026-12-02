@@ -88,7 +88,7 @@ export default defineConfig({
     },
     {
       // CLIs print to stdout.
-      files: ["scripts/**", "**/scripts/**", "turbo/generators/**"],
+      files: ["scripts/**", "**/scripts/**", "**/load-test/**", "turbo/generators/**"],
       rules: { "no-console": "off" },
     },
     {

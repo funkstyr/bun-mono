@@ -24,6 +24,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@opentelemetry/api": "catalog:",
     "@orpc/server": "catalog:",
     "@projects/auth": "workspace:*",
     "@projects/db": "workspace:*",

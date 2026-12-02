@@ -39,6 +39,10 @@
     "./royalty": {
       "types": "./dist/royalty.d.ts",
       "import": "./dist/royalty.js"
+    },
+    "./tictactoe": {
+      "types": "./dist/tictactoe.d.ts",
+      "import": "./dist/tictactoe.js"
     }
   },
   "scripts": {

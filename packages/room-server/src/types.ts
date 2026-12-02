@@ -10,7 +10,7 @@ import type { KnownEvent } from "@projects/room-protocol/kinds";
 // databases are built from exactly these schema modules.
 export type RoomServerDb = LibSQLDatabase<typeof authSchema & typeof roomSchema>;
 
-export type RoomKind = "chat" | "royalty";
+export type RoomKind = "chat" | "royalty" | "tictactoe";
 
 export type RoomRow = {
   id: string;
@@ -48,8 +48,15 @@ export type ReducerContext = {
   fromUserId: string;
 };
 
+// Game lifecycle a kind reports so the Room can count games without knowing
+// the rules. `outcome` must come from a small fixed set (it becomes a metric
+// label), e.g. "x_won" | "o_won" | "draw" for tic-tac-toe.
+export type GameSignal =
+  | { kind: "game_started" }
+  | { kind: "game_finished"; outcome: string; moves: number; durationMs: number };
+
 export type ReducerResult<TState, TEvent> =
-  | { ok: true; state: TState; emit: Array<TEvent> }
+  | { ok: true; state: TState; emit: Array<TEvent>; signals?: Array<GameSignal> }
   | { ok: false; reason: string };
 
 // A kind's per-recipient view of its state (e.g. the Royalty Table), which

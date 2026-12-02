@@ -1,5 +1,11 @@
+// First, so the OpenTelemetry SDK is registered before any module below asks
+// the API for a meter (see telemetry.ts).
+// oxlint-disable-next-line import/no-unassigned-import -- evaluated for its side effect: it must run before every other import
+import "./telemetry";
+
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
+import { httpInstrumentationMiddleware } from "@hono/otel";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { onError } from "@orpc/server";
@@ -18,7 +24,7 @@ import { createContext } from "@projects/api/context";
 import { appRouter } from "@projects/api/routers/index";
 import { auth } from "@projects/auth";
 import { env } from "@projects/env/server";
-import { iterateActors } from "@projects/room-server/room-registry";
+import { iterateActors, observeActiveRooms } from "@projects/room-server/room-registry";
 import { startTtlSweeper } from "@projects/room-server/ttl";
 import {
   authoriseRoomUpgrade,
@@ -29,9 +35,25 @@ import {
 } from "@projects/room-server/ws-upgrade";
 import type { RoomUpgradeContext, WsClose, WsSend } from "@projects/room-server/ws-upgrade";
 
+import { shutdownTelemetry, telemetryEnabled } from "./telemetry";
+
 const { upgradeWebSocket, websocket } = createBunWebSocket<ServerWebSocket<RoomUpgradeContext>>();
 
 const app = new Hono();
+
+if (telemetryEnabled) {
+  app.use(
+    httpInstrumentationMiddleware({
+      serviceName: env.OTEL_SERVICE_NAME,
+      // Path only: query strings stay out of the trace backend.
+      getUrlFull: (c) => {
+        const url = new URL(c.req.url);
+
+        return `${url.origin}${url.pathname}`;
+      },
+    }),
+  );
+}
 
 app.use(logger());
 
@@ -205,6 +227,14 @@ app.get("/", (c) => {
 // up a background timer.
 if (import.meta.main) {
   startTtlSweeper(iterateActors);
+  observeActiveRooms();
+
+  // A SIGTERM listener replaces the default exit, so flush, then exit.
+  process.once("SIGTERM", () => {
+    void reportFailure("telemetry: shutdown failed", shutdownTelemetry()).finally(() =>
+      process.exit(0),
+    );
+  });
 }
 
 export default {

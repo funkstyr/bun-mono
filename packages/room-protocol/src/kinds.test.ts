@@ -355,6 +355,9 @@ describe("durable registry", () => {
     ["royalty.hand_played", true],
     ["royalty.passed", true],
     ["royalty.game_ended", true],
+    ["tictactoe.state_snapshot", false],
+    ["tictactoe.game_started", true],
+    ["tictactoe.moved", true],
   ];
 
   for (const [kind, expected] of cases) {
@@ -379,6 +382,9 @@ describe("durable registry", () => {
         "royalty.hand_played",
         "royalty.passed",
         "royalty.game_ended",
+        "tictactoe.state_snapshot",
+        "tictactoe.game_started",
+        "tictactoe.moved",
       ].toSorted(),
     );
   });
@@ -399,6 +405,9 @@ describe("broadcastToSpectators registry", () => {
     ["royalty.hand_played", true],
     ["royalty.passed", true],
     ["royalty.game_ended", true],
+    ["tictactoe.state_snapshot", true],
+    ["tictactoe.game_started", true],
+    ["tictactoe.moved", true],
   ];
 
   for (const [kind, expected] of cases) {
@@ -419,6 +428,8 @@ describe("systemOnlyIntent registry", () => {
       "chat.typing_ping": false,
       "room.leave": false,
       "royalty.bot_tick": true,
+      "tictactoe.move": false,
+      "tictactoe.rematch": false,
     });
   });
 });
@@ -455,5 +466,24 @@ describe("royalty kinds", () => {
     } satisfies KnownEvent;
 
     expect(decodeEvent(JSON.stringify(event))).toEqual({ ok: true, value: event });
+  });
+});
+
+describe("tictactoe kinds", () => {
+  it("decodes a tictactoe.move intent", () => {
+    const raw = JSON.stringify({ kind: "tictactoe.move", payload: { cell: 4 }, intentId: "i-1" });
+
+    expect(decodeIntent(raw)).toEqual({
+      ok: true,
+      value: { kind: "tictactoe.move", payload: { cell: 4 }, intentId: "i-1" },
+    });
+  });
+
+  it("rejects a tictactoe.move off the board, echoing its intentId", () => {
+    const raw = JSON.stringify({ kind: "tictactoe.move", payload: { cell: 12 }, intentId: "i-2" });
+    const result = decodeIntent(raw);
+
+    expect(result.ok).toBe(false);
+    expect(result.ok ? null : result.intentId).toBe("i-2");
   });
 });

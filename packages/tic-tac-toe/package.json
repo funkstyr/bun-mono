@@ -20,6 +20,14 @@
       "types": "./dist/tic-tac-toe-app.d.ts",
       "import": "./dist/tic-tac-toe-app.js"
     },
+    "./tic-tac-toe-room": {
+      "types": "./dist/tic-tac-toe-room.d.ts",
+      "import": "./dist/tic-tac-toe-room.js"
+    },
+    "./room-turn": {
+      "types": "./dist/room-turn.d.ts",
+      "import": "./dist/room-turn.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
@@ -29,7 +37,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@projects/core-ui": "workspace:*"
+    "@projects/core-ui": "workspace:*",
+    "@projects/room-protocol": "workspace:*"
   },
   "devDependencies": {
     "@projects/config": "workspace:*",

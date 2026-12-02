@@ -9,7 +9,10 @@ src/
 ├── engine.ts, engine.test.ts        # Pure game engine
 ├── use-game.ts, use-game.test.ts    # React hook bridging engine ↔ UI
 ├── storage.ts                       # Persistence
-├── game.tsx                         # Board component
+├── game.tsx                         # Solo game vs the bot
+├── board-cell.tsx                   # One board cell (shared by solo and Room)
+├── tic-tac-toe-room.tsx             # Multiplayer board, rendered from a Room snapshot (subpath-exported)
+├── room-turn.ts                     # Pure prompt / can-move / can-rematch rules for the Room view
 ├── tic-tac-toe-app.tsx              # App shell (subpath-exported)
 ├── tic-tac-toe-agent.test.tsx       # ui-sdk agent picks options and plays (jsdom)
 ├── side-selector.tsx                # ui-sdk SegmentedControl
@@ -18,7 +21,7 @@ src/
 
 ## Subpath exports
 
-`./engine`, `./use-game`, `./tic-tac-toe-app`, `./styles.css`.
+`./engine`, `./use-game`, `./tic-tac-toe-app`, `./tic-tac-toe-room`, `./styles.css`.
 
 ## Commands
 

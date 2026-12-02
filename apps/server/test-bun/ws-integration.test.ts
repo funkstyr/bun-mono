@@ -27,7 +27,10 @@ import { applyMigrations } from "@projects/db/test-migrate";
 const TEST_PORT = 3987;
 
 const here = import.meta.dirname;
-const tmpDir = resolvePath(here, "..", ".vitest-tmp");
+
+// Its own directory: vitest's global setup wipes `.vitest-tmp`, and turbo runs
+// `test` and `test:bun` at the same time.
+const tmpDir = resolvePath(here, "..", ".vitest-tmp-ws");
 const dbFile = resolvePath(tmpDir, "test.db");
 
 // Set env BEFORE importing ../src/index — `@projects/env/server` reads
@@ -115,7 +118,10 @@ function rpcClient(cookie: string): RouterClient<AppRouter> {
   return createORPCClient<RouterClient<AppRouter>>(link);
 }
 
-async function createRoom(cookie: string, kind: "chat" | "royalty" = "chat"): Promise<string> {
+async function createRoom(
+  cookie: string,
+  kind: "chat" | "royalty" | "tictactoe" = "chat",
+): Promise<string> {
   const client = rpcClient(cookie);
   const { slug } = await client.room.create({ kind });
 
@@ -314,5 +320,43 @@ describe("ws integration — Royalty Room", () => {
 
     expect(rejected.payload.intentId).toBe("forged");
     buf.ws.close();
+  });
+});
+
+const tictactoeBoard = type({
+  payload: {
+    board: "unknown[]",
+    mySide: "'X' | 'O' | null",
+    players: { X: "string", O: "string | null" },
+  },
+});
+
+describe("ws integration — tic-tac-toe Room", () => {
+  it("two signed-in Users play X and O against each other", async () => {
+    const xUser = await signup("ttt-x");
+    const oUser = await signup("ttt-o");
+    const slug = await createRoom(xUser.cookie, "tictactoe");
+
+    const x = await openWs(slug, xUser.cookie);
+    const o = await openWs(slug, oUser.cookie);
+
+    await nextMessage(x, "tictactoe.state_snapshot");
+    await nextMessage(o, "tictactoe.state_snapshot");
+
+    x.ws.send(JSON.stringify({ kind: "tictactoe.move", payload: { cell: 4 }, intentId: "x-1" }));
+    await nextMessage(o, "tictactoe.moved");
+
+    o.ws.send(JSON.stringify({ kind: "tictactoe.move", payload: { cell: 0 }, intentId: "o-1" }));
+    await nextMessage(x, "tictactoe.moved");
+    await nextMessage(x, "tictactoe.moved");
+
+    const seen = tictactoeBoard.assert(await nextMessage(x, "tictactoe.state_snapshot"));
+
+    expect(seen.payload.mySide).toBe("X");
+    expect(seen.payload.players).toEqual({ X: xUser.userId, O: oUser.userId });
+    expect(seen.payload.board).toEqual(["O", null, null, null, "X", null, null, null, null]);
+
+    x.ws.close();
+    o.ws.close();
   });
 });

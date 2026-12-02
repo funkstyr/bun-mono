@@ -1,3 +1,4 @@
+import { metrics } from "@opentelemetry/api";
 import { ORPCError } from "@orpc/server";
 import { type } from "arktype";
 import { and, desc, eq, sql } from "drizzle-orm";
@@ -16,10 +17,17 @@ const idAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 const slugAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // URL-safe, no lookalikes
 
 const generateRoomId = customAlphabet(idAlphabet, 21);
+
+// No-op unless the app registered an OpenTelemetry SDK (see apps/server).
+const roomsCreated = metrics.getMeter("@projects/api").createCounter("room.created", {
+  description: "Rooms opened, by kind",
+  unit: "{room}",
+});
+
 const generateSlug = customAlphabet(slugAlphabet, 10);
 
 export const createInput = type({
-  kind: '"chat" | "royalty"',
+  kind: '"chat" | "royalty" | "tictactoe"',
   "name?": "string <= 60",
 });
 
@@ -130,6 +138,8 @@ const create = protectedProcedure
         throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "slug_collision_after_retry" });
       }
     }
+
+    roomsCreated.add(1, { "room.kind": input.kind });
 
     return { slug };
   });

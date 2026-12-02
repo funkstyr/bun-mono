@@ -1,3 +1,5 @@
+import { SpanStatusCode, trace } from "@opentelemetry/api";
+import type { Meter } from "@opentelemetry/api";
 import { Clock, Effect, Semaphore } from "effect";
 import { customAlphabet } from "nanoid";
 
@@ -37,6 +39,8 @@ import {
 } from "./member-presence";
 import type { MemberInfo } from "./member-presence";
 import { persistAndPruneEvent, rehydrateRoom } from "./room-actor-persistence";
+import { defaultRoomMeter, roomMetrics } from "./room-metrics";
+import type { IntentOutcome, RoomMetrics } from "./room-metrics";
 import { createSendRateLimitState, tryRecordSend } from "./send-rate-limit";
 import type { SendRateLimitState } from "./send-rate-limit";
 import { TTL_MS } from "./ttl";
@@ -57,6 +61,8 @@ const SNAPSHOT_EVENT_COUNT = 100;
 // is accepted silently — no broadcast, no rejection. The client mirrors this
 // to avoid wasted intents, but the server is authoritative.
 const TYPING_DEBOUNCE_MS = 1500;
+
+const tracer = trace.getTracer("@projects/room-server");
 
 const idAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 const generateEventId = customAlphabet(idAlphabet, 21);
@@ -81,6 +87,8 @@ export type RoomActorDeps = {
   driver?: ActorDriver;
   schedule?: ScheduleFn;
   random?: () => number;
+  // Where the Room's OpenTelemetry metrics go; the global meter by default.
+  meter?: Meter;
 };
 
 type PromoteResult = { ok: true } | { ok: false; reason: "room_full" | SpectatorReason };
@@ -117,6 +125,7 @@ export class RoomActor {
   // interleave across the awaits between `handle` and committing its state.
   private readonly dispatchLock = Semaphore.makeUnsafe(1);
   private readonly driverLoop: DriverLoop<unknown, ActorIntent> | null;
+  private readonly metrics: RoomMetrics;
   private state: unknown;
   private recentDurableEvents: Array<EventEnvelope> = [];
   private nextPosition = 0;
@@ -131,6 +140,7 @@ export class RoomActor {
     this.nextEventId = deps.nextEventId ?? generateEventId;
     this.state = reducer.initialState(room);
     this.clock = clockFromNow(this.now);
+    this.metrics = roomMetrics(deps.meter ?? defaultRoomMeter(), room.kind);
     this.driverLoop =
       deps.driver === undefined
         ? null
@@ -141,6 +151,14 @@ export class RoomActor {
             nextIntentId: this.nextEventId,
             dispatch: async (intent) => (await this.dispatch(intent, SYSTEM_USER_ID)).ok,
           });
+  }
+
+  get kind(): RoomRow["kind"] {
+    return this.room.kind;
+  }
+
+  get connectionCount(): number {
+    return this.connections.size;
   }
 
   get nextPositionForTests(): number {
@@ -202,6 +220,7 @@ export class RoomActor {
       });
     }
 
+    this.metrics.connectionOpened("member");
     conn.send(this.buildSnapshot(conn));
     this.afterAttach(conn);
   }
@@ -209,6 +228,7 @@ export class RoomActor {
   private attachAsSpectator(conn: Connection, reason?: SpectatorReason): void {
     this.connections.set(conn.connectionId, conn);
     this.spectators.add(conn.connectionId);
+    this.metrics.connectionOpened("spectator");
     conn.send(this.buildSnapshot(conn, reason));
     this.afterAttach(conn);
   }
@@ -221,7 +241,10 @@ export class RoomActor {
   }
 
   async detach(conn: Connection): Promise<void> {
-    this.connections.delete(conn.connectionId);
+    if (this.connections.delete(conn.connectionId)) {
+      this.metrics.connectionClosed();
+    }
+
     Effect.runSync(this.sessions.forget(conn.connectionId));
 
     if (this.connections.size === 0) {
@@ -351,43 +374,61 @@ export class RoomActor {
     return true;
   }
 
-  async submit(conn: Connection, intent: ActorIntent): Promise<void> {
+  submit(conn: Connection, intent: ActorIntent): Promise<void> {
+    const attributes = { "room.kind": this.room.kind, "room.intent.kind": intent.kind };
+
+    return tracer.startActiveSpan(`room.intent ${intent.kind}`, { attributes }, async (span) => {
+      const startedAt = this.now();
+
+      try {
+        const outcome = await this.handleSubmit(conn, intent);
+
+        if (outcome.outcome === "rejected") {
+          this.sendRejection(conn, intent.intentId, outcome.reason);
+          span.setAttribute("room.intent.reason", outcome.reason);
+        }
+
+        span.setAttribute("room.intent.outcome", outcome.outcome);
+        this.metrics.intentHandled(intent.kind, outcome, this.now() - startedAt);
+      } catch (error) {
+        span.recordException(error instanceof Error ? error : String(error));
+        span.setStatus({ code: SpanStatusCode.ERROR });
+        throw error;
+      } finally {
+        span.end();
+      }
+    });
+  }
+
+  private async handleSubmit(conn: Connection, intent: ActorIntent): Promise<IntentOutcome> {
     await this.ensureRehydrated();
 
     if (systemOnlyIntent[intent.kind]) {
-      this.sendRejection(conn, intent.intentId, "system_only_intent");
-
-      return;
+      return rejected("system_only_intent");
     }
 
     const stillAuthorised = await this.revalidateConnection(conn);
 
     if (!stillAuthorised) {
-      this.sendRejection(conn, intent.intentId, "auth_lost");
-
-      return;
+      return rejected("auth_lost");
     }
 
-    const fromUserId = await this.resolveSubmittingMember(conn, intent);
+    const member = await this.resolveSubmittingMember(conn);
 
-    if (fromUserId === null) {
-      return;
+    if (!member.ok) {
+      return rejected(member.reason);
     }
 
     if (
       intent.kind === "chat.send_message" &&
-      !tryRecordSend(this.sendRateLimit, fromUserId, this.now())
+      !tryRecordSend(this.sendRateLimit, member.userId, this.now())
     ) {
-      this.sendRejection(conn, intent.intentId, "rate_limit_send_message");
-
-      return;
+      return rejected("rate_limit_send_message");
     }
 
-    const result = await this.dispatch(intent, fromUserId);
+    const result = await this.dispatch(intent, member.userId);
 
-    if (!result.ok) {
-      this.sendRejection(conn, intent.intentId, result.reason);
-    }
+    return result.ok ? { outcome: "accepted" } : rejected(result.reason);
   }
 
   // One reducer step: handle, commit, persist and broadcast what it emitted,
@@ -446,6 +487,11 @@ export class RoomActor {
     }
 
     this.state = result.state;
+
+    for (const signal of result.signals ?? []) {
+      this.metrics.gameSignalled(signal);
+    }
+
     this.afterStateChange();
 
     return result;
@@ -657,37 +703,30 @@ export class RoomActor {
     set.add(conn.connectionId);
   }
 
-  // Returns the userId to forward into the reducer, or `null` after sending a rejection. Anonymous Spectator → reject `spectator_cannot_act`; authenticated Spectator → try to promote; Member → pass-through.
+  // The userId to forward into the reducer, or why the connection can't act. Anonymous Spectator → `spectator_cannot_act`; authenticated Spectator → try to promote; Member → pass-through.
   private async resolveSubmittingMember(
     conn: Connection,
-    intent: ActorIntent,
-  ): Promise<string | null> {
+  ): Promise<{ ok: true; userId: string } | { ok: false; reason: string }> {
     if (this.spectators.has(conn.connectionId)) {
       if (conn.userId === null) {
-        this.sendRejection(conn, intent.intentId, "spectator_cannot_act");
-
-        return null;
+        return { ok: false, reason: "spectator_cannot_act" };
       }
 
       const promoted = await this.tryPromoteSpectator(conn, conn.userId);
 
       if (!promoted.ok) {
-        this.sendRejection(conn, intent.intentId, promoted.reason);
-
-        return null;
+        return { ok: false, reason: promoted.reason };
       }
 
-      return conn.userId;
+      return { ok: true, userId: conn.userId };
     }
 
     // Non-Spectator connection: attach() only tracks Members with a concrete userId. The null check is defensive; if it ever fires, the actor is in an inconsistent state.
     if (conn.userId === null) {
-      this.sendRejection(conn, intent.intentId, "spectator_cannot_act");
-
-      return null;
+      return { ok: false, reason: "spectator_cannot_act" };
     }
 
-    return conn.userId;
+    return { ok: true, userId: conn.userId };
   }
 
   // Cap re-check matters: a cap-downgrade Spectator who left another Room in a different tab gets promoted here on their next action.
@@ -854,8 +893,9 @@ export class RoomActor {
     this.rehydrated = true;
   }
 
-  private persistAndPrune(ev: EventEnvelope): Promise<void> {
-    return persistAndPruneEvent(this.db, this.room.id, ev);
+  private async persistAndPrune(ev: EventEnvelope): Promise<void> {
+    await persistAndPruneEvent(this.db, this.room.id, ev);
+    this.metrics.eventRecorded(ev.kind);
   }
 
   private broadcast(ev: EventEnvelope): void {
@@ -876,4 +916,8 @@ export class RoomActor {
   private redact(ev: EventEnvelope): EventEnvelope {
     return this.reducer.redact?.(ev) ?? ev;
   }
+}
+
+function rejected(reason: string): IntentOutcome {
+  return { outcome: "rejected", reason };
 }

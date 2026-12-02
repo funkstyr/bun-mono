@@ -1,3 +1,4 @@
+import type { Meter } from "@opentelemetry/api";
 import { eq } from "drizzle-orm";
 
 import { room as roomTable } from "@projects/db/schema/room";
@@ -6,14 +7,17 @@ import { royaltyBotDriver } from "./bot-driver";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
 import type { ActorDriver, ActorReducer, RoomActorDeps } from "./room-actor";
+import { defaultRoomMeter } from "./room-metrics";
 import { royaltyReducer } from "./royalty-reducer";
+import { tictactoeReducer } from "./tictactoe-reducer";
 import type { RoomKind, RoomServerDb, RoomRow } from "./types";
 
-// What runs a Room of each kind. Chat is purely Member-driven; Royalty has
-// bots, driven while anyone is connected.
+// What runs a Room of each kind. Chat and tic-tac-toe are purely
+// Member-driven; Royalty has bots, driven while anyone is connected.
 const runtimes: Record<RoomKind, { reducer: ActorReducer; driver?: ActorDriver }> = {
   chat: { reducer: chatReducer },
   royalty: { reducer: royaltyReducer, driver: royaltyBotDriver },
+  tictactoe: { reducer: tictactoeReducer },
 };
 
 export type RegistryDeps = {
@@ -83,4 +87,30 @@ export function resetRegistryForTests(): void {
 
 export function iterateActors(): Iterable<RoomActor> {
   return actors.values();
+}
+
+// Reports how many Rooms of each kind have anyone connected, each time the
+// metrics are collected. Call once at startup.
+export function observeActiveRooms(
+  meter: Meter = defaultRoomMeter(),
+  actorsNow: () => Iterable<RoomActor> = iterateActors,
+): void {
+  const gauge = meter.createObservableGauge("room.active", {
+    description: "Rooms with at least one open connection",
+    unit: "{room}",
+  });
+
+  gauge.addCallback((result) => {
+    const activeByKind = new Map<string, number>();
+
+    for (const actor of actorsNow()) {
+      if (actor.connectionCount > 0) {
+        activeByKind.set(actor.kind, (activeByKind.get(actor.kind) ?? 0) + 1);
+      }
+    }
+
+    for (const [kind, count] of activeByKind) {
+      result.observe(count, { "room.kind": kind });
+    }
+  });
 }
