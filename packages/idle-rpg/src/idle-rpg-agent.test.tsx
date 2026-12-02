@@ -9,6 +9,7 @@ import type { SkillId } from "./content/skills";
 import { emptySave } from "./engine/engine";
 import type { Save } from "./engine/engine";
 import { IdleRpgApp } from "./idle-rpg-app";
+import { xpForLevel } from "./progression/xp-curve";
 import { createSaveStore, writeSave } from "./store/save-store";
 import type { SaveStore } from "./store/save-store";
 
@@ -25,6 +26,14 @@ async function expectLevelOne(skill: SkillId): Promise<void> {
   await advance(20);
 
   expect(entry(`${SKILL_NAMES[skill]} level`)?.value).toBe(1);
+}
+
+function storeWith(name: string, save: Partial<Save>): SaveStore {
+  const store = createSaveStore(name);
+
+  writeSave(store, emptySave(), { ...emptySave(), ...save });
+
+  return store;
 }
 
 function storeHolding(name: string, items: Save["items"]): SaveStore {
@@ -228,4 +237,43 @@ test("with a bronze pickaxe, Mining cards show the shortened interval and the To
   expect(copperCard?.textContent).toContain("2.7 s");
   expect(entry("Bronze pickaxe in inventory")?.value).toBe(1);
   expect(screen.getByText("Tool")).toBeDefined();
+});
+
+function ironStart(): HTMLElement {
+  return screen.getByRole("button", { name: "Start Mine iron ore" });
+}
+
+test("a higher-Tier card is locked below its Level and unlocks on reaching it", async () => {
+  const store = storeWith("idle-rpg-test-tier", {
+    xp: { ...emptySave().xp, mining: xpForLevel(14) },
+  });
+
+  render(<IdleRpgApp store={store} />);
+
+  await advance(20);
+
+  expect(ironStart().getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByText("Locked until Level 15")).toBeDefined();
+
+  await agent.act({ steps: [{ ref: "Start Mine copper ore", action: "press" }] });
+
+  await advance(40 * COPPER.intervalMs);
+
+  expect(entry("Mining level")?.value).toBe(15);
+  expect(ironStart().getAttribute("aria-disabled")).toBeNull();
+});
+
+test("at Level 50 the Level Meter reads as maxed", async () => {
+  const store = storeWith("idle-rpg-test-max", {
+    xp: { ...emptySave().xp, mining: xpForLevel(50) + 7 },
+  });
+
+  render(<IdleRpgApp store={store} />);
+
+  await advance(20);
+
+  const meter = screen.getByRole("meter", { name: "Mining level" });
+
+  expect(entry("Mining level")?.value).toBe(50);
+  expect(meter.getAttribute("aria-valuetext")).toBe(`Level 50 (max), ${xpForLevel(50) + 7} XP`);
 });
