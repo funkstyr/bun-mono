@@ -28,7 +28,12 @@ export type SettleResult = {
   completions: number;
 };
 
-const NO_XP: Readonly<Record<SkillId, number>> = { mining: 0, smithing: 0 };
+const NO_XP: Readonly<Record<SkillId, number>> = {
+  mining: 0,
+  smithing: 0,
+  fishing: 0,
+  cooking: 0,
+};
 
 export function emptySave(): Save {
   return { xp: NO_XP, items: {}, activeAction: null, stopReason: null };
