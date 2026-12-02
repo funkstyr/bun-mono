@@ -13,6 +13,10 @@ src/
 ├── room-registry.ts           # Slug → actor lookup/creation (getOrCreateActorBySlug)
 ├── ws-upgrade.ts              # Bun WS upgrade + message routing into the actor
 ├── chat-reducer.ts            # Reducer for the "chat" Room kind
+├── royalty-reducer.ts         # Reducer for the "royalty" Room kind: wraps @projects/royalty/engine; replay; seed redaction
+├── royalty-table.ts           # Per-recipient Royalty Table (royalty.state_snapshot payload)
+├── bot-driver.ts              # RoomDriver choosing Royalty bot ticks at solo pace
+├── driver-loop.ts             # One pending driver tick per Room; ScheduleFn (setTimeout or a test's manual scheduler)
 ├── member-presence.ts         # Member rows, online/offline, slot allocation
 ├── auth-revalidate.ts         # Per-connection better-auth session re-check cache
 ├── send-rate-limit.ts         # Per-Member rolling send budget
@@ -39,7 +43,9 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 ## Conventions
 
-- **New Room kinds plug in as reducers** (`RoomReducer` in `types.ts`), following `chat-reducer.ts`. The actor stays kind-agnostic; redaction of private payloads (e.g. Royalty hands) is the reducer's job.
+- **New Room kinds plug in as reducers** (`RoomReducer` in `types.ts`), following `chat-reducer.ts`, registered by kind in `room-registry.ts`. The actor stays kind-agnostic; redaction of private payloads (e.g. Royalty hands) is the reducer's job: `view` builds each recipient's state event (sent on attach and after every change), `redact` strips server-only fields (the Royalty deal seed) from events before any client sees them.
+- **Drivers feed a Room synthetic intents** (Royalty's bots) through the same reducer path, as `fromUserId: "system"`. They tick only while a connection is attached. Intents marked `systemOnlyIntent` in the protocol are rejected from connections (`system_only_intent`).
+- Reducer steps run under the actor's dispatch lock, so a driver tick and a Member intent never interleave.
 - Time is injected (`now: () => number`) everywhere; tests drive clocks, never sleep.
 - Tests run against real temp libsql databases built from the `@projects/db` schema, not mocks.
 - Tuning constants (`TTL_MS`, rate limits) are code constants, not runtime config.

@@ -3,13 +3,14 @@ import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import type * as authSchema from "@projects/db/schema/auth";
 import type * as roomSchema from "@projects/db/schema/room";
 import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
+import type { KnownEvent } from "@projects/room-protocol/kinds";
 
 // The drizzle client shape the room server talks to: the app's real schema
 // (auth + room tables). Both `@projects/db`'s singleton and the per-test temp
 // databases are built from exactly these schema modules.
 export type RoomServerDb = LibSQLDatabase<typeof authSchema & typeof roomSchema>;
 
-export type RoomKind = "chat";
+export type RoomKind = "chat" | "royalty";
 
 export type RoomRow = {
   id: string;
@@ -51,9 +52,29 @@ export type ReducerResult<TState, TEvent> =
   | { ok: true; state: TState; emit: Array<TEvent> }
   | { ok: false; reason: string };
 
+// A kind's per-recipient view of its state (e.g. the Royalty Table), which
+// the actor wraps in a transient event and sends on attach and after every
+// state change. `viewerUserId` is null for an anonymous Spectator.
+export type RoomView = { kind: string; payload: unknown };
+
 export interface RoomReducer<TIntent extends IntentEnvelope, TEvent extends EventEnvelope, TState> {
   readonly kind: RoomKind;
   initialState(room: RoomRow): TState;
-  rehydrate(state: TState, durableEvents: Array<TEvent>): TState;
+  // Durable events arrive validated against the protocol, oldest first.
+  rehydrate(state: TState, durableEvents: ReadonlyArray<KnownEvent>): TState;
   handle(state: TState, intent: TIntent, ctx: ReducerContext): ReducerResult<TState, TEvent>;
+  view?(state: TState, viewerUserId: string | null): RoomView | null;
+  // Strips server-only fields from an event before any client sees it. The
+  // persisted copy keeps them, so rehydration still has them.
+  redact?(event: EventEnvelope): EventEnvelope;
 }
+
+export type DriverContext = { random: () => number; nextIntentId: () => string };
+
+export type DriverTick<TIntent> = { delayMs: number; intent: TIntent };
+
+// Decides the next synthetic intent a Room should feed itself (e.g. a bot's
+// move) and how long to wait first. Pure: the actor owns the timer.
+export type RoomDriver<TState, TIntent> = {
+  next(state: TState, ctx: DriverContext): DriverTick<TIntent> | null;
+};

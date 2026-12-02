@@ -2,10 +2,19 @@ import { eq } from "drizzle-orm";
 
 import { room as roomTable } from "@projects/db/schema/room";
 
+import { royaltyBotDriver } from "./bot-driver";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
-import type { RoomActorDeps } from "./room-actor";
-import type { RoomServerDb, RoomRow } from "./types";
+import type { ActorDriver, ActorReducer, RoomActorDeps } from "./room-actor";
+import { royaltyReducer } from "./royalty-reducer";
+import type { RoomKind, RoomServerDb, RoomRow } from "./types";
+
+// What runs a Room of each kind. Chat is purely Member-driven; Royalty has
+// bots, driven while anyone is connected.
+const runtimes: Record<RoomKind, { reducer: ActorReducer; driver?: ActorDriver }> = {
+  chat: { reducer: chatReducer },
+  royalty: { reducer: royaltyReducer, driver: royaltyBotDriver },
+};
 
 export type RegistryDeps = {
   db?: RoomServerDb;
@@ -47,7 +56,12 @@ export async function getOrCreateActorBySlug(
     return { actor: cached, row: roomRow };
   }
 
+  const runtime = runtimes[roomRow.kind];
   const actorDeps: RoomActorDeps = { db: dbInst };
+
+  if (runtime.driver !== undefined) {
+    actorDeps.driver = runtime.driver;
+  }
 
   if (deps.now !== undefined) {
     actorDeps.now = deps.now;
@@ -57,7 +71,7 @@ export async function getOrCreateActorBySlug(
     actorDeps.nextEventId = deps.nextEventId;
   }
 
-  const actor = new RoomActor(roomRow, chatReducer, actorDeps);
+  const actor = new RoomActor(roomRow, runtime.reducer, actorDeps);
   actors.set(roomRow.id, actor);
 
   return { actor, row: roomRow };

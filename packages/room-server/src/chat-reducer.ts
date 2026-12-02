@@ -43,7 +43,7 @@ export const chatReducer: RoomReducer<ChatIntent, ChatEvent, ChatState> = {
     return { messages: [] };
   },
 
-  rehydrate(state: ChatState, durableEvents: Array<ChatEvent>): ChatState {
+  rehydrate(state: ChatState, durableEvents): ChatState {
     const messageEvents = durableEvents.filter(
       (e): e is ChatMessageSentEvent => e.kind === "chat.message_sent",
     );

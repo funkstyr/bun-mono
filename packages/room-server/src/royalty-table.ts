@@ -1,0 +1,64 @@
+import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
+import { ALL_SEATS, finalTitles, gameIsOver } from "@projects/royalty/engine";
+import type { Card, GameState, Hand, LogEntry } from "@projects/royalty/engine";
+import { findHumanSeat } from "@projects/royalty/seat-occupancy";
+
+import type { RoyaltyState } from "./royalty-reducer";
+
+type WireHand = NonNullable<StateSnapshotPayload["top"]>;
+
+// The Table one recipient sees. Every seat shows its card count; card
+// contents appear only in `myHand`, for the recipient's own seat. An
+// anonymous Spectator (null) or a Member without a seat gets no cards.
+export function royaltyTable(
+  state: RoyaltyState,
+  viewerUserId: string | null,
+): StateSnapshotPayload {
+  const { game, occupancy, gameNumber } = state;
+  const mySeat = viewerUserId === null ? null : findHumanSeat(occupancy, viewerUserId);
+
+  const seats = ALL_SEATS.map((seat) => ({
+    seat,
+    occupant: occupancy[seat],
+    cardCount: game?.players[seat].hand.length ?? 0,
+    finished: game?.players[seat].finishedAt !== null && game !== null,
+    passed: game?.trick.passedThisTrick.has(seat) ?? false,
+  }));
+
+  return {
+    phase: phaseOf(game),
+    gameNumber,
+    turn: game === null || gameIsOver(game) ? null : game.turn,
+    seats,
+    top: game?.trick.top ? wireHand(game.trick.top) : null,
+    lastPlayer: game?.trick.lastPlayer ?? null,
+    log: game?.log.map(wireLogEntry) ?? [],
+    titles: game === null ? null : finalTitles(game),
+    mySeat,
+    myHand: game === null || mySeat === null ? null : copyCards(game.players[mySeat].hand),
+  };
+}
+
+function phaseOf(game: GameState | null): StateSnapshotPayload["phase"] {
+  if (game === null) {
+    return "waiting";
+  }
+
+  return gameIsOver(game) ? "between_games" : "playing";
+}
+
+function wireLogEntry(entry: LogEntry): StateSnapshotPayload["log"][number] {
+  if (entry.action === "pass") {
+    return { tick: entry.tick, seat: entry.seat, action: "pass" };
+  }
+
+  return { tick: entry.tick, seat: entry.seat, action: "play", hand: wireHand(entry.hand) };
+}
+
+function wireHand(hand: Hand): WireHand {
+  return { type: hand.type, cards: copyCards(hand.cards) };
+}
+
+function copyCards(cards: ReadonlyArray<Card>): Array<Card> {
+  return cards.map((card) => ({ ...card }));
+}

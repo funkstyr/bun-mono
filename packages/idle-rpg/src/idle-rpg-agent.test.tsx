@@ -34,6 +34,18 @@ function pressStart(action: Action) {
   });
 }
 
+// Opens the Action's Skill tab, then presses its Start, in one act. Pressing a
+// Start in a closed tab makes the agent open every closed tab (and Smithing's
+// recipe tabs) to search for it, which is slow enough to time out on CI.
+function pressStart(action: Action) {
+  return agent.act({
+    steps: [
+      { ref: "Skills", action: "setValue", args: [action.skill] },
+      { ref: `Start ${action.name}`, action: "press" },
+    ],
+  });
+}
+
 // Opens a Skill's tab and checks its Level Meter; only the open tab's Meter is visible.
 async function expectLevelOne(skill: SkillId): Promise<void> {
   await agent.act({ steps: [{ ref: "Skills", action: "setValue", args: [skill] }] });

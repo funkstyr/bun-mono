@@ -293,6 +293,7 @@
         "@projects/auth": "workspace:*",
         "@projects/db": "workspace:*",
         "@projects/room-protocol": "workspace:*",
+        "@projects/royalty": "workspace:*",
         "arktype": "catalog:",
         "drizzle-orm": "^0.45.2",
         "effect": "catalog:",
@@ -313,6 +314,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@projects/core-ui": "workspace:*",
+        "@projects/room-protocol": "workspace:*",
       },
       "devDependencies": {
         "@projects/config": "workspace:*",
