@@ -5,7 +5,7 @@ import type { Action } from "../content/action";
 import { actionsForSkill } from "../content/catalog";
 import { SKILL_NAMES } from "../content/skills";
 import type { SkillId } from "../content/skills";
-import { startRefusal } from "../engine/engine";
+import { effectiveIntervalMs, startRefusal } from "../engine/engine";
 import type { Save } from "../engine/engine";
 import { LevelMeter } from "./level-meter";
 
@@ -33,6 +33,7 @@ export function SkillPanel({ skill, save, onStart }: SkillPanelProps): JSX.Eleme
               key={action.id}
               action={action}
               running={running}
+              intervalMs={effectiveIntervalMs(action, save.items)}
               refusal={running ? null : startRefusal(save, action)}
               onStart={onStart}
             />

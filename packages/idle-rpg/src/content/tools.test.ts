@@ -1,0 +1,49 @@
+import { expect, test } from "vitest";
+
+import { ACTIONS } from "./catalog";
+import { TOOLS, bestTool } from "./tools";
+import type { Tool } from "./tools";
+
+const GATHERING = ["mining", "fishing"] as const;
+
+test("each gathering Skill's Tools form a strict Tier order", () => {
+  for (const skill of GATHERING) {
+    const tools = TOOLS.filter((tool) => tool.skill === skill);
+    const tiers = tools.map((tool) => tool.tier);
+    const bonuses = tools.map((tool) => tool.speedBonus);
+
+    expect(tools.length).toBeGreaterThan(0);
+    expect(tiers).toEqual(tiers.toSorted((a, b) => a - b));
+    expect(new Set(tiers).size).toBe(tiers.length);
+    expect(bonuses).toEqual(bonuses.toSorted((a, b) => a - b));
+    expect(new Set(bonuses).size).toBe(bonuses.length);
+  }
+});
+
+test("only gathering Skills have Tools", () => {
+  expect(TOOLS.filter((tool) => !GATHERING.some((skill) => skill === tool.skill))).toEqual([]);
+});
+
+test("every Tool is made by a Smithing Action", () => {
+  const smithed = new Set(
+    ACTIONS.filter((a) => a.skill === "smithing").flatMap((a) => a.outputs.map((s) => s.item)),
+  );
+
+  expect(TOOLS.filter((tool) => !smithed.has(tool.item))).toEqual([]);
+});
+
+test("a Skill has no Best Tool until one of its Tools is held", () => {
+  expect(bestTool("mining", {})).toBeNull();
+  expect(bestTool("mining", { "bronze-pickaxe": 0 })).toBeNull();
+  expect(bestTool("mining", { "bronze-harpoon": 1 })).toBeNull();
+});
+
+test("the Best Tool is the highest Tier held", () => {
+  const bronze: Tool = { item: "bronze-pickaxe", skill: "mining", tier: 1, speedBonus: 0.1 };
+  const higher: Tool = { item: "bronze-bar", skill: "mining", tier: 2, speedBonus: 0.2 };
+
+  expect(bestTool("mining", { "bronze-pickaxe": 1, "bronze-bar": 1 }, [higher, bronze])).toBe(
+    higher,
+  );
+  expect(bestTool("mining", { "bronze-pickaxe": 1 }, [higher, bronze])).toBe(bronze);
+});

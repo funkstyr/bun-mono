@@ -5,6 +5,8 @@ export type ActionId =
   | "mine-copper-ore"
   | "mine-tin-ore"
   | "smelt-bronze-bar"
+  | "smith-bronze-pickaxe"
+  | "smith-bronze-harpoon"
   | "catch-shrimp"
   | "cook-shrimp";
 

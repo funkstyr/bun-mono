@@ -215,3 +215,17 @@ test("an agent catches shrimp, cooks it, and reads both counts", async () => {
   expect(entry("Raw shrimp in inventory")).toBeUndefined();
   expect(screen.getByRole("status").textContent).toContain("Out of raw shrimp");
 });
+
+test("with a bronze pickaxe, Mining cards show the shortened interval and the Tool is marked", async () => {
+  render(<IdleRpgApp store={storeHolding("idle-rpg-test-tools", { "bronze-pickaxe": 1 })} />);
+
+  await advance(20);
+
+  const copperCard = screen
+    .getByRole("button", { name: "Start Mine copper ore" })
+    .closest("[data-slot=card]");
+
+  expect(copperCard?.textContent).toContain("2.7 s");
+  expect(entry("Bronze pickaxe in inventory")?.value).toBe(1);
+  expect(screen.getByText("Tool")).toBeDefined();
+});
