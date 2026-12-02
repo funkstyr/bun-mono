@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { createAgent } from "@projects/core-ui/ui-agent";
 
+import type { Action } from "./content/action";
 import { getAction } from "./content/catalog";
 import { SKILL_NAMES } from "./content/skills";
 import type { SkillId } from "./content/skills";
@@ -20,6 +21,18 @@ const BRONZE = getAction("smelt-bronze-bar");
 const SHRIMP = getAction("catch-shrimp");
 const COOK = getAction("cook-shrimp");
 const OAK = getAction("chop-oak");
+
+// Opens the Action's Skill tab, then presses its Start, in one act. Pressing a
+// Start in a closed tab makes the agent open every closed tab (and Smithing's
+// recipe tabs) to search for it, which is slow enough to time out on CI.
+function pressStart(action: Action) {
+  return agent.act({
+    steps: [
+      { ref: "Skills", action: "setValue", args: [action.skill] },
+      { ref: `Start ${action.name}`, action: "press" },
+    ],
+  });
+}
 
 // Opens a Skill's tab and checks its Level Meter; only the open tab's Meter is visible.
 async function expectLevelOne(skill: SkillId): Promise<void> {
@@ -140,7 +153,7 @@ test("an agent smelts bronze bars until the tin ore runs out", async () => {
 
   await advance(20);
 
-  const result = await agent.act({ steps: [{ ref: "Start Smelt bronze bar", action: "press" }] });
+  const result = await pressStart(BRONZE);
 
   expect(result.error?.message).toBeUndefined();
 
@@ -235,7 +248,7 @@ test("an agent catches shrimp, cooks it, and reads both counts", async () => {
 
   await advance(20);
 
-  const caught = await agent.act({ steps: [{ ref: "Start Catch shrimp", action: "press" }] });
+  const caught = await pressStart(SHRIMP);
 
   expect(caught.error?.message).toBeUndefined();
 
@@ -243,7 +256,7 @@ test("an agent catches shrimp, cooks it, and reads both counts", async () => {
 
   expect(entry("Raw shrimp in inventory")?.value).toBe(4);
 
-  const cooking = await agent.act({ steps: [{ ref: "Start Cook shrimp", action: "press" }] });
+  const cooking = await pressStart(COOK);
 
   expect(cooking.error?.message).toBeUndefined();
 
