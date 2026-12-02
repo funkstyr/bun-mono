@@ -12,6 +12,7 @@ export default function Header() {
     { to: "/tic-tac-toe", label: "Tic-tac-toe" },
     { to: "/royalty", label: "Royalty" },
     { to: "/timer", label: "Workouts" },
+    { to: "/idle", label: "Idle" },
   ] as const;
 
   return (

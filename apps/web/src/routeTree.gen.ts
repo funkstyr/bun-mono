@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as AiRouteImport } from './routes/ai'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as IdleRouteImport } from './routes/idle'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RoyaltyRouteImport } from './routes/royalty'
 import { Route as TicTacToeRouteImport } from './routes/tic-tac-toe'
@@ -46,6 +47,11 @@ const ChatRoute = ChatRouteImport.update({
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IdleRoute = IdleRouteImport.update({
+  id: '/idle',
+  path: '/idle',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/ai': typeof AiRoute
   '/chat': typeof ChatRouteWithChildren
   '/dashboard': typeof DashboardRoute
+  '/idle': typeof IdleRoute
   '/login': typeof LoginRoute
   '/royalty': typeof RoyaltyRouteWithChildren
   '/tic-tac-toe': typeof TicTacToeRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/account': typeof AccountRoute
   '/ai': typeof AiRoute
   '/dashboard': typeof DashboardRoute
+  '/idle': typeof IdleRoute
   '/login': typeof LoginRoute
   '/tic-tac-toe': typeof TicTacToeRoute
   '/timer': typeof TimerRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/ai': typeof AiRoute
   '/chat': typeof ChatRouteWithChildren
   '/dashboard': typeof DashboardRoute
+  '/idle': typeof IdleRoute
   '/login': typeof LoginRoute
   '/royalty': typeof RoyaltyRouteWithChildren
   '/tic-tac-toe': typeof TicTacToeRoute
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/ai'
     | '/chat'
     | '/dashboard'
+    | '/idle'
     | '/login'
     | '/royalty'
     | '/tic-tac-toe'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/ai'
     | '/dashboard'
+    | '/idle'
     | '/login'
     | '/tic-tac-toe'
     | '/timer'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
     | '/ai'
     | '/chat'
     | '/dashboard'
+    | '/idle'
     | '/login'
     | '/royalty'
     | '/tic-tac-toe'
@@ -185,6 +197,7 @@ export interface RootRouteChildren {
   AiRoute: typeof AiRoute
   ChatRoute: typeof ChatRouteWithChildren
   DashboardRoute: typeof DashboardRoute
+  IdleRoute: typeof IdleRoute
   LoginRoute: typeof LoginRoute
   RoyaltyRoute: typeof RoyaltyRouteWithChildren
   TicTacToeRoute: typeof TicTacToeRoute
@@ -226,6 +239,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/idle': {
+      id: '/idle'
+      path: '/idle'
+      fullPath: '/idle'
+      preLoaderRoute: typeof IdleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -318,6 +338,7 @@ const rootRouteChildren: RootRouteChildren = {
   AiRoute: AiRoute,
   ChatRoute: ChatRouteWithChildren,
   DashboardRoute: DashboardRoute,
+  IdleRoute: IdleRoute,
   LoginRoute: LoginRoute,
   RoyaltyRoute: RoyaltyRouteWithChildren,
   TicTacToeRoute: TicTacToeRoute,

@@ -1,0 +1,39 @@
+# packages/idle-rpg
+
+Idle RPG: a local-first idle skilling game. Pure engine + TanStack DB save store + React UI. Consumed by `apps/web` and `apps/static` at `/idle`. Domain language lives in `CONTEXT.md`; storage decisions in `docs/adr/0008-idle-rpg-local-first-save.md`.
+
+## Layout
+
+```
+src/
+├── content/                 # Skills, Items, Actions as typed data (one file per Skill) + catalog lookups
+├── progression/xp-curve.ts  # XP Curve: levelForXp, xpForLevel, levelProgress
+├── engine/engine.ts         # Pure: startAction, stopAction, settle(save, now)
+├── store/save-store.ts      # TanStack DB localStorage collections ↔ Save
+├── use-idle-game.ts         # Hook: live queries + schedules the next settle
+├── use-now.ts               # Ticking clock for progress display only
+├── active-action/, actions/, skills/, inventory/   # UI ducks
+├── idle-rpg-app.tsx         # App shell (subpath-exported)
+└── idle-rpg-agent.test.tsx  # ui-sdk agent mines ore, reads inventory and Level
+```
+
+## Subpath exports
+
+`./idle-rpg-app`, `./styles.css`.
+
+## Commands
+
+| Command                                       | Purpose        |
+| --------------------------------------------- | -------------- |
+| `bun --filter @bun-mono/idle-rpg dev`         | tsdown --watch |
+| `bun --filter @bun-mono/idle-rpg build`       | tsdown         |
+| `bun --filter @bun-mono/idle-rpg test`        | vitest run     |
+| `bun --filter @bun-mono/idle-rpg check-types` | tsc --build    |
+
+## Conventions
+
+- **Engine is pure.** No React, DOM, I/O or `Date.now()`; time is always a parameter. Online and offline progress both go through `settle`; never add a second path.
+- **The Save is the engine's value type.** The store only maps it to and from collection rows (`readSave`, `writeSave`); no rules live there. XP is stored, Level is always derived.
+- **Content is data.** Balancing means editing `content/*`, not the engine.
+- **Agent-operable UI.** Skills are a ui-sdk Tabs list ("Skills"); Action buttons read "Start <Action name>"; the Active Action is a Progress named "Active Action: <name>"; Levels and Item counts are Meters ("Mining level", "Copper ore in inventory"). Keep these names stable: the agent test and e2e match them.
+- Route files render a Skeleton until `useIsClient()`, because the store reads localStorage.

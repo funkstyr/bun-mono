@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as IdleRouteImport } from './routes/idle'
 import { Route as RoyaltyRouteImport } from './routes/royalty'
 import { Route as TicTacToeRouteImport } from './routes/tic-tac-toe'
 import { Route as TimerRouteImport } from './routes/timer'
@@ -19,6 +20,11 @@ import { Route as RoyaltyWatchRouteImport } from './routes/royalty.watch'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IdleRoute = IdleRouteImport.update({
+  id: '/idle',
+  path: '/idle',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RoyaltyRoute = RoyaltyRouteImport.update({
@@ -49,6 +55,7 @@ const RoyaltyWatchRoute = RoyaltyWatchRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/idle': typeof IdleRoute
   '/royalty': typeof RoyaltyRouteWithChildren
   '/tic-tac-toe': typeof TicTacToeRoute
   '/timer': typeof TimerRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/idle': typeof IdleRoute
   '/tic-tac-toe': typeof TicTacToeRoute
   '/timer': typeof TimerRoute
   '/royalty/watch': typeof RoyaltyWatchRoute
@@ -65,6 +73,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/idle': typeof IdleRoute
   '/royalty': typeof RoyaltyRouteWithChildren
   '/tic-tac-toe': typeof TicTacToeRoute
   '/timer': typeof TimerRoute
@@ -75,16 +84,18 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/idle'
     | '/royalty'
     | '/tic-tac-toe'
     | '/timer'
     | '/royalty/watch'
     | '/royalty/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/tic-tac-toe' | '/timer' | '/royalty/watch' | '/royalty'
+  to: '/' | '/idle' | '/tic-tac-toe' | '/timer' | '/royalty/watch' | '/royalty'
   id:
     | '__root__'
     | '/'
+    | '/idle'
     | '/royalty'
     | '/tic-tac-toe'
     | '/timer'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  IdleRoute: typeof IdleRoute
   RoyaltyRoute: typeof RoyaltyRouteWithChildren
   TicTacToeRoute: typeof TicTacToeRoute
   TimerRoute: typeof TimerRoute
@@ -106,6 +118,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/idle': {
+      id: '/idle'
+      path: '/idle'
+      fullPath: '/idle'
+      preLoaderRoute: typeof IdleRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/royalty': {
@@ -161,6 +180,7 @@ const RoyaltyRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  IdleRoute: IdleRoute,
   RoyaltyRoute: RoyaltyRouteWithChildren,
   TicTacToeRoute: TicTacToeRoute,
   TimerRoute: TimerRoute,

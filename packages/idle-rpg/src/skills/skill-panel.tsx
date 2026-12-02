@@ -1,0 +1,38 @@
+import type { JSX } from "react";
+
+import { ActionCard } from "../actions/action-card";
+import type { Action, ActionId } from "../content/action";
+import { actionsForSkill } from "../content/catalog";
+import { SKILL_NAMES } from "../content/skills";
+import type { SkillId } from "../content/skills";
+import { LevelMeter } from "./level-meter";
+
+type SkillPanelProps = {
+  skill: SkillId;
+  xp: number;
+  activeActionId: ActionId | null;
+  onStart: (action: Action) => void;
+};
+
+export function SkillPanel({ skill, xp, activeActionId, onStart }: SkillPanelProps): JSX.Element {
+  return (
+    <div className="grid gap-4">
+      <header className="grid gap-2">
+        <h2 className="text-lg font-semibold">{SKILL_NAMES[skill]}</h2>
+
+        <LevelMeter skill={skill} xp={xp} />
+      </header>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {actionsForSkill(skill).map((action) => (
+          <ActionCard
+            key={action.id}
+            action={action}
+            running={action.id === activeActionId}
+            onStart={onStart}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
