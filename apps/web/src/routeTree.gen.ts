@@ -23,6 +23,8 @@ import { Route as ChatIndexRouteImport } from './routes/chat.index'
 import { Route as RoyaltyIndexRouteImport } from './routes/royalty.index'
 import { Route as RoyaltyWatchRouteImport } from './routes/royalty.watch'
 import { Route as ChatRSlugRouteImport } from './routes/chat.r.$slug'
+import { Route as RoyaltyMIndexRouteImport } from './routes/royalty.m.index'
+import { Route as RoyaltyMSlugRouteImport } from './routes/royalty.m.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +96,16 @@ const ChatRSlugRoute = ChatRSlugRouteImport.update({
   path: '/r/$slug',
   getParentRoute: () => ChatRoute,
 } as any)
+const RoyaltyMIndexRoute = RoyaltyMIndexRouteImport.update({
+  id: '/m/',
+  path: '/m/',
+  getParentRoute: () => RoyaltyRoute,
+} as any)
+const RoyaltyMSlugRoute = RoyaltyMSlugRouteImport.update({
+  id: '/m/$slug',
+  path: '/m/$slug',
+  getParentRoute: () => RoyaltyRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -110,6 +122,8 @@ export interface FileRoutesByFullPath {
   '/chat/': typeof ChatIndexRoute
   '/royalty/': typeof RoyaltyIndexRoute
   '/chat/r/$slug': typeof ChatRSlugRoute
+  '/royalty/m/$slug': typeof RoyaltyMSlugRoute
+  '/royalty/m/': typeof RoyaltyMIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -124,6 +138,8 @@ export interface FileRoutesByTo {
   '/chat': typeof ChatIndexRoute
   '/royalty': typeof RoyaltyIndexRoute
   '/chat/r/$slug': typeof ChatRSlugRoute
+  '/royalty/m/$slug': typeof RoyaltyMSlugRoute
+  '/royalty/m': typeof RoyaltyMIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -141,6 +157,8 @@ export interface FileRoutesById {
   '/chat/': typeof ChatIndexRoute
   '/royalty/': typeof RoyaltyIndexRoute
   '/chat/r/$slug': typeof ChatRSlugRoute
+  '/royalty/m/$slug': typeof RoyaltyMSlugRoute
+  '/royalty/m/': typeof RoyaltyMIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -159,6 +177,8 @@ export interface FileRouteTypes {
     | '/chat/'
     | '/royalty/'
     | '/chat/r/$slug'
+    | '/royalty/m/$slug'
+    | '/royalty/m/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -173,6 +193,8 @@ export interface FileRouteTypes {
     | '/chat'
     | '/royalty'
     | '/chat/r/$slug'
+    | '/royalty/m/$slug'
+    | '/royalty/m'
   id:
     | '__root__'
     | '/'
@@ -189,6 +211,8 @@ export interface FileRouteTypes {
     | '/chat/'
     | '/royalty/'
     | '/chat/r/$slug'
+    | '/royalty/m/$slug'
+    | '/royalty/m/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -304,6 +328,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatRSlugRouteImport
       parentRoute: typeof ChatRoute
     }
+    '/royalty/m/': {
+      id: '/royalty/m/'
+      path: '/m'
+      fullPath: '/royalty/m/'
+      preLoaderRoute: typeof RoyaltyMIndexRouteImport
+      parentRoute: typeof RoyaltyRoute
+    }
+    '/royalty/m/$slug': {
+      id: '/royalty/m/$slug'
+      path: '/m/$slug'
+      fullPath: '/royalty/m/$slug'
+      preLoaderRoute: typeof RoyaltyMSlugRouteImport
+      parentRoute: typeof RoyaltyRoute
+    }
   }
 }
 
@@ -322,11 +360,15 @@ const ChatRouteWithChildren = ChatRoute._addFileChildren(ChatRouteChildren)
 interface RoyaltyRouteChildren {
   RoyaltyWatchRoute: typeof RoyaltyWatchRoute
   RoyaltyIndexRoute: typeof RoyaltyIndexRoute
+  RoyaltyMSlugRoute: typeof RoyaltyMSlugRoute
+  RoyaltyMIndexRoute: typeof RoyaltyMIndexRoute
 }
 
 const RoyaltyRouteChildren: RoyaltyRouteChildren = {
   RoyaltyWatchRoute: RoyaltyWatchRoute,
   RoyaltyIndexRoute: RoyaltyIndexRoute,
+  RoyaltyMSlugRoute: RoyaltyMSlugRoute,
+  RoyaltyMIndexRoute: RoyaltyMIndexRoute,
 }
 
 const RoyaltyRouteWithChildren =

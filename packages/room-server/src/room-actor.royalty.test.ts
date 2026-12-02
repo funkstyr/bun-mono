@@ -1,0 +1,229 @@
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { roomEvent } from "@projects/db/schema/room";
+import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
+import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
+import { BETWEEN_GAMES_MS, BOT_PASS_MS, BOT_PLAY_MS } from "@projects/royalty/engine";
+
+import {
+  eventsOfKind,
+  makeConnection,
+  makeIdCounter,
+  makeManualScheduler,
+  rejectionPayload,
+  snapshotPayload,
+} from "./_room-actor-test-utils";
+import type { CapturedConnection, ManualScheduler } from "./_room-actor-test-utils";
+import { createTestDb, seedRoom, seedUser } from "./_test-utils";
+import type { TestDb } from "./_test-utils";
+import { royaltyBotDriver } from "./bot-driver";
+import { RoomActor } from "./room-actor";
+import { royaltyReducer } from "./royalty-reducer";
+import type { RoomRow } from "./types";
+
+let testDb: TestDb;
+let room: RoomRow;
+
+beforeEach(async () => {
+  testDb = await createTestDb();
+  await seedUser(testDb, "alice", "Alice");
+  room = {
+    id: "room-r",
+    slug: "slug-r",
+    kind: "royalty",
+    name: null,
+    createdBy: "alice",
+    createdAt: 0,
+  };
+  await seedRoom(testDb, room.id, room.slug, room.createdBy, "royalty");
+});
+
+function makeActor(scheduler: ManualScheduler): RoomActor {
+  return new RoomActor(room, royaltyReducer, {
+    db: testDb,
+    now: () => 1000,
+    nextEventId: makeIdCounter(),
+    driver: royaltyBotDriver,
+    schedule: scheduler.schedule,
+    random: () => 0.25,
+  });
+}
+
+function latestTable(conn: CapturedConnection): StateSnapshotPayload {
+  const last = eventsOfKind(conn, "royalty.state_snapshot").at(-1);
+
+  if (last === undefined) {
+    throw new Error("no state_snapshot received");
+  }
+
+  return stateSnapshotPayload.assert(last.payload);
+}
+
+async function runTicks(scheduler: ManualScheduler, count: number): Promise<void> {
+  for (let i = 0; i < count; i++) {
+    // eslint-disable-next-line no-await-in-loop -- ticks are sequential by design
+    await scheduler.runNext();
+  }
+}
+
+async function runUntil(
+  scheduler: ManualScheduler,
+  conn: CapturedConnection,
+  done: (conn: CapturedConnection) => boolean,
+): Promise<void> {
+  for (let i = 0; i < 1000 && !done(conn); i++) {
+    // eslint-disable-next-line no-await-in-loop -- ticks are sequential by design
+    await scheduler.runNext();
+  }
+}
+
+describe("RoomActor — Royalty Room", () => {
+  it("a Spectator's first connect gets the Room snapshot, then a waiting Table, and queues the first deal", async () => {
+    const scheduler = makeManualScheduler();
+    const actor = makeActor(scheduler);
+    const anon = makeConnection("c-anon", null);
+
+    await actor.attach(anon);
+
+    expect(anon.events.map((e) => e.kind)).toEqual(["room.snapshot", "royalty.state_snapshot"]);
+    expect(snapshotPayload(anon.events[0]!).yourRole).toBe("spectator");
+    expect(latestTable(anon)).toMatchObject({ phase: "waiting", gameNumber: 0 });
+    expect(latestTable(anon).seats.map((s) => s.occupant.kind)).toEqual([
+      "bot",
+      "bot",
+      "bot",
+      "bot",
+    ]);
+    expect(scheduler.pendingDelays()).toEqual([0]);
+  });
+
+  it("the first tick starts a Game: game_started goes out without its seed, the log keeps it", async () => {
+    const scheduler = makeManualScheduler();
+    const actor = makeActor(scheduler);
+    const anon = makeConnection("c-anon", null);
+    await actor.attach(anon);
+
+    await scheduler.runNext();
+
+    const started = eventsOfKind(anon, "royalty.game_started");
+    expect(started).toHaveLength(1);
+    expect(started[0]!.payload).toEqual({ gameNumber: 1, opener: expect.any(Number) });
+    expect(latestTable(anon)).toMatchObject({ phase: "playing", gameNumber: 1, myHand: null });
+    expect(latestTable(anon).seats.map((s) => s.cardCount)).toEqual([13, 13, 13, 13]);
+
+    const rows = await testDb.select().from(roomEvent).where(eq(roomEvent.roomId, room.id));
+    expect(rows.map((r) => r.kind)).toEqual(["royalty.game_started"]);
+    expect(JSON.parse(rows[0]!.payload)).toHaveProperty("seed");
+  });
+
+  it("bots then play at solo pace, each move broadcast with a fresh Table", async () => {
+    const scheduler = makeManualScheduler();
+    const actor = makeActor(scheduler);
+    const anon = makeConnection("c-anon", null);
+    await actor.attach(anon);
+    await scheduler.runNext();
+
+    expect([BOT_PLAY_MS, BOT_PASS_MS]).toContain(scheduler.pendingDelays()[0]);
+
+    await runTicks(scheduler, 6);
+
+    const moves = anon.events.filter(
+      (e) => e.kind === "royalty.hand_played" || e.kind === "royalty.passed",
+    );
+
+    expect(moves).toHaveLength(6);
+    expect(latestTable(anon).log).toHaveLength(6);
+    expect(scheduler.pendingDelays()).toHaveLength(1);
+  });
+
+  it("ends a Game with game_ended and deals the next one after BETWEEN_GAMES_MS", async () => {
+    const scheduler = makeManualScheduler();
+    const actor = makeActor(scheduler);
+    const anon = makeConnection("c-anon", null);
+    await actor.attach(anon);
+
+    await runUntil(scheduler, anon, (c) => eventsOfKind(c, "royalty.game_ended").length > 0);
+
+    expect(latestTable(anon)).toMatchObject({ phase: "between_games", gameNumber: 1 });
+    expect(latestTable(anon).titles).not.toBeNull();
+    expect(scheduler.pendingDelays()).toEqual([BETWEEN_GAMES_MS]);
+
+    await scheduler.runNext();
+
+    expect(latestTable(anon)).toMatchObject({ phase: "playing", gameNumber: 2 });
+  });
+
+  it("rejects a bot_tick sent by a connection", async () => {
+    const scheduler = makeManualScheduler();
+    const actor = makeActor(scheduler);
+    const alice = makeConnection("c-alice", "alice");
+    await actor.attach(alice);
+
+    await actor.submit(alice, {
+      kind: "royalty.bot_tick",
+      payload: { action: "deal", seed: 1 },
+      intentId: "forged",
+    });
+
+    const rejection = eventsOfKind(alice, "room.intent_rejected").at(-1)!;
+    expect(rejectionPayload(rejection)).toEqual({
+      intentId: "forged",
+      reason: "system_only_intent",
+    });
+    expect(latestTable(alice).gameNumber).toBe(0);
+  });
+
+  it("pauses the bots while nobody is connected and resumes on the next connect", async () => {
+    const scheduler = makeManualScheduler();
+    const actor = makeActor(scheduler);
+    const anon = makeConnection("c-anon", null);
+    await actor.attach(anon);
+    await runTicks(scheduler, 3);
+
+    await actor.detach(anon);
+
+    expect(scheduler.pendingDelays()).toEqual([]);
+
+    const back = makeConnection("c-back", null);
+    await actor.attach(back);
+
+    expect(scheduler.pendingDelays()).toHaveLength(1);
+    expect(latestTable(back).log).toHaveLength(2);
+  });
+
+  it("a fresh actor rehydrates the in-progress Game from durable events and play resumes", async () => {
+    const firstScheduler = makeManualScheduler();
+    const first = makeActor(firstScheduler);
+    const anon = makeConnection("c-anon", null);
+    await first.attach(anon);
+    await runTicks(firstScheduler, 9);
+    const before = latestTable(anon);
+    await first.detach(anon);
+
+    const secondScheduler = makeManualScheduler();
+    const second = makeActor(secondScheduler);
+    const back = makeConnection("c-back", null);
+    await second.attach(back);
+
+    expect(latestTable(back)).toEqual(before);
+
+    await secondScheduler.runNext();
+
+    expect(latestTable(back).log).toHaveLength(before.log.length + 1);
+  });
+
+  it("the Room snapshot's recent events never carry a deal seed", async () => {
+    const scheduler = makeManualScheduler();
+    const actor = makeActor(scheduler);
+    await actor.attach(makeConnection("c-1", null));
+    await scheduler.runNext();
+
+    const late = makeConnection("c-2", null);
+    await actor.attach(late);
+
+    const recent = snapshotPayload(late.events[0]!).recentEvents;
+    const started = recent.find((e) => e.kind === "royalty.game_started");
+    expect(started?.payload).toEqual({ gameNumber: 1, opener: expect.any(Number) });
+  });
+});

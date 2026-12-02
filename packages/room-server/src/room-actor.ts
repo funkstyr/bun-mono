@@ -2,7 +2,12 @@ import { Clock, Effect, Semaphore } from "effect";
 import { customAlphabet } from "nanoid";
 
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
-import { broadcastToSpectators, isEventKind } from "@projects/room-protocol/kinds";
+import {
+  broadcastToSpectators,
+  isEventKind,
+  systemOnlyIntent,
+} from "@projects/room-protocol/kinds";
+import type { KnownIntent } from "@projects/room-protocol/kinds";
 import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
 import type {
   MemberJoinedPayload,
@@ -18,7 +23,8 @@ import type {
 
 import { clockFromNow } from "./actor-clock";
 import { SessionRevalidator } from "./auth-revalidate";
-import type { ChatEvent, ChatIntent, ChatState } from "./chat-reducer";
+import { DriverLoop, scheduleWithTimeout } from "./driver-loop";
+import type { ScheduleFn } from "./driver-loop";
 import {
   allocateSlot,
   countMembershipsForUser,
@@ -34,7 +40,15 @@ import { persistAndPruneEvent, rehydrateRoom } from "./room-actor-persistence";
 import { createSendRateLimitState, tryRecordSend } from "./send-rate-limit";
 import type { SendRateLimitState } from "./send-rate-limit";
 import { TTL_MS } from "./ttl";
-import type { RoomServerDb, Connection, ReducerContext, RoomReducer, RoomRow } from "./types";
+import type {
+  RoomServerDb,
+  Connection,
+  ReducerContext,
+  ReducerResult,
+  RoomDriver,
+  RoomReducer,
+  RoomRow,
+} from "./types";
 
 const SNAPSHOT_EVENT_COUNT = 100;
 
@@ -47,10 +61,26 @@ const TYPING_DEBOUNCE_MS = 1500;
 const idAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 const generateEventId = customAlphabet(idAlphabet, 21);
 
+// Every intent the actor hands to a reducer. `room.leave` is the actor's own.
+export type ActorIntent = Exclude<KnownIntent, { kind: "room.leave" }>;
+
+// The actor is kind-agnostic: it holds whichever kind's reducer (and driver)
+// the registry picked for the Room, typed only at the envelope level.
+export type ActorReducer = RoomReducer<ActorIntent, EventEnvelope, unknown>;
+
+export type ActorDriver = RoomDriver<unknown, ActorIntent>;
+
+// The `fromUserId` a driver's synthetic intents carry. Not a real User id.
+export const SYSTEM_USER_ID = "system";
+
 export type RoomActorDeps = {
   db: RoomServerDb;
   now?: () => number;
   nextEventId?: () => string;
+  // Feeds the Room synthetic intents (Royalty's bots) while anyone is connected.
+  driver?: ActorDriver;
+  schedule?: ScheduleFn;
+  random?: () => number;
 };
 
 type PromoteResult = { ok: true } | { ok: false; reason: "room_full" | SpectatorReason };
@@ -66,7 +96,7 @@ type SystemEventPayloads = {
 
 export class RoomActor {
   private readonly room: RoomRow;
-  private readonly reducer: RoomReducer<ChatIntent, ChatEvent, ChatState>;
+  private readonly reducer: ActorReducer;
   private readonly db: RoomServerDb;
   private readonly now: () => number;
   private readonly nextEventId: () => string;
@@ -83,17 +113,17 @@ export class RoomActor {
   // the send-rate limit. Pruned in place on each check.
   private readonly sendRateLimit: SendRateLimitState = createSendRateLimitState();
   private readonly admissionLock = Semaphore.makeUnsafe(1);
-  private state: ChatState;
+  // Serialises reducer steps, so a driver tick and a Member intent never
+  // interleave across the awaits between `handle` and committing its state.
+  private readonly dispatchLock = Semaphore.makeUnsafe(1);
+  private readonly driverLoop: DriverLoop<unknown, ActorIntent> | null;
+  private state: unknown;
   private recentDurableEvents: Array<EventEnvelope> = [];
   private nextPosition = 0;
   private rehydrated = false;
   private readonly rehydrateLock = Semaphore.makeUnsafe(1);
 
-  constructor(
-    room: RoomRow,
-    reducer: RoomReducer<ChatIntent, ChatEvent, ChatState>,
-    deps: RoomActorDeps,
-  ) {
+  constructor(room: RoomRow, reducer: ActorReducer, deps: RoomActorDeps) {
     this.room = room;
     this.reducer = reducer;
     this.db = deps.db;
@@ -101,6 +131,16 @@ export class RoomActor {
     this.nextEventId = deps.nextEventId ?? generateEventId;
     this.state = reducer.initialState(room);
     this.clock = clockFromNow(this.now);
+    this.driverLoop =
+      deps.driver === undefined
+        ? null
+        : new DriverLoop({
+            driver: deps.driver,
+            schedule: deps.schedule ?? scheduleWithTimeout,
+            random: deps.random ?? Math.random,
+            nextIntentId: this.nextEventId,
+            dispatch: async (intent) => (await this.dispatch(intent, SYSTEM_USER_ID)).ok,
+          });
   }
 
   get nextPositionForTests(): number {
@@ -163,17 +203,30 @@ export class RoomActor {
     }
 
     conn.send(this.buildSnapshot(conn));
+    this.afterAttach(conn);
   }
 
   private attachAsSpectator(conn: Connection, reason?: SpectatorReason): void {
     this.connections.set(conn.connectionId, conn);
     this.spectators.add(conn.connectionId);
     conn.send(this.buildSnapshot(conn, reason));
+    this.afterAttach(conn);
+  }
+
+  // A newcomer gets the kind's view right after the Room snapshot, and the
+  // driver wakes if the Room was unwatched.
+  private afterAttach(conn: Connection): void {
+    this.sendView(conn);
+    this.driverLoop?.ensureRunning(this.state);
   }
 
   async detach(conn: Connection): Promise<void> {
     this.connections.delete(conn.connectionId);
     Effect.runSync(this.sessions.forget(conn.connectionId));
+
+    if (this.connections.size === 0) {
+      this.driverLoop?.stop();
+    }
 
     // Spectators have no slot, row, or presence — the count shift is observed on the next snapshot, not broadcast.
     if (this.spectators.delete(conn.connectionId)) {
@@ -298,8 +351,14 @@ export class RoomActor {
     return true;
   }
 
-  async submit(conn: Connection, intent: ChatIntent): Promise<void> {
+  async submit(conn: Connection, intent: ActorIntent): Promise<void> {
     await this.ensureRehydrated();
+
+    if (systemOnlyIntent[intent.kind]) {
+      this.sendRejection(conn, intent.intentId, "system_only_intent");
+
+      return;
+    }
 
     const stillAuthorised = await this.revalidateConnection(conn);
 
@@ -324,6 +383,32 @@ export class RoomActor {
       return;
     }
 
+    const result = await this.dispatch(intent, fromUserId);
+
+    if (!result.ok) {
+      this.sendRejection(conn, intent.intentId, result.reason);
+    }
+  }
+
+  // One reducer step: handle, commit, persist and broadcast what it emitted,
+  // then refresh every connection's view and the driver. Under the dispatch
+  // lock, so steps apply in arrival order.
+  private dispatch(
+    intent: ActorIntent,
+    fromUserId: string,
+  ): Promise<ReducerResult<unknown, EventEnvelope>> {
+    const step = Effect.tryPromise({
+      try: () => this.dispatchUnlocked(intent, fromUserId),
+      catch: (cause) => cause,
+    });
+
+    return this.run(Semaphore.withPermit(this.dispatchLock, step));
+  }
+
+  private async dispatchUnlocked(
+    intent: ActorIntent,
+    fromUserId: string,
+  ): Promise<ReducerResult<unknown, EventEnvelope>> {
     const ctx: ReducerContext = {
       now: this.now,
       nextEventId: this.nextEventId,
@@ -333,9 +418,7 @@ export class RoomActor {
     const result = this.reducer.handle(this.state, intent, ctx);
 
     if (!result.ok) {
-      this.sendRejection(conn, intent.intentId, result.reason);
-
-      return;
+      return result;
     }
 
     for (const ev of result.emit) {
@@ -347,7 +430,7 @@ export class RoomActor {
         continue;
       }
 
-      const positioned: ChatEvent = { ...ev, position: this.nextPosition };
+      const positioned: EventEnvelope = { ...ev, position: this.nextPosition };
 
       // Transient events from the reducer use `nextPosition` as a marker for
       // "the state up to here" but do not claim a slot — matches the
@@ -363,6 +446,37 @@ export class RoomActor {
     }
 
     this.state = result.state;
+    this.afterStateChange();
+
+    return result;
+  }
+
+  private afterStateChange(): void {
+    for (const conn of this.connections.values()) {
+      this.sendView(conn);
+    }
+
+    if (this.connections.size > 0) {
+      this.driverLoop?.reschedule(this.state);
+    }
+  }
+
+  private sendView(conn: Connection): void {
+    const view = this.reducer.view?.(this.state, conn.userId);
+
+    if (view === undefined || view === null) {
+      return;
+    }
+
+    conn.send({
+      kind: view.kind,
+      payload: view.payload,
+      id: this.nextEventId(),
+      ts: this.now(),
+      position: this.nextPosition,
+      from: null,
+      durable: false,
+    });
   }
 
   private shouldEmitTyping(fromUserId: string): boolean {
@@ -546,7 +660,7 @@ export class RoomActor {
   // Returns the userId to forward into the reducer, or `null` after sending a rejection. Anonymous Spectator → reject `spectator_cannot_act`; authenticated Spectator → try to promote; Member → pass-through.
   private async resolveSubmittingMember(
     conn: Connection,
-    intent: ChatIntent,
+    intent: ActorIntent,
   ): Promise<string | null> {
     if (this.spectators.has(conn.connectionId)) {
       if (conn.userId === null) {
@@ -639,7 +753,9 @@ export class RoomActor {
 
     const payload: RoomSnapshotPayload = {
       members,
-      recentEvents: this.recentDurableEvents.slice(-SNAPSHOT_EVENT_COUNT),
+      recentEvents: this.recentDurableEvents
+        .slice(-SNAPSHOT_EVENT_COUNT)
+        .map((ev) => this.redact(ev)),
       spectatorCount: this.spectators.size,
       yourRole: isMember ? "member" : "spectator",
       yourSlot: own?.slot ?? null,
@@ -725,15 +841,7 @@ export class RoomActor {
   private async runRehydrate(): Promise<void> {
     const { durableEvents, nextPosition, members } = await rehydrateRoom(this.db, this.room);
 
-    const chatEvents: Array<ChatEvent> = [];
-
-    for (const event of durableEvents) {
-      if (event.kind === "chat.message_sent") {
-        chatEvents.push(event);
-      }
-    }
-
-    this.state = this.reducer.rehydrate(this.state, chatEvents);
+    this.state = this.reducer.rehydrate(this.state, durableEvents);
     this.recentDurableEvents = durableEvents.slice(-SNAPSHOT_EVENT_COUNT);
     this.nextPosition = nextPosition;
 
@@ -754,13 +862,18 @@ export class RoomActor {
     // Per-kind toggle: some transient broadcasts (e.g. `chat.typing`) are
     // not meaningful to Spectators and the protocol opts them out.
     const allowSpectators = isEventKind(ev.kind) ? broadcastToSpectators[ev.kind] : true;
+    const wire = this.redact(ev);
 
     for (const [connId, conn] of this.connections) {
       if (!allowSpectators && this.spectators.has(connId)) {
         continue;
       }
 
-      conn.send(ev);
+      conn.send(wire);
     }
+  }
+
+  private redact(ev: EventEnvelope): EventEnvelope {
+    return this.reducer.redact?.(ev) ?? ev;
   }
 }

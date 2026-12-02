@@ -1,0 +1,90 @@
+import { type } from "arktype";
+import { describe, expect, it } from "vitest";
+
+import {
+  botTickPayload,
+  gameEndedPayload,
+  gameStartedPayload,
+  handPlayedPayload,
+  stateSnapshotPayload,
+} from "./royalty";
+
+const threeOfClubs = { rank: 3, suit: "C" } as const;
+
+function validTable() {
+  return {
+    phase: "playing",
+    gameNumber: 1,
+    turn: 2,
+    seats: [0, 1, 2, 3].map((seat) => ({
+      seat,
+      occupant: { kind: "bot", strategy: "hard" },
+      cardCount: 13,
+      finished: false,
+      passed: false,
+    })),
+    top: { type: "single", cards: [threeOfClubs] },
+    lastPlayer: 1,
+    log: [
+      { tick: 0, seat: 1, action: "play", hand: { type: "single", cards: [threeOfClubs] } },
+      { tick: 1, seat: 2, action: "pass" },
+    ],
+    titles: null,
+    mySeat: null,
+    myHand: null,
+  };
+}
+
+describe("royalty payloads", () => {
+  it("accepts each bot_tick action", () => {
+    expect(botTickPayload({ action: "deal", seed: 42 })).toEqual({ action: "deal", seed: 42 });
+    expect(botTickPayload({ action: "pass", seat: 3 })).toEqual({ action: "pass", seat: 3 });
+    expect(botTickPayload({ action: "play", seat: 0, cards: [threeOfClubs] })).toEqual({
+      action: "play",
+      seat: 0,
+      cards: [threeOfClubs],
+    });
+  });
+
+  it("rejects a bot_tick play with no cards or a seat off the table", () => {
+    expect(botTickPayload({ action: "play", seat: 0, cards: [] })).toBeInstanceOf(type.errors);
+    expect(botTickPayload({ action: "pass", seat: 4 })).toBeInstanceOf(type.errors);
+  });
+
+  it("rejects a card with an unknown rank or suit", () => {
+    const bad = { seat: 0, hand: { type: "single", cards: [{ rank: 1, suit: "C" }] } };
+
+    expect(handPlayedPayload(bad)).toBeInstanceOf(type.errors);
+    expect(
+      handPlayedPayload({ seat: 0, hand: { type: "single", cards: [{ rank: "J", suit: "X" }] } }),
+    ).toBeInstanceOf(type.errors);
+  });
+
+  it("game_started's seed is optional, so the wire copy can omit it", () => {
+    expect(gameStartedPayload({ gameNumber: 1, opener: 2 })).toEqual({ gameNumber: 1, opener: 2 });
+    expect(gameStartedPayload({ gameNumber: 1, opener: 2, seed: 7 })).toEqual({
+      gameNumber: 1,
+      opener: 2,
+      seed: 7,
+    });
+  });
+
+  it("game_ended carries a Title for every seat", () => {
+    const titles = { 0: "king", 1: "queen", 2: "third", 3: "joker" };
+
+    expect(gameEndedPayload({ gameNumber: 1, titles })).toEqual({ gameNumber: 1, titles });
+    expect(gameEndedPayload({ gameNumber: 1, titles: { 0: "king" } })).toBeInstanceOf(type.errors);
+  });
+
+  it("accepts a full table view", () => {
+    const table = validTable();
+
+    expect(stateSnapshotPayload(table)).toEqual(table);
+  });
+
+  it("rejects a table without exactly four seats", () => {
+    const table = { ...validTable(), seats: validTable().seats.slice(0, 3) };
+
+    expect(stateSnapshotPayload(table)).toBeInstanceOf(type.errors);
+  });
+});

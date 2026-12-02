@@ -10,7 +10,7 @@ import {
 
 import { user } from "./auth";
 
-export type RoomKind = "chat";
+export type RoomKind = "chat" | "royalty";
 
 export const room = sqliteTable("room", {
   id: text("id").primaryKey(),

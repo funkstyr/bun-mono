@@ -13,6 +13,7 @@ src/
 ├── chat.ts            # chat.* payloads (send_message, message_sent, typing)
 ├── member-events.ts   # member_joined / left / online / offline payloads
 ├── room-intents.ts    # Room-level intents (leave)
+├── royalty.ts         # royalty.* payloads (bot_tick, game_started/ended, hand_played, passed, state_snapshot Table)
 ├── system.ts          # room_snapshot, intent_rejected, RoomMember
 └── limits.ts          # MEMBERSHIP_CAP, send rate-limit constants (shared with UI copy)
 ```
@@ -21,7 +22,7 @@ Each module has a co-located `*.test.ts`.
 
 ## Subpath exports
 
-`./envelope`, `./chat`, `./system`, `./member-events`, `./room-intents`, `./limits`, `./kinds`.
+`./envelope`, `./chat`, `./system`, `./member-events`, `./room-intents`, `./royalty`, `./limits`, `./kinds`.
 
 ## Commands
 
@@ -34,6 +35,6 @@ Each module has a co-located `*.test.ts`.
 
 ## Conventions
 
-- **Adding a kind** means adding its payload schema to the feature module and registering it in `kinds.ts`, including whether it is durable and whether Spectators receive it. An unregistered kind fails `decodeIntent`.
+- **Adding a kind** means adding its payload schema to the feature module and registering it in `kinds.ts`, including whether it is durable, whether Spectators receive it and (for intents) whether it is `systemOnlyIntent`. An unregistered kind fails `decodeIntent`.
 - Intents carry no authoritative facts (`id`, `ts`, `from`); the server assigns them on the event.
 - Limits that the UI quotes live in `limits.ts`, so client copy and server enforcement can't drift.

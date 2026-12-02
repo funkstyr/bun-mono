@@ -35,6 +35,10 @@
     "./kinds": {
       "types": "./dist/kinds.d.ts",
       "import": "./dist/kinds.js"
+    },
+    "./royalty": {
+      "types": "./dist/royalty.d.ts",
+      "import": "./dist/royalty.js"
     }
   },
   "scripts": {

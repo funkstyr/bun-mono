@@ -10,6 +10,8 @@ import * as authSchema from "@projects/db/schema/auth";
 import * as roomSchema from "@projects/db/schema/room";
 import { applyMigrations } from "@projects/db/test-migrate";
 
+import type { RoomKind } from "./types";
+
 type TestSchema = typeof authSchema & typeof roomSchema;
 
 export type TestDb = LibSQLDatabase<TestSchema>;
@@ -46,10 +48,11 @@ export async function seedRoom(
   id: string,
   slug: string,
   createdBy: string,
+  kind: RoomKind = "chat",
 ): Promise<void> {
   const now = Date.now();
   await db.run(sql`
     INSERT INTO room (id, slug, kind, created_by, created_at)
-    VALUES (${id}, ${slug}, 'chat', ${createdBy}, ${now})
+    VALUES (${id}, ${slug}, ${kind}, ${createdBy}, ${now})
   `);
 }
