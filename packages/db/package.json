@@ -1,5 +1,5 @@
 {
-  "name": "@bun-mono/db",
+  "name": "@projects/db",
   "version": "0.0.0",
   "private": true,
   "files": [
@@ -30,13 +30,13 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
-    "@bun-mono/env": "workspace:*",
     "@libsql/client": "catalog:",
+    "@projects/env": "workspace:*",
     "dotenv": "catalog:",
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
+    "@projects/config": "workspace:*",
     "drizzle-kit": "^0.31.11",
     "tsdown": "catalog:",
     "typescript": "catalog:"

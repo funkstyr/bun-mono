@@ -10,9 +10,9 @@ import {
   XIcon,
 } from "lucide-react";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Progress } from "@bun-mono/core-ui/progress";
-import { Toggle } from "@bun-mono/core-ui/toggle";
+import { Button } from "@projects/core-ui/button";
+import { Progress } from "@projects/core-ui/progress";
+import { Toggle } from "@projects/core-ui/toggle";
 
 import { CountdownRing } from "../countdown-ring";
 import type { EngineState, PhaseDescriptor } from "../engine";

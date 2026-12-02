@@ -1,11 +1,11 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import { ThemeProvider } from "@bun-mono/core-ui/theme-provider";
-import { ThemeToggle } from "@bun-mono/core-ui/theme-toggle";
-import { toast } from "@bun-mono/core-ui/toast";
-import { Toaster } from "@bun-mono/core-ui/toaster";
-import { createAgent } from "@bun-mono/core-ui/ui-agent";
+import { ThemeProvider } from "@projects/core-ui/theme-provider";
+import { ThemeToggle } from "@projects/core-ui/theme-toggle";
+import { toast } from "@projects/core-ui/toast";
+import { Toaster } from "@projects/core-ui/toaster";
+import { createAgent } from "@projects/core-ui/ui-agent";
 
 const agent = createAgent();
 

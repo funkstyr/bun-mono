@@ -1,4 +1,4 @@
-import { reservedUsernames } from "@bun-mono/auth/reserved-usernames";
+import { reservedUsernames } from "@projects/auth/reserved-usernames";
 
 const reservedSet = new Set(reservedUsernames.map((w) => w.toLowerCase()));
 

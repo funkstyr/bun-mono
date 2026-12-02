@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { reservedUsernames } from "@bun-mono/auth/reserved-usernames";
+import { reservedUsernames } from "@projects/auth/reserved-usernames";
 
 import { validateUsername } from "./validate-username";
 

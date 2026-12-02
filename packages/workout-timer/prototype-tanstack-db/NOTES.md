@@ -15,7 +15,7 @@ local-only, single-user timer?
 ## Run it
 
 ```
-bun --filter @bun-mono/workout-timer proto:db
+bun --filter @projects/workout-timer proto:db
 ```
 
 Drive it by hand: `[s]` add set, `[w]` add workout, `[a]` attach latest set to

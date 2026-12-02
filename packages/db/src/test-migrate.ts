@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
 // Single source of truth for applying the canonical schema to a fresh libsql
-// connection in tests. Both `apps/server` and `@bun-mono/room-server` consume
+// connection in tests. Both `apps/server` and `@projects/room-server` consume
 // this so the DDL never drifts from `src/migrations/0000_*.sql`.
 
 const here = import.meta.dirname;

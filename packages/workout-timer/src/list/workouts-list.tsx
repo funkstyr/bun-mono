@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from "react";
 import { PlusIcon } from "lucide-react";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@bun-mono/core-ui/card";
-import { toast } from "@bun-mono/core-ui/toast";
+import { Button } from "@projects/core-ui/button";
+import { Card, CardContent, CardDescription, CardTitle } from "@projects/core-ui/card";
+import { toast } from "@projects/core-ui/toast";
 
 import { computeWorkoutDuration, formatMmSs } from "../format";
 import type { SavedSet, SavedWorkout } from "../schemas";

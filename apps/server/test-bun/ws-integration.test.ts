@@ -21,8 +21,8 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdirSync, rmSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 
-import type { AppRouter } from "@bun-mono/api/routers/index";
-import { applyMigrations } from "@bun-mono/db/test-migrate";
+import type { AppRouter } from "@projects/api/routers/index";
+import { applyMigrations } from "@projects/db/test-migrate";
 
 const TEST_PORT = 3987;
 
@@ -30,8 +30,8 @@ const here = import.meta.dirname;
 const tmpDir = resolvePath(here, "..", ".vitest-tmp");
 const dbFile = resolvePath(tmpDir, "test.db");
 
-// Set env BEFORE importing ../src/index — `@bun-mono/env/server` reads
-// process.env at module init and `@bun-mono/db` opens libsql in the same tick.
+// Set env BEFORE importing ../src/index — `@projects/env/server` reads
+// process.env at module init and `@projects/db` opens libsql in the same tick.
 process.env["DATABASE_URL"] = `file:${dbFile}`;
 
 process.env["BETTER_AUTH_SECRET"] = "test-secret-32-chars-long-1234567";
@@ -68,7 +68,7 @@ async function startServer(): Promise<void> {
 
 beforeAll(async () => {
   // Fresh DB once per file. We can't reset between tests — the libsql client
-  // inside `@bun-mono/db` caches its connection at module load, so moving the
+  // inside `@projects/db` caches its connection at module load, so moving the
   // backing file mid-run yields SQLITE_READONLY_DBMOVED. Each test uses a
   // distinct test user to avoid email-uniqueness collisions.
   await resetDb();

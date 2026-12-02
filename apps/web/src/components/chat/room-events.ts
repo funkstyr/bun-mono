@@ -1,12 +1,12 @@
-import type { MessageSentPayload, TypingPayload } from "@bun-mono/room-protocol/chat";
-import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
+import type { MessageSentPayload, TypingPayload } from "@projects/room-protocol/chat";
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type {
   MemberJoinedPayload,
   MemberLeftPayload,
   MemberOfflinePayload,
   MemberOnlinePayload,
-} from "@bun-mono/room-protocol/member-events";
-import type { IntentRejectedPayload, RoomSnapshotPayload } from "@bun-mono/room-protocol/system";
+} from "@projects/room-protocol/member-events";
+import type { IntentRejectedPayload, RoomSnapshotPayload } from "@projects/room-protocol/system";
 
 export type ChatMessageEvent = EventEnvelope & {
   kind: "chat.message_sent";

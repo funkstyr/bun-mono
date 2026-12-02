@@ -1,10 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { mergeConfig } from "vitest/config";
 
-import { browserPreset } from "@bun-mono/config/vitest";
+import { browserPreset } from "@projects/config/vitest";
 
-const browserSetup = fileURLToPath(import.meta.resolve("@bun-mono/config/vitest-setup-browser"));
-const uiSdkSetup = fileURLToPath(import.meta.resolve("@bun-mono/config/vitest-setup-ui-sdk"));
+const browserSetup = fileURLToPath(import.meta.resolve("@projects/config/vitest-setup-browser"));
+const uiSdkSetup = fileURLToPath(import.meta.resolve("@projects/config/vitest-setup-ui-sdk"));
 
 export default mergeConfig(
   browserPreset({

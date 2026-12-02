@@ -2,7 +2,7 @@ import { useState } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import { createAgent } from "@bun-mono/core-ui/ui-agent";
+import { createAgent } from "@projects/core-ui/ui-agent";
 
 import { defaultSetConfig } from "./schemas";
 import { loadAndMigrate } from "./storage";

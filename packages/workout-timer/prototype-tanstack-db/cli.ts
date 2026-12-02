@@ -1,6 +1,6 @@
 // PROTOTYPE — throwaway TUI shell. Drive the TanStack DB collections by hand and
 // watch the live state change. Run with: bun run prototype-tanstack-db/cli.ts
-// (or `bun --filter @bun-mono/workout-timer proto:db` from the repo root).
+// (or `bun --filter @projects/workout-timer proto:db` from the repo root).
 //
 // This shell is NOT meant to ship. Only collections.ts is potentially keepable.
 

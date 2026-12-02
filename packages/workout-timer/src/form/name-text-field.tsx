@@ -1,5 +1,5 @@
-import { Field, FieldError, FieldLabel } from "@bun-mono/core-ui/field";
-import { Input } from "@bun-mono/core-ui/input";
+import { Field, FieldError, FieldLabel } from "@projects/core-ui/field";
+import { Input } from "@projects/core-ui/input";
 
 import { firstStringError } from "./form-utils";
 

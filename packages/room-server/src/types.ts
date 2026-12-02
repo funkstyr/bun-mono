@@ -1,11 +1,11 @@
 import type { LibSQLDatabase } from "drizzle-orm/libsql";
 
-import type * as authSchema from "@bun-mono/db/schema/auth";
-import type * as roomSchema from "@bun-mono/db/schema/room";
-import type { EventEnvelope, IntentEnvelope } from "@bun-mono/room-protocol/envelope";
+import type * as authSchema from "@projects/db/schema/auth";
+import type * as roomSchema from "@projects/db/schema/room";
+import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
 
 // The drizzle client shape the room server talks to: the app's real schema
-// (auth + room tables). Both `@bun-mono/db`'s singleton and the per-test temp
+// (auth + room tables). Both `@projects/db`'s singleton and the per-test temp
 // databases are built from exactly these schema modules.
 export type RoomServerDb = LibSQLDatabase<typeof authSchema & typeof roomSchema>;
 

@@ -1,8 +1,8 @@
 import { useCallback } from "react";
 import type { JSX, ReactNode } from "react";
 
-import { Field, FieldLabel } from "@bun-mono/core-ui/field";
-import { Listbox, ListboxItem } from "@bun-mono/core-ui/listbox";
+import { Field, FieldLabel } from "@projects/core-ui/field";
+import { Listbox, ListboxItem } from "@projects/core-ui/listbox";
 
 import type { Card } from "../engine";
 import { cardKey, isRedSuit, rankLabel, SUIT_LABEL } from "./card-labels";

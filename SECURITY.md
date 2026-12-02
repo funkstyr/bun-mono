@@ -8,7 +8,7 @@ This is an experimental monorepo. Only the latest commit on `main` is supported;
 
 **Do not open a public issue for security problems.**
 
-Report privately through GitHub: go to the repository's **Security** tab → **Report a vulnerability** ([direct link](https://github.com/funkstyr/bun-mono/security/advisories/new)).
+Report privately through GitHub: go to the repository's **Security** tab → **Report a vulnerability** ([direct link](https://github.com/funkstyr/projects/security/advisories/new)).
 
 Please include:
 

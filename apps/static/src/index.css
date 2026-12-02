@@ -1,5 +1,5 @@
-@import "@bun-mono/core-ui/styles.css";
-@import "@bun-mono/idle-rpg/styles.css";
-@import "@bun-mono/tic-tac-toe/styles.css";
-@import "@bun-mono/royalty/styles.css";
-@import "@bun-mono/workout-timer/styles.css";
+@import "@projects/core-ui/styles.css";
+@import "@projects/idle-rpg/styles.css";
+@import "@projects/tic-tac-toe/styles.css";
+@import "@projects/royalty/styles.css";
+@import "@projects/workout-timer/styles.css";

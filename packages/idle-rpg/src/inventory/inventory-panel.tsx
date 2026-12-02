@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { Meter } from "@bun-mono/core-ui/meter";
+import { Meter } from "@projects/core-ui/meter";
 
 import { ITEM_IDS, ITEM_NAMES } from "../content/items";
 import { isTool } from "../content/tools";

@@ -1,7 +1,7 @@
 import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 
-import { user } from "@bun-mono/db/schema/auth";
-import { roomMember } from "@bun-mono/db/schema/room";
+import { user } from "@projects/db/schema/auth";
+import { roomMember } from "@projects/db/schema/room";
 
 import type { RoomServerDb } from "./types";
 

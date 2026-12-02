@@ -1,12 +1,12 @@
 import type { JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { Button } from "@projects/core-ui/button";
 import {
   Progress,
   ProgressIndicator,
   ProgressLabel,
   ProgressTrack,
-} from "@bun-mono/core-ui/progress";
+} from "@projects/core-ui/progress";
 
 import { getAction } from "../content/catalog";
 import { completionProgress } from "../engine/engine";

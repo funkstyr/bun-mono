@@ -1,5 +1,5 @@
 {
-  "name": "@bun-mono/{{name}}",
+  "name": "@projects/{{name}}",
   "version": "0.0.0",
   "private": true,
   "files": [
@@ -24,10 +24,10 @@
     "test": "vitest run"
   },
   "dependencies": {{#if useCoreUi}}{
-    "@bun-mono/core-ui": "workspace:*"
+    "@projects/core-ui": "workspace:*"
   }{{else}}{}{{/if}},
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
+    "@projects/config": "workspace:*",
     "@testing-library/react": "^16.3.2",
     "@types/react": "catalog:",
     "@types/react-dom": "19.2.3",

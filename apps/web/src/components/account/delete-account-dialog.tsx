@@ -10,10 +10,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@bun-mono/core-ui/alert-dialog";
-import { Field, FieldLabel } from "@bun-mono/core-ui/field";
-import { Input } from "@bun-mono/core-ui/input";
-import { toast } from "@bun-mono/core-ui/toast";
+} from "@projects/core-ui/alert-dialog";
+import { Field, FieldLabel } from "@projects/core-ui/field";
+import { Input } from "@projects/core-ui/input";
+import { toast } from "@projects/core-ui/toast";
 import { authClient } from "@/lib/auth-client";
 import { client } from "@/utils/orpc";
 

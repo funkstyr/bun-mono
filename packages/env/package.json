@@ -1,5 +1,5 @@
 {
-  "name": "@bun-mono/env",
+  "name": "@projects/env",
   "version": "0.0.0",
   "private": true,
   "files": [
@@ -32,7 +32,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
+    "@projects/config": "workspace:*",
     "@types/bun": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:"

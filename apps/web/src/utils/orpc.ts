@@ -4,9 +4,9 @@ import type { RouterClient } from "@orpc/server";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 
-import type { AppRouter } from "@bun-mono/api/routers/index";
-import { toast } from "@bun-mono/core-ui/toast";
-import { env } from "@bun-mono/env/web";
+import type { AppRouter } from "@projects/api/routers/index";
+import { toast } from "@projects/core-ui/toast";
+import { env } from "@projects/env/web";
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({

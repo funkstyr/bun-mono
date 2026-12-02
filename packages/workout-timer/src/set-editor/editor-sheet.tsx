@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useForm } from "@tanstack/react-form";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { Button } from "@projects/core-ui/button";
 import {
   Dialog,
   DialogClose,
@@ -9,7 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@bun-mono/core-ui/dialog";
+} from "@projects/core-ui/dialog";
 
 import { FieldError } from "../form/field-error";
 import { NameTextField } from "../form/name-text-field";

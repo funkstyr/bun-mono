@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { PlusIcon } from "lucide-react";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { Button } from "@projects/core-ui/button";
 import {
   Dialog,
   DialogClose,
@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@bun-mono/core-ui/dialog";
+} from "@projects/core-ui/dialog";
 
 import type { SavedSet } from "../schemas";
 import { setSummary } from "./set-summary";

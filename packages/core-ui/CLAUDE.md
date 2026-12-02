@@ -18,20 +18,20 @@ src/
 └── styles.css            # Tailwind layer + CSS vars (exported as ./styles.css)
 ```
 
-Each primitive is its own subpath export (`@bun-mono/core-ui/button`, `/card`, …) so consumers tree-shake naturally.
+Each primitive is its own subpath export (`@projects/core-ui/button`, `/card`, …) so consumers tree-shake naturally.
 
 ## Commands
 
 | Command                                      | Purpose        |
 | -------------------------------------------- | -------------- |
-| `bun --filter @bun-mono/core-ui dev`         | tsdown --watch |
-| `bun --filter @bun-mono/core-ui build`       | tsdown         |
-| `bun --filter @bun-mono/core-ui check-types` | tsc --build    |
+| `bun --filter @projects/core-ui dev`         | tsdown --watch |
+| `bun --filter @projects/core-ui build`       | tsdown         |
+| `bun --filter @projects/core-ui check-types` | tsc --build    |
 
 ## Conventions
 
 - **One primitive per file, one subpath export per primitive.** When adding a new primitive: create `src/<name>.tsx` and add the `./` export to `package.json` (`bun turbo gen export`). tsdown picks up every `src/*.ts(x)` automatically.
-- Imports from this package must use the subpath form (`@bun-mono/core-ui/button`), not a root import — there is no `.` export.
+- Imports from this package must use the subpath form (`@projects/core-ui/button`), not a root import — there is no `.` export.
 - Tailwind classes use the CSS vars in `styles.css`; theming flows through `theme-provider`.
 - `react`, `react-dom`, `tailwindcss`, `tw-animate-css`, and `lucide-react` are **peerDependencies** (versions from the root catalog) — don't add them to `dependencies`.
 - New primitives wrap the matching ui-sdk component (follow the `ui-sdk` skill); there is no shadcn CLI. For a link that looks like a button, put `buttonVariants(...)` on the router `Link` rather than rendering a `Button` as a link.

@@ -1,8 +1,8 @@
 import { useCallback } from "react";
 
-import { Field, FieldError, FieldLabel } from "@bun-mono/core-ui/field";
-import { Input } from "@bun-mono/core-ui/input";
-import { PasswordInput } from "@bun-mono/core-ui/password-input";
+import { Field, FieldError, FieldLabel } from "@projects/core-ui/field";
+import { Input } from "@projects/core-ui/input";
+import { PasswordInput } from "@projects/core-ui/password-input";
 
 type FieldErrorValue = { message?: string } | string | undefined;
 

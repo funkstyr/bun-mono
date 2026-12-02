@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@bun-mono/core-ui/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@projects/core-ui/tabs";
 
 import { ActionCard } from "../actions/action-card";
 import type { Action } from "../content/action";

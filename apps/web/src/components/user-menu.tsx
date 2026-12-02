@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { buttonVariants } from "@bun-mono/core-ui/button-variants";
+import { buttonVariants } from "@projects/core-ui/button-variants";
 import {
   Menu,
   MenuContent,
@@ -10,9 +10,9 @@ import {
   MenuItem,
   MenuSeparator,
   MenuTrigger,
-} from "@bun-mono/core-ui/menu";
-import { Skeleton } from "@bun-mono/core-ui/skeleton";
-import { toast } from "@bun-mono/core-ui/toast";
+} from "@projects/core-ui/menu";
+import { Skeleton } from "@projects/core-ui/skeleton";
+import { toast } from "@projects/core-ui/toast";
 import { authClient } from "@/lib/auth-client";
 
 export default function UserMenu() {

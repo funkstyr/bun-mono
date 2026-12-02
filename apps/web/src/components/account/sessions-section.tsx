@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
-import { toast } from "@bun-mono/core-ui/toast";
+import { Button } from "@projects/core-ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@projects/core-ui/card";
+import { toast } from "@projects/core-ui/toast";
 import { client, orpc } from "@/utils/orpc";
 
 type SessionItem = {

@@ -1,10 +1,10 @@
 import { useCallback, useState } from "react";
 import type { FormEvent, JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Field, FieldLabel } from "@bun-mono/core-ui/field";
-import { Input } from "@bun-mono/core-ui/input";
-import { NumberInput } from "@bun-mono/core-ui/number-input";
+import { Button } from "@projects/core-ui/button";
+import { Field, FieldLabel } from "@projects/core-ui/field";
+import { Input } from "@projects/core-ui/input";
+import { NumberInput } from "@projects/core-ui/number-input";
 import {
   Select,
   SelectContent,
@@ -12,7 +12,7 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@bun-mono/core-ui/select";
+} from "@projects/core-ui/select";
 
 import { ALL_SEATS } from "../engine";
 import type { Seat } from "../engine";

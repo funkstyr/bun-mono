@@ -1,8 +1,8 @@
 import { useCallback } from "react";
 import type { ReactNode } from "react";
 
-import { Field, FieldError, FieldLabel } from "@bun-mono/core-ui/field";
-import { NumberInput } from "@bun-mono/core-ui/number-input";
+import { Field, FieldError, FieldLabel } from "@projects/core-ui/field";
+import { NumberInput } from "@projects/core-ui/number-input";
 
 import { firstStringError } from "./form-utils";
 

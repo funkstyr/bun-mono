@@ -8,7 +8,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@bun-mono/core-ui/dialog";
+} from "@projects/core-ui/dialog";
 
 import type { SessionSummary } from "./storage";
 

@@ -1,9 +1,9 @@
 import { type } from "arktype";
 
-import { messageSentPayload } from "@bun-mono/room-protocol/chat";
-import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
-import { intentRejectedPayload, roomSnapshotPayload } from "@bun-mono/room-protocol/system";
-import type { IntentRejectedPayload, RoomSnapshotPayload } from "@bun-mono/room-protocol/system";
+import { messageSentPayload } from "@projects/room-protocol/chat";
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
+import { intentRejectedPayload, roomSnapshotPayload } from "@projects/room-protocol/system";
+import type { IntentRejectedPayload, RoomSnapshotPayload } from "@projects/room-protocol/system";
 
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";

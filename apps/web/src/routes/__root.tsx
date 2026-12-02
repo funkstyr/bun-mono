@@ -4,9 +4,9 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
-import { ThemeProvider } from "@bun-mono/core-ui/theme-provider";
-import { Toaster } from "@bun-mono/core-ui/toaster";
-import { startUiAgent } from "@bun-mono/core-ui/ui-agent";
+import { ThemeProvider } from "@projects/core-ui/theme-provider";
+import { Toaster } from "@projects/core-ui/toaster";
+import { startUiAgent } from "@projects/core-ui/ui-agent";
 import type { orpc } from "@/utils/orpc";
 
 import appCss from "../index.css?url";

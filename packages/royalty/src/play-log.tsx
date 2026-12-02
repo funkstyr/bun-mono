@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@bun-mono/core-ui/collapsible";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@projects/core-ui/collapsible";
 
 import { cardKey, handLabel, isRedSuit, rankLabel, SUIT_LABEL } from "./card/card-labels";
 import type { LogEntry, Seat } from "./engine";

@@ -3,10 +3,10 @@ import { ORPCError } from "@orpc/client";
 import { useForm } from "@tanstack/react-form";
 import { type } from "arktype";
 
-import { validateUsername } from "@bun-mono/api/lib/validate-username";
-import { Button } from "@bun-mono/core-ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
-import { toast } from "@bun-mono/core-ui/toast";
+import { validateUsername } from "@projects/api/lib/validate-username";
+import { Button } from "@projects/core-ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@projects/core-ui/card";
+import { toast } from "@projects/core-ui/toast";
 import { authClient } from "@/lib/auth-client";
 import { client } from "@/utils/orpc";
 

@@ -1,6 +1,6 @@
 # packages/room-protocol
 
-Wire protocol for realtime **Rooms**: arktype schemas for the intent/event envelopes, per-kind payloads, and shared limits. Pure, with no I/O, so both `@bun-mono/room-server` and web clients import it.
+Wire protocol for realtime **Rooms**: arktype schemas for the intent/event envelopes, per-kind payloads, and shared limits. Pure, with no I/O, so both `@projects/room-server` and web clients import it.
 
 Domain terms (Room, Member, Spectator, Intent, Event, durable/transient lanes) are defined in `apps/server/CONTEXT.md`.
 
@@ -27,10 +27,10 @@ Each module has a co-located `*.test.ts`.
 
 | Command                                            | Purpose        |
 | -------------------------------------------------- | -------------- |
-| `bun --filter @bun-mono/room-protocol dev`         | tsdown --watch |
-| `bun --filter @bun-mono/room-protocol build`       | tsdown         |
-| `bun --filter @bun-mono/room-protocol test`        | vitest run     |
-| `bun --filter @bun-mono/room-protocol check-types` | tsc --build    |
+| `bun --filter @projects/room-protocol dev`         | tsdown --watch |
+| `bun --filter @projects/room-protocol build`       | tsdown         |
+| `bun --filter @projects/room-protocol test`        | vitest run     |
+| `bun --filter @projects/room-protocol check-types` | tsc --build    |
 
 ## Conventions
 

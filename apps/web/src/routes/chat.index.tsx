@@ -3,9 +3,9 @@ import { isDefinedError } from "@orpc/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Card, CardContent } from "@bun-mono/core-ui/card";
-import { toast } from "@bun-mono/core-ui/toast";
+import { Button } from "@projects/core-ui/button";
+import { Card, CardContent } from "@projects/core-ui/card";
+import { toast } from "@projects/core-ui/toast";
 import { CapDialog } from "@/components/chat/cap-dialog";
 import type { CapErrorData } from "@/components/chat/cap-dialog";
 import { getUser } from "@/functions/get-user";

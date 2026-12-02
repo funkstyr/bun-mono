@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { ThemeToggle } from "@bun-mono/core-ui/theme-toggle";
+import { ThemeToggle } from "@projects/core-ui/theme-toggle";
 
 import UserMenu from "./user-menu";
 

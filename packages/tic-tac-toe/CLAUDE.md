@@ -24,14 +24,14 @@ src/
 
 | Command                                          | Purpose        |
 | ------------------------------------------------ | -------------- |
-| `bun --filter @bun-mono/tic-tac-toe dev`         | tsdown --watch |
-| `bun --filter @bun-mono/tic-tac-toe build`       | tsdown         |
-| `bun --filter @bun-mono/tic-tac-toe test`        | vitest run     |
-| `bun --filter @bun-mono/tic-tac-toe check-types` | tsc --build    |
+| `bun --filter @projects/tic-tac-toe dev`         | tsdown --watch |
+| `bun --filter @projects/tic-tac-toe build`       | tsdown         |
+| `bun --filter @projects/tic-tac-toe test`        | vitest run     |
+| `bun --filter @projects/tic-tac-toe check-types` | tsc --build    |
 
 ## Conventions
 
-- **Engine is pure** — same rule as `@bun-mono/royalty`. Tests must run without jsdom.
+- **Engine is pure** — same rule as `@projects/royalty`. Tests must run without jsdom.
 - `react`, `react-dom`, `tailwindcss` are peerDependencies.
 - Controls are ui-sdk via `core-ui` (`segmented-control`, `button`). Cell names carry their mark ("Cell 5, X"), so an agent reads the board from the cells; keep that shape (e2e matches it too).
 - App shell (`tic-tac-toe-app.tsx`) is what apps mount; route files in `apps/{web,static}` should be thin wrappers around it.

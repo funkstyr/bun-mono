@@ -18,7 +18,7 @@ import {
 import { useForm } from "@tanstack/react-form";
 import { type } from "arktype";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { Button } from "@projects/core-ui/button";
 import {
   Dialog,
   DialogClose,
@@ -26,7 +26,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@bun-mono/core-ui/dialog";
+} from "@projects/core-ui/dialog";
 
 import { NameTextField } from "../form/name-text-field";
 import { NumberField } from "../form/number-field";

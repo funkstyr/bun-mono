@@ -1,3 +1,3 @@
-import { nodePreset } from "@bun-mono/config/vitest";
+import { nodePreset } from "@projects/config/vitest";
 
 export default nodePreset();

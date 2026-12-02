@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { toast } from "@bun-mono/core-ui/toast";
+import { toast } from "@projects/core-ui/toast";
 
 import type { SavedSet, SavedWorkout } from "../schemas";
 import type { TimerAppNavigate } from "../timer-app";

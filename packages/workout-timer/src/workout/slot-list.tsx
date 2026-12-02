@@ -3,9 +3,9 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GripVerticalIcon, MoreVerticalIcon } from "lucide-react";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@bun-mono/core-ui/menu";
-import { cn } from "@bun-mono/core-ui/utils";
+import { Button } from "@projects/core-ui/button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@projects/core-ui/menu";
+import { cn } from "@projects/core-ui/utils";
 
 import type { SavedSet } from "../schemas";
 import { setSummary } from "./set-summary";

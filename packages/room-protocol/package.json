@@ -1,5 +1,5 @@
 {
-  "name": "@bun-mono/room-protocol",
+  "name": "@projects/room-protocol",
   "version": "0.0.0",
   "private": true,
   "files": [
@@ -47,7 +47,7 @@
     "arktype": "catalog:"
   },
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
+    "@projects/config": "workspace:*",
     "@types/bun": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

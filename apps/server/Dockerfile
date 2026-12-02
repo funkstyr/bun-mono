@@ -1,4 +1,4 @@
-# Dockerfile for bun-mono server
+# Dockerfile for projects server
 # Optimized multi-stage build for Docker deployment
 
 # Build stage
@@ -18,7 +18,7 @@ RUN bun install --frozen-lockfile
 COPY . .
 
 # Build the application
-RUN bun run build --filter=@bun-mono/server
+RUN bun run build --filter=@projects/server
 
 # Production stage
 FROM oven/bun:1-slim AS runner

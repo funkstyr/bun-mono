@@ -85,7 +85,7 @@ If a count lags because a sweep resolves on a real microtask after `TestClock.ad
 
 - [ ] **Step 3: Run to verify they fail**
 
-Run: `bun --filter @bun-mono/room-server test -- ttl`
+Run: `bun --filter @projects/room-server test -- ttl`
 Expected: FAIL — `sweepLoop` is not exported.
 
 - [ ] **Step 4: Implement `sweepLoop` and re-base `startTtlSweeper` on it in `ttl.ts`**
@@ -97,7 +97,7 @@ Expected: FAIL — `sweepLoop` is not exported.
 
 - [ ] **Step 5: Run tests and types**
 
-Run: `bun --filter @bun-mono/room-server test -- ttl && bun --filter @bun-mono/room-server check-types && bun --filter server check-types`
+Run: `bun --filter @projects/room-server test -- ttl && bun --filter @projects/room-server check-types && bun --filter server check-types`
 Expected: PASS; `apps/server` compiles unchanged.
 
 - [ ] **Step 6: Note the convention in `packages/room-server/CLAUDE.md`**
@@ -170,14 +170,14 @@ it.effect("Clock.currentTimeMillis reads the injected now", () =>
 
 - [ ] **Step 2: Run to verify they fail**
 
-Run: `bun --filter @bun-mono/room-server test -- actor-clock auth-revalidate`
+Run: `bun --filter @projects/room-server test -- actor-clock auth-revalidate`
 Expected: FAIL — `clockFromNow` / `checkSession` not exported.
 
 - [ ] **Step 3: Implement `actor-clock.ts` and `auth-revalidate.ts`** per the Interfaces block.
 
 - [ ] **Step 4: Run the new tests**
 
-Run: `bun --filter @bun-mono/room-server test -- actor-clock auth-revalidate`
+Run: `bun --filter @projects/room-server test -- actor-clock auth-revalidate`
 Expected: PASS.
 
 - [ ] **Step 5: Wire into `RoomActor`**
@@ -189,7 +189,7 @@ Expected: PASS.
 
 - [ ] **Step 6: Run the actor suites — the Clock bridge proof**
 
-Run: `bun --filter @bun-mono/room-server test && bun --filter @bun-mono/room-server check-types`
+Run: `bun --filter @projects/room-server test && bun --filter @projects/room-server check-types`
 Expected: PASS with **no edits** to `room-actor.session-loss.test.ts` (its `"calls the per-conn revalidator at most once per ~60s"` test drives `now`, which now reaches `Cache` through `clockFromNow`).
 
 - [ ] **Step 7: Commit**
@@ -245,7 +245,7 @@ Use the existing snapshot reader helpers in `_room-actor-test-utils.ts` (whateve
 
 - [ ] **Step 2: Run them against current code**
 
-Run: `bun --filter @bun-mono/room-server test -- room-actor.attach room-actor.rehydrate`
+Run: `bun --filter @projects/room-server test -- room-actor.attach room-actor.rehydrate`
 Expected: PASS (regression pins). If either fails on current code, stop and report — that's a pre-existing bug, not part of this refactor.
 
 - [ ] **Step 3: Replace the admission chain**
@@ -258,7 +258,7 @@ Expected: PASS (regression pins). If either fails on current code, stop and repo
 
 - [ ] **Step 5: Run the full package suite**
 
-Run: `bun --filter @bun-mono/room-server test && bun --filter @bun-mono/room-server check-types && wc -l packages/room-server/src/room-actor.ts`
+Run: `bun --filter @projects/room-server test && bun --filter @projects/room-server check-types && wc -l packages/room-server/src/room-actor.ts`
 Expected: PASS, including the existing `"admits only once across two concurrent first-attaches…"` and `"…different users into different slots"`; line count ≤ 781.
 
 - [ ] **Step 6: Commit**
@@ -273,5 +273,5 @@ git commit -m "refactor(room-server): serialise admission and rehydrate with Eff
 ## Branch finish
 
 - [ ] Run `bun check` from the repo root. Expected: all green (types, oxlint + anti-slop, oxfmt, knip, sherif, tests incl. `apps/server` `test:bun` WS integration, build, doctor, db:check).
-- [ ] `bun --filter @bun-mono/room-server build` and confirm `dist/` still emits every entry in `package.json#exports`.
+- [ ] `bun --filter @projects/room-server build` and confirm `dist/` still emits every entry in `package.json#exports`.
 - [ ] Per the bundle-refactor-commits preference, offer to squash the three commits into one `refactor: room-server effect adoption (sweeper, auth cache, actor locks)` before opening a PR.

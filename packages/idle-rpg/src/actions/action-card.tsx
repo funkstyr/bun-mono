@@ -1,8 +1,8 @@
 import { useCallback, useId } from "react";
 import type { JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
+import { Button } from "@projects/core-ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@projects/core-ui/card";
 
 import type { Action, ItemStack } from "../content/action";
 import { ITEM_NAMES } from "../content/items";

@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { createAgent } from "@bun-mono/core-ui/ui-agent";
+import { createAgent } from "@projects/core-ui/ui-agent";
 
 import { CapDialog } from "./cap-dialog";
 import { LeaveRoomDialog } from "./leave-room-dialog";

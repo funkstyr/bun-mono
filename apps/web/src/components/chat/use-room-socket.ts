@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "@tanstack/react-store";
 import { PartySocket } from "partysocket";
 
-import { toast } from "@bun-mono/core-ui/toast";
-import { env } from "@bun-mono/env/web";
-import type { IntentEnvelope } from "@bun-mono/room-protocol/envelope";
-import { decodeEvent } from "@bun-mono/room-protocol/kinds";
-import { SEND_RATE_LIMIT_COUNT, SEND_RATE_LIMIT_WINDOW_MS } from "@bun-mono/room-protocol/limits";
+import { toast } from "@projects/core-ui/toast";
+import { env } from "@projects/env/web";
+import type { IntentEnvelope } from "@projects/room-protocol/envelope";
+import { decodeEvent } from "@projects/room-protocol/kinds";
+import { SEND_RATE_LIMIT_COUNT, SEND_RATE_LIMIT_WINDOW_MS } from "@projects/room-protocol/limits";
 
 import { createKeyedTimers } from "./keyed-timers";
 import { isChatTyping, isIntentRejected } from "./room-events";

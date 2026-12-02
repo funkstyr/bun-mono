@@ -30,10 +30,10 @@ src/
 
 | Command                                      | Purpose        |
 | -------------------------------------------- | -------------- |
-| `bun --filter @bun-mono/royalty dev`         | tsdown --watch |
-| `bun --filter @bun-mono/royalty build`       | tsdown         |
-| `bun --filter @bun-mono/royalty test`        | vitest run     |
-| `bun --filter @bun-mono/royalty check-types` | tsc --build    |
+| `bun --filter @projects/royalty dev`         | tsdown --watch |
+| `bun --filter @projects/royalty build`       | tsdown         |
+| `bun --filter @projects/royalty test`        | vitest run     |
+| `bun --filter @projects/royalty check-types` | tsc --build    |
 
 ## Conventions
 
@@ -41,5 +41,5 @@ src/
 - **React glue lives in hooks** (`use-game.ts`) — UI components stay dumb.
 - **Card primitives** in `src/card/` are reusable across games — extend rather than fork.
 - `react`, `react-dom`, `tailwindcss` are peerDependencies.
-- **Agent-operable UI (ui-sdk via `@bun-mono/core-ui`).** A hand you pick from is a multiple `HandListbox` (values are `cardKey`s; unplayable cards are disabled options). Its visible label carries the turn and the hand to beat, so the listbox name is the game state an agent needs. Opponent card counts and tribute progress are `Meter`s named with the seat's state. Game over and the session summary are real dialogs, so an agent reads their text. Labels must not be word-subsets of each other: the Play button reads "Play cards" to agents because of "Play log". Update `apps/e2e/tests/royalty` when a control is renamed.
+- **Agent-operable UI (ui-sdk via `@projects/core-ui`).** A hand you pick from is a multiple `HandListbox` (values are `cardKey`s; unplayable cards are disabled options). Its visible label carries the turn and the hand to beat, so the listbox name is the game state an agent needs. Opponent card counts and tribute progress are `Meter`s named with the seat's state. Game over and the session summary are real dialogs, so an agent reads their text. Labels must not be word-subsets of each other: the Play button reads "Play cards" to agents because of "Play log". Update `apps/e2e/tests/royalty` when a control is renamed.
 - Domain language (rounds, hands, royalty) lives in this package's `CONTEXT.md` — keep terminology aligned.

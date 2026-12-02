@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { nodePreset } from "@bun-mono/config/vitest";
+import { nodePreset } from "@projects/config/vitest";
 
 const globalSetupFile = fileURLToPath(new URL("./src/__tests__/_global-setup.ts", import.meta.url));
 
@@ -14,8 +14,8 @@ export default nodePreset({
   // No vitest tests live in src/ today; integration coverage is under `test-bun/`.
   passWithNoTests: true,
   globalSetup: [globalSetupFile],
-  // Inject env BEFORE any test module loads — `@bun-mono/env/server` reads
-  // `process.env` at module init, and `@bun-mono/db` opens libsql in the same tick.
+  // Inject env BEFORE any test module loads — `@projects/env/server` reads
+  // `process.env` at module init, and `@projects/db` opens libsql in the same tick.
   env: {
     DATABASE_URL: `file:${testDbPath}`,
     BETTER_AUTH_SECRET: "test-secret-32-chars-long-1234567",

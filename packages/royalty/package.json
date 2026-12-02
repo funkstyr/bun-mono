@@ -1,5 +1,5 @@
 {
-  "name": "@bun-mono/royalty",
+  "name": "@projects/royalty",
   "version": "0.0.0",
   "private": true,
   "files": [
@@ -37,10 +37,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bun-mono/core-ui": "workspace:*"
+    "@projects/core-ui": "workspace:*"
   },
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
+    "@projects/config": "workspace:*",
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

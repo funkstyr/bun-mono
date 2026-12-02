@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTheme } from "next-themes";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@projects/core-ui/card";
 import {
   Select,
   SelectContent,
@@ -9,8 +9,8 @@ import {
   SelectLabel,
   SelectTrigger,
   SelectValue,
-} from "@bun-mono/core-ui/select";
-import { useIsClient } from "@bun-mono/core-ui/use-is-client";
+} from "@projects/core-ui/select";
+import { useIsClient } from "@projects/core-ui/use-is-client";
 
 const OPTIONS = [
   { value: "light", label: "Light" },

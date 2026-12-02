@@ -1,4 +1,4 @@
-# Dockerfile for bun-mono TanStack Start app
+# Dockerfile for projects TanStack Start app
 # Optimized multi-stage build for Docker deployment
 
 FROM oven/bun:1 AS builder

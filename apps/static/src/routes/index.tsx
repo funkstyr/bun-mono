@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { buttonVariants } from "@bun-mono/core-ui/button-variants";
-import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
+import { buttonVariants } from "@projects/core-ui/button-variants";
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@projects/core-ui/card";
 
 export const Route = createFileRoute("/")({
   component: RouteComponent,
@@ -14,12 +14,12 @@ const linkButtonClassName = buttonVariants({ variant: "outline", size: "sm" });
 
 function RouteComponent() {
   useEffect(() => {
-    document.title = "bun-mono showcase";
+    document.title = "Project Showcase";
   }, []);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
-      <h1 className="mb-6 text-lg font-medium">bun-mono showcase</h1>
+      <h1 className="mb-6 text-lg font-medium">Project Showcase</h1>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card>

@@ -7,7 +7,7 @@ import {
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { createAgent } from "@bun-mono/core-ui/ui-agent";
+import { createAgent } from "@projects/core-ui/ui-agent";
 
 import SignInForm from "./sign-in-form";
 import SignUpForm from "./sign-up-form";

@@ -27,7 +27,7 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
       {
         type: "input",
         name: "name",
-        message: "Package name (kebab-case, becomes @bun-mono/<name>):",
+        message: "Package name (kebab-case, becomes @projects/<name>):",
         validate: (input: string) =>
           /^[a-z][a-z0-9-]*$/.test(input) || "Must be kebab-case starting with a letter",
       },
@@ -43,7 +43,7 @@ export default function generator(plop: PlopTypes.NodePlopAPI): void {
       {
         type: "confirm",
         name: "useCoreUi",
-        message: "Depend on @bun-mono/core-ui? (ignored for lib flavor)",
+        message: "Depend on @projects/core-ui? (ignored for lib flavor)",
         default: true,
       },
     ],

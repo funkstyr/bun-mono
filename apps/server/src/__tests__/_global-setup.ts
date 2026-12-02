@@ -2,7 +2,7 @@ import { createClient } from "@libsql/client";
 import { mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { applyMigrations } from "@bun-mono/db/test-migrate";
+import { applyMigrations } from "@projects/db/test-migrate";
 
 const here = import.meta.dirname;
 const tmpDir = resolve(here, "../../.vitest-tmp");

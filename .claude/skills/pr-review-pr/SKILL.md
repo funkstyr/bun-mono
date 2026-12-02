@@ -1,6 +1,6 @@
 ---
 name: pr-review-pr
-description: Review an open GitHub PR against bun-mono's house style, TypeScript conventions, test discipline, and security baselines. Fetches the diff via `gh pr diff`, runs the review locally, then optionally posts the report as a single PR review (approve / request-changes / comment). Use when reviewing someone else's PR, asked to "review PR #N", "review that pull request", or "post a review on PR #…".
+description: Review an open GitHub PR against projects's house style, TypeScript conventions, test discipline, and security baselines. Fetches the diff via `gh pr diff`, runs the review locally, then optionally posts the report as a single PR review (approve / request-changes / comment). Use when reviewing someone else's PR, asked to "review PR #N", "review that pull request", or "post a review on PR #…".
 ---
 
 # Active PR review

@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import type { JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Confetti } from "@bun-mono/core-ui/confetti";
-import { cn } from "@bun-mono/core-ui/utils";
+import { Button } from "@projects/core-ui/button";
+import { Confetti } from "@projects/core-ui/confetti";
+import { cn } from "@projects/core-ui/utils";
 
 import type { Cell, Difficulty, GameStatus, Side } from "./engine";
 import type { Score } from "./storage";

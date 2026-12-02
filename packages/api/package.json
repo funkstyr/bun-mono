@@ -1,5 +1,5 @@
 {
-  "name": "@bun-mono/api",
+  "name": "@projects/api",
   "version": "0.0.0",
   "private": true,
   "files": [
@@ -24,18 +24,18 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bun-mono/auth": "workspace:*",
-    "@bun-mono/db": "workspace:*",
-    "@bun-mono/room-protocol": "workspace:*",
-    "@bun-mono/room-server": "workspace:*",
     "@orpc/server": "catalog:",
+    "@projects/auth": "workspace:*",
+    "@projects/db": "workspace:*",
+    "@projects/room-protocol": "workspace:*",
+    "@projects/room-server": "workspace:*",
     "arktype": "catalog:",
     "drizzle-orm": "^0.45.2",
     "nanoid": "catalog:",
     "ua-parser-js": "^2.0.10"
   },
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
+    "@projects/config": "workspace:*",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "jsdom": "catalog:",

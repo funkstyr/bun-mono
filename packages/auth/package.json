@@ -1,5 +1,5 @@
 {
-  "name": "@bun-mono/auth",
+  "name": "@projects/auth",
   "version": "0.0.0",
   "private": true,
   "files": [
@@ -23,13 +23,13 @@
     "check-types": "tsc --build"
   },
   "dependencies": {
-    "@bun-mono/db": "workspace:*",
-    "@bun-mono/env": "workspace:*",
+    "@projects/db": "workspace:*",
+    "@projects/env": "workspace:*",
     "better-auth": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
+    "@projects/config": "workspace:*",
     "tsdown": "catalog:",
     "typescript": "catalog:"
   }

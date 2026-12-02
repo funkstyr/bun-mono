@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { JSX } from "react";
 
-import { useIsClient } from "@bun-mono/core-ui/use-is-client";
+import { useIsClient } from "@projects/core-ui/use-is-client";
 
 import { DifficultySelector } from "./difficulty-selector";
 import type { Difficulty, Side } from "./engine";

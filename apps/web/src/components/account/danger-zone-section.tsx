@@ -1,4 +1,4 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@projects/core-ui/card";
 
 import { DeleteAccountDialog } from "./delete-account-dialog";
 

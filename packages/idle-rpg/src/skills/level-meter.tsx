@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import type { JSX } from "react";
 
-import { Meter } from "@bun-mono/core-ui/meter";
+import { Meter } from "@projects/core-ui/meter";
 
 import { SKILL_NAMES } from "../content/skills";
 import type { SkillId } from "../content/skills";

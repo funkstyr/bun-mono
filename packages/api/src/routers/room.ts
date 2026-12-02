@@ -3,12 +3,12 @@ import { type } from "arktype";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
 
-import { db } from "@bun-mono/db";
-import { room, roomMember } from "@bun-mono/db/schema/room";
-import type { RoomKind } from "@bun-mono/db/schema/room";
-import { MEMBERSHIP_CAP } from "@bun-mono/room-protocol/limits";
-import { countMembershipsForUser } from "@bun-mono/room-server/member-presence";
-import { getOrCreateActorBySlug } from "@bun-mono/room-server/room-registry";
+import { db } from "@projects/db";
+import { room, roomMember } from "@projects/db/schema/room";
+import type { RoomKind } from "@projects/db/schema/room";
+import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
+import { countMembershipsForUser } from "@projects/room-server/member-presence";
+import { getOrCreateActorBySlug } from "@projects/room-server/room-registry";
 
 import { protectedProcedure } from "../index";
 

@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Field, FieldDescription, FieldLabel } from "@bun-mono/core-ui/field";
-import { Textarea } from "@bun-mono/core-ui/textarea";
+import { Button } from "@projects/core-ui/button";
+import { Field, FieldDescription, FieldLabel } from "@projects/core-ui/field";
+import { Textarea } from "@projects/core-ui/textarea";
 
 type Props = {
   onSend: (text: string) => void;

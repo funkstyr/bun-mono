@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
-import { Confetti } from "@bun-mono/core-ui/confetti";
-import { Dialog, DialogClose, DialogContent, DialogTitle } from "@bun-mono/core-ui/dialog";
+import { Confetti } from "@projects/core-ui/confetti";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@projects/core-ui/dialog";
 
 import type { Seat, Title } from "./engine";
 import { SEATS, TITLE_LABEL } from "./seat/seat-utils";

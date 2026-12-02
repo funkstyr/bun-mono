@@ -14,20 +14,20 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import type { WSMessageReceive } from "hono/ws";
 
-import { createContext } from "@bun-mono/api/context";
-import { appRouter } from "@bun-mono/api/routers/index";
-import { auth } from "@bun-mono/auth";
-import { env } from "@bun-mono/env/server";
-import { iterateActors } from "@bun-mono/room-server/room-registry";
-import { startTtlSweeper } from "@bun-mono/room-server/ttl";
+import { createContext } from "@projects/api/context";
+import { appRouter } from "@projects/api/routers/index";
+import { auth } from "@projects/auth";
+import { env } from "@projects/env/server";
+import { iterateActors } from "@projects/room-server/room-registry";
+import { startTtlSweeper } from "@projects/room-server/ttl";
 import {
   authoriseRoomUpgrade,
   buildAuthRevalidator,
   onRoomClose,
   onRoomMessage,
   onRoomOpen,
-} from "@bun-mono/room-server/ws-upgrade";
-import type { RoomUpgradeContext, WsClose, WsSend } from "@bun-mono/room-server/ws-upgrade";
+} from "@projects/room-server/ws-upgrade";
+import type { RoomUpgradeContext, WsClose, WsSend } from "@projects/room-server/ws-upgrade";
 
 const { upgradeWebSocket, websocket } = createBunWebSocket<ServerWebSocket<RoomUpgradeContext>>();
 

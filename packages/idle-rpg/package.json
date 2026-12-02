@@ -1,5 +1,5 @@
 {
-  "name": "@bun-mono/idle-rpg",
+  "name": "@projects/idle-rpg",
   "version": "0.0.0",
   "private": true,
   "files": [
@@ -24,13 +24,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bun-mono/core-ui": "workspace:*",
+    "@projects/core-ui": "workspace:*",
     "@tanstack/db": "catalog:",
     "@tanstack/react-db": "catalog:",
     "arktype": "catalog:"
   },
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
+    "@projects/config": "workspace:*",
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

@@ -63,13 +63,13 @@ Sometimes the problem isn't in the app: a component does something its docs page
 
 Offer once for each bug. Never file an issue, or comment on one, without a yes from the user. [references/report-a-bug.md](references/report-a-bug.md) has the steps: check it's ours, look for an existing issue, write it, show it, then file it.
 
-## In bun-mono
+## In projects
 
 Vendored from `@ui-sdk/core@0.1.0-beta.23`'s `skills/ui-sdk`. When bumping ui-sdk in `packages/core-ui`, re-copy this folder and keep this section.
 
-- **ui-sdk is a dependency of `@bun-mono/core-ui` only.** Apps and game packages don't import `@ui-sdk/*`: they use the styled wrappers (`select`, `field`, `input`, `textarea`, `password-input`, `number-input`, `button`, `dialog`, `alert-dialog`, `menu`, `tabs`, `segmented-control`, `toggle`, `progress`, `meter`, `listbox`, `collapsible`, `theme-toggle`, `toaster`, `toast` under `@bun-mono/core-ui/`) and the bridge (`@bun-mono/core-ui/ui-agent`). A missing ui-sdk component gets a wrapper in core-ui first.
+- **ui-sdk is a dependency of `@projects/core-ui` only.** Apps and game packages don't import `@ui-sdk/*`: they use the styled wrappers (`select`, `field`, `input`, `textarea`, `password-input`, `number-input`, `button`, `dialog`, `alert-dialog`, `menu`, `tabs`, `segmented-control`, `toggle`, `progress`, `meter`, `listbox`, `collapsible`, `theme-toggle`, `toaster`, `toast` under `@projects/core-ui/`) and the bridge (`@projects/core-ui/ui-agent`). A missing ui-sdk component gets a wrapper in core-ui first.
 - **Docs live under the package that installs them:** `packages/core-ui/node_modules/@ui-sdk/react/docs/llms.txt`, not the repo root.
 - **The bridge starts once per app** in `apps/web/src/routes/__root.tsx` and `apps/static/src/routes/__root.tsx` via `startUiAgent()`. In dev it is also `window.uiAgent`, so a browser tool can call `uiAgent.snapshot()`. Steps on `data-agent-confirm` controls are refused until the app has a confirm UI.
-- **Agent tests** add `@bun-mono/config/vitest-setup-ui-sdk` to vitest `setupFiles` for the jsdom stubs (see `packages/workout-timer/vitest.config.ts`). Examples: `apps/web/src/components/account/account-agent.test.tsx`, `packages/workout-timer/src/timer-app-agent.test.tsx`.
-- **Report outcomes with `toast` from `@bun-mono/core-ui/toast`.** Toasts are in the snapshot, so an agent reads whether its action worked; a toast's `action` is pressable.
+- **Agent tests** add `@projects/config/vitest-setup-ui-sdk` to vitest `setupFiles` for the jsdom stubs (see `packages/workout-timer/vitest.config.ts`). Examples: `apps/web/src/components/account/account-agent.test.tsx`, `packages/workout-timer/src/timer-app-agent.test.tsx`.
+- **Report outcomes with `toast` from `@projects/core-ui/toast`.** Toasts are in the snapshot, so an agent reads whether its action worked; a toast's `action` is pressable.
 - **The bridge only sees ui-sdk parts.** A raw `<button>` or `<input>` on the same page is invisible to `snapshot()`.
