@@ -26,14 +26,14 @@
   "dependencies": {
     "@bun-mono/core-ui": "workspace:*",
     "@tanstack/db": "catalog:",
-    "@tanstack/react-db": "catalog:"
+    "@tanstack/react-db": "catalog:",
+    "arktype": "catalog:"
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "arktype": "catalog:",
     "jsdom": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

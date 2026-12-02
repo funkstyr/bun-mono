@@ -22,6 +22,8 @@ export type Save = {
   items: Readonly<Partial<Record<ItemId, number>>>;
   activeAction: ActiveAction | null;
   stopReason: StopReason | null;
+  // When Completions were last credited; null until the first one.
+  lastSettledAt: number | null;
 };
 
 export type SettleResult = {
@@ -40,7 +42,7 @@ const NO_XP: Readonly<Record<SkillId, number>> = {
 };
 
 export function emptySave(): Save {
-  return { xp: NO_XP, items: {}, activeAction: null, stopReason: null };
+  return { xp: NO_XP, items: {}, activeAction: null, stopReason: null, lastSettledAt: null };
 }
 
 export function startRefusal(save: Save, action: Action): StartRefusal | null {
@@ -113,13 +115,15 @@ export function settle(save: Save, now: number): SettleResult {
     return { save, completions: 0 };
   }
 
+  const creditedTo = from + completions * intervalMs;
+
   return {
     save: {
       xp: { ...save.xp, [action.skill]: save.xp[action.skill] + completions * action.xp },
       items,
-      activeAction:
-        short === null ? { ...active, lastSettledAt: from + completions * intervalMs } : null,
+      activeAction: short === null ? { ...active, lastSettledAt: creditedTo } : null,
       stopReason: short === null ? save.stopReason : { kind: "out-of", item: short },
+      lastSettledAt: completions > 0 ? creditedTo : save.lastSettledAt,
     },
     completions,
   };

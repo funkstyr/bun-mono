@@ -13,6 +13,8 @@ const ACTIVE_KEY = "active";
 
 const STOP_REASON_KEY = "last";
 
+const META_KEY = "meta";
+
 type SkillRow = { id: SkillId; xp: number };
 
 type ItemRow = { id: ItemId; count: number };
@@ -25,6 +27,26 @@ type ActiveActionRow = {
 };
 
 type StopReasonRow = { id: typeof STOP_REASON_KEY; reason: StopReason };
+
+// Whole-Save identity for future sync (ADR 0008): a device-made saveId and a
+// revision bumped on every change. Rows themselves are keyed by domain ids only.
+type MetaRow = {
+  id: typeof META_KEY;
+  saveId: string;
+  revision: number;
+  lastSettledAt: number | null;
+};
+
+export type SaveMeta = { saveId: string; revision: number };
+
+// Every row of a Save, as `replaceSave` writes it.
+export type StoredSave = {
+  meta: SaveMeta & { lastSettledAt: number | null };
+  skills: ReadonlyArray<SkillRow>;
+  items: ReadonlyArray<ItemRow>;
+  activeAction: Omit<ActiveActionRow, "id"> | null;
+  stopReason: StopReason | null;
+};
 
 type RowCollection<TRow extends object, TKey extends string> = Collection<
   TRow,
@@ -39,6 +61,7 @@ export type SaveStore = {
   items: RowCollection<ItemRow, ItemId>;
   activeAction: RowCollection<ActiveActionRow, typeof ACTIVE_KEY>;
   stopReason: RowCollection<StopReasonRow, typeof STOP_REASON_KEY>;
+  meta: RowCollection<MetaRow, typeof META_KEY>;
 };
 
 export type SaveRows = {
@@ -46,10 +69,11 @@ export type SaveRows = {
   items: ReadonlyArray<ItemRow>;
   activeAction: ReadonlyArray<ActiveActionRow>;
   stopReason: ReadonlyArray<StopReasonRow>;
+  meta: ReadonlyArray<MetaRow>;
 };
 
 export function createSaveStore(storageKeyPrefix = "idle-rpg"): SaveStore {
-  return {
+  const store: SaveStore = {
     skills: createCollection(
       localStorageCollectionOptions<SkillRow, SkillId>({
         storageKey: `${storageKeyPrefix}:skills`,
@@ -78,7 +102,25 @@ export function createSaveStore(storageKeyPrefix = "idle-rpg"): SaveStore {
         startSync: true,
       }),
     ),
+    meta: createCollection(
+      localStorageCollectionOptions<MetaRow, typeof META_KEY>({
+        storageKey: `${storageKeyPrefix}:meta`,
+        getKey: (row) => row.id,
+        startSync: true,
+      }),
+    ),
   };
+
+  if (!store.meta.has(META_KEY)) {
+    store.meta.insert({
+      id: META_KEY,
+      saveId: crypto.randomUUID(),
+      revision: 0,
+      lastSettledAt: null,
+    });
+  }
+
+  return store;
 }
 
 export function saveFromRows(rows: SaveRows): Save {
@@ -97,6 +139,7 @@ export function saveFromRows(rows: SaveRows): Save {
             lastSettledAt: active.lastSettledAt,
           },
     stopReason: rows.stopReason[0]?.reason ?? null,
+    lastSettledAt: rows.meta[0]?.lastSettledAt ?? null,
   };
 }
 
@@ -106,10 +149,24 @@ export function readSave(store: SaveStore): Save {
     items: store.items.toArray,
     activeAction: store.activeAction.toArray,
     stopReason: store.stopReason.toArray,
+    meta: store.meta.toArray,
   });
 }
 
+export function readMeta(store: SaveStore): SaveMeta {
+  const meta = store.meta.get(META_KEY);
+
+  if (meta === undefined) {
+    throw new Error("Save store has no meta row");
+  }
+
+  return { saveId: meta.saveId, revision: meta.revision };
+}
+
+// Writes what changed between two Saves and, if anything did, bumps the revision.
 export function writeSave(store: SaveStore, previous: Save, next: Save): void {
+  let changed = false;
+
   for (const skill of SKILL_IDS) {
     const xp = next.xp[skill];
 
@@ -118,6 +175,8 @@ export function writeSave(store: SaveStore, previous: Save, next: Save): void {
     }
 
     upsert(store.skills, { id: skill, xp });
+
+    changed = true;
   }
 
   for (const item of ITEM_IDS) {
@@ -132,6 +191,8 @@ export function writeSave(store: SaveStore, previous: Save, next: Save): void {
     }
 
     upsert(store.items, { id: item, count });
+
+    changed = true;
   }
 
   if (next.activeAction !== previous.activeAction) {
@@ -140,6 +201,8 @@ export function writeSave(store: SaveStore, previous: Save, next: Save): void {
     } else {
       upsert(store.activeAction, { id: ACTIVE_KEY, ...next.activeAction });
     }
+
+    changed = true;
   }
 
   if (next.stopReason !== previous.stopReason) {
@@ -148,6 +211,59 @@ export function writeSave(store: SaveStore, previous: Save, next: Save): void {
     } else {
       upsert(store.stopReason, { id: STOP_REASON_KEY, reason: next.stopReason });
     }
+
+    changed = true;
+  }
+
+  if (next.lastSettledAt !== previous.lastSettledAt) {
+    changed = true;
+  }
+
+  if (changed) {
+    const meta = store.meta.get(META_KEY);
+
+    upsert(store.meta, {
+      id: META_KEY,
+      saveId: meta?.saveId ?? crypto.randomUUID(),
+      revision: (meta?.revision ?? 0) + 1,
+      lastSettledAt: next.lastSettledAt,
+    });
+  }
+}
+
+// Makes the store hold exactly `stored`: rows it lacks are deleted.
+export function replaceSave(store: SaveStore, stored: StoredSave): void {
+  replaceRows(store.skills, stored.skills);
+
+  replaceRows(store.items, stored.items);
+
+  replaceRows(
+    store.activeAction,
+    stored.activeAction === null ? [] : [{ id: ACTIVE_KEY, ...stored.activeAction }],
+  );
+
+  replaceRows(
+    store.stopReason,
+    stored.stopReason === null ? [] : [{ id: STOP_REASON_KEY, reason: stored.stopReason }],
+  );
+
+  replaceRows(store.meta, [{ id: META_KEY, ...stored.meta }]);
+}
+
+function replaceRows<TRow extends { id: TKey }, TKey extends string>(
+  collection: RowCollection<TRow, TKey>,
+  rows: ReadonlyArray<TRow>,
+): void {
+  const keep = new Set(rows.map((row) => row.id));
+
+  for (const row of collection.toArray) {
+    if (!keep.has(row.id)) {
+      collection.delete(row.id);
+    }
+  }
+
+  for (const row of rows) {
+    upsert(collection, row);
   }
 }
 

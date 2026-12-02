@@ -41,6 +41,7 @@ test("a new Save has no Active Action, no Items and 0 XP", () => {
     items: {},
     activeAction: null,
     stopReason: null,
+    lastSettledAt: null,
   });
 });
 
@@ -396,4 +397,22 @@ test("settling an hour of mining in small steps gives the same Save as settling 
   stepped = settle(stepped, T0 + 3_600_000).save;
 
   expect(stepped).toEqual(settle(started, T0 + 3_600_000).save);
+});
+
+test("a settle that credits Completions records when it credited them", () => {
+  const started = startAction(emptySave(), "mine-copper-ore", T0);
+
+  const { save } = settle(started, T0 + 2.5 * COPPER.intervalMs);
+
+  expect(save.lastSettledAt).toBe(T0 + 2 * COPPER.intervalMs);
+});
+
+test("lastSettledAt is kept when an Action ends and when nothing is credited", () => {
+  const started = startAction(holding({ "copper-ore": 1, "tin-ore": 1 }), "smelt-bronze-bar", T0);
+  const ended = settle(started, T0 + 5 * BRONZE.intervalMs).save;
+
+  expect(ended.lastSettledAt).toBe(T0 + BRONZE.intervalMs);
+  expect(settle(ended, T0 + 99 * BRONZE.intervalMs).save.lastSettledAt).toBe(
+    T0 + BRONZE.intervalMs,
+  );
 });
