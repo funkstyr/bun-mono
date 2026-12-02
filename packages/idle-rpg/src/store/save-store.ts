@@ -7,9 +7,11 @@ import type { ItemId } from "../content/items";
 import { SKILL_IDS } from "../content/skills";
 import type { SkillId } from "../content/skills";
 import { emptySave } from "../engine/engine";
-import type { Save } from "../engine/engine";
+import type { Save, StopReason } from "../engine/engine";
 
 const ACTIVE_KEY = "active";
+
+const STOP_REASON_KEY = "last";
 
 type SkillRow = { id: SkillId; xp: number };
 
@@ -21,6 +23,8 @@ type ActiveActionRow = {
   startedAt: number;
   lastSettledAt: number;
 };
+
+type StopReasonRow = { id: typeof STOP_REASON_KEY; reason: StopReason };
 
 type RowCollection<TRow extends object, TKey extends string> = Collection<
   TRow,
@@ -34,12 +38,14 @@ export type SaveStore = {
   skills: RowCollection<SkillRow, SkillId>;
   items: RowCollection<ItemRow, ItemId>;
   activeAction: RowCollection<ActiveActionRow, typeof ACTIVE_KEY>;
+  stopReason: RowCollection<StopReasonRow, typeof STOP_REASON_KEY>;
 };
 
 export type SaveRows = {
   skills: ReadonlyArray<SkillRow>;
   items: ReadonlyArray<ItemRow>;
   activeAction: ReadonlyArray<ActiveActionRow>;
+  stopReason: ReadonlyArray<StopReasonRow>;
 };
 
 export function createSaveStore(storageKeyPrefix = "idle-rpg"): SaveStore {
@@ -65,6 +71,13 @@ export function createSaveStore(storageKeyPrefix = "idle-rpg"): SaveStore {
         startSync: true,
       }),
     ),
+    stopReason: createCollection(
+      localStorageCollectionOptions<StopReasonRow, typeof STOP_REASON_KEY>({
+        storageKey: `${storageKeyPrefix}:stop-reason`,
+        getKey: (row) => row.id,
+        startSync: true,
+      }),
+    ),
   };
 }
 
@@ -83,6 +96,7 @@ export function saveFromRows(rows: SaveRows): Save {
             startedAt: active.startedAt,
             lastSettledAt: active.lastSettledAt,
           },
+    stopReason: rows.stopReason[0]?.reason ?? null,
   };
 }
 
@@ -91,6 +105,7 @@ export function readSave(store: SaveStore): Save {
     skills: store.skills.toArray,
     items: store.items.toArray,
     activeAction: store.activeAction.toArray,
+    stopReason: store.stopReason.toArray,
   });
 }
 
@@ -119,19 +134,30 @@ export function writeSave(store: SaveStore, previous: Save, next: Save): void {
     upsert(store.items, { id: item, count });
   }
 
-  if (next.activeAction === previous.activeAction) {
-    return;
-  }
-
-  if (next.activeAction === null) {
-    if (store.activeAction.has(ACTIVE_KEY)) {
-      store.activeAction.delete(ACTIVE_KEY);
+  if (next.activeAction !== previous.activeAction) {
+    if (next.activeAction === null) {
+      remove(store.activeAction, ACTIVE_KEY);
+    } else {
+      upsert(store.activeAction, { id: ACTIVE_KEY, ...next.activeAction });
     }
-
-    return;
   }
 
-  upsert(store.activeAction, { id: ACTIVE_KEY, ...next.activeAction });
+  if (next.stopReason !== previous.stopReason) {
+    if (next.stopReason === null) {
+      remove(store.stopReason, STOP_REASON_KEY);
+    } else {
+      upsert(store.stopReason, { id: STOP_REASON_KEY, reason: next.stopReason });
+    }
+  }
+}
+
+function remove<TRow extends object, TKey extends string>(
+  collection: RowCollection<TRow, TKey>,
+  key: TKey,
+): void {
+  if (collection.has(key)) {
+    collection.delete(key);
+  }
 }
 
 function upsert<TRow extends { id: TKey }, TKey extends string>(

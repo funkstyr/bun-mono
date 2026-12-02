@@ -1,0 +1,50 @@
+import { type } from "arktype";
+import { expect, test } from "vitest";
+
+import { MAX_LEVEL } from "../progression/xp-curve";
+import { ACTIONS } from "./catalog";
+import { ITEM_IDS } from "./items";
+import { SKILL_IDS } from "./skills";
+
+const itemStack = type({ item: type.enumerated(...ITEM_IDS), count: "number.integer > 0" });
+
+const actionSchema = type({
+  id: "string > 0",
+  skill: type.enumerated(...SKILL_IDS),
+  name: "string > 0",
+  intervalMs: "number.integer > 0",
+  xp: "number.integer > 0",
+  levelRequirement: `1 <= number.integer <= ${MAX_LEVEL}`,
+  inputs: itemStack.array(),
+  outputs: itemStack.array().atLeastLength(1),
+});
+
+test("every Action in the catalog passes validation", () => {
+  const invalid = ACTIONS.filter((action) => actionSchema(action) instanceof type.errors);
+
+  expect(invalid.map((action) => action.id)).toEqual([]);
+});
+
+test("Action ids are unique", () => {
+  const ids = ACTIONS.map((action) => action.id);
+
+  expect(new Set(ids).size).toBe(ids.length);
+});
+
+test("every input Item is produced by some Action", () => {
+  const produced = new Set(ACTIONS.flatMap((action) => action.outputs.map((s) => s.item)));
+
+  const unproduced = ACTIONS.flatMap((action) => action.inputs.map((s) => s.item)).filter(
+    (item) => !produced.has(item),
+  );
+
+  expect(unproduced).toEqual([]);
+});
+
+test("every Skill has at least one Action at Level 1", () => {
+  const withoutStarter = SKILL_IDS.filter(
+    (skill) => !ACTIONS.some((a) => a.skill === skill && a.levelRequirement === 1),
+  );
+
+  expect(withoutStarter).toEqual([]);
+});

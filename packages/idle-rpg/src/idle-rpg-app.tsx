@@ -31,7 +31,11 @@ export function IdleRpgApp({ store }: IdleRpgAppProps): JSX.Element {
 
   return (
     <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-6">
-      <ActiveActionBar activeAction={save.activeAction} onStop={stop} />
+      <ActiveActionBar
+        activeAction={save.activeAction}
+        stopReason={save.stopReason}
+        onStop={stop}
+      />
 
       <Tabs
         defaultValue={SKILL_IDS[0]}
@@ -48,12 +52,7 @@ export function IdleRpgApp({ store }: IdleRpgAppProps): JSX.Element {
 
         {SKILL_IDS.map((skill) => (
           <TabsPanel key={skill} value={skill}>
-            <SkillPanel
-              skill={skill}
-              xp={save.xp[skill]}
-              activeActionId={save.activeAction?.actionId ?? null}
-              onStart={handleStart}
-            />
+            <SkillPanel skill={skill} save={save} onStart={handleStart} />
           </TabsPanel>
         ))}
 

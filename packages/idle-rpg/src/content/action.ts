@@ -1,7 +1,7 @@
 import type { ItemId } from "./items";
 import type { SkillId } from "./skills";
 
-export type ActionId = "mine-copper-ore";
+export type ActionId = "mine-copper-ore" | "mine-tin-ore" | "smelt-bronze-bar";
 
 export type ItemStack = { item: ItemId; count: number };
 
