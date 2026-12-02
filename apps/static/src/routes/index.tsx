@@ -73,6 +73,22 @@ function RouteComponent() {
             </Link>
           </CardFooter>
         </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Idle RPG</CardTitle>
+
+            <CardDescription>
+              Idle skilling game: mine, smith, fish and cook. Progress continues while you are away.
+            </CardDescription>
+          </CardHeader>
+
+          <CardFooter>
+            <Link to="/idle" className={linkButtonClassName}>
+              Open Idle RPG
+            </Link>
+          </CardFooter>
+        </Card>
       </div>
     </div>
   );
