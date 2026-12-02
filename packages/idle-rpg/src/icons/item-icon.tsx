@@ -17,6 +17,7 @@ import {
   BarGlyph,
   FishGlyph,
   LobsterGlyph,
+  LogGlyph,
   OreGlyph,
   SharkGlyph,
   ShrimpGlyph,
@@ -45,6 +46,7 @@ const GLYPHS: Readonly<Record<Glyph, (props: GlyphProps) => JSX.Element>> = {
   swordfish: SwordfishGlyph,
   shark: SharkGlyph,
   anglerfish: AnglerfishGlyph,
+  log: LogGlyph,
 };
 
 type ItemIconProps = {

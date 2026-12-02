@@ -86,6 +86,7 @@ function levelsFor(skill: string): ReadonlyArray<number> {
 test("each Skill has Actions at every Tier Level", () => {
   expect(levelsFor("mining")).toEqual([1, 10, 15, 22, 30, 45, 60, 75, 90]);
   expect(levelsFor("fishing")).toEqual([1, 8, 15, 22, 30, 40, 50, 62, 75, 88]);
+  expect(levelsFor("woodcutting")).toEqual([1]);
   expect(levelsFor("cooking")).toEqual([1, 8, 15, 22, 30, 40, 50, 62, 75, 88]);
   expect(ACTIONS.filter((a) => a.id.startsWith("smelt-")).map((a) => a.levelRequirement)).toEqual([
     1, 10, 15, 22, 30, 45, 60, 75, 90,

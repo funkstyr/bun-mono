@@ -33,6 +33,7 @@ export type ActionId =
   | "cook-swordfish"
   | "cook-shark"
   | "cook-anglerfish"
+  | "chop-oak"
   | `smelt-${BarMetal}-bar`
   | `smith-${Metal}-${Gear}`;
 

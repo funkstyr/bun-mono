@@ -20,6 +20,7 @@ const COPPER = getAction("mine-copper-ore");
 const BRONZE = getAction("smelt-bronze-bar");
 const SHRIMP = getAction("catch-shrimp");
 const COOK = getAction("cook-shrimp");
+const OAK = getAction("chop-oak");
 
 function holding(items: Save["items"]): Save {
   return { ...emptySave(), items };
@@ -37,7 +38,7 @@ function startedCopper(): ActiveAction {
 
 test("a new Save has no Active Action, no Items and 0 XP", () => {
   expect(emptySave()).toEqual({
-    xp: { mining: 0, smithing: 0, fishing: 0, cooking: 0 },
+    xp: { mining: 0, smithing: 0, fishing: 0, cooking: 0, woodcutting: 0 },
     items: {},
     activeAction: null,
     stopReason: null,
@@ -219,6 +220,16 @@ test("catching shrimp grants raw shrimp and Fishing XP", () => {
 
   expect(save.items["raw-shrimp"]).toBe(3);
   expect(save.xp.fishing).toBe(3 * SHRIMP.xp);
+});
+
+test("chopping oak grants oak logs and Woodcutting XP", () => {
+  const started = startAction(emptySave(), "chop-oak", T0);
+
+  const { save } = settle(started, T0 + 3 * OAK.intervalMs);
+
+  expect(save.items).toEqual({ "oak-log": 3 });
+  expect(save.xp.woodcutting).toBe(3 * OAK.xp);
+  expect(save.xp.mining).toBe(0);
 });
 
 test("cooking turns raw shrimp into cooked shrimp and Cooking XP", () => {

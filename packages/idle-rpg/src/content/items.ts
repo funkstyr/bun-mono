@@ -95,6 +95,7 @@ export const ITEM_IDS = [
   "cooked-shark",
   "raw-anglerfish",
   "cooked-anglerfish",
+  "oak-log",
 ] as const;
 
 export type ItemId = (typeof ITEM_IDS)[number];
@@ -195,4 +196,5 @@ export const ITEM_NAMES: Readonly<Record<ItemId, string>> = {
   "cooked-shark": "Cooked shark",
   "raw-anglerfish": "Raw anglerfish",
   "cooked-anglerfish": "Cooked anglerfish",
+  "oak-log": "Oak log",
 };

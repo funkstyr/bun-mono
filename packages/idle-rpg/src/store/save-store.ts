@@ -9,7 +9,7 @@ import { emptySave } from "../engine/engine";
 import type { Save, StopReason } from "../engine/engine";
 import { replaceRows, remove, upsert } from "./row-collection";
 import type { RowCollection } from "./row-collection";
-import { isValidSnapshot, snapshotOf } from "./save-schema";
+import { isValidSnapshot, snapshotOf, withCurrentSkills } from "./save-schema";
 import type { SaveSnapshot } from "./save-schema";
 import { readSealed, sealOf, writeSealed } from "./save-seal";
 
@@ -256,13 +256,14 @@ export function replaceSave(store: SaveStore, snapshot: SaveSnapshot): void {
 // Rolls back edits made outside the game: the rows must match the last Save the
 // game sealed. With no valid seal (a Save from before sealing, or a deleted seal)
 // valid rows are trusted and sealed, and invalid ones give way to a fresh Save.
+// A seal written before a Skill existed still matches: that Skill counts as 0 XP.
 function checkSeal(store: SaveStore): void {
   const sealed = readSealed(store.sealKey);
   const live = snapshotOf(readSave(store), readMeta(store));
   const valid = isValidSnapshot(live);
 
   if (sealed !== null) {
-    if (!valid || sealOf(live) !== sealOf(sealed)) {
+    if (!valid || sealOf(live) !== sealOf(withCurrentSkills(sealed))) {
       replaceSave(store, sealed);
     }
 

@@ -55,6 +55,14 @@ export function snapshotOf(save: Save, meta: { saveId: string; revision: number 
   };
 }
 
+// The snapshot with one row for every current Skill: a Skill added since it was
+// made starts at 0 XP. Lets a Save sealed by an older version match its rows.
+export function withCurrentSkills(snapshot: SaveSnapshot): SaveSnapshot {
+  const xp = new Map(snapshot.skills.map((row) => [row.id, row.xp]));
+
+  return { ...snapshot, skills: SKILL_IDS.map((id) => ({ id, xp: xp.get(id) ?? 0 })) };
+}
+
 const sealedSchema = type({ snapshot: snapshotSchema, seal: "string" });
 
 // True when every value is one the game could have written (no NaN, negative

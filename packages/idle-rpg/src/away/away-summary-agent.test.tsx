@@ -43,12 +43,14 @@ async function closeAndReopen(name: string, start: Action, awayMs: number) {
 
   await advance(20);
 
-  await agent.act({
+  const started = await agent.act({
     steps: [
       { ref: "Skills", action: "setValue", args: [start.skill] },
       { ref: `Start ${start.name}`, action: "press" },
     ],
   });
+
+  expect(started.error?.message).toBeUndefined();
 
   first.unmount();
 

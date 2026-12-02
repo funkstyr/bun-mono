@@ -39,6 +39,7 @@ const NO_XP: Readonly<Record<SkillId, number>> = {
   smithing: 0,
   fishing: 0,
   cooking: 0,
+  woodcutting: 0,
 };
 
 export function emptySave(): Save {

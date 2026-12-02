@@ -20,6 +20,7 @@ const COPPER = getAction("mine-copper-ore");
 const BRONZE = getAction("smelt-bronze-bar");
 const SHRIMP = getAction("catch-shrimp");
 const COOK = getAction("cook-shrimp");
+const OAK = getAction("chop-oak");
 
 // Opens the Action's Skill tab, then presses its Start, in one act. Pressing a
 // Start in a closed tab makes the agent open every closed tab (and Smithing's
@@ -194,7 +195,7 @@ test("an Action the player can't pay for can't be started, and says why", async 
   expect(entry("Active Action: Smelt bronze bar")).toBeUndefined();
 });
 
-test("the skill list shows all four Skills, each with a Level Meter", async () => {
+test("the skill list shows all five Skills, each with a Level Meter", async () => {
   render(<IdleRpgApp store={createSaveStore("idle-rpg-test-skills")} />);
 
   await advance(20);
@@ -206,6 +207,7 @@ test("the skill list shows all four Skills, each with a Level Meter", async () =
     "smithing",
     "fishing",
     "cooking",
+    "woodcutting",
   ]);
 
   await expectLevelOne("mining");
@@ -215,6 +217,26 @@ test("the skill list shows all four Skills, each with a Level Meter", async () =
   await expectLevelOne("fishing");
 
   await expectLevelOne("cooking");
+
+  await expectLevelOne("woodcutting");
+});
+
+test("an agent chops oak and reads its logs and Woodcutting level", async () => {
+  render(<IdleRpgApp store={createSaveStore("idle-rpg-test-chop")} />);
+
+  await advance(20);
+
+  const chopped = await pressStart(OAK);
+
+  expect(chopped.error?.message).toBeUndefined();
+
+  const toLevel2 = Math.ceil(xpForLevel(2) / OAK.xp);
+
+  await advance(toLevel2 * OAK.intervalMs);
+
+  expect(entry("Oak log in inventory")?.value).toBe(toLevel2);
+  expect(entry("Woodcutting level")?.value).toBe(2);
+  expect(entry("Active Action: Chop oak")).toBeDefined();
 });
 
 test("an agent catches shrimp, cooks it, and reads both counts", async () => {
