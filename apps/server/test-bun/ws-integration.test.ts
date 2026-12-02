@@ -115,9 +115,9 @@ function rpcClient(cookie: string): RouterClient<AppRouter> {
   return createORPCClient<RouterClient<AppRouter>>(link);
 }
 
-async function createRoom(cookie: string): Promise<string> {
+async function createRoom(cookie: string, kind: "chat" | "royalty" = "chat"): Promise<string> {
   const client = rpcClient(cookie);
-  const { slug } = await client.room.create({ kind: "chat" });
+  const { slug } = await client.room.create({ kind });
 
   return slug;
 }
@@ -265,6 +265,54 @@ describe("ws integration", () => {
     const rejected = intentRejected.assert(await nextMessage(buf, "room.intent_rejected"));
 
     expect(rejected.payload.intentId).toBe("i-bad");
+    buf.ws.close();
+  });
+});
+
+const royaltyTable = type({
+  payload: { phase: "string", gameNumber: "number", log: "unknown[]", myHand: "null" },
+});
+
+describe("ws integration — Royalty Room", () => {
+  it("a Spectator watches four bots start a Game and play it live", async () => {
+    const host = await signup("royal-host");
+    const slug = await createRoom(host.cookie, "royalty");
+
+    const buf = await openWs(slug, null);
+
+    const snap = roomSnapshot.assert(await nextMessage(buf, "room.snapshot"));
+    const first = royaltyTable.assert(await nextMessage(buf, "royalty.state_snapshot"));
+
+    expect(snap.payload.yourRole).toBe("spectator");
+    expect(first.payload.gameNumber).toBeLessThanOrEqual(1);
+
+    const started = await nextMessage(buf, "royalty.game_started");
+
+    expect(started.payload).toEqual({ gameNumber: 1, opener: expect.any(Number) });
+
+    // The opener's bot plays BOT_PLAY_MS (500ms) after the deal.
+    await nextMessage(buf, "royalty.hand_played", 3000);
+
+    buf.ws.close();
+  });
+
+  it("rejects a bot_tick a client tries to forge", async () => {
+    const eve = await signup("royal-eve");
+    const slug = await createRoom(eve.cookie, "royalty");
+    const buf = await openWs(slug, eve.cookie);
+    await nextMessage(buf, "room.snapshot");
+
+    buf.ws.send(
+      JSON.stringify({
+        kind: "royalty.bot_tick",
+        payload: { action: "deal", seed: 1 },
+        intentId: "forged",
+      }),
+    );
+
+    const rejected = intentRejected.assert(await nextMessage(buf, "room.intent_rejected"));
+
+    expect(rejected.payload.intentId).toBe("forged");
     buf.ws.close();
   });
 });
