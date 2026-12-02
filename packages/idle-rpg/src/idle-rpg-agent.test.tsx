@@ -4,6 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { createAgent } from "@bun-mono/core-ui/ui-agent";
 
 import { getAction } from "./content/catalog";
+import { SKILL_NAMES } from "./content/skills";
+import type { SkillId } from "./content/skills";
 import { emptySave } from "./engine/engine";
 import type { Save } from "./engine/engine";
 import { IdleRpgApp } from "./idle-rpg-app";
@@ -13,6 +15,17 @@ import type { SaveStore } from "./store/save-store";
 const agent = createAgent();
 const COPPER = getAction("mine-copper-ore");
 const BRONZE = getAction("smelt-bronze-bar");
+const SHRIMP = getAction("catch-shrimp");
+const COOK = getAction("cook-shrimp");
+
+// Opens a Skill's tab and checks its Level Meter; only the open tab's Meter is visible.
+async function expectLevelOne(skill: SkillId): Promise<void> {
+  await agent.act({ steps: [{ ref: "Skills", action: "setValue", args: [skill] }] });
+
+  await advance(20);
+
+  expect(entry(`${SKILL_NAMES[skill]} level`)?.value).toBe(1);
+}
 
 function storeHolding(name: string, items: Save["items"]): SaveStore {
   const store = createSaveStore(name);
@@ -154,4 +167,51 @@ test("an Action the player can't pay for can't be started, and says why", async 
 
   expect(document.activeElement).toBe(start);
   expect(entry("Active Action: Smelt bronze bar")).toBeUndefined();
+});
+
+test("the skill list shows all four Skills, each with a Level Meter", async () => {
+  render(<IdleRpgApp store={createSaveStore("idle-rpg-test-skills")} />);
+
+  await advance(20);
+
+  const skills = agent.snapshot().find((e) => e.label === "Skills");
+
+  expect(skills?.items?.map((item) => item.value)).toEqual([
+    "mining",
+    "smithing",
+    "fishing",
+    "cooking",
+  ]);
+
+  await expectLevelOne("mining");
+
+  await expectLevelOne("smithing");
+
+  await expectLevelOne("fishing");
+
+  await expectLevelOne("cooking");
+});
+
+test("an agent catches shrimp, cooks it, and reads both counts", async () => {
+  render(<IdleRpgApp store={createSaveStore("idle-rpg-test-shrimp")} />);
+
+  await advance(20);
+
+  const caught = await agent.act({ steps: [{ ref: "Start Catch shrimp", action: "press" }] });
+
+  expect(caught.error?.message).toBeUndefined();
+
+  await advance(4 * SHRIMP.intervalMs);
+
+  expect(entry("Raw shrimp in inventory")?.value).toBe(4);
+
+  const cooking = await agent.act({ steps: [{ ref: "Start Cook shrimp", action: "press" }] });
+
+  expect(cooking.error?.message).toBeUndefined();
+
+  await advance(6 * COOK.intervalMs);
+
+  expect(entry("Cooked shrimp in inventory")?.value).toBe(4);
+  expect(entry("Raw shrimp in inventory")).toBeUndefined();
+  expect(screen.getByRole("status").textContent).toContain("Out of raw shrimp");
 });

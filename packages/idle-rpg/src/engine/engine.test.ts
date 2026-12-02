@@ -16,6 +16,8 @@ import type { ActiveAction, Save } from "./engine";
 const T0 = 1_000_000;
 const COPPER = getAction("mine-copper-ore");
 const BRONZE = getAction("smelt-bronze-bar");
+const SHRIMP = getAction("catch-shrimp");
+const COOK = getAction("cook-shrimp");
 
 function holding(items: Save["items"]): Save {
   return { ...emptySave(), items };
@@ -33,7 +35,7 @@ function startedCopper(): ActiveAction {
 
 test("a new Save has no Active Action, no Items and 0 XP", () => {
   expect(emptySave()).toEqual({
-    xp: { mining: 0, smithing: 0 },
+    xp: { mining: 0, smithing: 0, fishing: 0, cooking: 0 },
     items: {},
     activeAction: null,
     stopReason: null,
@@ -205,4 +207,32 @@ test("an Active Action that already can't pay ends on the next settle", () => {
   expect(completions).toBe(0);
   expect(save.activeAction).toBeNull();
   expect(save.stopReason).toEqual({ kind: "out-of", item: "copper-ore" });
+});
+
+test("catching shrimp grants raw shrimp and Fishing XP", () => {
+  const started = startAction(emptySave(), "catch-shrimp", T0);
+
+  const { save } = settle(started, T0 + 3 * SHRIMP.intervalMs);
+
+  expect(save.items["raw-shrimp"]).toBe(3);
+  expect(save.xp.fishing).toBe(3 * SHRIMP.xp);
+});
+
+test("cooking turns raw shrimp into cooked shrimp and Cooking XP", () => {
+  const started = startAction(holding({ "raw-shrimp": 5 }), "cook-shrimp", T0);
+
+  const { save } = settle(started, T0 + 2 * COOK.intervalMs);
+
+  expect(save.items).toEqual({ "raw-shrimp": 3, "cooked-shrimp": 2 });
+  expect(save.xp.cooking).toBe(2 * COOK.xp);
+});
+
+test("cooking ends when the raw shrimp run out", () => {
+  const started = startAction(holding({ "raw-shrimp": 2 }), "cook-shrimp", T0);
+
+  const { save, completions } = settle(started, T0 + 10 * COOK.intervalMs);
+
+  expect(completions).toBe(2);
+  expect(save.activeAction).toBeNull();
+  expect(save.stopReason).toEqual({ kind: "out-of", item: "raw-shrimp" });
 });
