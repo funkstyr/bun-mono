@@ -3,6 +3,7 @@ import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 import { Confetti } from "@bun-mono/core-ui/confetti";
+import { cn } from "@bun-mono/core-ui/utils";
 
 import type { Cell, Difficulty, GameStatus, Side } from "./engine";
 import type { Score } from "./storage";
@@ -131,23 +132,19 @@ function BoardCell({ index, value, disabled, highlight, onClick }: BoardCellProp
 
   const highlightClass = highlight === null ? "" : HIGHLIGHT_CLASSES[highlight];
 
+  // The name carries the mark, so an agent reads the board from the cells alone.
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
       aria-label={`Cell ${index + 1}${value ? `, ${value}` : ", empty"}`}
       disabled={disabled}
       onClick={handleClick}
-      className={[
-        "border-border bg-background aspect-square rounded-md border text-4xl font-bold",
-        "flex items-center justify-center transition-colors",
-        "disabled:cursor-not-allowed",
-        "enabled:hover:bg-accent",
+      className={cn(
+        "bg-background aspect-square h-auto rounded-md text-4xl font-bold disabled:opacity-100",
         highlightClass,
-      ]
-        .filter(Boolean)
-        .join(" ")}
+      )}
     >
       {value ?? ""}
-    </button>
+    </Button>
   );
 }

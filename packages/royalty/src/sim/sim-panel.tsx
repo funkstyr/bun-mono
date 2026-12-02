@@ -1,8 +1,18 @@
-import { useCallback, useId, useState } from "react";
-import type { ChangeEvent, FormEvent, JSX } from "react";
+import { useCallback, useState } from "react";
+import type { FormEvent, JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
+import { Field, FieldLabel } from "@bun-mono/core-ui/field";
 import { Input } from "@bun-mono/core-ui/input";
+import { NumberInput } from "@bun-mono/core-ui/number-input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@bun-mono/core-ui/select";
 
 import { ALL_SEATS } from "../engine";
 import type { Seat } from "../engine";
@@ -10,6 +20,8 @@ import { STRATEGY_NAMES } from "../strategy/types";
 import type { StrategyName } from "../strategy/types";
 import { runBatch } from "./run-batch";
 import type { RoleDistribution } from "./run-batch";
+
+const STRATEGY_ITEMS = STRATEGY_NAMES.map((name) => ({ value: name, label: name }));
 
 const DEFAULT_STRATEGIES: Record<Seat, StrategyName> = {
   0: "hard",
@@ -34,12 +46,8 @@ export function SimPanel(): JSX.Element {
     [strategies, n, seedInput],
   );
 
-  const onNChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setN(Math.max(1, Number(e.target.value) || 1));
-  }, []);
-
-  const onSeedChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setSeedInput(e.target.value);
+  const onNChange = useCallback((value: number | null) => {
+    setN(Math.max(1, value ?? 1));
   }, []);
 
   return (
@@ -64,20 +72,17 @@ export function SimPanel(): JSX.Element {
         </div>
 
         <div className="grid grid-cols-2 gap-3">
-          <LabeledInput label="N (games)">
-            {(id) => <Input id={id} type="number" min={1} value={n} onChange={onNChange} />}
-          </LabeledInput>
-          <LabeledInput label="Seed (blank = random)">
-            {(id) => (
-              <Input
-                id={id}
-                type="text"
-                inputMode="numeric"
-                value={seedInput}
-                onChange={onSeedChange}
-              />
-            )}
-          </LabeledInput>
+          <Field className="gap-1">
+            <FieldLabel className="text-muted-foreground text-xs">Games</FieldLabel>
+
+            <NumberInput min={1} value={n} onValueChange={onNChange} controlClassName="w-24" />
+          </Field>
+
+          <Field className="gap-1">
+            <FieldLabel className="text-muted-foreground text-xs">Seed (blank = random)</FieldLabel>
+
+            <Input inputMode="numeric" value={seedInput} onValueChange={setSeedInput} />
+          </Field>
         </div>
 
         <div>
@@ -92,25 +97,6 @@ export function SimPanel(): JSX.Element {
   );
 }
 
-function LabeledInput({
-  label,
-  children,
-}: {
-  label: string;
-  children: (id: string) => JSX.Element;
-}): JSX.Element {
-  const id = useId();
-
-  return (
-    <div className="flex flex-col gap-1 text-xs">
-      <label htmlFor={id} className="text-muted-foreground">
-        {label}
-      </label>
-      {children(id)}
-    </div>
-  );
-}
-
 function StrategySelect({
   seat,
   value,
@@ -120,39 +106,37 @@ function StrategySelect({
   value: StrategyName;
   onChange: (updater: (prev: Record<Seat, StrategyName>) => Record<Seat, StrategyName>) => void;
 }): JSX.Element {
-  const id = useId();
+  const handleValueChange = useCallback(
+    (next: string | null) => {
+      const name = STRATEGY_NAMES.find((candidate) => candidate === next);
 
-  const handleChange = useCallback(
-    (e: ChangeEvent<HTMLSelectElement>) => {
-      const next = STRATEGY_NAMES.find((name) => name === e.target.value);
-
-      if (next === undefined) {
+      if (name === undefined) {
         return;
       }
 
-      onChange((prev) => ({ ...prev, [seat]: next }));
+      onChange((prev) => ({ ...prev, [seat]: name }));
     },
     [seat, onChange],
   );
 
   return (
-    <div className="flex flex-col gap-1 text-xs">
-      <label htmlFor={id} className="text-muted-foreground">
-        Seat {seat}
-      </label>
-      <select
-        id={id}
-        className="border-input h-8 rounded-none border bg-transparent px-2.5 py-1 text-xs"
-        value={value}
-        onChange={handleChange}
-      >
-        {STRATEGY_NAMES.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
+    <Select items={STRATEGY_ITEMS} value={value} onValueChange={handleValueChange}>
+      <div className="flex flex-col gap-1 text-xs">
+        <SelectLabel className="text-muted-foreground">Seat {seat} strategy</SelectLabel>
+
+        <SelectTrigger className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+      </div>
+
+      <SelectContent>
+        {STRATEGY_ITEMS.map((item) => (
+          <SelectItem key={item.value} value={item.value}>
+            {item.label}
+          </SelectItem>
         ))}
-      </select>
-    </div>
+      </SelectContent>
+    </Select>
   );
 }
 

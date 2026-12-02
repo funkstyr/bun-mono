@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 import { Button } from "@bun-mono/core-ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
+import { toast } from "@bun-mono/core-ui/toast";
 import { client, orpc } from "@/utils/orpc";
 
 type SessionItem = {
@@ -16,14 +16,18 @@ type SessionItem = {
   isCurrent?: boolean;
 };
 
+function sessionName(session: SessionItem): string {
+  const name = `${session.browser} on ${session.os}`;
+
+  return session.ipAddress ? `${name} from ${session.ipAddress}` : name;
+}
+
 function SessionRow({
   session,
   onRevoke,
-  isRevoking,
 }: {
   session: SessionItem;
-  onRevoke: (id: string) => void;
-  isRevoking: boolean;
+  onRevoke: (id: string) => Promise<void>;
 }) {
   const handleRevoke = useCallback(() => onRevoke(session.id), [onRevoke, session.id]);
 
@@ -53,7 +57,13 @@ function SessionRow({
       </div>
 
       {!session.isCurrent ? (
-        <Button variant="outline" size="sm" disabled={isRevoking} onClick={handleRevoke}>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={`Revoke ${sessionName(session)}`}
+          data-agent-confirm={`Signs out ${sessionName(session)}`}
+          onClick={handleRevoke}
+        >
           Revoke
         </Button>
       ) : null}
@@ -126,8 +136,16 @@ export function SessionsSection() {
 
   const hasOthers = (sessions?.length ?? 0) > 1;
 
-  const handleRevoke = useCallback((id: string) => revoke.mutate(id), [revoke]);
-  const handleRevokeOthers = useCallback(() => revokeOthers.mutate(), [revokeOthers]);
+  const handleRevoke = useCallback(
+    async (id: string) => {
+      await revoke.mutateAsync(id);
+    },
+    [revoke],
+  );
+
+  const handleRevokeOthers = useCallback(async () => {
+    await revokeOthers.mutateAsync();
+  }, [revokeOthers]);
 
   return (
     <Card>
@@ -145,12 +163,7 @@ export function SessionsSection() {
         ) : (
           <ul className="divide-y">
             {sessions.map((s) => (
-              <SessionRow
-                key={s.id}
-                session={s}
-                onRevoke={handleRevoke}
-                isRevoking={revoke.isPending && revoke.variables === s.id}
-              />
+              <SessionRow key={s.id} session={s} onRevoke={handleRevoke} />
             ))}
           </ul>
         )}
@@ -160,10 +173,10 @@ export function SessionsSection() {
             <Button
               variant="destructive"
               size="sm"
-              disabled={revokeOthers.isPending}
+              data-agent-confirm="Signs out every other device on this account"
               onClick={handleRevokeOthers}
             >
-              {revokeOthers.isPending ? "Signing out..." : "Sign out everywhere else"}
+              Sign out everywhere else
             </Button>
           </div>
         ) : null}

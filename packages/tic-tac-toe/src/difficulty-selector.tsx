@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@bun-mono/core-ui/segmented-control";
 
 import type { Difficulty } from "./engine";
 
@@ -11,54 +11,36 @@ const DIFFICULTIES: ReadonlyArray<{ value: Difficulty; label: string }> = [
   { value: "hard", label: "Hard" },
 ];
 
+const isDifficulty = (value: string): value is Difficulty =>
+  DIFFICULTIES.some((d) => d.value === value);
+
 export type DifficultySelectorProps = {
   value: Difficulty;
   onChange: ((next: Difficulty) => void) | undefined;
 };
 
 export function DifficultySelector({ value, onChange }: DifficultySelectorProps): JSX.Element {
-  return (
-    <div aria-label="Difficulty" className="flex gap-1">
-      {DIFFICULTIES.map((d) => (
-        <DifficultyOption
-          key={d.value}
-          value={d.value}
-          label={d.label}
-          selected={d.value === value}
-          onChange={onChange}
-        />
-      ))}
-    </div>
+  const onValueChange = useCallback(
+    (next: string | null) => {
+      if (next !== null && isDifficulty(next)) {
+        onChange?.(next);
+      }
+    },
+    [onChange],
   );
-}
-
-type DifficultyOptionProps = {
-  value: Difficulty;
-  label: string;
-  selected: boolean;
-  onChange: ((next: Difficulty) => void) | undefined;
-};
-
-function DifficultyOption({
-  value,
-  label,
-  selected,
-  onChange,
-}: DifficultyOptionProps): JSX.Element {
-  const handleClick = useCallback(() => {
-    if (!selected) {
-      onChange?.(value);
-    }
-  }, [selected, onChange, value]);
 
   return (
-    <Button
-      variant={selected ? "default" : "outline"}
-      size="sm"
-      aria-pressed={selected}
-      onClick={handleClick}
+    <SegmentedControl
+      aria-label="Difficulty"
+      value={value}
+      onValueChange={onValueChange}
+      readOnly={onChange === undefined}
     >
-      {label}
-    </Button>
+      {DIFFICULTIES.map((d) => (
+        <SegmentedControlItem key={d.value} value={d.value}>
+          {d.label}
+        </SegmentedControlItem>
+      ))}
+    </SegmentedControl>
   );
 }

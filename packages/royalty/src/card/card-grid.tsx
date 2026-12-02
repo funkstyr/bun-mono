@@ -1,9 +1,11 @@
 import { useCallback, useMemo } from "react";
 import type { JSX } from "react";
 
+import { Button } from "@bun-mono/core-ui/button";
+
 import { RANK_ORDER, SUIT_ORDER } from "../engine";
 import type { Card } from "../engine";
-import { cardKey, isRedSuit, rankLabel, SUIT_LABEL } from "./card-labels";
+import { cardKey, cardText, isRedSuit, rankLabel, SUIT_LABEL } from "./card-labels";
 
 type CardGridProps = {
   askerHand: ReadonlyArray<Card>;
@@ -52,11 +54,10 @@ export function CardGrid({
   const missedKeys = useMemo(() => new Set(missed.map(cardKey)), [missed]);
 
   return (
-    <div
-      className="grid w-full gap-1"
+    <fieldset
+      className="m-0 grid w-full min-w-0 gap-1 border-0 p-0"
       style={GRID_STYLE}
-      role="grid"
-      aria-label={viewerIsTarget ? "Asker's pick grid (read-only)" : "Tribute card grid"}
+      aria-label={viewerIsTarget ? "Cards the asker can ask for" : "Cards to ask for"}
     >
       {ALL_CARDS.map((c) => {
         const k = cardKey(c);
@@ -78,9 +79,49 @@ export function CardGrid({
           />
         );
       })}
-    </div>
+    </fieldset>
   );
 }
+
+type CellState = "received" | "missed" | "dim" | "open" | "shown";
+
+function cellState(flags: {
+  isReceived: boolean;
+  isMissed: boolean;
+  dim: boolean;
+  interactive: boolean;
+}): CellState {
+  if (flags.isReceived) {
+    return "received";
+  }
+
+  if (flags.isMissed) {
+    return "missed";
+  }
+
+  if (flags.dim) {
+    return "dim";
+  }
+
+  return flags.interactive ? "open" : "shown";
+}
+
+// The name carries the card's state, so an agent sees hits and misses without the colours.
+const CELL_NAME: Record<CellState, (card: string) => string> = {
+  received: (card) => `${card} received`,
+  missed: (card) => `${card} missed`,
+  dim: (card) => `${card} in the asker's hand`,
+  open: (card) => `Ask for ${card}`,
+  shown: (card) => card,
+};
+
+const CELL_CLASS: Record<CellState, string> = {
+  received: "border-green-500 bg-green-100 text-green-800",
+  missed: "border-red-300 bg-red-50 text-red-600 line-through",
+  dim: "border-border text-muted-foreground bg-muted opacity-50",
+  open: "bg-background border-border hover:bg-accent",
+  shown: "border-border bg-background",
+};
 
 type GridCellProps = {
   card: Card;
@@ -103,28 +144,22 @@ function GridCell({
 }: GridCellProps): JSX.Element {
   const handleClick = useCallback(() => onPick(card), [onPick, card]);
 
+  const state = cellState({ isReceived, isMissed, dim, interactive });
+
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
       disabled={disabled}
       onClick={handleClick}
-      aria-label={`${rankLabel(card.rank)} of ${SUIT_LABEL[card.suit]}`}
+      aria-label={CELL_NAME[state](cardText(card))}
       className={[
-        "flex h-10 w-full flex-col items-center justify-center rounded border text-xs font-semibold transition",
-        isReceived
-          ? "border-green-500 bg-green-100 text-green-800"
-          : isMissed
-            ? "border-red-300 bg-red-50 text-red-600 line-through"
-            : dim
-              ? "border-border text-muted-foreground bg-muted opacity-50"
-              : interactive
-                ? "bg-background border-border hover:bg-accent"
-                : "border-border bg-background",
-        isRedSuit(card.suit) && !isMissed ? "text-red-600" : "",
+        "flex h-10 w-full flex-col items-center justify-center gap-0 rounded border p-0 text-xs font-semibold transition disabled:opacity-100",
+        CELL_CLASS[state],
+        isRedSuit(card.suit) && state !== "missed" ? "text-red-600" : "",
       ].join(" ")}
     >
       <span>{rankLabel(card.rank)}</span>
       <span>{SUIT_LABEL[card.suit]}</span>
-    </button>
+    </Button>
   );
 }

@@ -5,6 +5,7 @@ import type { Card, Seat } from "../engine";
 import type { TributeView } from "../use-game";
 import { AskHistory } from "./ask-history";
 import { ReturnSelector } from "./return-selector";
+import { TributeStatus } from "./tribute-status";
 
 type TributePanelProps = {
   tribute: TributeView;
@@ -19,36 +20,13 @@ export function TributePanel({
   onAsk,
   onReturn,
 }: TributePanelProps): JSX.Element {
-  const { current, role, askerHand, targetHand } = tribute;
+  const { current, askerHand, targetHand } = tribute;
   const isHumanAsker = current.asker === humanSeat;
   const isHumanTarget = current.target === humanSeat;
 
-  const roleLabel = role === "king" ? "King" : "Queen";
-
-  const phaseLabel =
-    current.phase === "ask"
-      ? `Asking — ${current.received.length}/${current.cardsToReceive} received`
-      : current.returnsRemaining === 0
-        ? "Complete"
-        : `Returning — ${current.returnsRemaining} card${current.returnsRemaining === 1 ? "" : "s"}`;
-
   return (
     <section className="border-border flex w-full flex-col gap-3 rounded-md border-2 border-dashed p-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs font-semibold uppercase">
-            {roleLabel} tribute
-          </span>
-
-          <span className="text-muted-foreground text-xs">
-            Asker: Seat {current.asker}
-            {current.asker === humanSeat ? " (you)" : ""} → Target: Seat {current.target}
-            {current.target === humanSeat ? " (you)" : ""}
-          </span>
-        </div>
-
-        <span className="text-xs font-medium">{phaseLabel}</span>
-      </header>
+      <TributeStatus tribute={tribute} humanSeat={humanSeat} />
 
       <CardGrid
         askerHand={isHumanTarget ? targetHand : askerHand}
@@ -62,6 +40,7 @@ export function TributePanel({
       {current.phase === "return" && current.returnsRemaining > 0 && isHumanAsker ? (
         <ReturnSelector
           hand={askerHand}
+          target={current.target}
           returnsRemaining={current.returnsRemaining}
           onReturn={onReturn}
         />

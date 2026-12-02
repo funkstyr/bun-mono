@@ -48,11 +48,6 @@ function RouteComponent() {
     [input, sendMessage],
   );
 
-  const handleInputChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => setInput(e.target.value),
-    [],
-  );
-
   return (
     <div className="mx-auto grid w-full grid-rows-[1fr_auto] overflow-hidden p-4">
       <div className="space-y-4 overflow-y-auto pb-4">
@@ -72,11 +67,12 @@ function RouteComponent() {
                 {message.role === "user" ? "You" : "AI Assistant"}
               </p>
 
-              {message.parts?.map((part) => {
+              {message.parts?.map((part, index) => {
                 if (part.type === "text") {
                   return (
                     <Streamdown
-                      key={`${message.id}-${part.text.slice(0, 32)}`}
+                      // oxlint-disable-next-line react/no-array-index-key -- parts have no id and are append-only while streaming, so position is stable
+                      key={`${message.id}-${index}`}
                       isAnimating={status === "streaming" && message.role === "assistant"}
                     >
                       {part.text}
@@ -96,15 +92,16 @@ function RouteComponent() {
       <form onSubmit={handleSubmit} className="flex w-full items-center space-x-2 border-t pt-2">
         <Input
           name="prompt"
+          aria-label="Message"
           value={input}
-          onChange={handleInputChange}
+          onValueChange={setInput}
           placeholder="Type your message..."
           className="flex-1"
           autoComplete="off"
         />
 
-        <Button type="submit" size="icon">
-          <Send size={18} />
+        <Button type="submit" size="icon" aria-label="Send">
+          <Send aria-hidden="true" size={18} />
         </Button>
       </form>
     </div>

@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { PlusIcon } from "lucide-react";
 
 import { Button } from "@bun-mono/core-ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@bun-mono/core-ui/card";
@@ -61,12 +62,18 @@ export function WorkoutsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
     toast(`Deleted "${snapshot.name}"`, {
       action: {
         label: "Undo",
-        onClick: () => {
+        onAction: () => {
           restoreWorkout(snapshot);
         },
       },
     });
   }, []);
+
+  const createButton = (
+    <Button onClick={handleBuild}>
+      <PlusIcon aria-hidden="true" /> Build workout
+    </Button>
+  );
 
   if (sorted.length === 0) {
     return (
@@ -74,7 +81,7 @@ export function WorkoutsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
         <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
           <CardTitle>No workouts yet</CardTitle>
           <CardDescription>Build one to chain your sets together.</CardDescription>
-          <Button onClick={handleBuild}>Build a workout</Button>
+          {createButton}
         </CardContent>
       </Card>
     );
@@ -82,9 +89,7 @@ export function WorkoutsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button onClick={handleBuild}>+ Build</Button>
-      </div>
+      <div className="flex justify-end">{createButton}</div>
 
       <ul className="space-y-3">
         {sorted.map((workout) => (

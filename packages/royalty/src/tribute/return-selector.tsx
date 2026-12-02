@@ -3,42 +3,32 @@ import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
 
-import { CardButton } from "../card/card-button";
 import { cardKey } from "../card/card-labels";
-import type { Card } from "../engine";
+import { HandListbox } from "../card/hand-listbox";
+import type { Card, Seat } from "../engine";
 
 type ReturnSelectorProps = {
   hand: ReadonlyArray<Card>;
+  target: Seat;
   returnsRemaining: number;
   onReturn: (cards: ReadonlyArray<Card>) => void;
 };
 
+const NO_KEYS: Array<string> = [];
+
 export function ReturnSelector({
   hand,
+  target,
   returnsRemaining,
   onReturn,
 }: ReturnSelectorProps): JSX.Element {
-  const [selectedKeys, setSelectedKeys] = useState<ReadonlySet<string>>(() => new Set());
+  const [selectedKeys, setSelectedKeys] = useState<Array<string>>(NO_KEYS);
 
-  const toggleCard = useCallback((card: Card) => {
-    setSelectedKeys((prev) => {
-      const next = new Set(prev);
-      const key = cardKey(card);
+  const selected = useMemo(() => {
+    const keys = new Set(selectedKeys);
 
-      if (next.has(key)) {
-        next.delete(key);
-      } else {
-        next.add(key);
-      }
-
-      return next;
-    });
-  }, []);
-
-  const selected = useMemo(
-    () => hand.filter((c) => selectedKeys.has(cardKey(c))),
-    [hand, selectedKeys],
-  );
+    return hand.filter((c) => keys.has(cardKey(c)));
+  }, [hand, selectedKeys]);
 
   const canSubmit = selected.length === returnsRemaining;
 
@@ -48,31 +38,29 @@ export function ReturnSelector({
     }
 
     onReturn(selected);
-    setSelectedKeys(new Set());
+    setSelectedKeys(NO_KEYS);
   }, [canSubmit, onReturn, selected]);
+
+  const plural = returnsRemaining === 1 ? "" : "s";
 
   return (
     <div className="border-border flex flex-col gap-2 rounded-md border p-3">
-      <header className="flex items-center justify-between">
-        <span className="text-sm font-medium">
-          Pick {returnsRemaining} card{returnsRemaining === 1 ? "" : "s"} to return
-        </span>
+      <HandListbox
+        label={`Cards to return to Seat ${target}: pick ${returnsRemaining} card${plural}`}
+        hand={hand}
+        selectedKeys={selectedKeys}
+        onSelectedKeysChange={setSelectedKeys}
+      />
 
-        <Button type="button" size="sm" disabled={!canSubmit} onClick={submit}>
-          Return ({selected.length}/{returnsRemaining})
-        </Button>
-      </header>
-
-      <div className="flex flex-wrap gap-1">
-        {hand.map((c) => (
-          <CardButton
-            key={cardKey(c)}
-            card={c}
-            selected={selectedKeys.has(cardKey(c))}
-            onClick={toggleCard}
-          />
-        ))}
-      </div>
+      <Button
+        size="sm"
+        focusableWhenDisabled
+        disabled={!canSubmit}
+        onClick={submit}
+        className="self-end"
+      >
+        Return ({selected.length}/{returnsRemaining})
+      </Button>
     </div>
   );
 }

@@ -1,6 +1,5 @@
 import type { JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
 import {
   Dialog,
   DialogContent,
@@ -10,16 +9,12 @@ import {
   DialogTrigger,
 } from "@bun-mono/core-ui/dialog";
 
-const triggerRender = (
-  <Button size="sm" variant="outline">
-    Rules
-  </Button>
-);
-
 export function RulesModal(): JSX.Element {
   return (
     <Dialog>
-      <DialogTrigger render={triggerRender} />
+      <DialogTrigger size="sm" variant="outline">
+        Rules
+      </DialogTrigger>
 
       <DialogContent className="max-w-lg">
         <DialogHeader>

@@ -1,9 +1,10 @@
 import { useCallback, useMemo } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVerticalIcon, XIcon } from "lucide-react";
+import { GripVerticalIcon, MoreVerticalIcon } from "lucide-react";
 
 import { Button } from "@bun-mono/core-ui/button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@bun-mono/core-ui/menu";
 import { cn } from "@bun-mono/core-ui/utils";
 
 import type { SavedSet } from "../schemas";
@@ -12,11 +13,17 @@ import type { SlotDraft } from "./slot-draft";
 
 export function SortableSlotRow({
   slot,
+  position,
+  count,
   set,
+  onMove,
   onRemove,
 }: {
   slot: SlotDraft;
+  position: number;
+  count: number;
   set: SavedSet | undefined;
+  onMove: (uid: string, offset: -1 | 1) => void;
   onRemove: (uid: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -31,7 +38,12 @@ export function SortableSlotRow({
     [transform, transition],
   );
 
-  const handleRemove = useCallback(() => onRemove(slot.uid), [onRemove, slot.uid]);
+  const moveUp = useCallback(() => onMove(slot.uid, -1), [onMove, slot.uid]);
+
+  const moveDown = useCallback(() => onMove(slot.uid, 1), [onMove, slot.uid]);
+
+  const remove = useCallback(() => onRemove(slot.uid), [onRemove, slot.uid]);
+
   const missing = !set;
 
   return (
@@ -44,6 +56,7 @@ export function SortableSlotRow({
         missing && "border-destructive/60",
       )}
     >
+      {/* Pointer and keyboard drag; the actions menu offers the same moves to everyone else. */}
       <button
         type="button"
         className="text-muted-foreground hover:text-foreground cursor-grab touch-none active:cursor-grabbing"
@@ -65,15 +78,27 @@ export function SortableSlotRow({
         )}
       </div>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        onClick={handleRemove}
-        aria-label="Remove set"
-      >
-        <XIcon />
-      </Button>
+      <Menu>
+        <MenuTrigger
+          variant="ghost"
+          size="icon-sm"
+          aria-label={`Actions for set ${position}, ${set?.name ?? "missing"}`}
+        >
+          <MoreVerticalIcon aria-hidden="true" />
+        </MenuTrigger>
+
+        <MenuContent>
+          <MenuItem disabled={position === 1} onSelect={moveUp}>
+            Move up
+          </MenuItem>
+          <MenuItem disabled={position === count} onSelect={moveDown}>
+            Move down
+          </MenuItem>
+          <MenuItem destructive onSelect={remove}>
+            Remove
+          </MenuItem>
+        </MenuContent>
+      </Menu>
     </li>
   );
 }
@@ -88,15 +113,11 @@ export function SlotEmptyState({
   return (
     <div className="text-muted-foreground rounded-md border border-dashed px-3 py-6 text-center text-sm">
       {hasAnySets ? (
-        <p>No sets yet — tap &quot;Add set&quot; below.</p>
+        <p>No sets yet — use &quot;Add set&quot; below.</p>
       ) : (
-        <button
-          type="button"
-          onClick={onCreateFirstSet}
-          className="text-primary cursor-pointer underline-offset-2 hover:underline"
-        >
+        <Button variant="link" onClick={onCreateFirstSet}>
           Create your first set →
-        </button>
+        </Button>
       )}
     </div>
   );

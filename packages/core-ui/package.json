@@ -12,17 +12,25 @@
   ],
   "exports": {
     "./styles.css": "./src/styles.css",
+    "./alert-dialog": {
+      "types": "./dist/alert-dialog.d.ts",
+      "import": "./dist/alert-dialog.js"
+    },
     "./button": {
       "types": "./dist/button.d.ts",
       "import": "./dist/button.js"
+    },
+    "./button-variants": {
+      "types": "./dist/button-variants.d.ts",
+      "import": "./dist/button-variants.js"
     },
     "./card": {
       "types": "./dist/card.d.ts",
       "import": "./dist/card.js"
     },
-    "./checkbox": {
-      "types": "./dist/checkbox.d.ts",
-      "import": "./dist/checkbox.js"
+    "./collapsible": {
+      "types": "./dist/collapsible.d.ts",
+      "import": "./dist/collapsible.js"
     },
     "./confetti": {
       "types": "./dist/confetti.d.ts",
@@ -32,33 +40,61 @@
       "types": "./dist/dialog.d.ts",
       "import": "./dist/dialog.js"
     },
-    "./dropdown-menu": {
-      "types": "./dist/dropdown-menu.d.ts",
-      "import": "./dist/dropdown-menu.js"
-    },
-    "./form": {
-      "types": "./dist/form.d.ts",
-      "import": "./dist/form.js"
+    "./field": {
+      "types": "./dist/field.d.ts",
+      "import": "./dist/field.js"
     },
     "./input": {
       "types": "./dist/input.d.ts",
       "import": "./dist/input.js"
     },
-    "./label": {
-      "types": "./dist/label.d.ts",
-      "import": "./dist/label.js"
+    "./input-variants": {
+      "types": "./dist/input-variants.d.ts",
+      "import": "./dist/input-variants.js"
     },
-    "./radio-group": {
-      "types": "./dist/radio-group.d.ts",
-      "import": "./dist/radio-group.js"
+    "./listbox": {
+      "types": "./dist/listbox.d.ts",
+      "import": "./dist/listbox.js"
+    },
+    "./menu": {
+      "types": "./dist/menu.d.ts",
+      "import": "./dist/menu.js"
+    },
+    "./meter": {
+      "types": "./dist/meter.d.ts",
+      "import": "./dist/meter.js"
+    },
+    "./number-input": {
+      "types": "./dist/number-input.d.ts",
+      "import": "./dist/number-input.js"
+    },
+    "./password-input": {
+      "types": "./dist/password-input.d.ts",
+      "import": "./dist/password-input.js"
+    },
+    "./progress": {
+      "types": "./dist/progress.d.ts",
+      "import": "./dist/progress.js"
+    },
+    "./segmented-control": {
+      "types": "./dist/segmented-control.d.ts",
+      "import": "./dist/segmented-control.js"
+    },
+    "./select": {
+      "types": "./dist/select.d.ts",
+      "import": "./dist/select.js"
     },
     "./skeleton": {
       "types": "./dist/skeleton.d.ts",
       "import": "./dist/skeleton.js"
     },
-    "./sonner": {
-      "types": "./dist/sonner.d.ts",
-      "import": "./dist/sonner.js"
+    "./tabs": {
+      "types": "./dist/tabs.d.ts",
+      "import": "./dist/tabs.js"
+    },
+    "./textarea": {
+      "types": "./dist/textarea.d.ts",
+      "import": "./dist/textarea.js"
     },
     "./theme-provider": {
       "types": "./dist/theme-provider.d.ts",
@@ -71,6 +107,18 @@
     "./toast": {
       "types": "./dist/toast.d.ts",
       "import": "./dist/toast.js"
+    },
+    "./toaster": {
+      "types": "./dist/toaster.d.ts",
+      "import": "./dist/toaster.js"
+    },
+    "./toggle": {
+      "types": "./dist/toggle.d.ts",
+      "import": "./dist/toggle.js"
+    },
+    "./ui-agent": {
+      "types": "./dist/ui-agent.d.ts",
+      "import": "./dist/ui-agent.js"
     },
     "./use-is-client": {
       "types": "./dist/use-is-client.d.ts",
@@ -87,11 +135,11 @@
     "check-types": "tsc --build"
   },
   "dependencies": {
-    "@base-ui/react": "^1.9.0",
+    "@ui-sdk/core": "0.1.0-beta.23",
+    "@ui-sdk/react": "0.1.0-beta.23",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "next-themes": "^0.4.6",
-    "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.2"
   },
   "devDependencies": {
@@ -102,10 +150,10 @@
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "lucide-react": "^1.14.0",
+    "lucide-react": "catalog:",
     "react": "catalog:",
-    "react-dom": "^19.2.6",
-    "tailwindcss": "^4.2.4",
-    "tw-animate-css": "^1.4.0"
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:",
+    "tw-animate-css": "catalog:"
   }
 }

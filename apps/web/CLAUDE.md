@@ -36,4 +36,4 @@ Run package builds first if you're starting cold: `bun build:packages` (handled 
 
 ## House style
 
-UI primitives come from `@bun-mono/core-ui` (button, card, dialog, …). Don't reach for shadcn directly; extend `core-ui` if a primitive is missing.
+UI primitives come from `@bun-mono/core-ui` (button, card, dialog, …). They wrap ui-sdk so the agent bridge can operate every page; don't use raw `<button>` / `<input>` or import `@ui-sdk/*` here. Extend `core-ui` if a primitive is missing. Form fields go through `components/form-field.tsx`.

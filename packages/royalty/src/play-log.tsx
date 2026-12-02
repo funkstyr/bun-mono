@@ -1,5 +1,6 @@
-import { useCallback, useState } from "react";
 import type { JSX } from "react";
+
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@bun-mono/core-ui/collapsible";
 
 import { cardKey, handLabel, isRedSuit, rankLabel, SUIT_LABEL } from "./card/card-labels";
 import type { LogEntry, Seat } from "./engine";
@@ -10,29 +11,17 @@ type PlayLogProps = {
 };
 
 export function PlayLog({ log, humanSeat }: PlayLogProps): JSX.Element {
-  const [expanded, setExpanded] = useState(true);
-  const toggle = useCallback(() => setExpanded((v) => !v), []);
-
   return (
-    <section className="border-border w-full rounded-md border">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={expanded}
-        className="hover:bg-accent flex w-full items-center justify-between px-3 py-2 text-sm font-medium"
-      >
+    <Collapsible defaultOpen className="border-border w-full rounded-md border">
+      <CollapsibleTrigger>
         <span>
-          Play log
-          <span className="text-muted-foreground ml-2 text-xs tabular-nums">({log.length})</span>
+          Play log{" "}
+          <span className="text-muted-foreground ml-1 text-xs tabular-nums">({log.length})</span>
         </span>
+      </CollapsibleTrigger>
 
-        <span aria-hidden className="text-muted-foreground text-xs">
-          {expanded ? "▾" : "▸"}
-        </span>
-      </button>
-
-      {expanded ? (
-        log.length === 0 ? (
+      <CollapsiblePanel>
+        {log.length === 0 ? (
           <p className="text-muted-foreground px-3 pb-3 text-xs">No plays yet.</p>
         ) : (
           <ol
@@ -76,8 +65,8 @@ export function PlayLog({ log, humanSeat }: PlayLogProps): JSX.Element {
               </li>
             ))}
           </ol>
-        )
-      ) : null}
-    </section>
+        )}
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }

@@ -1,12 +1,16 @@
 import { useCallback } from "react";
+import { PlusIcon } from "lucide-react";
 
 import { Button } from "@bun-mono/core-ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@bun-mono/core-ui/dialog";
 
 import type { SavedSet } from "../schemas";
@@ -16,58 +20,54 @@ function PickerRow({ set, onPick }: { set: SavedSet; onPick: (setId: string) => 
   const handleClick = useCallback(() => onPick(set.id), [onPick, set.id]);
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      aria-label={`Add ${set.name}`}
       onClick={handleClick}
-      className="hover:bg-accent w-full cursor-pointer rounded-md border px-3 py-2 text-left transition-colors"
+      className="h-auto w-full flex-col items-start gap-0 px-3 py-2 text-left whitespace-normal"
     >
-      <p className="text-sm font-medium">{set.name}</p>
-      <p className="text-muted-foreground text-xs">{setSummary(set)}</p>
-    </button>
+      <span className="text-sm font-medium">{set.name}</span>
+
+      <span className="text-muted-foreground text-xs font-normal">{setSummary(set)}</span>
+    </Button>
   );
 }
 
+// Nested in the workout editor: each press appends a set, and the picker stays open for more.
 export function SetPicker({
   sets,
+  disabled,
   onPick,
-  onClose,
 }: {
   sets: ReadonlyArray<SavedSet>;
+  disabled: boolean;
   onPick: (setId: string) => void;
-  onClose: () => void;
 }) {
-  const handleOpenChange = useCallback(
-    (next: boolean) => {
-      if (!next) {
-        onClose();
-      }
-    },
-    [onClose],
-  );
-
   return (
-    <Dialog open onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+    <Dialog>
+      <DialogTrigger variant="outline" size="sm" disabled={disabled} className="w-full">
+        <PlusIcon aria-hidden="true" /> Add set
+      </DialogTrigger>
+
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add a set</DialogTitle>
+          <DialogTitle>Choose sets</DialogTitle>
+
+          <DialogDescription>Each one you pick goes to the end of the workout.</DialogDescription>
         </DialogHeader>
 
-        {sets.length === 0 ? (
-          <p className="text-muted-foreground py-6 text-center text-sm">No sets available yet.</p>
-        ) : (
-          <ul className="max-h-80 space-y-2 overflow-y-auto">
-            {sets.map((set) => (
-              <li key={set.id}>
-                <PickerRow set={set} onPick={onPick} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className="max-h-80 space-y-2 overflow-y-auto">
+          {sets.map((set) => (
+            <li key={set.id}>
+              <PickerRow set={set} onPick={onPick} />
+            </li>
+          ))}
+        </ul>
 
         <DialogFooter>
-          <Button type="button" size="sm" onClick={onClose}>
+          <DialogClose variant="default" size="sm">
             Done
-          </Button>
+          </DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 
-import { Button } from "./button";
+import { Toggle } from "./toggle";
 import { useIsClient } from "./use-is-client";
 
 function ThemeToggle(): JSX.Element {
@@ -11,23 +11,20 @@ function ThemeToggle(): JSX.Element {
 
   const isClient = useIsClient();
 
-  const isDark = resolvedTheme === "dark";
-
-  const toggle = useCallback(() => {
-    setTheme(isDark ? "light" : "dark");
-  }, [isDark, setTheme]);
+  const onPressedChange = useCallback(
+    (pressed: boolean) => setTheme(pressed ? "dark" : "light"),
+    [setTheme],
+  );
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Toggle dark mode"
-      aria-pressed={isClient ? isDark : undefined}
-      onClick={toggle}
+    <Toggle
+      aria-label="Dark mode"
+      pressed={isClient && resolvedTheme === "dark"}
+      onPressedChange={onPressedChange}
     >
       <SunIcon aria-hidden="true" className="hidden dark:block" />
       <MoonIcon aria-hidden="true" className="block dark:hidden" />
-    </Button>
+    </Toggle>
   );
 }
 

@@ -1,16 +1,16 @@
 import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { buttonVariants } from "@bun-mono/core-ui/button-variants";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
 
 export const Route = createFileRoute("/")({
   component: RouteComponent,
 });
 
-const timerLink = <Link to="/timer" search={{ view: "list", kind: undefined, id: undefined }} />;
-const ticTacToeLink = <Link to="/tic-tac-toe" search={{ difficulty: "easy" }} />;
-const royaltyLink = <Link to="/royalty" />;
+const timerSearch = { view: "list", kind: undefined, id: undefined } as const;
+const ticTacToeSearch = { difficulty: "easy" } as const;
+const linkButtonClassName = buttonVariants({ variant: "outline", size: "sm" });
 
 function RouteComponent() {
   useEffect(() => {
@@ -32,9 +32,9 @@ function RouteComponent() {
           </CardHeader>
 
           <CardFooter>
-            <Button render={ticTacToeLink} variant="outline" size="sm">
+            <Link to="/tic-tac-toe" search={ticTacToeSearch} className={linkButtonClassName}>
               Open Tic-Tac-Toe
-            </Button>
+            </Link>
           </CardFooter>
         </Card>
 
@@ -52,9 +52,9 @@ function RouteComponent() {
           </CardHeader>
 
           <CardFooter>
-            <Button render={royaltyLink} variant="outline" size="sm">
+            <Link to="/royalty" className={linkButtonClassName}>
               Open Royalty
-            </Button>
+            </Link>
           </CardFooter>
         </Card>
 
@@ -68,9 +68,9 @@ function RouteComponent() {
           </CardHeader>
 
           <CardFooter>
-            <Button render={timerLink} variant="outline" size="sm">
+            <Link to="/timer" search={timerSearch} className={linkButtonClassName}>
               Open Workout Timer
-            </Button>
+            </Link>
           </CardFooter>
         </Card>
       </div>

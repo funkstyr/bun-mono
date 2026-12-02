@@ -1,20 +1,19 @@
 import { useCallback } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { buttonVariants } from "@bun-mono/core-ui/button-variants";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@bun-mono/core-ui/dropdown-menu";
+  Menu,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@bun-mono/core-ui/menu";
 import { Skeleton } from "@bun-mono/core-ui/skeleton";
+import { toast } from "@bun-mono/core-ui/toast";
 import { authClient } from "@/lib/auth-client";
-
-const triggerButton = <Button variant="outline" />;
 
 export default function UserMenu() {
   const navigate = useNavigate();
@@ -25,14 +24,17 @@ export default function UserMenu() {
     void navigate({ to: "/account" });
   }, [navigate]);
 
-  const signOut = useCallback(() => {
-    void authClient.signOut({
-      fetchOptions: {
-        onSuccess: () => {
-          void navigate({ to: "/" });
-        },
-      },
-    });
+  // Returning the promise keeps the item pending; a rejection keeps the menu open.
+  const signOut = useCallback(async () => {
+    const { error } = await authClient.signOut();
+
+    if (error) {
+      toast.error(error.message ?? "Failed to sign out");
+
+      throw new Error(error.message);
+    }
+
+    await navigate({ to: "/" });
   }, [navigate]);
 
   if (isPending) {
@@ -41,27 +43,32 @@ export default function UserMenu() {
 
   if (!session) {
     return (
-      <Link to="/login">
-        <Button variant="outline">Sign In</Button>
+      <Link to="/login" className={buttonVariants({ variant: "outline" })}>
+        Sign In
       </Link>
     );
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={triggerButton}>{session.user.name}</DropdownMenuTrigger>
+    <Menu>
+      <MenuTrigger aria-label={`Account menu for ${session.user.name}`}>
+        {session.user.name}
+      </MenuTrigger>
 
-      <DropdownMenuContent className="bg-card">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>My Account</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem>{session.user.email}</DropdownMenuItem>
-          <DropdownMenuItem onClick={goAccount}>Account</DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onClick={signOut}>
-            Sign Out
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      <MenuContent className="bg-card">
+        <MenuGroup>
+          <MenuGroupLabel>{session.user.email}</MenuGroupLabel>
+          <MenuSeparator />
+          <MenuItem onSelect={goAccount}>Account</MenuItem>
+          <MenuItem
+            destructive
+            data-agent-confirm="Signs you out on this device"
+            onSelect={signOut}
+          >
+            Sign out
+          </MenuItem>
+        </MenuGroup>
+      </MenuContent>
+    </Menu>
   );
 }

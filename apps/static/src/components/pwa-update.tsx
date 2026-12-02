@@ -22,7 +22,6 @@ export default function PwaUpdate() {
     toast.success("Ready to use offline.", {
       id: OFFLINE_TOAST_ID,
       onDismiss: () => setOfflineReady(false),
-      onAutoClose: () => setOfflineReady(false),
     });
   }, [offlineReady, setOfflineReady]);
 
@@ -36,7 +35,7 @@ export default function PwaUpdate() {
       duration: Infinity,
       action: {
         label: "Reload",
-        onClick: () => {
+        onAction: () => {
           void updateServiceWorker(true);
         },
       },

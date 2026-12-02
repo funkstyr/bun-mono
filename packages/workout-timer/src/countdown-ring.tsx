@@ -38,12 +38,7 @@ export function CountdownRing({
 
   return (
     <div className="relative" style={ringStyle}>
-      <svg
-        width="100%"
-        height="100%"
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
-        aria-label={`${phase} countdown ring`}
-      >
+      <svg width="100%" height="100%" viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
         <circle
           cx={SIZE / 2}
           cy={SIZE / 2}

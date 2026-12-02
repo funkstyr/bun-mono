@@ -34,7 +34,7 @@ bun-mono/
     ├── api/             # oRPC routers + arktype/zod schemas
     ├── auth/            # better-auth wiring + drizzle adapter
     ├── config/          # Shared tsconfig.base, vitest, tsdown configs
-    ├── core-ui/         # shadcn-derived primitives
+    ├── core-ui/         # ui-sdk wrappers + agent bridge
     ├── db/              # drizzle schema + libsql client + db:* scripts
     ├── env/             # @t3-oss/env-core schemas (./server, ./web, ./native)
     ├── room-protocol/   # arktype schemas for room events/intents

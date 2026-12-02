@@ -2,43 +2,16 @@ import { useCallback } from "react";
 import { ORPCError } from "@orpc/client";
 import { useForm } from "@tanstack/react-form";
 import { type } from "arktype";
-import { toast } from "sonner";
 
 import { validateUsername } from "@bun-mono/api/lib/validate-username";
 import { Button } from "@bun-mono/core-ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
-import { FormControl, FormField, FormLabel, FormMessage } from "@bun-mono/core-ui/form";
-import { Input } from "@bun-mono/core-ui/input";
+import { toast } from "@bun-mono/core-ui/toast";
 import { authClient } from "@/lib/auth-client";
 import { client } from "@/utils/orpc";
 
+import { FormTextField } from "../form-field";
 import { fieldErrorData } from "./field-error-data";
-
-type StringField = {
-  name: string;
-  state: { value: string; meta: { errors: Array<{ message?: string } | string | undefined> } };
-  handleBlur: () => void;
-  handleChange: (value: string) => void;
-};
-
-function ProfileTextField({ field, label }: { field: StringField; label: string }) {
-  const onChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => field.handleChange(e.target.value),
-    [field],
-  );
-
-  return (
-    <FormField field={field}>
-      <FormLabel>{label}</FormLabel>
-
-      <FormControl>
-        <Input value={field.state.value} onBlur={field.handleBlur} onChange={onChange} />
-      </FormControl>
-
-      <FormMessage />
-    </FormField>
-  );
-}
 
 const nameValidators = {
   onChange: ({ value }: { value: string }) =>
@@ -138,20 +111,22 @@ export function ProfileSection({ user }: { user: ProfileUser }) {
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           <form.Field name="name" validators={nameValidators}>
-            {(field) => <ProfileTextField field={field} label="Name" />}
+            {(field) => <FormTextField field={field} label="Name" />}
           </form.Field>
 
           <form.Field name="username" validators={usernameValidators}>
-            {(field) => <ProfileTextField field={field} label="Username" />}
+            {(field) => <FormTextField field={field} label="Username" />}
           </form.Field>
 
           <form.Subscribe>
             {(state) => (
               <Button
                 type="submit"
+                focusableWhenDisabled
                 disabled={!state.isDirty || !state.canSubmit || state.isSubmitting}
+                aria-busy={state.isSubmitting}
               >
-                {state.isSubmitting ? "Saving..." : "Save"}
+                Save profile
               </Button>
             )}
           </form.Subscribe>

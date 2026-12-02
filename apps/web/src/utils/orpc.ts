@@ -3,9 +3,9 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { RouterClient } from "@orpc/server";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 import type { AppRouter } from "@bun-mono/api/routers/index";
+import { toast } from "@bun-mono/core-ui/toast";
 import { env } from "@bun-mono/env/web";
 
 export const queryClient = new QueryClient({
@@ -14,7 +14,7 @@ export const queryClient = new QueryClient({
       toast.error(`Error: ${error.message}`, {
         action: {
           label: "retry",
-          onClick: () => query.invalidate(),
+          onAction: () => query.invalidate(),
         },
       });
     },

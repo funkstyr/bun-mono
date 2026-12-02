@@ -1,6 +1,14 @@
 import type { JSX } from "react";
+import { useCallback } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@bun-mono/core-ui/dialog";
 
 import type { SessionSummary } from "./storage";
 
@@ -10,10 +18,21 @@ type SessionSummaryModalProps = {
 };
 
 export function SessionSummaryModal({ summary, onClose }: SessionSummaryModalProps): JSX.Element {
+  const onOpenChange = useCallback(
+    (open: boolean) => {
+      if (!open) {
+        onClose();
+      }
+    },
+    [onClose],
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="bg-background flex w-full max-w-md flex-col gap-4 rounded-lg p-6 shadow-lg">
-        <h2 className="text-xl font-semibold">Session summary</h2>
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold">Session summary</DialogTitle>
+        </DialogHeader>
 
         <ul className="flex flex-col gap-1 text-sm">
           <li className="flex items-center justify-between">
@@ -42,10 +61,10 @@ export function SessionSummaryModal({ summary, onClose }: SessionSummaryModalPro
           </li>
         </ul>
 
-        <Button onClick={onClose} className="self-end">
-          Close
-        </Button>
-      </div>
-    </div>
+        <DialogFooter>
+          <DialogClose variant="default">Done</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

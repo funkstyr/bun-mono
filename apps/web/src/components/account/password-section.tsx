@@ -3,55 +3,14 @@ import { ORPCError } from "@orpc/client";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { type } from "arktype";
-import { toast } from "sonner";
 
 import { Button } from "@bun-mono/core-ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
-import { FormControl, FormField, FormLabel, FormMessage } from "@bun-mono/core-ui/form";
-import { Input } from "@bun-mono/core-ui/input";
+import { toast } from "@bun-mono/core-ui/toast";
 import { client, orpc } from "@/utils/orpc";
 
+import { FormPasswordField } from "../form-field";
 import { fieldErrorData } from "./field-error-data";
-
-type StringField = {
-  name: string;
-  state: { value: string; meta: { errors: Array<{ message?: string } | string | undefined> } };
-  handleBlur: () => void;
-  handleChange: (value: string) => void;
-};
-
-function PasswordField({
-  field,
-  label,
-  autoComplete,
-}: {
-  field: StringField;
-  label: string;
-  autoComplete: "current-password" | "new-password";
-}) {
-  const onChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => field.handleChange(e.target.value),
-    [field],
-  );
-
-  return (
-    <FormField field={field}>
-      <FormLabel>{label}</FormLabel>
-
-      <FormControl>
-        <Input
-          type="password"
-          autoComplete={autoComplete}
-          value={field.state.value}
-          onBlur={field.handleBlur}
-          onChange={onChange}
-        />
-      </FormControl>
-
-      <FormMessage />
-    </FormField>
-  );
-}
 
 const currentPasswordValidators = {
   onChange: ({ value }: { value: string }) => (value.length < 1 ? "Required" : undefined),
@@ -151,7 +110,7 @@ export function PasswordSection() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <form.Field name="currentPassword" validators={currentPasswordValidators}>
             {(field) => (
-              <PasswordField
+              <FormPasswordField
                 field={field}
                 label="Current password"
                 autoComplete="current-password"
@@ -161,15 +120,15 @@ export function PasswordSection() {
 
           <form.Field name="newPassword" validators={newPasswordValidators}>
             {(field) => (
-              <PasswordField field={field} label="New password" autoComplete="new-password" />
+              <FormPasswordField field={field} label="New password" autoComplete="new-password" />
             )}
           </form.Field>
 
           <form.Field name="confirmNewPassword" validators={confirmNewPasswordValidators}>
             {(field) => (
-              <PasswordField
+              <FormPasswordField
                 field={field}
-                label="Confirm new password"
+                label="Confirm password"
                 autoComplete="new-password"
               />
             )}
@@ -179,9 +138,11 @@ export function PasswordSection() {
             {(state) => (
               <Button
                 type="submit"
+                focusableWhenDisabled
                 disabled={!state.isDirty || !state.canSubmit || state.isSubmitting}
+                aria-busy={state.isSubmitting}
               >
-                {state.isSubmitting ? "Saving..." : "Save"}
+                Update password
               </Button>
             )}
           </form.Subscribe>

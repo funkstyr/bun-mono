@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import {
   PauseIcon,
@@ -11,6 +11,8 @@ import {
 } from "lucide-react";
 
 import { Button } from "@bun-mono/core-ui/button";
+import { Progress } from "@bun-mono/core-ui/progress";
+import { Toggle } from "@bun-mono/core-ui/toggle";
 
 import { CountdownRing } from "../countdown-ring";
 import type { EngineState, PhaseDescriptor } from "../engine";
@@ -23,6 +25,7 @@ import {
   phaseColor,
   phaseLabel,
   phaseLabelStyle,
+  phaseSummary,
   remainingTimeStyle,
   rhythmGapStyle,
   roundIndicatorStyle,
@@ -39,61 +42,63 @@ export type ActiveViewProps = {
   state: EngineState;
   descriptor: PhaseDescriptor;
   positional: PositionalLines;
+  totalMs: number;
   controls: TimerEngineControls;
   muted: boolean;
-  onToggleMuted: () => void;
+  onMutedChange: (muted: boolean) => void;
   onCancel: () => void;
 };
+
+const remainingLabel = (remainingMs: number): string =>
+  `${formatMmSs(Math.ceil(remainingMs / 1000))} left`;
 
 export function ActiveView({
   state,
   descriptor,
   positional,
+  totalMs,
   controls,
   muted,
-  onToggleMuted,
+  onMutedChange,
   onCancel,
 }: ActiveViewProps) {
-  const totalSeconds = Math.ceil(state.totalRemainingMs / 1000);
+  const getTotalLabel = useCallback(
+    () => remainingLabel(state.totalRemainingMs),
+    [state.totalRemainingMs],
+  );
 
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="flex items-center justify-between px-4 py-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label="Cancel workout"
-          onClick={onCancel}
-        >
-          <XIcon />
+        <Button variant="ghost" size="icon" aria-label="Cancel workout" onClick={onCancel}>
+          <XIcon aria-hidden="true" />
         </Button>
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={muted ? "Unmute sounds" : "Mute sounds"}
-          aria-pressed={muted}
-          onClick={onToggleMuted}
-        >
-          {muted ? <VolumeXIcon /> : <Volume2Icon />}
-        </Button>
+        <Toggle aria-label="Mute sounds" pressed={muted} onPressedChange={onMutedChange}>
+          {muted ? <VolumeXIcon aria-hidden="true" /> : <Volume2Icon aria-hidden="true" />}
+        </Toggle>
       </div>
 
       <div className="flex flex-1 flex-col items-center justify-center px-4" style={rhythmGapStyle}>
         <PhaseHeading phaseIndex={state.phaseIndex} descriptor={descriptor} />
 
-        <PhaseClock state={state} descriptor={descriptor} />
+        <PhaseClock state={state} descriptor={descriptor} positional={positional} />
 
         <PositionalLine phaseIndex={state.phaseIndex} positional={positional} />
 
         <TransportControls isPaused={state.isPaused} controls={controls} />
       </div>
 
-      <div className="text-muted-foreground px-4 py-6 text-center" style={totalLineStyle}>
-        Total: {formatMmSs(totalSeconds)} left
-      </div>
+      <Progress
+        aria-label="Whole workout"
+        value={Math.round((totalMs - state.totalRemainingMs) / 1000)}
+        max={Math.round(totalMs / 1000)}
+        getValueLabel={getTotalLabel}
+        className="text-muted-foreground px-4 py-6 text-center"
+        style={totalLineStyle}
+      >
+        Total: {remainingLabel(state.totalRemainingMs)}
+      </Progress>
     </div>
   );
 }
@@ -121,15 +126,34 @@ function PhaseHeading({
   );
 }
 
-function PhaseClock({ state, descriptor }: { state: EngineState; descriptor: PhaseDescriptor }) {
+// The ring is the phase's progress bar: an agent or screen reader gets the phase, the round
+// and the time left from it instead of from the drawing.
+function PhaseClock({
+  state,
+  descriptor,
+  positional,
+}: {
+  state: EngineState;
+  descriptor: PhaseDescriptor;
+  positional: PositionalLines;
+}) {
   const [pausedParent] = useAutoAnimate<HTMLDivElement>(animationOptions);
 
+  const getValueLabel = useCallback(
+    () => `${remainingLabel(state.remainingMs)}${state.isPaused ? ", paused" : ""}`,
+    [state.remainingMs, state.isPaused],
+  );
+
   return (
-    <div
+    <Progress
+      aria-label={phaseSummary(descriptor.kind, positional)}
+      value={Math.round((descriptor.durationMs - state.remainingMs) / 1000)}
+      max={Math.round(descriptor.durationMs / 1000)}
+      getValueLabel={getValueLabel}
       className={
         state.isPaused
-          ? "relative opacity-60 transition-opacity duration-200"
-          : "relative transition-opacity duration-200"
+          ? "relative block opacity-60 transition-opacity duration-200"
+          : "relative block transition-opacity duration-200"
       }
     >
       <CountdownRing
@@ -153,7 +177,7 @@ function PhaseClock({ state, descriptor }: { state: EngineState; descriptor: Pha
           ) : null}
         </div>
       </CountdownRing>
-    </div>
+    </Progress>
   );
 }
 
@@ -190,39 +214,49 @@ function TransportControls({
   isPaused: boolean;
   controls: TimerEngineControls;
 }) {
+  const { pause, resume } = controls;
+
+  const onPausedChange = useCallback(
+    (paused: boolean) => (paused ? pause() : resume()),
+    [pause, resume],
+  );
+
   return (
     <div className="flex items-center" style={rhythmGapStyle}>
       <Button
-        type="button"
         variant="outline"
         size="lg"
         aria-label="Reset workout"
         onClick={controls.reset}
         style={sideButtonStyle}
       >
-        <RotateCcwIcon style={sideIconStyle} />
+        <RotateCcwIcon aria-hidden="true" style={sideIconStyle} />
       </Button>
 
-      <Button
-        type="button"
+      <Toggle
+        variant="default"
         size="lg"
         className="rounded-full"
-        aria-label={isPaused ? "Resume workout" : "Pause workout"}
-        onClick={isPaused ? controls.resume : controls.pause}
+        aria-label="Pause workout"
+        pressed={isPaused}
+        onPressedChange={onPausedChange}
         style={pauseButtonStyle}
       >
-        {isPaused ? <PlayIcon style={pauseIconStyle} /> : <PauseIcon style={pauseIconStyle} />}
-      </Button>
+        {isPaused ? (
+          <PlayIcon aria-hidden="true" style={pauseIconStyle} />
+        ) : (
+          <PauseIcon aria-hidden="true" style={pauseIconStyle} />
+        )}
+      </Toggle>
 
       <Button
-        type="button"
         variant="outline"
         size="lg"
         aria-label="Skip phase"
         onClick={controls.skip}
         style={sideButtonStyle}
       >
-        <SkipForwardIcon style={sideIconStyle} />
+        <SkipForwardIcon aria-hidden="true" style={sideIconStyle} />
       </Button>
     </div>
   );

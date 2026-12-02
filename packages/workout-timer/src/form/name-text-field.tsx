@@ -1,9 +1,6 @@
-import { useCallback } from "react";
-
+import { Field, FieldError, FieldLabel } from "@bun-mono/core-ui/field";
 import { Input } from "@bun-mono/core-ui/input";
-import { Label } from "@bun-mono/core-ui/label";
 
-import { FieldError } from "./field-error";
 import { firstStringError } from "./form-utils";
 
 export type NameFieldApi = {
@@ -16,23 +13,17 @@ export type NameFieldApi = {
 export function NameTextField({ field }: { field: NameFieldApi }) {
   const errorMsg = firstStringError(field.state.meta.errors);
 
-  const onChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => field.handleChange(e.target.value),
-    [field],
-  );
-
   return (
-    <div className="space-y-1.5">
-      <Label htmlFor={field.name}>Name</Label>
+    <Field name={field.name} invalid={errorMsg !== undefined}>
+      <FieldLabel>Name</FieldLabel>
+
       <Input
-        id={field.name}
-        name={field.name}
         value={field.state.value}
         onBlur={field.handleBlur}
-        onChange={onChange}
-        aria-invalid={errorMsg ? true : undefined}
+        onValueChange={field.handleChange}
       />
-      <FieldError message={errorMsg} />
-    </div>
+
+      {errorMsg === undefined ? null : <FieldError match>{errorMsg}</FieldError>}
+    </Field>
   );
 }

@@ -31,19 +31,15 @@ function useRunnerSequence(props: RunnerViewProps): Array<PhaseDescriptor> {
   }, [set, workout, resolvedSets]);
 }
 
-function useMutedToggle(): [boolean, () => void] {
+function useMuted(): [boolean, (muted: boolean) => void] {
   const [muted, setMutedState] = useState<boolean>(isMuted);
 
-  const toggleMuted = useCallback(() => {
-    setMutedState((prev) => {
-      const next = !prev;
-      setMuted(next);
-
-      return next;
-    });
+  const changeMuted = useCallback((next: boolean) => {
+    setMuted(next);
+    setMutedState(next);
   }, []);
 
-  return [muted, toggleMuted];
+  return [muted, changeMuted];
 }
 
 function completeHeadingFor(props: RunnerViewProps): string {
@@ -59,7 +55,12 @@ function completeHeadingFor(props: RunnerViewProps): string {
 export function RunnerView(props: RunnerViewProps) {
   const { kind, onNavigate } = props;
   const sequence = useRunnerSequence(props);
-  const [muted, toggleMuted] = useMutedToggle();
+  const [muted, changeMuted] = useMuted();
+
+  const totalMs = useMemo(
+    () => sequence.reduce((sum, phase) => sum + phase.durationMs, 0),
+    [sequence],
+  );
 
   const workoutStartedAtRef = useRef<number>(0);
 
@@ -128,8 +129,9 @@ export function RunnerView(props: RunnerViewProps) {
           descriptor={descriptor}
           positional={computePositional(props, descriptor)}
           controls={controls}
+          totalMs={totalMs}
           muted={muted}
-          onToggleMuted={toggleMuted}
+          onMutedChange={changeMuted}
           onCancel={goHome}
         />
       )}

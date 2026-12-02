@@ -28,17 +28,11 @@ export function CompleteView({ elapsedMs, heading, onRepeat, onDone }: CompleteV
         </div>
 
         <div className="flex flex-col items-stretch gap-3 self-stretch sm:flex-row sm:justify-center">
-          <Button type="button" size="lg" onClick={onRepeat} className="sm:min-w-40">
+          <Button size="lg" onClick={onRepeat} className="sm:min-w-40">
             Repeat
           </Button>
 
-          <Button
-            type="button"
-            size="lg"
-            variant="outline"
-            onClick={onDone}
-            className="sm:min-w-40"
-          >
+          <Button size="lg" variant="outline" onClick={onDone} className="sm:min-w-40">
             Done
           </Button>
         </div>

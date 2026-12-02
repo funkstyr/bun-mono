@@ -76,6 +76,7 @@
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
     "@tanstack/db": "^0.15.2",
+    "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "jsdom": "catalog:",
@@ -84,9 +85,9 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "lucide-react": "^1.14.0",
+    "lucide-react": "catalog:",
     "react": "catalog:",
-    "react-dom": "^19.2.6",
-    "tailwindcss": "^4.2.4"
+    "react-dom": "catalog:",
+    "tailwindcss": "catalog:"
   }
 }

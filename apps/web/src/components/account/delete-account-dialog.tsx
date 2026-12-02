@@ -1,20 +1,19 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
 
-import { Button } from "@bun-mono/core-ui/button";
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@bun-mono/core-ui/dialog";
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@bun-mono/core-ui/alert-dialog";
+import { Field, FieldLabel } from "@bun-mono/core-ui/field";
 import { Input } from "@bun-mono/core-ui/input";
-import { Label } from "@bun-mono/core-ui/label";
+import { toast } from "@bun-mono/core-ui/toast";
 import { authClient } from "@/lib/auth-client";
 import { client } from "@/utils/orpc";
 
@@ -26,116 +25,71 @@ export function DeleteAccountDialog({
   displayUsername: string;
 }) {
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+
   const [confirmation, setConfirmation] = useState("");
-  const [isPending, setIsPending] = useState(false);
 
   const matches = confirmation.trim().toLowerCase() === username.toLowerCase();
 
-  const onOpenChange = useCallback(
-    (next: boolean) => {
-      if (isPending) {
-        return;
-      }
-
-      setOpen(next);
-
-      if (!next) {
-        setConfirmation("");
-      }
-    },
-    [isPending],
-  );
-
-  // Errors are caught inside, so the click handler can fire and forget.
-  const confirmDelete = useCallback(async () => {
-    if (!matches || isPending) {
-      return;
+  const onOpenChange = useCallback((open: boolean) => {
+    if (!open) {
+      setConfirmation("");
     }
+  }, []);
 
-    setIsPending(true);
-
+  // A rejection keeps the dialog open; the toast says why.
+  const deleteAccount = useCallback(async () => {
     try {
       await client.account.deleteAccount({ confirmation });
       await authClient.signOut();
-      toast.success("Account deleted");
-      setOpen(false);
-      await navigate({ to: "/" });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Failed to delete account";
-      toast.error(message);
-    } finally {
-      setIsPending(false);
+      toast.error(error instanceof Error ? error.message : "Failed to delete account");
+
+      throw error;
     }
-  }, [matches, isPending, confirmation, navigate]);
 
-  const onConfirm = useCallback(() => {
-    void confirmDelete();
-  }, [confirmDelete]);
-
-  const handleConfirmationChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => setConfirmation(e.target.value),
-    [],
-  );
-
-  const triggerRender = useMemo(
-    () => (
-      <Button variant="destructive" size="sm">
-        Delete account
-      </Button>
-    ),
-    [],
-  );
-
-  const cancelRender = useMemo(
-    () => (
-      <Button variant="outline" size="sm" disabled={isPending}>
-        Cancel
-      </Button>
-    ),
-    [isPending],
-  );
+    toast.success("Account deleted");
+    await navigate({ to: "/" });
+  }, [confirmation, navigate]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={triggerRender} />
+    <AlertDialog onOpenChange={onOpenChange} pendingAnnouncement="Deleting account">
+      <AlertDialogTrigger variant="destructive" size="sm">
+        Delete account
+      </AlertDialogTrigger>
 
-      <DialogContent showClose={!isPending}>
-        <DialogHeader>
-          <DialogTitle>Delete your account?</DialogTitle>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete your account?</AlertDialogTitle>
 
-          <DialogDescription>
+          <AlertDialogDescription>
             This is permanent. Your account, sessions, and data will be removed and cannot be
             recovered.
-          </DialogDescription>
-        </DialogHeader>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        <div className="space-y-2">
-          <Label htmlFor="delete-confirm">
-            Type your username <span className="font-mono">{displayUsername}</span> to confirm.
-          </Label>
-          <Input
-            id="delete-confirm"
-            autoComplete="off"
-            value={confirmation}
-            onChange={handleConfirmationChange}
-            disabled={isPending}
-          />
-        </div>
+        <Field>
+          <FieldLabel>
+            Type your username <span className="font-mono">{displayUsername}</span> to confirm
+          </FieldLabel>
 
-        <DialogFooter>
-          <DialogClose render={cancelRender} />
+          <Input autoComplete="off" value={confirmation} onValueChange={setConfirmation} />
+        </Field>
 
-          <Button
+        <AlertDialogFooter>
+          <AlertDialogClose size="sm">Cancel</AlertDialogClose>
+
+          <AlertDialogClose
             variant="destructive"
             size="sm"
-            disabled={!matches || isPending}
-            onClick={onConfirm}
+            value="confirm"
+            disabled={!matches}
+            action={deleteAccount}
+            data-agent-confirm="Permanently deletes this account and all its data"
           >
-            {isPending ? "Deleting..." : "Delete my account"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            Delete my account
+          </AlertDialogClose>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

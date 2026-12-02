@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { PlusIcon } from "lucide-react";
 
 import { Button } from "@bun-mono/core-ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@bun-mono/core-ui/card";
@@ -72,12 +73,18 @@ export function SetsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
     toast(message, {
       action: {
         label: "Undo",
-        onClick: () => {
+        onAction: () => {
           restoreSet(removedSet, removedSlots);
         },
       },
     });
   }, []);
+
+  const createButton = (
+    <Button onClick={handleCreate}>
+      <PlusIcon aria-hidden="true" /> Create set
+    </Button>
+  );
 
   if (sorted.length === 0) {
     return (
@@ -85,7 +92,7 @@ export function SetsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
         <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
           <CardTitle>No saved sets yet</CardTitle>
           <CardDescription>Create one to get started.</CardDescription>
-          <Button onClick={handleCreate}>+ Create</Button>
+          {createButton}
         </CardContent>
       </Card>
     );
@@ -93,9 +100,7 @@ export function SetsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button onClick={handleCreate}>+ Create</Button>
-      </div>
+      <div className="flex justify-end">{createButton}</div>
 
       <ul className="space-y-3">
         {sorted.map((set) => (

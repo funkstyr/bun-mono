@@ -134,3 +134,17 @@ export function computePositional(props: RunnerViewProps, d: PhaseDescriptor): P
 
   return { upper: "", lower: "" };
 }
+
+const PHASE_NAMES = {
+  prep: "Get ready",
+  active: "Active",
+  rest: "Rest",
+  complete: "Done",
+} as const satisfies Record<PhaseKind, string>;
+
+// One line naming where the run is, e.g. "Active · Round 2 of 5", for the phase's progress bar.
+export function phaseSummary(kind: PhaseKind, positional: PositionalLines): string {
+  return [PHASE_NAMES[kind], positional.upper, positional.lower]
+    .filter((part) => part !== "")
+    .join(" · ");
+}

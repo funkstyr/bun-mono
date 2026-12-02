@@ -37,3 +37,8 @@ export function handLabel(hand: Hand): string {
 
   return HAND_TYPE_LABEL[hand.type];
 }
+
+// "7♥": how a card reads in a list or a status line.
+export function cardText(c: Card): string {
+  return `${rankLabel(c.rank)}${SUIT_LABEL[c.suit]}`;
+}

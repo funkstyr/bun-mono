@@ -1,58 +1,15 @@
 import { useCallback } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
 import { z } from "zod";
 
 import { validateUsername } from "@bun-mono/api/lib/validate-username";
 import { Button } from "@bun-mono/core-ui/button";
-import { Input } from "@bun-mono/core-ui/input";
-import { Label } from "@bun-mono/core-ui/label";
+import { toast } from "@bun-mono/core-ui/toast";
 import { authClient } from "@/lib/auth-client";
 
+import { FormPasswordField, FormTextField } from "./form-field";
 import Loader from "./loader";
-
-type StringField = {
-  name: string;
-  state: { value: string; meta: { errors: Array<{ message?: string } | undefined> } };
-  handleBlur: () => void;
-  handleChange: (value: string) => void;
-};
-
-function TextField({
-  field,
-  label,
-  type,
-}: {
-  field: StringField;
-  label: string;
-  type?: "text" | "password" | "email";
-}) {
-  const onChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => field.handleChange(e.target.value),
-    [field],
-  );
-
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={field.name}>{label}</Label>
-      <Input
-        id={field.name}
-        name={field.name}
-        type={type}
-        value={field.state.value}
-        onBlur={field.handleBlur}
-        onChange={onChange}
-      />
-
-      {field.state.meta.errors.map((error) => (
-        <p key={error?.message} className="text-red-500">
-          {error?.message}
-        </p>
-      ))}
-    </div>
-  );
-}
 
 const usernameMessages: Record<
   Extract<ReturnType<typeof validateUsername>, { ok: false }>["reason"],
@@ -150,48 +107,44 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
     <div className="mx-auto mt-10 w-full max-w-md p-6">
       <h1 className="mb-6 text-center text-3xl font-bold">Create Account</h1>
 
-      <form onSubmit={handleFormSubmit} className="space-y-4">
-        <div>
-          <form.Field name="name">{(field) => <TextField field={field} label="Name" />}</form.Field>
-        </div>
+      <form noValidate onSubmit={handleFormSubmit} className="space-y-4">
+        <form.Field name="name">
+          {(field) => <FormTextField field={field} label="Name" autoComplete="name" />}
+        </form.Field>
 
-        <div>
-          <form.Field name="username">
-            {(field) => <TextField field={field} label="Username" />}
-          </form.Field>
-        </div>
+        <form.Field name="username">
+          {(field) => <FormTextField field={field} label="Username" autoComplete="username" />}
+        </form.Field>
 
-        <div>
-          <form.Field name="email">
-            {(field) => <TextField field={field} label="Email" type="email" />}
-          </form.Field>
-        </div>
+        <form.Field name="email">
+          {(field) => (
+            <FormTextField field={field} label="Email" type="email" autoComplete="email" />
+          )}
+        </form.Field>
 
-        <div>
-          <form.Field name="password">
-            {(field) => <TextField field={field} label="Password" type="password" />}
-          </form.Field>
-        </div>
+        <form.Field name="password">
+          {(field) => (
+            <FormPasswordField field={field} label="Password" autoComplete="new-password" />
+          )}
+        </form.Field>
 
         <form.Subscribe>
           {(state) => (
             <Button
               type="submit"
               className="w-full"
+              focusableWhenDisabled
               disabled={!state.canSubmit || state.isSubmitting}
+              aria-busy={state.isSubmitting}
             >
-              {state.isSubmitting ? "Submitting..." : "Sign Up"}
+              Sign Up
             </Button>
           )}
         </form.Subscribe>
       </form>
 
       <div className="mt-4 text-center">
-        <Button
-          variant="link"
-          onClick={onSwitchToSignIn}
-          className="text-indigo-600 hover:text-indigo-800"
-        >
+        <Button variant="link" onClick={onSwitchToSignIn}>
           Already have an account? Sign In
         </Button>
       </div>

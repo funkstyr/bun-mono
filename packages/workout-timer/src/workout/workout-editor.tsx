@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState } from "react";
 import {
   closestCenter,
   DndContext,
@@ -17,22 +17,19 @@ import {
 } from "@dnd-kit/sortable";
 import { useForm } from "@tanstack/react-form";
 import { type } from "arktype";
-import { PlusIcon } from "lucide-react";
 
 import { Button } from "@bun-mono/core-ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@bun-mono/core-ui/dialog";
-import { Label } from "@bun-mono/core-ui/label";
 
-import { FieldError } from "../form/field-error";
-import { firstStringError } from "../form/form-utils";
 import { NameTextField } from "../form/name-text-field";
-import { NumericStepper } from "../form/numeric-stepper";
+import { NumberField } from "../form/number-field";
 import { nameSchema, prepSecSchema, repeatsSchema } from "../schemas";
 import type { SavedSet, Slot } from "../schemas";
 import type { TimerAppNavigate } from "../timer-app";
@@ -99,6 +96,8 @@ const submitSelector = (s: { canSubmit: boolean; isSubmitting: boolean }) => ({
   isSubmitting: s.isSubmitting,
 });
 
+const MAX_SLOTS = 50;
+
 const dragActivationConstraint = { distance: 4 };
 const touchActivationConstraint = { delay: 150, tolerance: 8 };
 
@@ -116,8 +115,6 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
   const [slotDrafts, setSlotDrafts] = useState<Array<SlotDraft>>(() =>
     slotsToDraft(existing?.slots ?? []),
   );
-
-  const [pickerOpen, setPickerOpen] = useState(false);
 
   const setsById = useMemo(() => {
     const map = new Map<string, SavedSet>();
@@ -189,7 +186,20 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
   }, []);
 
   const handleAddSetFromPicker = useCallback((setId: string) => {
-    setSlotDrafts((prev) => [...prev, newSlotDraft(setId)]);
+    setSlotDrafts((prev) => (prev.length >= MAX_SLOTS ? prev : [...prev, newSlotDraft(setId)]));
+  }, []);
+
+  const handleMoveSlot = useCallback((uid: string, offset: -1 | 1) => {
+    setSlotDrafts((prev) => {
+      const from = prev.findIndex((s) => s.uid === uid);
+      const to = from + offset;
+
+      if (from === -1 || to < 0 || to >= prev.length) {
+        return prev;
+      }
+
+      return arrayMove(prev, from, to);
+    });
   }, []);
 
   const sensors = useSensors(
@@ -221,140 +231,101 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
     onNavigate({ view: "edit", kind: "set", id: null });
   }, [onNavigate]);
 
-  const handleOpenPicker = useCallback(() => setPickerOpen(true), []);
-  const handleClosePicker = useCallback(() => setPickerOpen(false), []);
+  const formId = useId();
 
   const slotItemIds = useMemo(() => slotDrafts.map((s) => s.uid), [slotDrafts]);
   const hasMissing = slotDrafts.some((s) => !setsById.has(s.setId));
   const hasSlots = slotDrafts.length > 0;
-  const slotsValid = hasSlots && !hasMissing && slotDrafts.length <= 50;
+  const slotsValid = hasSlots && !hasMissing && slotDrafts.length <= MAX_SLOTS;
 
   return (
-    <>
-      <Dialog open onOpenChange={handleOpenChange}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>{isEdit ? "Edit workout" : "New workout"}</DialogTitle>
-          </DialogHeader>
+    <Dialog open onOpenChange={handleOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{isEdit ? "Edit workout" : "New workout"}</DialogTitle>
+        </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <form.Field name="name" validators={nameValidators}>
-              {(field) => <NameTextField field={field} />}
-            </form.Field>
+        {/* The sets section holds a nested dialog, so it sits outside the form; Save targets the form by id. */}
+        <form id={formId} onSubmit={handleSubmit} className="space-y-4">
+          <form.Field name="name" validators={nameValidators}>
+            {(field) => <NameTextField field={field} />}
+          </form.Field>
 
-            <form.Field name="prepSec" validators={prepSecValidators}>
-              {(field) => {
-                const errorMsg = firstStringError(field.state.meta.errors);
+          <form.Field name="prepSec" validators={prepSecValidators}>
+            {(field) => (
+              <NumberField field={field} label="Prep (seconds)" step={5} min={0} max={60} />
+            )}
+          </form.Field>
 
-                return (
-                  <div className="space-y-1.5">
-                    <Label htmlFor={field.name}>Prep (seconds)</Label>
-                    <NumericStepper
-                      id={field.name}
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                      onBlur={field.handleBlur}
-                      step={5}
-                      min={0}
-                      max={60}
-                      ariaInvalid={Boolean(errorMsg)}
+          <form.Field name="repeats" validators={repeatsValidators}>
+            {(field) => <NumberField field={field} label="Repeats" step={1} min={1} max={99} />}
+          </form.Field>
+        </form>
+
+        <section aria-labelledby={`${formId}-sets`} className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <h3 id={`${formId}-sets`} className="text-xs leading-none">
+              Sets
+            </h3>
+
+            {hasSlots ? (
+              <span className="text-muted-foreground text-xs">
+                {slotDrafts.length}/{MAX_SLOTS}
+              </span>
+            ) : null}
+          </div>
+
+          {hasSlots ? (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext items={slotItemIds} strategy={verticalListSortingStrategy}>
+                <ul className="space-y-2">
+                  {slotDrafts.map((slot, index) => (
+                    <SortableSlotRow
+                      key={slot.uid}
+                      slot={slot}
+                      position={index + 1}
+                      count={slotDrafts.length}
+                      set={setsById.get(slot.setId)}
+                      onMove={handleMoveSlot}
+                      onRemove={handleRemoveSlot}
                     />
-                    <FieldError message={errorMsg} />
-                  </div>
-                );
-              }}
-            </form.Field>
+                  ))}
+                </ul>
+              </SortableContext>
+            </DndContext>
+          ) : (
+            <SlotEmptyState hasAnySets={sets.length > 0} onCreateFirstSet={handleGoCreateSet} />
+          )}
 
-            <form.Field name="repeats" validators={repeatsValidators}>
-              {(field) => {
-                const errorMsg = firstStringError(field.state.meta.errors);
+          <SetPicker
+            sets={sortedSets}
+            disabled={sets.length === 0 || slotDrafts.length >= MAX_SLOTS}
+            onPick={handleAddSetFromPicker}
+          />
+        </section>
 
-                return (
-                  <div className="space-y-1.5">
-                    <Label htmlFor={field.name}>Repeats</Label>
-                    <NumericStepper
-                      id={field.name}
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                      onBlur={field.handleBlur}
-                      step={1}
-                      min={1}
-                      max={99}
-                      ariaInvalid={Boolean(errorMsg)}
-                    />
-                    <FieldError message={errorMsg} />
-                  </div>
-                );
-              }}
-            </form.Field>
+        <DialogFooter>
+          <DialogClose size="sm">Cancel</DialogClose>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label>Sets</Label>
-                {hasSlots ? (
-                  <span className="text-muted-foreground text-xs">{slotDrafts.length}/50</span>
-                ) : null}
-              </div>
-
-              {hasSlots ? (
-                <DndContext
-                  sensors={sensors}
-                  collisionDetection={closestCenter}
-                  onDragEnd={handleDragEnd}
-                >
-                  <SortableContext items={slotItemIds} strategy={verticalListSortingStrategy}>
-                    <ul className="space-y-2">
-                      {slotDrafts.map((slot) => (
-                        <SortableSlotRow
-                          key={slot.uid}
-                          slot={slot}
-                          set={setsById.get(slot.setId)}
-                          onRemove={handleRemoveSlot}
-                        />
-                      ))}
-                    </ul>
-                  </SortableContext>
-                </DndContext>
-              ) : (
-                <SlotEmptyState hasAnySets={sets.length > 0} onCreateFirstSet={handleGoCreateSet} />
-              )}
-
+          <form.Subscribe selector={submitSelector}>
+            {(state) => (
               <Button
-                type="button"
-                variant="outline"
+                type="submit"
+                form={formId}
                 size="sm"
-                onClick={handleOpenPicker}
-                disabled={sets.length === 0 || slotDrafts.length >= 50}
-                className="w-full"
+                focusableWhenDisabled
+                disabled={!state.canSubmit || state.isSubmitting || !slotsValid}
               >
-                <PlusIcon /> Add set
+                Save
               </Button>
-            </div>
-
-            <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={onClose}>
-                Cancel
-              </Button>
-
-              <form.Subscribe selector={submitSelector}>
-                {(state) => (
-                  <Button
-                    type="submit"
-                    size="sm"
-                    disabled={!state.canSubmit || state.isSubmitting || !slotsValid}
-                  >
-                    {state.isSubmitting ? "Saving..." : "Save"}
-                  </Button>
-                )}
-              </form.Subscribe>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {pickerOpen ? (
-        <SetPicker sets={sortedSets} onPick={handleAddSetFromPicker} onClose={handleClosePicker} />
-      ) : null}
-    </>
+            )}
+          </form.Subscribe>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

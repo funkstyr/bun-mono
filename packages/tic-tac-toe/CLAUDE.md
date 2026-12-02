@@ -11,8 +11,9 @@ src/
 ├── storage.ts                       # Persistence
 ├── game.tsx                         # Board component
 ├── tic-tac-toe-app.tsx              # App shell (subpath-exported)
-├── side-selector.tsx
-└── difficulty-selector.tsx
+├── tic-tac-toe-agent.test.tsx       # ui-sdk agent picks options and plays (jsdom)
+├── side-selector.tsx                # ui-sdk SegmentedControl
+└── difficulty-selector.tsx          # ui-sdk SegmentedControl
 ```
 
 ## Subpath exports
@@ -32,4 +33,5 @@ src/
 
 - **Engine is pure** — same rule as `@bun-mono/royalty`. Tests must run without jsdom.
 - `react`, `react-dom`, `tailwindcss` are peerDependencies.
+- Controls are ui-sdk via `core-ui` (`segmented-control`, `button`). Cell names carry their mark ("Cell 5, X"), so an agent reads the board from the cells; keep that shape (e2e matches it too).
 - App shell (`tic-tac-toe-app.tsx`) is what apps mount; route files in `apps/{web,static}` should be thin wrappers around it.

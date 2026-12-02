@@ -7,10 +7,9 @@ test("deals a hand, plays a turn, sees a bot act", async ({ page }) => {
 
   // useRoyaltyGame auto-deals on first load, so no "Start a session" click is
   // needed — the hand is rendered as soon as the bundle hydrates.
-  // CardButtons in the human hand expose aria-label "{rank} of {suit}";
-  // table-top and play-log cards render as static spans, so this selector
-  // uniquely targets the dealt hand.
-  const handCards = page.locator('button[aria-label*=" of "]');
+  // The dealt hand is a listbox named "Your hand · …" whose options are cards;
+  // table-top and play-log cards render as static spans.
+  const handCards = page.getByRole("listbox", { name: /^Your hand/ }).getByRole("option");
   await expect(handCards).toHaveCount(13);
 
   // Human seat is randomised per session — read it off the seat header so
@@ -27,11 +26,11 @@ test("deals a hand, plays a turn, sees a bot act", async ({ page }) => {
   // Cards outside any legal play render disabled, so the first enabled card
   // always forms a valid single. If nothing is playable (top hand unbeatable)
   // pass instead — the test still exercises the human → bot handoff.
-  const enabled = page.locator('button[aria-label*=" of "]:not([disabled])');
+  const enabled = handCards.and(page.locator(':not([aria-disabled="true"])'));
 
   if ((await enabled.count()) > 0) {
     await enabled.first().click();
-    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await page.getByRole("button", { name: "Play cards", exact: true }).click();
     await expect(page.getByText(`Top — Seat ${humanSeat}`)).toBeVisible();
   } else {
     await page.getByRole("button", { name: "Pass", exact: true }).click();

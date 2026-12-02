@@ -5,8 +5,8 @@ test("plays a full game until a terminal state is rendered", async ({ page }) =>
 
   await expect(page.getByRole("heading", { name: "Tic-tac-toe" })).toBeVisible();
 
-  await page.getByLabel("Difficulty").getByRole("button", { name: "Easy" }).click();
-  await page.getByLabel("Side").getByRole("button", { name: "X" }).click();
+  await page.getByLabel("Difficulty").getByRole("radio", { name: "Easy" }).click();
+  await page.getByLabel("Side").getByRole("radio", { name: "X" }).click();
 
   const emptyCells = page.getByLabel(/^Cell \d+, empty$/);
   await expect(emptyCells).toHaveCount(9);

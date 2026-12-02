@@ -1,19 +1,12 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { Button } from "@bun-mono/core-ui/button";
 import { Card, CardContent } from "@bun-mono/core-ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@bun-mono/core-ui/dialog";
+import { toast } from "@bun-mono/core-ui/toast";
 import { client, queryClient, orpc } from "@/utils/orpc";
 
+import { LeaveRoomDialog } from "./leave-room-dialog";
 import { MemberList } from "./member-list";
 import { MessageInput } from "./message-input";
 import { MessageList } from "./message-list";
@@ -40,7 +33,6 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
   } = useRoomSocket(slug);
 
   const navigate = useNavigate();
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const leave = useMutation({
     mutationFn: () => client.room.leave({ slug }),
@@ -48,22 +40,16 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
       await queryClient.invalidateQueries({
         queryKey: orpc.room.list.queryOptions().queryKey,
       });
-      setConfirmOpen(false);
       await navigate({ to: "/chat" });
+    },
+    onError: (error) => {
+      toast.error(error.message || "Failed to leave the Room");
     },
   });
 
-  const onLeaveClick = useCallback(() => setConfirmOpen(true), []);
-
-  const onLeaveCancel = useCallback(() => setConfirmOpen(false), []);
-
-  const onLeaveConfirm = useCallback(() => leave.mutate(), [leave]);
-
-  const onDialogOpenChange = useCallback((next: boolean) => {
-    if (!next) {
-      setConfirmOpen(false);
-    }
-  }, []);
+  const onLeave = useCallback(async () => {
+    await leave.mutateAsync();
+  }, [leave]);
 
   // Spectator UX splits on whether the user has a session: anonymous → sign-in CTA, authenticated full-room → banner, cap-downgrade → cap prompt.
   const isSpectator = myRole === "spectator";
@@ -81,11 +67,7 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
           {isSpectator ? <span className="ml-2 italic">(spectator)</span> : null}
         </div>
 
-        {!isSpectator ? (
-          <Button variant="outline" size="sm" onClick={onLeaveClick} disabled={leave.isPending}>
-            Leave Room
-          </Button>
-        ) : null}
+        {!isSpectator ? <LeaveRoomDialog onLeave={onLeave} /> : null}
       </header>
 
       {sessionExpired ? <SessionExpiredBanner slug={slug} /> : null}
@@ -115,14 +97,6 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
 
         <MemberList members={members} myUserId={myUserId} spectatorCount={spectatorCount} />
       </div>
-
-      <LeaveConfirmDialog
-        open={confirmOpen}
-        pending={leave.isPending}
-        onOpenChange={onDialogOpenChange}
-        onCancel={onLeaveCancel}
-        onConfirm={onLeaveConfirm}
-      />
     </div>
   );
 }
@@ -194,45 +168,5 @@ function SpectatorFooter({
         Sign in to send
       </Link>
     </div>
-  );
-}
-
-type LeaveDialogProps = {
-  open: boolean;
-  pending: boolean;
-  onOpenChange: (next: boolean) => void;
-  onCancel: () => void;
-  onConfirm: () => void;
-};
-
-function LeaveConfirmDialog({
-  open,
-  pending,
-  onOpenChange,
-  onCancel,
-  onConfirm,
-}: LeaveDialogProps): React.ReactElement {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Leave this Room?</DialogTitle>
-
-          <DialogDescription>
-            Your slot will be released immediately and another User can take it.
-          </DialogDescription>
-        </DialogHeader>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onCancel} disabled={pending}>
-            Cancel
-          </Button>
-
-          <Button onClick={onConfirm} disabled={pending}>
-            {pending ? "Leaving..." : "Leave Room"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

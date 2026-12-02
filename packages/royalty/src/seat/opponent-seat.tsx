@@ -1,7 +1,13 @@
 import type { JSX } from "react";
 
+import { Meter } from "@bun-mono/core-ui/meter";
+
 import type { Seat, Title } from "../engine";
 import { TITLE_LABEL } from "./seat-utils";
+
+const CARDS_PER_HAND = 13;
+
+const cardsLeftLabel = (count: number): string => `${count} card${count === 1 ? "" : "s"} left`;
 
 type OpponentSeatProps = {
   seat: Seat;
@@ -22,6 +28,16 @@ export function OpponentSeat({
 }: OpponentSeatProps): JSX.Element {
   const title = titles?.[seat] ?? null;
 
+  // The card count is a meter named with the seat's state: "Seat 1, Queen, their turn".
+  const status = [
+    `Seat ${seat}`,
+    title ? TITLE_LABEL[title] : finished ? "finished" : null,
+    active ? "their turn" : null,
+    passing ? "passed" : null,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
+
   return (
     <section
       className={[
@@ -41,10 +57,16 @@ export function OpponentSeat({
           <span className="text-primary text-[10px] font-semibold uppercase">Turn</span>
         ) : null}
       </header>
-      <div className="flex items-center gap-2">
+      <Meter
+        aria-label={status}
+        value={cardCount}
+        max={CARDS_PER_HAND}
+        getValueLabel={cardsLeftLabel}
+        className="flex items-center gap-2"
+      >
         <div className="bg-muted border-border h-10 w-7 rounded border" aria-hidden="true" />
         <span className="text-sm font-semibold tabular-nums">{cardCount}</span>
-      </div>
+      </Meter>
 
       {passing ? (
         <span className="bg-foreground text-background absolute -top-2 right-2 rounded px-2 py-0.5 text-[10px] font-semibold uppercase shadow">

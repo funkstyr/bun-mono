@@ -6,9 +6,12 @@ Playwright end-to-end suite. Targets the **`apps/static` preview server** (port 
 
 ```
 tests/
-└── tic-tac-toe/
-    └── happy-path.spec.ts
+├── royalty/        # happy-path.spec.ts, watch.spec.ts
+├── tic-tac-toe/    # happy-path.spec.ts
+└── workout-timer/  # happy-path.spec.ts
 ```
+
+Specs find controls by role and name ("Create set", "Active Seconds", `radio` "Easy", the `listbox` "Your hand"): when a control is renamed for the ui-sdk agent bridge, update the spec in the same change.
 
 ## Commands
 

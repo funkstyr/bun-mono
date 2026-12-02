@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import type { JSX } from "react";
 
 import { Button } from "@bun-mono/core-ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@bun-mono/core-ui/segmented-control";
 
 import { EndGameOverlay } from "./end-game-overlay";
 import { PlayLog } from "./play-log";
@@ -15,6 +16,8 @@ import type { StrategyName } from "./strategy";
 import { TopHand } from "./top-hand";
 import { TributePanel } from "./tribute/tribute-panel";
 import { useRoyaltyGame } from "./use-game";
+
+const isTier = (value: string): value is StrategyName => value === "easy" || value === "hard";
 
 export function RoyaltyApp(): JSX.Element {
   const {
@@ -39,8 +42,12 @@ export function RoyaltyApp(): JSX.Element {
   const isOver = finishedTitles !== null;
   const passingSeat = usePassIndicator(lastPassEvent);
 
-  const pickEasy = useCallback(() => setTier("easy"), []);
-  const pickHard = useCallback(() => setTier("hard"), []);
+  const pickTier = useCallback((value: string | null) => {
+    if (value !== null && isTier(value)) {
+      setTier(value);
+    }
+  }, []);
+
   const onStart = useCallback(() => startSession(tier), [startSession, tier]);
 
   const endSession = useCallback(() => {
@@ -59,24 +66,10 @@ export function RoyaltyApp(): JSX.Element {
         <div className="flex w-full flex-col items-center gap-4 py-12">
           <p className="text-muted-foreground text-sm">No active session.</p>
           <div className="flex items-center gap-2">
-            <fieldset className="flex items-center" aria-label="Difficulty">
-              <Button
-                aria-pressed={tier === "easy"}
-                onClick={pickEasy}
-                size="sm"
-                variant={tier === "easy" ? "default" : "outline"}
-              >
-                Easy
-              </Button>
-              <Button
-                aria-pressed={tier === "hard"}
-                onClick={pickHard}
-                size="sm"
-                variant={tier === "hard" ? "default" : "outline"}
-              >
-                Hard
-              </Button>
-            </fieldset>
+            <SegmentedControl aria-label="Difficulty" value={tier} onValueChange={pickTier}>
+              <SegmentedControlItem value="easy">Easy</SegmentedControlItem>
+              <SegmentedControlItem value="hard">Hard</SegmentedControlItem>
+            </SegmentedControl>
             <Button onClick={onStart}>Start a session</Button>
           </div>
         </div>
@@ -137,6 +130,7 @@ export function RoyaltyApp(): JSX.Element {
                 hand={game.players[humanSeat].hand}
                 active={!isOver && humanSeat === game.turn}
                 top={game.trick.top}
+                lastPlayer={game.trick.lastPlayer}
                 finished={game.players[humanSeat].finishedAt !== null}
                 passing={passingSeat === humanSeat}
                 onPlay={onPlay}

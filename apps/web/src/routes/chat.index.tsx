@@ -1,18 +1,13 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { isDefinedError } from "@orpc/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@bun-mono/core-ui/button";
 import { Card, CardContent } from "@bun-mono/core-ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@bun-mono/core-ui/dialog";
+import { toast } from "@bun-mono/core-ui/toast";
+import { CapDialog } from "@/components/chat/cap-dialog";
+import type { CapErrorData } from "@/components/chat/cap-dialog";
 import { getUser } from "@/functions/get-user";
 import { orpc, queryClient } from "@/utils/orpc";
 
@@ -27,14 +22,6 @@ export const Route = createFileRoute("/chat/")({
     }
   },
 });
-
-type CappedMembership = {
-  slug: string;
-  name: string | null;
-  lastEventAt: number | null;
-};
-
-type CapErrorData = { memberships: Array<CappedMembership>; cap: number };
 
 function RouteComponent(): React.ReactElement {
   const navigate = useNavigate();
@@ -51,10 +38,13 @@ function RouteComponent(): React.ReactElement {
         await navigate({ to: "/chat/r/$slug", params: { slug } });
       },
       onError: (err) => {
-        // Cap error opens the inline "leave one first" modal; other errors fall through to the global toast in utils/orpc.ts.
         if (isDefinedError(err) && err.code === "MEMBERSHIP_CAP_EXCEEDED") {
           setCapData(err.data);
+
+          return;
         }
+
+        toast.error(err.message || "Failed to create a Room");
       },
     }),
   );
@@ -67,14 +57,15 @@ function RouteComponent(): React.ReactElement {
         });
         setCapData(null);
       },
+      onError: (err) => {
+        toast.error(err.message || "Failed to leave the Room");
+      },
     }),
   );
 
   const handleCreate = useCallback(() => {
     create.mutate({ kind: "chat" });
   }, [create]);
-
-  const handleCloseCap = useCallback(() => setCapData(null), []);
 
   const handleLeave = useCallback(
     (slug: string) => {
@@ -94,25 +85,19 @@ function RouteComponent(): React.ReactElement {
       <header className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Chat</h1>
 
-        <Button onClick={handleCreate} disabled={create.isPending}>
-          {create.isPending ? "Creating..." : "Create Room"}
+        <Button
+          focusableWhenDisabled
+          disabled={create.isPending}
+          aria-busy={create.isPending}
+          onClick={handleCreate}
+        >
+          Create Room
         </Button>
       </header>
 
       <ul className="space-y-2">
         {(rooms.data ?? []).map((r) => (
-          <li key={r.slug}>
-            <Card>
-              <CardContent className="flex items-center justify-between">
-                <a href={`/chat/r/${r.slug}`} className="font-medium">
-                  {r.name ?? `Room ${r.slug.slice(0, 6)}`}
-                </a>
-                <span className="text-muted-foreground text-sm">
-                  {r.memberCount} member{r.memberCount === 1 ? "" : "s"}
-                </span>
-              </CardContent>
-            </Card>
-          </li>
+          <RoomRow key={r.slug} room={r} />
         ))}
       </ul>
 
@@ -124,7 +109,6 @@ function RouteComponent(): React.ReactElement {
 
       <CapDialog
         data={capData}
-        onClose={handleCloseCap}
         onOpenChange={handleCapOpenChange}
         onLeave={handleLeave}
         leavingSlug={leave.isPending ? (leave.variables?.slug ?? null) : null}
@@ -133,86 +117,26 @@ function RouteComponent(): React.ReactElement {
   );
 }
 
-type CapDialogProps = {
-  data: CapErrorData | null;
-  onClose: () => void;
-  onOpenChange: (next: boolean) => void;
-  onLeave: (slug: string) => void;
-  leavingSlug: string | null;
+type RoomRowProps = {
+  room: { slug: string; name: string | null; memberCount: number };
 };
 
-function CapDialog({
-  data,
-  onClose,
-  onOpenChange,
-  onLeave,
-  leavingSlug,
-}: CapDialogProps): React.ReactElement {
-  const open = data !== null;
+function RoomRow({ room }: RoomRowProps): React.ReactElement {
+  const params = useMemo(() => ({ slug: room.slug }), [room.slug]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>You&apos;re already a Member of {data?.cap ?? 10} Rooms</DialogTitle>
+    <li>
+      <Card>
+        <CardContent className="flex items-center justify-between">
+          <Link to="/chat/r/$slug" params={params} className="font-medium">
+            {room.name ?? `Room ${room.slug.slice(0, 6)}`}
+          </Link>
 
-          <DialogDescription>
-            Leave one below to free up a slot, then try creating again. You can be a Member of up to{" "}
-            {data?.cap ?? 10} Rooms at once.
-          </DialogDescription>
-        </DialogHeader>
-
-        <ul className="max-h-80 space-y-2 overflow-y-auto">
-          {(data?.memberships ?? []).map((m) => (
-            <CapMembershipRow
-              key={m.slug}
-              membership={m}
-              onLeave={onLeave}
-              leaving={leavingSlug === m.slug}
-            />
-          ))}
-        </ul>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Close
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-type CapMembershipRowProps = {
-  membership: CappedMembership;
-  onLeave: (slug: string) => void;
-  leaving: boolean;
-};
-
-function CapMembershipRow({
-  membership,
-  onLeave,
-  leaving,
-}: CapMembershipRowProps): React.ReactElement {
-  const handleClick = useCallback(() => onLeave(membership.slug), [onLeave, membership.slug]);
-
-  return (
-    <li className="flex items-center justify-between gap-3 rounded-none border px-3 py-2">
-      <div className="min-w-0">
-        <div className="truncate font-medium">
-          {membership.name ?? `Room ${membership.slug.slice(0, 6)}`}
-        </div>
-
-        <div className="text-muted-foreground text-xs">
-          {membership.lastEventAt === null
-            ? "no activity yet"
-            : `last active ${new Date(membership.lastEventAt).toLocaleString()}`}
-        </div>
-      </div>
-
-      <Button variant="outline" size="sm" onClick={handleClick} disabled={leaving}>
-        {leaving ? "Leaving..." : "Leave"}
-      </Button>
+          <span className="text-muted-foreground text-sm">
+            {room.memberCount} member{room.memberCount === 1 ? "" : "s"}
+          </span>
+        </CardContent>
+      </Card>
     </li>
   );
 }

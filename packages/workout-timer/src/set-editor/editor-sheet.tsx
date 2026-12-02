@@ -4,19 +4,19 @@ import { useForm } from "@tanstack/react-form";
 import { Button } from "@bun-mono/core-ui/button";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@bun-mono/core-ui/dialog";
-import { Label } from "@bun-mono/core-ui/label";
 
 import { FieldError } from "../form/field-error";
-import { firstStringError } from "../form/form-utils";
 import { NameTextField } from "../form/name-text-field";
-import { NumericStepper } from "../form/numeric-stepper";
+import { NumberField } from "../form/number-field";
 import type { SetConfig } from "../schemas";
 import { createSet, updateSet } from "../use-timers";
+import { DurationFieldset, DurationPart } from "./duration-fields";
 import {
   composedActiveError,
   composedRestError,
@@ -157,7 +157,7 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit set" : "New set"}</DialogTitle>
         </DialogHeader>
@@ -168,167 +168,45 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
           </form.Field>
 
           <form.Field name="rounds" validators={roundsValidators}>
-            {(field) => {
-              const errorMsg = firstStringError(field.state.meta.errors);
-
-              return (
-                <div className="space-y-1.5">
-                  <Label htmlFor={field.name}>Rounds</Label>
-                  <NumericStepper
-                    id={field.name}
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                    onBlur={field.handleBlur}
-                    step={1}
-                    min={1}
-                    max={99}
-                    ariaInvalid={Boolean(errorMsg)}
-                  />
-                  <FieldError message={errorMsg} />
-                </div>
-              );
-            }}
+            {(field) => <NumberField field={field} label="Rounds" step={1} min={1} max={99} />}
           </form.Field>
 
           <form.Field name="prepSec" validators={prepSecValidators}>
-            {(field) => {
-              const errorMsg = firstStringError(field.state.meta.errors);
-
-              return (
-                <div className="space-y-1.5">
-                  <Label htmlFor={field.name}>Prep (seconds)</Label>
-                  <NumericStepper
-                    id={field.name}
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                    onBlur={field.handleBlur}
-                    step={5}
-                    min={0}
-                    max={60}
-                    ariaInvalid={Boolean(errorMsg)}
-                  />
-                  <FieldError message={errorMsg} />
-                </div>
-              );
-            }}
+            {(field) => (
+              <NumberField field={field} label="Prep (seconds)" step={5} min={0} max={60} />
+            )}
           </form.Field>
 
-          <div className="space-y-1.5">
-            <Label>Active</Label>
-            <div className="flex items-end gap-3">
-              <form.Field name="activeMin" validators={activeMinValidators}>
-                {(field) => (
-                  <div className="flex flex-col gap-1">
-                    <Label
-                      htmlFor={field.name}
-                      className="text-muted-foreground text-[10px] tracking-wide uppercase"
-                    >
-                      Min
-                    </Label>
-                    <NumericStepper
-                      id={field.name}
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                      onBlur={field.handleBlur}
-                      step={1}
-                      min={0}
-                      max={60}
-                      ariaInvalid={Boolean(firstStringError(field.state.meta.errors))}
-                    />
-                  </div>
-                )}
-              </form.Field>
+          <DurationFieldset legend="Active">
+            <form.Field name="activeMin" validators={activeMinValidators}>
+              {(field) => <DurationPart field={field} group="Active" unit="minutes" max={60} />}
+            </form.Field>
 
-              <form.Field name="activeSecRem" validators={activeSecRemValidators}>
-                {(field) => (
-                  <div className="flex flex-col gap-1">
-                    <Label
-                      htmlFor={field.name}
-                      className="text-muted-foreground text-[10px] tracking-wide uppercase"
-                    >
-                      Sec
-                    </Label>
-                    <NumericStepper
-                      id={field.name}
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                      onBlur={field.handleBlur}
-                      step={5}
-                      min={0}
-                      max={59}
-                      ariaInvalid={Boolean(firstStringError(field.state.meta.errors))}
-                    />
-                  </div>
-                )}
-              </form.Field>
-            </div>
+            <form.Field name="activeSecRem" validators={activeSecRemValidators}>
+              {(field) => <DurationPart field={field} group="Active" unit="seconds" max={59} />}
+            </form.Field>
+          </DurationFieldset>
 
-            <form.Subscribe selector={activeComposedSelector}>
-              {([m, sec]) => <FieldError message={composedActiveError(m, sec)} />}
-            </form.Subscribe>
-          </div>
+          <form.Subscribe selector={activeComposedSelector}>
+            {([m, sec]) => <FieldError message={composedActiveError(m, sec)} />}
+          </form.Subscribe>
 
-          <div className="space-y-1.5">
-            <Label>Rest</Label>
-            <div className="flex items-end gap-3">
-              <form.Field name="restMin" validators={restMinValidators}>
-                {(field) => (
-                  <div className="flex flex-col gap-1">
-                    <Label
-                      htmlFor={field.name}
-                      className="text-muted-foreground text-[10px] tracking-wide uppercase"
-                    >
-                      Min
-                    </Label>
+          <DurationFieldset legend="Rest">
+            <form.Field name="restMin" validators={restMinValidators}>
+              {(field) => <DurationPart field={field} group="Rest" unit="minutes" max={60} />}
+            </form.Field>
 
-                    <NumericStepper
-                      id={field.name}
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                      onBlur={field.handleBlur}
-                      step={1}
-                      min={0}
-                      max={60}
-                      ariaInvalid={Boolean(firstStringError(field.state.meta.errors))}
-                    />
-                  </div>
-                )}
-              </form.Field>
+            <form.Field name="restSecRem" validators={restSecRemValidators}>
+              {(field) => <DurationPart field={field} group="Rest" unit="seconds" max={59} />}
+            </form.Field>
+          </DurationFieldset>
 
-              <form.Field name="restSecRem" validators={restSecRemValidators}>
-                {(field) => (
-                  <div className="flex flex-col gap-1">
-                    <Label
-                      htmlFor={field.name}
-                      className="text-muted-foreground text-[10px] tracking-wide uppercase"
-                    >
-                      Sec
-                    </Label>
-
-                    <NumericStepper
-                      id={field.name}
-                      value={field.state.value}
-                      onChange={field.handleChange}
-                      onBlur={field.handleBlur}
-                      step={5}
-                      min={0}
-                      max={59}
-                      ariaInvalid={Boolean(firstStringError(field.state.meta.errors))}
-                    />
-                  </div>
-                )}
-              </form.Field>
-            </div>
-
-            <form.Subscribe selector={restComposedSelector}>
-              {([m, sec]) => <FieldError message={composedRestError(m, sec)} />}
-            </form.Subscribe>
-          </div>
+          <form.Subscribe selector={restComposedSelector}>
+            {([m, sec]) => <FieldError message={composedRestError(m, sec)} />}
+          </form.Subscribe>
 
           <DialogFooter>
-            <Button type="button" variant="outline" size="sm" onClick={onClose}>
-              Cancel
-            </Button>
+            <DialogClose size="sm">Cancel</DialogClose>
 
             <form.Subscribe selector={submitSelector}>
               {(state) => {
@@ -340,8 +218,8 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
                   !state.canSubmit || !state.isDirty || state.isSubmitting || composedInvalid;
 
                 return (
-                  <Button type="submit" size="sm" disabled={disabled}>
-                    {state.isSubmitting ? "Saving..." : "Save"}
+                  <Button type="submit" size="sm" focusableWhenDisabled disabled={disabled}>
+                    Save
                   </Button>
                 );
               }}

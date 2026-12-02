@@ -15,7 +15,7 @@ bun-mono/
     ├── api/             # oRPC routers + arktype/zod schemas (shared client/server)
     ├── auth/            # better-auth wiring + drizzle adapter
     ├── config/          # Shared tsconfig.base, vitest, tsdown configs
-    ├── core-ui/         # shadcn-derived primitives (button, card, dialog, …)
+    ├── core-ui/         # ui-sdk wrappers (button, dialog, field, …) + agent bridge
     ├── db/              # drizzle schema + libsql client + db:* scripts
     ├── env/             # @t3-oss/env-core schemas (./server, ./web, ./native)
     ├── room-protocol/   # arktype schemas for Room intents/events + limits
@@ -94,6 +94,7 @@ The repo skills in `.claude/skills/` are canonical. When a personal plugin (e.g.
 | Debug a bug or perf regression             | `diagnose`                                                    |
 | Refactor / architecture                    | `improve-codebase-architecture`, `zoom-out`                   |
 | Web platform or React questions            | `modern-web-guidance`, `vercel-react-best-practices`          |
+| Agent-operable UI (ui-sdk components)      | `ui-sdk` (wrappers live in `core-ui`)                         |
 | Library docs (TanStack, oRPC, drizzle…)    | `context7` plugin — don't trust memory for fast-moving deps   |
 | Drive the browser / check UI               | `playwright` plugin                                           |
 | Review own branch before PR                | `pr-review`; `pr-review-toolkit` agents for a deeper pass     |
