@@ -8,8 +8,8 @@ Standalone Vite SPA that hosts the game/timer packages (`royalty`, `tic-tac-toe`
 src/
 ├── main.tsx                # Vite entry
 ├── routeTree.gen.ts        # GENERATED — do not edit
-├── routes/                 # File-based routes (royalty.*, tic-tac-toe, timer)
-└── components/             # PWA update prompt, header
+├── routes/                 # File-based routes (royalty.*, tic-tac-toe.*, timer)
+└── components/             # PWA update prompt, header, tic-tac-toe guest-Room host
 ```
 
 ## Commands
@@ -25,4 +25,5 @@ src/
 - **Vite base path is `/projects/`** — Playwright (`apps/e2e`) hits `http://localhost:4173/projects/`. If you change the base, update `apps/e2e/playwright.config.ts` in lockstep.
 - `src/routeTree.gen.ts` is generated; never hand-edit.
 - This app deliberately has **no auth/server dependency** — game routes share the same components as `apps/web` but render standalone. If a route needs auth, it belongs in `apps/web`.
+- **Online tic-tac-toe** (`/tic-tac-toe/m/*`) plays guest Rooms on the Cloudflare `apps/rooms-worker`, set at build time by `VITE_ROOM_HOST` (the Pages workflow reads the `VITE_ROOM_HOST` repo variable). Unset, those routes say online play isn't available and the solo page hides its link.
 - PWA service worker via `vite-plugin-pwa`; bump version in `vite.config.ts` when shipping cache-busting changes.

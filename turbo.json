@@ -6,6 +6,7 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["VITE_*"],
       "outputs": ["dist/**", "!dist/**/*.d.ts", "!dist/**/*.d.ts.map", "!dist/.tsbuildinfo"]
     },
     "check-types": {

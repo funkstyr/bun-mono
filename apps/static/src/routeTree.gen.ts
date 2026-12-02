@@ -16,6 +16,9 @@ import { Route as TicTacToeRouteImport } from './routes/tic-tac-toe'
 import { Route as TimerRouteImport } from './routes/timer'
 import { Route as RoyaltyIndexRouteImport } from './routes/royalty.index'
 import { Route as RoyaltyWatchRouteImport } from './routes/royalty.watch'
+import { Route as TicTacToeIndexRouteImport } from './routes/tic-tac-toe.index'
+import { Route as TicTacToeMIndexRouteImport } from './routes/tic-tac-toe.m.index'
+import { Route as TicTacToeMSlugRouteImport } from './routes/tic-tac-toe.m.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -52,33 +55,56 @@ const RoyaltyWatchRoute = RoyaltyWatchRouteImport.update({
   path: '/watch',
   getParentRoute: () => RoyaltyRoute,
 } as any)
+const TicTacToeIndexRoute = TicTacToeIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TicTacToeRoute,
+} as any)
+const TicTacToeMIndexRoute = TicTacToeMIndexRouteImport.update({
+  id: '/m/',
+  path: '/m/',
+  getParentRoute: () => TicTacToeRoute,
+} as any)
+const TicTacToeMSlugRoute = TicTacToeMSlugRouteImport.update({
+  id: '/m/$slug',
+  path: '/m/$slug',
+  getParentRoute: () => TicTacToeRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/idle': typeof IdleRoute
   '/royalty': typeof RoyaltyRouteWithChildren
-  '/tic-tac-toe': typeof TicTacToeRoute
+  '/tic-tac-toe': typeof TicTacToeRouteWithChildren
   '/timer': typeof TimerRoute
   '/royalty/watch': typeof RoyaltyWatchRoute
   '/royalty/': typeof RoyaltyIndexRoute
+  '/tic-tac-toe/': typeof TicTacToeIndexRoute
+  '/tic-tac-toe/m/$slug': typeof TicTacToeMSlugRoute
+  '/tic-tac-toe/m/': typeof TicTacToeMIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/idle': typeof IdleRoute
-  '/tic-tac-toe': typeof TicTacToeRoute
   '/timer': typeof TimerRoute
   '/royalty/watch': typeof RoyaltyWatchRoute
   '/royalty': typeof RoyaltyIndexRoute
+  '/tic-tac-toe': typeof TicTacToeIndexRoute
+  '/tic-tac-toe/m/$slug': typeof TicTacToeMSlugRoute
+  '/tic-tac-toe/m': typeof TicTacToeMIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/idle': typeof IdleRoute
   '/royalty': typeof RoyaltyRouteWithChildren
-  '/tic-tac-toe': typeof TicTacToeRoute
+  '/tic-tac-toe': typeof TicTacToeRouteWithChildren
   '/timer': typeof TimerRoute
   '/royalty/watch': typeof RoyaltyWatchRoute
   '/royalty/': typeof RoyaltyIndexRoute
+  '/tic-tac-toe/': typeof TicTacToeIndexRoute
+  '/tic-tac-toe/m/$slug': typeof TicTacToeMSlugRoute
+  '/tic-tac-toe/m/': typeof TicTacToeMIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -90,8 +116,19 @@ export interface FileRouteTypes {
     | '/timer'
     | '/royalty/watch'
     | '/royalty/'
+    | '/tic-tac-toe/'
+    | '/tic-tac-toe/m/$slug'
+    | '/tic-tac-toe/m/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/idle' | '/tic-tac-toe' | '/timer' | '/royalty/watch' | '/royalty'
+  to:
+    | '/'
+    | '/idle'
+    | '/timer'
+    | '/royalty/watch'
+    | '/royalty'
+    | '/tic-tac-toe'
+    | '/tic-tac-toe/m/$slug'
+    | '/tic-tac-toe/m'
   id:
     | '__root__'
     | '/'
@@ -101,13 +138,16 @@ export interface FileRouteTypes {
     | '/timer'
     | '/royalty/watch'
     | '/royalty/'
+    | '/tic-tac-toe/'
+    | '/tic-tac-toe/m/$slug'
+    | '/tic-tac-toe/m/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   IdleRoute: typeof IdleRoute
   RoyaltyRoute: typeof RoyaltyRouteWithChildren
-  TicTacToeRoute: typeof TicTacToeRoute
+  TicTacToeRoute: typeof TicTacToeRouteWithChildren
   TimerRoute: typeof TimerRoute
 }
 
@@ -162,6 +202,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RoyaltyWatchRouteImport
       parentRoute: typeof RoyaltyRoute
     }
+    '/tic-tac-toe/': {
+      id: '/tic-tac-toe/'
+      path: '/'
+      fullPath: '/tic-tac-toe/'
+      preLoaderRoute: typeof TicTacToeIndexRouteImport
+      parentRoute: typeof TicTacToeRoute
+    }
+    '/tic-tac-toe/m/': {
+      id: '/tic-tac-toe/m/'
+      path: '/m'
+      fullPath: '/tic-tac-toe/m/'
+      preLoaderRoute: typeof TicTacToeMIndexRouteImport
+      parentRoute: typeof TicTacToeRoute
+    }
+    '/tic-tac-toe/m/$slug': {
+      id: '/tic-tac-toe/m/$slug'
+      path: '/m/$slug'
+      fullPath: '/tic-tac-toe/m/$slug'
+      preLoaderRoute: typeof TicTacToeMSlugRouteImport
+      parentRoute: typeof TicTacToeRoute
+    }
   }
 }
 
@@ -178,11 +239,27 @@ const RoyaltyRouteChildren: RoyaltyRouteChildren = {
 const RoyaltyRouteWithChildren =
   RoyaltyRoute._addFileChildren(RoyaltyRouteChildren)
 
+interface TicTacToeRouteChildren {
+  TicTacToeIndexRoute: typeof TicTacToeIndexRoute
+  TicTacToeMSlugRoute: typeof TicTacToeMSlugRoute
+  TicTacToeMIndexRoute: typeof TicTacToeMIndexRoute
+}
+
+const TicTacToeRouteChildren: TicTacToeRouteChildren = {
+  TicTacToeIndexRoute: TicTacToeIndexRoute,
+  TicTacToeMSlugRoute: TicTacToeMSlugRoute,
+  TicTacToeMIndexRoute: TicTacToeMIndexRoute,
+}
+
+const TicTacToeRouteWithChildren = TicTacToeRoute._addFileChildren(
+  TicTacToeRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   IdleRoute: IdleRoute,
   RoyaltyRoute: RoyaltyRouteWithChildren,
-  TicTacToeRoute: TicTacToeRoute,
+  TicTacToeRoute: TicTacToeRouteWithChildren,
   TimerRoute: TimerRoute,
 }
 export const routeTree = rootRouteImport

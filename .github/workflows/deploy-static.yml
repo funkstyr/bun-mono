@@ -40,6 +40,10 @@ jobs:
 
       - name: Build static app
         run: bunx turbo run build --filter=static...
+        env:
+          # The deployed rooms-worker (Settings → Variables). Unset, the site
+          # builds without online tic-tac-toe.
+          VITE_ROOM_HOST: ${{ vars.VITE_ROOM_HOST }}
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:

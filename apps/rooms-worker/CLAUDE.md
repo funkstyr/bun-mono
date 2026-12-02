@@ -27,6 +27,10 @@ The browser sends `?guest=<secret>` (a UUID it keeps in localStorage) and `?kind
 | `bun --filter rooms-worker test`        | vitest (pure `room-session` only)     |
 | `bun --filter rooms-worker check-types` | tsc                                   |
 
+## Deploying
+
+`.github/workflows/deploy-rooms-worker.yml` runs `wrangler deploy` after CI passes on `main`, using repo secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit) and `CLOUDFLARE_ACCOUNT_ID`; it skips when they're unset. The GitHub Pages site (`apps/static`) finds it through the `VITE_ROOM_HOST` repo variable, e.g. `https://projects-rooms.<subdomain>.workers.dev`.
+
 ## Gotchas
 
 - Durable events are written to SQLite **before** the in-memory state moves; the state is rebuilt from them in the constructor whenever the object wakes from hibernation.
