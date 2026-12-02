@@ -195,3 +195,14 @@ test("a refused start leaves the running Action alone", () => {
 
   expect(startAction(mining, "smelt-bronze-bar", T0 + COPPER.intervalMs)).toBe(mining);
 });
+
+test("an Active Action that already can't pay ends on the next settle", () => {
+  const started = startAction(holding({ "copper-ore": 1, "tin-ore": 1 }), "smelt-bronze-bar", T0);
+  const broke = { ...started, items: {} };
+
+  const { save, completions } = settle(broke, T0 + 1);
+
+  expect(completions).toBe(0);
+  expect(save.activeAction).toBeNull();
+  expect(save.stopReason).toEqual({ kind: "out-of", item: "copper-ore" });
+});

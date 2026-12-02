@@ -35,11 +35,7 @@ export function ActionCard({ action, running, refusal, onStart }: ActionCardProp
   const locked = refusal?.kind === "level";
 
   return (
-    <Card
-      size="sm"
-      data-locked={locked || undefined}
-      className={running ? "ring-primary" : locked ? "opacity-60" : undefined}
-    >
+    <Card size="sm" className={running ? "ring-primary" : locked ? "opacity-60" : undefined}>
       <CardHeader>
         <CardTitle>{action.name}</CardTitle>
 

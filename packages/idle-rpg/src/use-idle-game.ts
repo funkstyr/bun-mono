@@ -71,15 +71,15 @@ export function useIdleGame(store: SaveStore): IdleGame {
       timer = setTimeout(
         () => {
           const current = readSave(store);
-          const result = settle(current, Date.now());
+          const { save: next } = settle(current, Date.now());
 
-          if (result.completions === 0) {
+          if (next === current) {
             wait(until);
 
             return;
           }
 
-          writeSave(store, current, result.save);
+          writeSave(store, current, next);
         },
         Math.max(until - Date.now(), 0),
       );
