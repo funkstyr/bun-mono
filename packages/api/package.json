@@ -26,28 +26,19 @@
   "dependencies": {
     "@bun-mono/auth": "workspace:*",
     "@bun-mono/db": "workspace:*",
-    "@bun-mono/env": "workspace:*",
     "@bun-mono/room-protocol": "workspace:*",
     "@bun-mono/room-server": "workspace:*",
-    "@orpc/client": "catalog:",
-    "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
-    "@orpc/zod": "catalog:",
     "arktype": "catalog:",
-    "dotenv": "catalog:",
     "drizzle-orm": "^0.45.2",
-    "hono": "catalog:",
     "nanoid": "catalog:",
-    "ua-parser-js": "^2.0.10",
-    "zod": "catalog:"
+    "ua-parser-js": "^2.0.10"
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
-    "@playwright/test": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "jsdom": "catalog:",
-    "playwright": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

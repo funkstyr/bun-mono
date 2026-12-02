@@ -23,6 +23,7 @@
     "check-types": "tsc --build",
     "db:local": "turso dev --db-file local.db",
     "db:init": "bun scripts/init.ts",
+    "db:check": "bun scripts/check-drift.ts",
     "db:push": "drizzle-kit push",
     "db:generate": "drizzle-kit generate",
     "db:studio": "drizzle-kit studio",
@@ -32,9 +33,7 @@
     "@bun-mono/env": "workspace:*",
     "@libsql/client": "catalog:",
     "dotenv": "catalog:",
-    "drizzle-orm": "^0.45.2",
-    "libsql": "catalog:",
-    "zod": "catalog:"
+    "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",

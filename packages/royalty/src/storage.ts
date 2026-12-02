@@ -3,7 +3,7 @@ import type { GameState, Seat, Title, TrickState, TributeState } from "./engine"
 import type { StrategyName } from "./strategy";
 
 export const STORAGE_KEY = "royalty:v1";
-export const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 1;
 
 export type RoleCounts = { king: number; queen: number; third: number; joker: number };
 
@@ -24,7 +24,7 @@ export type SessionSummary = {
   roleCounts: RoleCounts;
 };
 
-export type TributeBundleBlob = {
+type TributeBundleBlob = {
   king: TributeState;
   queen: TributeState;
   fresh: GameState;

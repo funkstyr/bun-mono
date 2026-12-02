@@ -21,7 +21,7 @@ export function randomSeed(): number {
   return Math.floor(Math.random() * 0x7f_ff_ff_ff);
 }
 
-export function pickHumanSeat(): Seat {
+function pickHumanSeat(): Seat {
   return ALL_SEATS[Math.floor(Math.random() * ALL_SEATS.length)] ?? 0;
 }
 

@@ -14,8 +14,6 @@ import type { MemberView, RoomTimelineEntry } from "./room-events";
 import { applyEvent, createRoomStore, removeTypingUser, resetStore, setStatus } from "./room-store";
 import type { ConnectionStatus, MyRole, RoomState, SpectatorReason } from "./room-store";
 
-export type { ConnectionStatus, MyRole, SpectatorReason };
-
 // 3s window exceeds the server's 1.5s debounce so an actively-typing User
 // keeps refreshing their own indicator instead of flickering off between
 // pings.

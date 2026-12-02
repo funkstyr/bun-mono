@@ -7,7 +7,7 @@ export const SUIT_LABEL: Record<Suit, string> = {
   H: "♥",
 };
 
-export const HAND_TYPE_LABEL: Record<HandType, string> = {
+const HAND_TYPE_LABEL: Record<HandType, string> = {
   single: "Single",
   pair: "Doubles",
   triple: "Triples",

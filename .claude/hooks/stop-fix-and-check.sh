@@ -5,8 +5,10 @@
 # 2. `bun lint`       — oxlint, including the vendored anti-slop plugins.
 # 3. `bun format`     — oxfmt --check.
 # 4. `bun check-types`— tsc across all packages (turbo-cached).
-# 5. `bun run test`   — vitest across all packages (turbo-cached).
+# 5. `bun run test`   — vitest + server bun integration tests (turbo-cached).
 # 6. `bun doctor`     — react-doctor; warnings block too.
+# 7. `bun knip`       — unused files, exports, and dependencies.
+# 8. `bun sherif`     — package.json hygiene (catalog drift, misplaced deps).
 #
 # Every check runs even if an earlier one fails, so one turn surfaces every
 # problem. On any failure the output goes to stderr and the hook exits 2,
@@ -55,6 +57,8 @@ run_check "bun format (oxfmt --check)" 30 bun format
 run_check "bun check-types" 60 bun check-types
 run_check "bun run test" 80 bun run test
 run_check "bun doctor (react-doctor)" 60 bun doctor
+run_check "bun knip (unused code + deps)" 60 bun run knip
+run_check "bun sherif (package.json hygiene)" 40 bun run sherif
 
 if [ $failed -ne 0 ]; then
   echo "Quality gate failed — fix these before finishing:$report" >&2

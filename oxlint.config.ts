@@ -83,13 +83,8 @@ export default defineConfig({
       rules: { "no-await-in-loop": "off" },
     },
     {
-      // CLIs and boot-time logging that runs before the pino logger exists.
-      files: [
-        "scripts/**",
-        "**/scripts/**",
-        "turbo/generators/**",
-        "apps/server/src/lib/tracing.ts",
-      ],
+      // CLIs print to stdout.
+      files: ["scripts/**", "**/scripts/**", "turbo/generators/**"],
       rules: { "no-console": "off" },
     },
     {

@@ -24,6 +24,9 @@
       "dependsOn": ["^build"],
       "outputs": ["coverage/**"]
     },
+    "test:bun": {
+      "dependsOn": ["^build"]
+    },
     "test:e2e": {
       "dependsOn": ["static#build"],
       "cache": false,
@@ -50,6 +53,9 @@
       "cache": false
     },
     "db:init": {
+      "cache": false
+    },
+    "db:check": {
       "cache": false
     }
   }

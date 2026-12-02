@@ -11,7 +11,7 @@ function emptyScore(): Score {
   return { wins: 0, losses: 0, draws: 0 };
 }
 
-export function emptyStats(): StatsBlob {
+function emptyStats(): StatsBlob {
   return { easy: emptyScore(), medium: emptyScore(), hard: emptyScore() };
 }
 

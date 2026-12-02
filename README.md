@@ -6,20 +6,20 @@ For codebase orientation, conventions, and per-package gotchas, the source of tr
 
 ## Stack
 
-| Layer        | Tool                                    |
-| ------------ | --------------------------------------- |
-| Runtime / PM | Bun (`bun@1.4.5`) — see `package.json`  |
-| Task runner  | Turbo (`turbo.json`)                    |
-| Linter       | **oxlint** (`oxlint.config.ts`)         |
-| Formatter    | **oxfmt** (`.oxfmtrc.json`)             |
-| Typechecker  | **tsc** (`typescript@7`, native)        |
-| Bundler      | **tsdown** (packages → `dist/`)         |
-| Web          | TanStack Start + Vite + Tailwind v4     |
-| Server       | Hono + oRPC, OpenTelemetry, react-email |
-| Realtime     | Bun WebSockets + custom Room actor      |
-| DB           | Drizzle ORM + libsql (SQLite / Turso)   |
-| Auth         | better-auth                             |
-| Pre-commit   | lefthook                                |
+| Layer        | Tool                                   |
+| ------------ | -------------------------------------- |
+| Runtime / PM | Bun (`bun@1.4.5`) — see `package.json` |
+| Task runner  | Turbo (`turbo.json`)                   |
+| Linter       | **oxlint** (`oxlint.config.ts`)        |
+| Formatter    | **oxfmt** (`.oxfmtrc.json`)            |
+| Typechecker  | **tsc** (`typescript@7`, native)       |
+| Bundler      | **tsdown** (packages → `dist/`)        |
+| Web          | TanStack Start + Vite + Tailwind v4    |
+| Server       | Hono + oRPC                            |
+| Realtime     | Bun WebSockets + custom Room actor     |
+| DB           | Drizzle ORM + libsql (SQLite / Turso)  |
+| Auth         | better-auth                            |
+| Pre-commit   | lefthook                               |
 
 ## Workspaces
 
@@ -75,29 +75,32 @@ Then visit:
 
 All run from the repo root. They fan out via Turbo where applicable.
 
-| Command                     | Purpose                                                              |
-| --------------------------- | -------------------------------------------------------------------- |
-| `bun install`               | Install all workspaces                                               |
-| `bun dev`                   | Build packages, then run all `dev` tasks (web + server + static)     |
-| `bun dev:web`               | Scope `dev` to the web app only                                      |
-| `bun dev:server`            | Scope `dev` to the server only                                       |
-| `bun build`                 | Build everything                                                     |
-| `bun build:packages`        | Build only `packages/*` (needed once before app dev)                 |
-| `bun check`                 | **Full gate**: lint + format + check-types + test + build            |
-| `bun fix`                   | `oxlint --fix` + `oxfmt --write` — apply mechanical fixes            |
-| `bun lint` / `lint:fix`     | oxlint (read-only / autofix)                                         |
-| `bun format` / `format:fix` | oxfmt (read-only / autofix)                                          |
-| `bun check-types`           | tsc across all packages                                              |
-| `bun test`                  | Run vitest across all packages                                       |
-| `bun e2e`                   | Playwright suite (`apps/e2e`) — builds `static` then runs            |
-| `bun db:init`               | **Create local SQLite + apply migrations.** Idempotent.              |
-| `bun db:local`              | `turso dev --db-file local.db` — libsql HTTP server (Turso CLI req.) |
-| `bun db:push`               | `drizzle-kit push` — push schema directly (local dev only)           |
-| `bun db:generate`           | Generate migration SQL from schema changes                           |
-| `bun db:migrate`            | Apply migrations via drizzle-kit (production path)                   |
-| `bun db:studio`             | Open Drizzle Studio                                                  |
-| `bun up-deps`               | `taze` minor upgrades across workspaces                              |
-| `bun up-deps:major`         | Same but allow major bumps                                           |
+| Command                     | Purpose                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------- |
+| `bun install`               | Install all workspaces                                                          |
+| `bun dev`                   | Build packages, then run all `dev` tasks (web + server + static)                |
+| `bun dev:web`               | Scope `dev` to the web app only                                                 |
+| `bun dev:server`            | Scope `dev` to the server only                                                  |
+| `bun build`                 | Build everything                                                                |
+| `bun build:packages`        | Build only `packages/*` (needed once before app dev)                            |
+| `bun check`                 | **Full gate**: types, lint, format, knip, sherif, test, build, doctor, db:check |
+| `bun fix`                   | `oxlint --fix` + `oxfmt --write` — apply mechanical fixes                       |
+| `bun lint` / `lint:fix`     | oxlint (read-only / autofix)                                                    |
+| `bun format` / `format:fix` | oxfmt (read-only / autofix)                                                     |
+| `bun check-types`           | tsc across all packages                                                         |
+| `bun test`                  | Vitest across all packages + server `bun:test` integration suite                |
+| `bun knip`                  | Unused files, exports, and dependencies                                         |
+| `bun sherif`                | `package.json` hygiene: catalog drift, misplaced deps                           |
+| `bun e2e`                   | Playwright suite (`apps/e2e`) — builds `static` then runs                       |
+| `bun db:init`               | **Create local SQLite + apply migrations.** Idempotent.                         |
+| `bun db:local`              | `turso dev --db-file local.db` — libsql HTTP server (Turso CLI req.)            |
+| `bun db:push`               | `drizzle-kit push` — push schema directly (local dev only)                      |
+| `bun db:generate`           | Generate migration SQL from schema changes                                      |
+| `bun db:migrate`            | Apply migrations via drizzle-kit (production path)                              |
+| `bun db:studio`             | Open Drizzle Studio                                                             |
+| `bun db:check`              | Fail if the schema has changes with no committed migration                      |
+| `bun up-deps`               | `taze` minor upgrades across workspaces                                         |
+| `bun up-deps:major`         | Same but allow major bumps                                                      |
 
 To scope a script to one workspace: `bun --filter <name> <script>` (e.g. `bun --filter web dev`, `bun --filter @bun-mono/db build`).
 
@@ -112,7 +115,7 @@ Shared dep versions live in `package.json` → `workspaces.catalog`. Individual 
 - **pre-commit**: `oxlint --fix` + `oxfmt --write` on staged files (auto-stages fixes)
 - **pre-push**: `bun run scratch:sync` (mirrors GitHub issues to `.scratch/backup/`)
 
-A Claude Code `Stop` hook also runs `bun fix` + `bun check-types` at the end of each AI-assisted turn.
+A Claude Code `Stop` hook also runs `bun fix`, then lint, format, check-types, test, doctor, knip, and sherif at the end of each AI-assisted turn.
 
 ## Domain language & decisions
 

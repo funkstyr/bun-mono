@@ -23,6 +23,7 @@ All `db:*` commands are exposed at the **repo root** and proxied here:
 | `bun db:generate` | Generate migration SQL from schema changes           |
 | `bun db:migrate`  | Apply migrations                                     |
 | `bun db:studio`   | Open Drizzle Studio                                  |
+| `bun db:check`    | Fail if the schema has unmigrated changes (CI gate)  |
 
 ## Gotchas
 

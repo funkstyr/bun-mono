@@ -8,7 +8,7 @@ TypeScript monorepo on Bun. Per the Claude Code best-practices guide, this root 
 bun-mono/
 ├── apps/
 │   ├── web/             # TanStack Start SPA (primary product UI)
-│   ├── server/          # Hono + oRPC API, room WS, OpenTelemetry, react-email
+│   ├── server/          # Hono + oRPC API, room WS
 │   ├── static/          # Vite SPA host for game/timer packages
 │   └── e2e/             # Playwright end-to-end suite
 └── packages/
@@ -42,22 +42,25 @@ bun-mono/
 
 All run from the repo root. They fan out via Turbo.
 
-| Command                                                                 | Purpose                                                            |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `bun install`                                                           | Install all workspaces                                             |
-| `bun dev`                                                               | Build packages, then run all `dev` tasks                           |
-| `bun dev:web` / `dev:server`                                            | Scope `dev` to one app                                             |
-| `bun build`                                                             | Build everything                                                   |
-| `bun build:packages`                                                    | Build only `packages/*` (needed before app dev)                    |
-| `bun check`                                                             | **Full gate**: check-types + lint + format + test + build + doctor |
-| `bun fix`                                                               | `oxlint --fix` + `oxfmt --write`                                   |
-| `bun lint` / `lint:fix`                                                 | oxlint                                                             |
-| `bun format` / `format:fix`                                             | oxfmt                                                              |
-| `bun check-types`                                                       | `turbo check-types` (tsc across all packages)                      |
-| `bun test`                                                              | `turbo test`                                                       |
-| `bun e2e`                                                               | Playwright suite (`apps/e2e`)                                      |
-| `bun db:push` / `db:studio` / `db:generate` / `db:migrate` / `db:local` | Drizzle / Turso, scoped to `@bun-mono/db`                          |
-| `bun up-deps`                                                           | `taze` minor upgrades across workspaces                            |
+| Command                                                                 | Purpose                                                                                       |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `bun install`                                                           | Install all workspaces                                                                        |
+| `bun dev`                                                               | Build packages, then run all `dev` tasks                                                      |
+| `bun dev:web` / `dev:server`                                            | Scope `dev` to one app                                                                        |
+| `bun build`                                                             | Build everything                                                                              |
+| `bun build:packages`                                                    | Build only `packages/*` (needed before app dev)                                               |
+| `bun check`                                                             | **Full gate**: check-types + lint + format + knip + sherif + test + build + doctor + db:check |
+| `bun fix`                                                               | `oxlint --fix` + `oxfmt --write`                                                              |
+| `bun lint` / `lint:fix`                                                 | oxlint                                                                                        |
+| `bun format` / `format:fix`                                             | oxfmt                                                                                         |
+| `bun check-types`                                                       | `turbo check-types` (tsc across all packages)                                                 |
+| `bun test`                                                              | `turbo test test:bun` (vitest + server `bun:test` integration)                                |
+| `bun knip`                                                              | Unused files, exports, and dependencies (`knip.json`)                                         |
+| `bun sherif`                                                            | `package.json` hygiene: catalog drift, misplaced deps                                         |
+| `bun e2e`                                                               | Playwright suite (`apps/e2e`)                                                                 |
+| `bun db:push` / `db:studio` / `db:generate` / `db:migrate` / `db:local` | Drizzle / Turso, scoped to `@bun-mono/db`                                                     |
+| `bun db:check`                                                          | Fail if the schema has changes with no committed migration                                    |
+| `bun up-deps`                                                           | `taze` minor upgrades across workspaces                                                       |
 
 **Use `bun --filter <name> <script>`** to run a script in a single workspace (e.g. `bun --filter web dev`, `bun --filter @bun-mono/db build`).
 
@@ -107,7 +110,7 @@ A `PreToolUse` hook (`.claude/hooks/guard-protected-files.sh`) blocks hand edits
 
 ## When you finish a turn
 
-A `Stop` hook (`.claude/hooks/stop-fix-and-check.sh`) runs the full quality gate: `bun fix`, then `bun lint` (oxlint + anti-slop), `bun format`, `bun check-types`, `bun run test`, and `bun doctor` (react-doctor, warnings block). Any failure blocks Stop and surfaces every error so you can resolve them before declaring done. Turns that leave HEAD and the working tree unchanged skip the gate.
+A `Stop` hook (`.claude/hooks/stop-fix-and-check.sh`) runs the full quality gate: `bun fix`, then `bun lint` (oxlint + anti-slop), `bun format`, `bun check-types`, `bun run test`, `bun doctor` (react-doctor, warnings block), `bun knip`, and `bun sherif`. `bun db:check` runs in CI only. Any failure blocks Stop and surfaces every error so you can resolve them before declaring done. Turns that leave HEAD and the working tree unchanged skip the gate.
 
 ## Maintenance
 

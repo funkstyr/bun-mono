@@ -28,7 +28,6 @@
       "@playwright/test": "^1.65.2",
       "playwright": "^1.65.2",
       "@libsql/client": "^0.18.0",
-      "libsql": "^0.5.29",
       "@orpc/client": "^1.17.3",
       "tsdown": "^0.23.7",
       "nanoid": "^6.0.2"
@@ -43,7 +42,7 @@
     "build": "turbo build",
     "build:packages": "turbo build --filter=\"./packages/*\"",
     "check-types": "turbo check-types",
-    "test": "turbo test",
+    "test": "turbo test test:bun",
     "e2e": "turbo test:e2e --filter=e2e",
     "lint": "turbo run oxlint --output-logs=errors-only",
     "oxlint": "oxlint",
@@ -51,7 +50,7 @@
     "oxlint:fix": "oxlint --fix",
     "format": "oxfmt --check",
     "format:fix": "oxfmt --write",
-    "check": "bun check-types && bun lint && bun format && bun run test && bun run build && bun run doctor",
+    "check": "bun check-types && bun lint && bun format && bun run knip && bun run sherif && bun run test && bun run build && bun run doctor && bun db:check",
     "fix": "bun lint:fix && bun format:fix",
     "db:push": "turbo -F @bun-mono/db db:push",
     "db:studio": "turbo -F @bun-mono/db db:studio",
@@ -59,17 +58,15 @@
     "db:migrate": "turbo -F @bun-mono/db db:migrate",
     "db:local": "turbo -F @bun-mono/db db:local",
     "db:init": "turbo -F @bun-mono/db db:init",
+    "db:check": "turbo -F @bun-mono/db db:check",
     "postinstall": "lefthook install",
     "up-deps": "bunx taze -r -w minor",
     "up-deps:major": "bunx taze -r -w major",
     "scratch:sync": "bun scripts/sync-scratch.ts",
     "issue:next": "bun scripts/next-issue.ts",
-    "doctor": "react-doctor -y --no-supply-chain --no-score --blocking warning"
-  },
-  "dependencies": {
-    "@bun-mono/env": "workspace:*",
-    "dotenv": "catalog:",
-    "zod": "catalog:"
+    "doctor": "react-doctor -y --no-supply-chain --no-score --blocking warning",
+    "knip": "knip",
+    "sherif": "sherif"
   },
   "devDependencies": {
     "@bun-mono/config": "workspace:*",
@@ -77,14 +74,17 @@
     "@oxlint/plugins": "1.96.0",
     "@turbo/gen": "^2.11.13",
     "@types/bun": "catalog:",
+    "knip": "^6.50.0",
     "lefthook": "^2.2.4",
     "oxfmt": "^0.81.0",
     "oxlint": "1.96.0",
     "react-doctor": "0.9.23",
+    "sherif": "^1.13.0",
     "tsrs": "7.1.0-beta.tsrs7",
     "turbo": "^2.11.13",
     "typescript": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "zod": "catalog:"
   },
   "packageManager": "bun@1.4.5"
 }

@@ -23,11 +23,9 @@
     "check-types": "tsc --build"
   },
   "dependencies": {
-    "@better-auth/drizzle-adapter": "^1.7.29",
     "@bun-mono/db": "workspace:*",
     "@bun-mono/env": "workspace:*",
     "better-auth": "catalog:",
-    "dotenv": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
