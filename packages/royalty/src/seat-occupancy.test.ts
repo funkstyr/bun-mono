@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { allBotOccupancy, botSeats, findHumanSeat } from "./seat-occupancy";
+import { allBotOccupancy, findHumanSeat } from "./seat-occupancy";
 import type { Occupancy } from "./seat-occupancy";
 
 describe("seat occupancy", () => {
@@ -27,17 +27,5 @@ describe("seat occupancy", () => {
 
     expect(findHumanSeat(occupancy, "alice")).toBe(2);
     expect(findHumanSeat(occupancy, "bob")).toBeNull();
-  });
-
-  it("lists the seats a bot plays", () => {
-    const occupancy: Occupancy = [
-      { kind: "human", userId: "alice" },
-      { kind: "bot", strategy: "hard" },
-      { kind: "human", userId: "bob" },
-      { kind: "bot", strategy: "easy" },
-    ];
-
-    expect(botSeats(occupancy)).toEqual([1, 3]);
-    expect(botSeats(allBotOccupancy())).toEqual([0, 1, 2, 3]);
   });
 });

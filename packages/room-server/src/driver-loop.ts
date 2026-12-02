@@ -73,13 +73,20 @@ export class DriverLoop<TState, TIntent> {
     // Marks the loop busy so a connect mid-tick doesn't schedule a second one.
     this.cancel = noop;
 
-    const accepted = await this.deps.dispatch(intent);
+    let accepted = false;
 
     // An accepted tick rescheduled itself through the state change. A
-    // rejected one would only be chosen again, so the loop parks until the
-    // next state change instead of spinning.
-    if (!accepted && this.cancel === noop) {
-      this.cancel = null;
+    // rejected or failed one would only be chosen again, so the loop parks
+    // (idle, not busy) until the next state change or connect.
+    try {
+      accepted = await this.deps.dispatch(intent);
+    } finally {
+      if (!accepted && this.cancel === noop) {
+        this.cancel = null;
+      }
+    }
+
+    if (!accepted) {
       console.error("room driver tick rejected; driver paused until the next state change");
     }
   }

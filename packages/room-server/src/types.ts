@@ -75,6 +75,6 @@ export type DriverTick<TIntent> = { delayMs: number; intent: TIntent };
 
 // Decides the next synthetic intent a Room should feed itself (e.g. a bot's
 // move) and how long to wait first. Pure: the actor owns the timer.
-export interface RoomDriver<TState, TIntent> {
+export type RoomDriver<TState, TIntent> = {
   next(state: TState, ctx: DriverContext): DriverTick<TIntent> | null;
-}
+};

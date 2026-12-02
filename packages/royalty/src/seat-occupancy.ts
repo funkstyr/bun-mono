@@ -20,10 +20,6 @@ export function findHumanSeat(occupancy: Occupancy, userId: string): Seat | null
   return ALL_SEATS.find((seat) => isHeldBy(occupancy[seat], userId)) ?? null;
 }
 
-export function botSeats(occupancy: Occupancy): Array<Seat> {
-  return ALL_SEATS.filter((seat) => occupancy[seat].kind === "bot");
-}
-
 function isHeldBy(slot: Slot, userId: string): boolean {
   return slot.kind === "human" && slot.userId === userId;
 }
