@@ -14,6 +14,7 @@ import { stopReasonLabel } from "../active-action/stop-reason-label";
 import { ITEM_NAMES } from "../content/items";
 import { SKILL_NAMES } from "../content/skills";
 import type { AwaySummary } from "../engine/away-summary";
+import { formatXp } from "../format";
 
 type AwaySummaryDialogProps = {
   summary: AwaySummary;
@@ -52,7 +53,7 @@ export function AwaySummaryDialog({ summary, onClose }: AwaySummaryDialogProps):
 
           {summary.xp.map(({ skill, xp }) => (
             <li key={`xp-${skill}`}>
-              +{xp} {SKILL_NAMES[skill]} XP
+              +{formatXp(xp)} {SKILL_NAMES[skill]} XP
             </li>
           ))}
         </ul>

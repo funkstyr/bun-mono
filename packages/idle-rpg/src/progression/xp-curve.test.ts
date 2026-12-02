@@ -27,8 +27,8 @@ describe("xp curve", () => {
     expect(levelForXp(xpForLevel(2) - 1)).toBe(1);
   });
 
-  test("the level is capped at 50 however much XP accumulates", () => {
-    expect(MAX_LEVEL).toBe(50);
+  test("the level is capped at 100 however much XP accumulates", () => {
+    expect(MAX_LEVEL).toBe(100);
     expect(levelForXp(xpForLevel(MAX_LEVEL) * 10)).toBe(MAX_LEVEL);
   });
 });

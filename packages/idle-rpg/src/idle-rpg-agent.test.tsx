@@ -8,8 +8,9 @@ import { SKILL_NAMES } from "./content/skills";
 import type { SkillId } from "./content/skills";
 import { emptySave } from "./engine/engine";
 import type { Save } from "./engine/engine";
+import { formatXp } from "./format";
 import { IdleRpgApp } from "./idle-rpg-app";
-import { xpForLevel } from "./progression/xp-curve";
+import { MAX_LEVEL, xpForLevel } from "./progression/xp-curve";
 import { createSaveStore, writeSave } from "./store/save-store";
 import type { SaveStore } from "./store/save-store";
 
@@ -95,9 +96,11 @@ test("an agent mines copper ore and reads its inventory and Mining level", async
 
   expect(result.error?.message).toBeUndefined();
 
-  await advance(10 * COPPER.intervalMs);
+  const toLevel2 = Math.ceil(xpForLevel(2) / COPPER.xp);
 
-  expect(entry("Copper ore in inventory")?.value).toBe(10);
+  await advance(toLevel2 * COPPER.intervalMs);
+
+  expect(entry("Copper ore in inventory")?.value).toBe(toLevel2);
   expect(entry("Mining level")?.value).toBe(2);
   expect(entry("Active Action: Mine copper ore")).toBeDefined();
 
@@ -142,7 +145,7 @@ test("an agent smelts bronze bars until the tin ore runs out", async () => {
 
   await advance(5 * BRONZE.intervalMs);
 
-  expect(entry("Bronze bar in inventory")?.value).toBe(3);
+  expect(entry("Bronze bar in inventory")?.value).toBe(6);
   expect(entry("Copper ore in inventory")?.value).toBe(7);
   expect(entry("Smithing level")).toBeDefined();
   expect(entry("Active Action: Smelt bronze bar")).toBeUndefined();
@@ -150,7 +153,7 @@ test("an agent smelts bronze bars until the tin ore runs out", async () => {
 
   await advance(5 * BRONZE.intervalMs);
 
-  expect(entry("Bronze bar in inventory")?.value).toBe(3);
+  expect(entry("Bronze bar in inventory")?.value).toBe(6);
   expect(screen.getByRole("status").textContent).toContain("Out of tin ore");
 });
 
@@ -245,7 +248,7 @@ function ironStart(): HTMLElement {
 
 test("a higher-Tier card is locked below its Level and unlocks on reaching it", async () => {
   const store = storeWith("idle-rpg-test-tier", {
-    xp: { ...emptySave().xp, mining: xpForLevel(14) },
+    xp: { ...emptySave().xp, mining: xpForLevel(15) - COPPER.xp },
   });
 
   render(<IdleRpgApp store={store} />);
@@ -257,15 +260,15 @@ test("a higher-Tier card is locked below its Level and unlocks on reaching it", 
 
   await agent.act({ steps: [{ ref: "Start Mine copper ore", action: "press" }] });
 
-  await advance(40 * COPPER.intervalMs);
+  await advance(COPPER.intervalMs);
 
   expect(entry("Mining level")?.value).toBe(15);
   expect(ironStart().getAttribute("aria-disabled")).toBeNull();
 });
 
-test("at Level 50 the Level Meter reads as maxed", async () => {
+test("at the max Level the Level Meter reads as maxed", async () => {
   const store = storeWith("idle-rpg-test-max", {
-    xp: { ...emptySave().xp, mining: xpForLevel(50) + 7 },
+    xp: { ...emptySave().xp, mining: xpForLevel(MAX_LEVEL) + 7 },
   });
 
   render(<IdleRpgApp store={store} />);
@@ -274,6 +277,8 @@ test("at Level 50 the Level Meter reads as maxed", async () => {
 
   const meter = screen.getByRole("meter", { name: "Mining level" });
 
-  expect(entry("Mining level")?.value).toBe(50);
-  expect(meter.getAttribute("aria-valuetext")).toBe(`Level 50 (max), ${xpForLevel(50) + 7} XP`);
+  expect(entry("Mining level")?.value).toBe(MAX_LEVEL);
+  expect(meter.getAttribute("aria-valuetext")).toBe(
+    `Level ${MAX_LEVEL} (max), ${formatXp(xpForLevel(MAX_LEVEL) + 7)} XP`,
+  );
 });

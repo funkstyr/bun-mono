@@ -7,6 +7,7 @@ import { ActiveActionBar } from "./active-action/active-action-bar";
 import { AwaySummaryDialog } from "./away/away-summary-dialog";
 import type { Action } from "./content/action";
 import { SKILL_IDS, SKILL_NAMES } from "./content/skills";
+import { SkillIcon } from "./icons/skill-icon";
 import { InventoryPanel } from "./inventory/inventory-panel";
 import { levelForXp } from "./progression/xp-curve";
 import { SkillPanel } from "./skills/skill-panel";
@@ -46,7 +47,12 @@ export function IdleRpgApp({ store }: IdleRpgAppProps): JSX.Element {
       >
         <TabsList aria-label="Skills" className="flex-col border-b-0 md:border-r">
           {SKILL_IDS.map((skill) => (
-            <TabsTab key={skill} value={skill} className="border-b-0 border-l-2 text-left">
+            <TabsTab
+              key={skill}
+              value={skill}
+              className="flex items-center gap-2 border-b-0 border-l-2 text-left"
+            >
+              <SkillIcon skill={skill} className="size-4 shrink-0" />
               {SKILL_NAMES[skill]} · Lv {levelForXp(save.xp[skill])}
             </TabsTab>
           ))}

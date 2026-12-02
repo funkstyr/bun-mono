@@ -6,6 +6,7 @@ import { createAgent } from "@bun-mono/core-ui/ui-agent";
 import { getAction } from "../content/catalog";
 import { emptySave } from "../engine/engine";
 import type { Save } from "../engine/engine";
+import { formatXp } from "../format";
 import { IdleRpgApp } from "../idle-rpg-app";
 import { createSaveStore, writeSave } from "../store/save-store";
 
@@ -63,7 +64,7 @@ test("an hour away while mining credits an hour and shows the Away Summary", asy
   const mined = HOUR / COPPER.intervalMs;
 
   expect(dialog.textContent).toContain(`+${mined} Copper ore`);
-  expect(dialog.textContent).toContain(`+${mined * COPPER.xp} Mining XP`);
+  expect(dialog.textContent).toContain(`+${formatXp(mined * COPPER.xp)} Mining XP`);
   expect(agent.snapshot().some((e) => e.component === "dialog")).toBe(true);
 });
 
@@ -83,7 +84,7 @@ test("offline smelting stops at the right Completion and the summary says why", 
 
   const dialog = screen.getByRole("dialog", { name: "Away Summary" });
 
-  expect(dialog.textContent).toContain("+3 Bronze bar");
+  expect(dialog.textContent).toContain("+6 Bronze bar");
   expect(dialog.textContent).toContain("−3 Tin ore");
   expect(dialog.textContent).toContain("Out of tin ore");
 });

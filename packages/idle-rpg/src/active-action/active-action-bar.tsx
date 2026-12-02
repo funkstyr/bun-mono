@@ -11,6 +11,7 @@ import {
 import { getAction } from "../content/catalog";
 import { completionProgress } from "../engine/engine";
 import type { ActiveAction, Save, StopReason } from "../engine/engine";
+import { ActionIcon } from "../icons/item-icon";
 import { useNow } from "../use-now";
 import { stopReasonLabel } from "./stop-reason-label";
 
@@ -45,6 +46,8 @@ export function ActiveActionBar({
 
   return (
     <section className="border-primary bg-primary/5 flex items-center gap-4 rounded-md border p-3">
+      <ActionIcon action={action} className="size-8 shrink-0" />
+
       <Progress value={percent} className="flex-1">
         <ProgressLabel>Active Action: {action.name}</ProgressLabel>
 

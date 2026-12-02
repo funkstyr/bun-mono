@@ -5,6 +5,7 @@ import { Meter } from "@bun-mono/core-ui/meter";
 import { ITEM_IDS, ITEM_NAMES } from "../content/items";
 import { isTool } from "../content/tools";
 import type { Save } from "../engine/engine";
+import { ItemIcon } from "../icons/item-icon";
 
 const countLabel = (count: number): string => `${count}`;
 
@@ -38,6 +39,7 @@ export function InventoryPanel({ items }: InventoryPanelProps): JSX.Element {
                   className="border-border flex items-center justify-between rounded-md border px-2 py-1.5 text-xs"
                 >
                   <span className="flex items-center gap-1.5">
+                    <ItemIcon item={item} className="size-4 shrink-0" />
                     {ITEM_NAMES[item]}
 
                     {isTool(item) ? (

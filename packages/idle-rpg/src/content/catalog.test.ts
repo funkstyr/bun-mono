@@ -66,6 +66,17 @@ test("every input can be produced at or below the Level of the Action that needs
   expect(blocked).toEqual([]);
 });
 
+test("an Action taking one each of several Items makes one output per Item", () => {
+  const mismatched = ACTIONS.filter(
+    (action) =>
+      action.inputs.length > 1 &&
+      action.inputs.every((input) => input.count === 1) &&
+      action.outputs[0]?.count !== action.inputs.length,
+  ).map((action) => action.id);
+
+  expect(mismatched).toEqual([]);
+});
+
 function levelsFor(skill: string): ReadonlyArray<number> {
   return [
     ...new Set(ACTIONS.filter((a) => a.skill === skill).map((a) => a.levelRequirement)),
@@ -73,8 +84,10 @@ function levelsFor(skill: string): ReadonlyArray<number> {
 }
 
 test("each Skill has Actions at every Tier Level", () => {
-  expect(levelsFor("mining")).toEqual([1, 15, 30, 40]);
-  expect(levelsFor("fishing")).toEqual([1, 15, 30, 40]);
-  expect(levelsFor("cooking")).toEqual([1, 15, 30, 40]);
-  expect(levelsFor("smithing")).toEqual([1, 6, 15, 20, 30, 35, 40, 45]);
+  expect(levelsFor("mining")).toEqual([1, 10, 15, 22, 30, 45, 60, 75, 90]);
+  expect(levelsFor("fishing")).toEqual([1, 8, 15, 22, 30, 40, 50, 62, 75, 88]);
+  expect(levelsFor("cooking")).toEqual([1, 8, 15, 22, 30, 40, 50, 62, 75, 88]);
+  expect(ACTIONS.filter((a) => a.id.startsWith("smelt-")).map((a) => a.levelRequirement)).toEqual([
+    1, 10, 15, 22, 30, 45, 60, 75, 90,
+  ]);
 });

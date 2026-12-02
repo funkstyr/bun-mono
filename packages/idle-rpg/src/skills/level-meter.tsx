@@ -5,6 +5,7 @@ import { Meter } from "@bun-mono/core-ui/meter";
 
 import { SKILL_NAMES } from "../content/skills";
 import type { SkillId } from "../content/skills";
+import { formatXp } from "../format";
 import { MAX_LEVEL, levelProgress } from "../progression/xp-curve";
 
 type LevelMeterProps = {
@@ -18,8 +19,8 @@ export function LevelMeter({ skill, xp }: LevelMeterProps): JSX.Element {
   const valueLabel = useCallback(
     (): string =>
       progress.nextLevelXp === null
-        ? `Level ${progress.level} (max), ${xp} XP`
-        : `Level ${progress.level}, ${xp} of ${progress.nextLevelXp} XP to Level ${progress.level + 1}`,
+        ? `Level ${progress.level} (max), ${formatXp(xp)} XP`
+        : `Level ${progress.level}, ${formatXp(xp)} of ${formatXp(progress.nextLevelXp)} XP to Level ${progress.level + 1}`,
     [progress.level, progress.nextLevelXp, xp],
   );
 
@@ -41,7 +42,9 @@ export function LevelMeter({ skill, xp }: LevelMeterProps): JSX.Element {
         <span className="font-semibold">Level {progress.level}</span>
 
         <span className="text-muted-foreground text-xs tabular-nums">
-          {progress.nextLevelXp === null ? `${xp} XP` : `${xp} / ${progress.nextLevelXp} XP`}
+          {progress.nextLevelXp === null
+            ? `${formatXp(xp)} XP`
+            : `${formatXp(xp)} / ${formatXp(progress.nextLevelXp)} XP`}
         </span>
       </div>
 

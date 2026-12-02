@@ -8,6 +8,8 @@ import type { Action, ItemStack } from "../content/action";
 import { ITEM_NAMES } from "../content/items";
 import type { StartRefusal } from "../engine/engine";
 import { formatSeconds } from "../format";
+import { ActionIcon } from "../icons/item-icon";
+import { actionTitle } from "./action-title";
 
 type ActionCardProps = {
   action: Action;
@@ -38,13 +40,15 @@ export function ActionCard({
   }, [action, onStart]);
 
   const outputs = action.outputs.map(stackLabel).join(", ");
-  const inputs = action.inputs.length > 0 ? action.inputs.map(stackLabel).join(", ") : "Nothing";
   const locked = refusal?.kind === "level";
 
   return (
     <Card size="sm" className={running ? "ring-primary" : locked ? "opacity-60" : undefined}>
       <CardHeader>
-        <CardTitle>{action.name}</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <ActionIcon action={action} className="size-6 shrink-0" />
+          {actionTitle(action)}
+        </CardTitle>
 
         {running ? <span className="text-primary text-xs font-medium">Running</span> : null}
       </CardHeader>
@@ -52,8 +56,13 @@ export function ActionCard({
       <CardContent className="grid gap-2">
         <div className="flex items-end justify-between gap-4">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-            <dt className="text-muted-foreground">Uses</dt>
-            <dd>{inputs}</dd>
+            {action.inputs.length === 0 ? null : (
+              <>
+                <dt className="text-muted-foreground">Uses</dt>
+                <dd>{action.inputs.map(stackLabel).join(", ")}</dd>
+              </>
+            )}
+
             <dt className="text-muted-foreground">Makes</dt>
             <dd>{outputs}</dd>
             <dt className="text-muted-foreground">Takes</dt>

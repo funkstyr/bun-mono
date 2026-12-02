@@ -17,11 +17,11 @@ Experience points earned in one **Skill**; the **Level** is derived from it, nev
 _Avoid_: Exp, points
 
 **Level**:
-A **Skill**'s rank (1–50), computed from its **XP** via a fixed exponential **XP Curve**.
+A **Skill**'s rank (1–100), computed from its **XP** via a fixed **XP Curve**.
 _Avoid_: Rank, tier
 
 **XP Curve**:
-The fixed table mapping **XP** totals to **Levels**, identical for every **Skill**.
+The fixed table mapping **XP** totals to **Levels**, identical for every **Skill**. Each Level costs a quadratic plus an exponential term, so early Levels come in minutes and the last ones take hundreds of hours; one night of Offline Progress reaches roughly Level 30, not the cap.
 _Avoid_: Level table, progression curve
 
 **Level Requirement**:
@@ -29,7 +29,7 @@ The minimum **Level** in an **Action**'s **Skill** needed to start it; in v1 Lev
 _Avoid_: Unlock level, gate
 
 **Tier**:
-A material band shared across Skills (v1: bronze/copper-tin, iron, steel/coal, mithril) that groups Actions, Items and Tools of similar Level Requirement.
+A material band shared across Skills — bronze (1), iron (15), steel (30), mithril (45), adamant (60), orichalcum (75), starmetal (90) — that groups Actions, Items and Tools of similar Level Requirement. Each Tier's bar unlocks at its Level and its eight pieces of gear between + 1 and + 9 (axe, helmet, pickaxe, harpoon, sword, shield, legs, chestplate).
 _Avoid_: Grade, rank, quality
 
 ### Activity
@@ -82,7 +82,7 @@ _Avoid_: Equipped tool, active tool
 - An **Action** may consume **Items** produced by an **Action** in another **Skill** (Mining → Smithing, Fishing → Cooking)
 - An **Action** has exactly one **Level Requirement** in its own **Skill**
 - A **Completion** is deterministic: the same **Action** always consumes and grants the same Items and XP (no failure chance in v1)
-- Smithing produces **Tools**; Mining and Fishing each use at most one **Best Tool**; Cooking and Smithing use none in v1
+- Smithing produces **Tools**; Mining and Fishing each use at most one **Best Tool**; Cooking and Smithing use none in v1. A Tool of Tier _n_ shortens intervals by _n_ × 10%
 - **Tools** are the only thing that changes an **Action**'s interval — **Levels** never do
 - There is at most one **Active Action** at a time
 - **Offline Progress** is a batch of **Completions** of the **Active Action**, computed by exactly the same rule that credits Completions while the player watches; online and offline differ only in batch size
@@ -108,7 +108,7 @@ _Avoid_: Merge, sync error
 
 ## Future direction
 
-Combat (v2+) is the intended sink for cooked food and smithed gear. Until then, cooked fish is a deliberate dead end.
+Combat (v2+) is the intended sink for cooked food and smithed arms and armour (swords, shields, helmets, legs, chestplates); a woodcutting Skill for axes; a later crafting Skill for silver and gold bars. Until then, these are deliberate dead ends.
 
 ## Flagged ambiguities
 

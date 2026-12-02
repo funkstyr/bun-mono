@@ -7,7 +7,9 @@ Idle RPG: a local-first idle skilling game. Pure engine + TanStack DB save store
 ```
 src/
 ├── content/                 # Skills, Items, Actions (one file per Skill), Tools + Best Tool, catalog lookups
-├── progression/xp-curve.ts  # XP Curve: levelForXp, xpForLevel, levelProgress
+├── progression/xp-curve.ts  # XP Curve (Levels 1–100): levelForXp, xpForLevel, levelProgress
+├── progression/pacing.test.ts # Balance guard: hours to Level 2 / 50 / 100 at the best Actions
+├── icons/                   # Inline SVG icons: SkillIcon, ItemIcon, ActionIcon (drawn as its output Item); ITEM_ICONS spec table
 ├── engine/engine.ts         # Pure: startAction, stopAction, settle(save, now), OFFLINE_CAP_MS
 ├── engine/away-summary.ts   # Pure: awaySummary(before, after), AWAY_SUMMARY_MIN_MS
 ├── store/save-store.ts      # TanStack DB localStorage collections ↔ Save; meta row (saveId, revision)
@@ -38,6 +40,6 @@ src/
 - **Engine is pure.** No React, DOM, I/O or `Date.now()`; time is always a parameter. Online and offline progress both go through `settle`; never add a second path.
 - **Sync-ready, not synced (ADR 0008).** Every changing `writeSave` bumps `revision`; `saveId` is made on the device. Rows are keyed by domain ids only (Skill id, Item id, `active`), never a server id. Restore a Save only through `parseSnapshot` → `fromSnapshot`, which replaces it whole.
 - **The Save is the engine's value type.** The store only maps it to and from collection rows (`readSave`, `writeSave`); no rules live there. XP is stored, Level is always derived.
-- **Content is data.** Balancing means editing `content/*`, not the engine.
-- **Agent-operable UI.** Skills are a ui-sdk Tabs list ("Skills"); Action buttons read "Start <Action name>"; the Active Action is a Progress named "Active Action: <name>"; Levels and Item counts are Meters ("Mining level", "Copper ore in inventory"). A refused Start stays focusable (`focusableWhenDisabled`) and is described by its reason ("Locked until Level 15", "Not enough Tin ore"); with no Active Action the top bar is a `status` carrying the Stop Reason. The Away Summary is a dialog named "Away Summary", closed by "Continue". Keep these names stable: the agent test and e2e match them.
+- **Content is data.** Balancing means editing `content/*`, not the engine. Retuning the XP Curve or Action XP/intervals must keep `pacing.test.ts` green. A new Item needs an `ITEM_ICONS` entry (the `Record<ItemId, …>` type enforces it) whose look differs from every other Item's.
+- **Agent-operable UI.** Skills are a ui-sdk Tabs list ("Skills"); a Skill whose Actions carry a `group` (Smithing) nests a second Tabs list ("Smithing recipes": Bars, then one tab per metal); Action buttons read "Start <Action name>"; the Active Action is a Progress named "Active Action: <name>"; Levels and Item counts are Meters ("Mining level", "Copper ore in inventory"). A refused Start stays focusable (`focusableWhenDisabled`) and is described by its reason ("Locked until Level 15", "Not enough Tin ore"); with no Active Action the top bar is a `status` carrying the Stop Reason. The Away Summary is a dialog named "Away Summary", closed by "Continue". Keep these names stable: the agent test and e2e match them.
 - Route files render a Skeleton until `useIsClient()`, because the store reads localStorage.

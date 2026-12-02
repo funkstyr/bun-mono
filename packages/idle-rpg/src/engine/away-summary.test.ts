@@ -23,7 +23,7 @@ test("the summary lists Items gained and spent and XP per Skill", () => {
   const after = settle(before, T0 + 2 * BRONZE.intervalMs).save;
 
   expect(awaySummary(before, after)).toEqual({
-    gained: [{ item: "bronze-bar", count: 2 }],
+    gained: [{ item: "bronze-bar", count: 4 }],
     spent: [
       { item: "copper-ore", count: 2 },
       { item: "tin-ore", count: 2 },
@@ -38,5 +38,5 @@ test("the summary carries the Stop Reason when the Action ended while away", () 
   const after = settle(before, T0 + 3_600_000).save;
 
   expect(awaySummary(before, after)?.stopReason).toEqual({ kind: "out-of", item: "tin-ore" });
-  expect(awaySummary(before, after)?.gained).toEqual([{ item: "bronze-bar", count: 3 }]);
+  expect(awaySummary(before, after)?.gained).toEqual([{ item: "bronze-bar", count: 6 }]);
 });

@@ -1,14 +1,23 @@
-export const MAX_LEVEL = 50;
+export const MAX_LEVEL = 100;
 
-const FIRST_LEVEL_COST = 40;
-const COST_GROWTH = 1.1;
+// The XP to go from `level` to `level + 1`: a quadratic term keeps the early
+// Levels from flying by, and the exponential term makes the late ones a long
+// haul. Tuned so Level 30 takes about a night of the best Actions and Level 100
+// a couple of thousand hours (see pacing.test.ts).
+const BASE_COST = 60;
+const COST_GROWTH = 1.14;
+const QUADRATIC_COST = 12;
+
+function levelCost(level: number): number {
+  return Math.round(BASE_COST * COST_GROWTH ** (level - 1) + QUADRATIC_COST * level ** 2);
+}
 
 // LEVEL_XP[n] is the total XP that reaches level n + 1.
 const LEVEL_XP: ReadonlyArray<number> = Array.from({ length: MAX_LEVEL }, (_, index) => {
   let total = 0;
 
   for (let level = 1; level <= index; level++) {
-    total += Math.round(FIRST_LEVEL_COST * COST_GROWTH ** (level - 1));
+    total += levelCost(level);
   }
 
   return total;

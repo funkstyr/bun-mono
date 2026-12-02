@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 
 import { getAction } from "../content/catalog";
-import { xpForLevel } from "../progression/xp-curve";
+import { MAX_LEVEL, xpForLevel } from "../progression/xp-curve";
 import {
   completionProgress,
   effectiveIntervalMs,
@@ -117,13 +117,13 @@ test("completion progress is the fraction of the interval since the last settle"
   expect(completionProgress(active, {}, T0 + COPPER.intervalMs * 3)).toBe(1);
 });
 
-test("smelting pays its inputs and grants bars and Smithing XP", () => {
+test("smelting copper and tin pays one of each and grants two bronze bars and Smithing XP", () => {
   const started = startAction(holding({ "copper-ore": 5, "tin-ore": 5 }), "smelt-bronze-bar", T0);
 
   const { save, completions } = settle(started, T0 + 2 * BRONZE.intervalMs);
 
   expect(completions).toBe(2);
-  expect(save.items).toEqual({ "copper-ore": 3, "tin-ore": 3, "bronze-bar": 2 });
+  expect(save.items).toEqual({ "copper-ore": 3, "tin-ore": 3, "bronze-bar": 4 });
   expect(save.xp.smithing).toBe(2 * BRONZE.xp);
   expect(save.activeAction).not.toBeNull();
 });
@@ -134,7 +134,7 @@ test("an Action ends part-way through a batch when an input runs out", () => {
   const { save, completions } = settle(started, T0 + 10 * BRONZE.intervalMs);
 
   expect(completions).toBe(3);
-  expect(save.items).toEqual({ "copper-ore": 7, "tin-ore": 0, "bronze-bar": 3 });
+  expect(save.items).toEqual({ "copper-ore": 7, "tin-ore": 0, "bronze-bar": 6 });
   expect(save.activeAction).toBeNull();
   expect(save.stopReason).toEqual({ kind: "out-of", item: "tin-ore" });
 });
@@ -340,13 +340,13 @@ test("steel bars take iron ore and two coal", () => {
   expect(save.stopReason).toEqual({ kind: "out-of", item: "iron-ore" });
 });
 
-test("XP keeps accumulating at Level 50", () => {
-  const maxed = { ...emptySave(), xp: { ...emptySave().xp, mining: xpForLevel(50) } };
+test("XP keeps accumulating at the max Level", () => {
+  const maxed = { ...emptySave(), xp: { ...emptySave().xp, mining: xpForLevel(MAX_LEVEL) } };
   const started = startAction(maxed, "mine-copper-ore", T0);
 
   const { save } = settle(started, T0 + 2 * COPPER.intervalMs);
 
-  expect(save.xp.mining).toBe(xpForLevel(50) + 2 * COPPER.xp);
+  expect(save.xp.mining).toBe(xpForLevel(MAX_LEVEL) + 2 * COPPER.xp);
 });
 
 test("an hour away while mining credits an hour of Completions", () => {
