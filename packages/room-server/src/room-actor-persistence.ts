@@ -1,9 +1,8 @@
-import { type } from "arktype";
 import { eq, sql } from "drizzle-orm";
 
 import { roomEvent } from "@projects/db/schema/room";
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
-import { durable, knownEvent } from "@projects/room-protocol/kinds";
+import { durable, parseKnownEvent } from "@projects/room-protocol/kinds";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 
 import { loadMembers } from "./member-presence";
@@ -97,10 +96,10 @@ function rowToDurableEvent(row: RoomEventRow): KnownEvent | null {
   // (legacy data), whose payload no longer matches its kind's schema, or
   // whose kind is registered as transient (shouldn't be in the log, but
   // defensive) is dropped from rehydration.
-  // Stored payloads are untrusted until `knownEvent` validates them below.
+  // Stored payloads are untrusted until `parseKnownEvent` validates them below.
   const payload: unknown = JSON.parse(row.payload);
 
-  const event = knownEvent({
+  const parsed = parseKnownEvent({
     kind: row.kind,
     payload,
     id: row.id,
@@ -110,13 +109,13 @@ function rowToDurableEvent(row: RoomEventRow): KnownEvent | null {
     durable: true,
   });
 
-  if (event instanceof type.errors) {
+  if (!parsed.ok) {
     return null;
   }
 
-  if (!durable[event.kind]) {
+  if (!durable[parsed.value.kind]) {
     return null;
   }
 
-  return event;
+  return parsed.value;
 }

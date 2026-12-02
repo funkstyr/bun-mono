@@ -70,4 +70,23 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: bun --filter rooms-worker deploy
+        # Cloudflare's startup-CPU check (error 10021) is noisy near its limit:
+        # the same bundle can fail once and pass on the next try. Retry only
+        # that error; anything else fails at once.
+        run: |
+          set -o pipefail
+
+          for attempt in 1 2 3; do
+            if bun --filter rooms-worker deploy 2>&1 | tee deploy.log; then
+              exit 0
+            fi
+
+            if ! grep -q "code: 10021" deploy.log; then
+              exit 1
+            fi
+
+            echo "::warning::Startup CPU check failed (attempt $attempt); retrying."
+            sleep 10
+          done
+
+          exit 1

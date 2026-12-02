@@ -5,6 +5,7 @@ import {
   decodeEvent,
   decodeIntent,
   durable,
+  parseKnownEvent,
   systemOnlyIntent,
 } from "./kinds";
 import type { EventKind, IntentDecodeResult, KnownEvent, KnownIntent, ParseResult } from "./kinds";
@@ -485,5 +486,25 @@ describe("tictactoe kinds", () => {
 
     expect(result.ok).toBe(false);
     expect(result.ok ? null : result.intentId).toBe("i-2");
+  });
+});
+
+describe("parseKnownEvent", () => {
+  it("accepts an already-parsed event", () => {
+    const event = validMessageSentEvent();
+
+    expect(parseKnownEvent(event)).toEqual({ ok: true, value: event });
+  });
+
+  it("rejects an unregistered kind with unknown_event_kind:<kind>", () => {
+    const result = parseKnownEvent({ ...validMessageSentEvent(), kind: "chat.nope" });
+
+    expect(result).toEqual({ ok: false, error: "unknown_event_kind:chat.nope" });
+  });
+
+  it("rejects a payload that doesn't match its kind", () => {
+    const result = parseKnownEvent({ ...validMessageSentEvent(), payload: { text: "" } });
+
+    expect(result.ok).toBe(false);
   });
 });
