@@ -17,7 +17,7 @@ import {
 } from "./room-session";
 import type { Clock, RoomReducerAny } from "./room-session";
 
-export type Env = { ROOM: DurableObjectNamespace<RoomObject> };
+export type Env = { ROOM: DurableObjectNamespace<RoomObject>; ALLOWED_ORIGINS?: string };
 
 // What each hibernatable socket remembers about its viewer. Null is a
 // Spectator (no guest secret on the handshake).

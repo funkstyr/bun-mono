@@ -5,11 +5,11 @@ import { toast } from "@projects/core-ui/toast";
 import type { IntentEnvelope } from "@projects/room-protocol/envelope";
 import { decodeEvent } from "@projects/room-protocol/kinds";
 import type { StateSnapshotPayload } from "@projects/room-protocol/tictactoe";
-import type { RoomConnection } from "@projects/tic-tac-toe/tic-tac-toe-room";
 
-import { currentRoomSocketOptions } from "./room-endpoint";
+import type { RoomSocketOptions } from "./room-endpoint";
+import type { RoomConnection } from "./tic-tac-toe-room";
 
-type UseTicTacToeSocket = {
+export type UseTicTacToeSocket = {
   connection: RoomConnection;
   snapshot: StateSnapshotPayload | null;
   move: (cell: number) => void;
@@ -35,7 +35,12 @@ function rejectionCopy(reason: string): string {
 // this viewer's board (`tictactoe.state_snapshot`) on connect and after every
 // change, so the latest one is the whole view. Moves are fire-and-forget: the
 // next snapshot is the acknowledgement, and a rejection comes back as a toast.
-export function useTicTacToeSocket(slug: string): UseTicTacToeSocket {
+// `socketOptionsFor` picks the host (the app's env decides); pass a stable,
+// module-level function so the socket only reopens when the slug changes.
+export function useTicTacToeSocket(
+  slug: string,
+  socketOptionsFor: (slug: string) => RoomSocketOptions,
+): UseTicTacToeSocket {
   const [connection, setConnection] = useState<RoomConnection>("connecting");
 
   const [snapshot, setSnapshot] = useState<StateSnapshotPayload | null>(null);
@@ -43,7 +48,7 @@ export function useTicTacToeSocket(slug: string): UseTicTacToeSocket {
   const socketRef = useRef<PartySocket | null>(null);
 
   useEffect(() => {
-    const socket = new PartySocket(currentRoomSocketOptions(slug));
+    const socket = new PartySocket(socketOptionsFor(slug));
 
     socketRef.current = socket;
 
@@ -78,7 +83,7 @@ export function useTicTacToeSocket(slug: string): UseTicTacToeSocket {
       socket.close();
       socketRef.current = null;
     };
-  }, [slug]);
+  }, [slug, socketOptionsFor]);
 
   const send = useCallback((intent: Omit<IntentEnvelope, "intentId">) => {
     socketRef.current?.send(JSON.stringify({ ...intent, intentId: crypto.randomUUID() }));
