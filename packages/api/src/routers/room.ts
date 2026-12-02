@@ -19,7 +19,7 @@ const generateRoomId = customAlphabet(idAlphabet, 21);
 const generateSlug = customAlphabet(slugAlphabet, 10);
 
 export const createInput = type({
-  kind: '"chat"',
+  kind: '"chat" | "royalty"',
   "name?": "string <= 60",
 });
 

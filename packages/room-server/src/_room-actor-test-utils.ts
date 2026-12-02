@@ -8,6 +8,7 @@ import type { IntentRejectedPayload, RoomSnapshotPayload } from "@projects/room-
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
 import type { ChatIntent } from "./chat-reducer";
+import type { ScheduleFn } from "./driver-loop";
 import type { AuthRevalidator, Connection, RoomRow } from "./types";
 
 export type CapturedConnection = Connection & { events: Array<EventEnvelope>; closed: boolean };
@@ -107,4 +108,46 @@ export async function setupRoomTest(): Promise<{ testDb: TestDb; room: RoomRow }
   await seedRoom(testDb, room.id, room.slug, room.createdBy);
 
   return { testDb, room };
+}
+
+type ManualTimer = { run: () => Promise<void>; delayMs: number; live: boolean };
+
+export type ManualScheduler = {
+  schedule: ScheduleFn;
+  // Delays of timers still waiting to fire, oldest first.
+  pendingDelays: () => Array<number>;
+  // Fires the oldest live timer and waits for its work; false if none.
+  runNext: () => Promise<boolean>;
+};
+
+// Stands in for setTimeout so actor tests fire the Room's driver ticks one at
+// a time, deterministically, with no real waiting.
+export function makeManualScheduler(): ManualScheduler {
+  const timers: Array<ManualTimer> = [];
+
+  const live = (): Array<ManualTimer> => timers.filter((t) => t.live);
+
+  return {
+    schedule: (run, delayMs) => {
+      const timer: ManualTimer = { run, delayMs, live: true };
+      timers.push(timer);
+
+      return () => {
+        timer.live = false;
+      };
+    },
+    pendingDelays: () => live().map((t) => t.delayMs),
+    runNext: async () => {
+      const timer = live()[0];
+
+      if (timer === undefined) {
+        return false;
+      }
+
+      timer.live = false;
+      await timer.run();
+
+      return true;
+    },
+  };
 }
