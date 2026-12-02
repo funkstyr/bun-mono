@@ -17,7 +17,7 @@ function RootComponent() {
 
   return (
     <ThemeProvider>
-      <div className="grid h-svh grid-rows-[auto_1fr]">
+      <div className="grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]">
         <Header />
         <main id="main-content" tabIndex={-1} className="outline-none">
           <Outlet />
