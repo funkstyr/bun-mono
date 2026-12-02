@@ -1,6 +1,6 @@
 # Idle RPG
 
-> **Forward-looking.** This context is being designed; no code exists yet.
+> **In progress.** Built slice by slice from PRD #59; terms for later slices (Tools, Tiers, Offline Cap, Away Summary, Save Conflict) may not be in code yet.
 
 A single-player idle game where the player picks an **Action** in a **Skill** and it repeats on its own, earning **XP** and **Items** — including while the tab is closed. Local-first: runs entirely in the browser today, with the data model shaped so saves can later sync to the server.
 

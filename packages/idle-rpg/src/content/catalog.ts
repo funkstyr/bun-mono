@@ -1,0 +1,23 @@
+import type { Action, ActionId } from "./action";
+import { MINING_ACTIONS } from "./mining";
+import type { SkillId } from "./skills";
+
+const ACTIONS: ReadonlyArray<Action> = [...MINING_ACTIONS];
+
+const ACTIONS_BY_ID: ReadonlyMap<ActionId, Action> = new Map(
+  ACTIONS.map((action) => [action.id, action]),
+);
+
+export function getAction(id: ActionId): Action {
+  const action = ACTIONS_BY_ID.get(id);
+
+  if (action === undefined) {
+    throw new Error(`Unknown action: ${id}`);
+  }
+
+  return action;
+}
+
+export function actionsForSkill(skill: SkillId): ReadonlyArray<Action> {
+  return ACTIONS.filter((action) => action.skill === skill);
+}

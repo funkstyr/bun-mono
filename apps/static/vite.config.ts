@@ -46,7 +46,8 @@ export default defineConfig({
       manifest: {
         name: "bun-mono — static showcase",
         short_name: "bun-mono",
-        description: "Static showcase of bun-mono apps (royalty, tic-tac-toe, workout timer).",
+        description:
+          "Static showcase of bun-mono apps (royalty, tic-tac-toe, workout timer, idle RPG).",
         id: "/bun-mono/",
         start_url: "/bun-mono/",
         scope: "/bun-mono/",

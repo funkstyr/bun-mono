@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@bun-mono/core-ui": "workspace:*",
+    "@bun-mono/idle-rpg": "workspace:*",
     "@bun-mono/royalty": "workspace:*",
     "@bun-mono/tic-tac-toe": "workspace:*",
     "@bun-mono/workout-timer": "workspace:*",

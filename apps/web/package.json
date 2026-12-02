@@ -14,6 +14,7 @@
     "@bun-mono/api": "workspace:*",
     "@bun-mono/core-ui": "workspace:*",
     "@bun-mono/env": "workspace:*",
+    "@bun-mono/idle-rpg": "workspace:*",
     "@bun-mono/room-protocol": "workspace:*",
     "@bun-mono/royalty": "workspace:*",
     "@bun-mono/tic-tac-toe": "workspace:*",

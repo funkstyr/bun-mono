@@ -14,6 +14,7 @@ export default function Header() {
     { to: "/dashboard", label: "Dashboard" },
     { to: "/ai", label: "AI Chat" },
     { to: "/timer", label: "Workouts" },
+    { to: "/idle", label: "Idle" },
     { to: "/tic-tac-toe", label: "Tic-tac-toe" },
     { to: "/royalty", label: "Royalty" },
   ] as const;
