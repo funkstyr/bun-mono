@@ -20,14 +20,17 @@ export function useIdleGame(store: SaveStore): IdleGame {
 
   const { data: activeAction } = useLiveQuery(() => store.activeAction, [store]);
 
+  const { data: stopReason } = useLiveQuery(() => store.stopReason, [store]);
+
   const save = useMemo(
     () =>
       saveFromRows({
         skills: skills ?? [],
         items: items ?? [],
         activeAction: activeAction ?? [],
+        stopReason: stopReason ?? [],
       }),
-    [skills, items, activeAction],
+    [skills, items, activeAction, stopReason],
   );
 
   const update = useCallback(

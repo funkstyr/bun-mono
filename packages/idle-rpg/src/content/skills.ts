@@ -1,7 +1,8 @@
-export type SkillId = "mining";
+export type SkillId = "mining" | "smithing";
 
-export const SKILL_IDS: ReadonlyArray<SkillId> = ["mining"];
+export const SKILL_IDS: ReadonlyArray<SkillId> = ["mining", "smithing"];
 
 export const SKILL_NAMES: Readonly<Record<SkillId, string>> = {
   mining: "Mining",
+  smithing: "Smithing",
 };

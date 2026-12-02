@@ -1,18 +1,25 @@
 import { expect, test } from "vitest";
 
 import { getAction } from "../content/catalog";
+import { xpForLevel } from "../progression/xp-curve";
 import {
   completionProgress,
   emptySave,
   nextCompletionAt,
   settle,
   startAction,
+  startRefusal,
   stopAction,
 } from "./engine";
-import type { ActiveAction } from "./engine";
+import type { ActiveAction, Save } from "./engine";
 
 const T0 = 1_000_000;
 const COPPER = getAction("mine-copper-ore");
+const BRONZE = getAction("smelt-bronze-bar");
+
+function holding(items: Save["items"]): Save {
+  return { ...emptySave(), items };
+}
 
 function startedCopper(): ActiveAction {
   const { activeAction } = startAction(emptySave(), "mine-copper-ore", T0);
@@ -25,7 +32,12 @@ function startedCopper(): ActiveAction {
 }
 
 test("a new Save has no Active Action, no Items and 0 XP", () => {
-  expect(emptySave()).toEqual({ xp: { mining: 0 }, items: {}, activeAction: null });
+  expect(emptySave()).toEqual({
+    xp: { mining: 0, smithing: 0 },
+    items: {},
+    activeAction: null,
+    stopReason: null,
+  });
 });
 
 test("starting an Action makes it the Active Action from now", () => {
@@ -86,6 +98,7 @@ test("stopping credits finished Completions, then clears the Active Action", () 
 
   expect(stopped.activeAction).toBeNull();
   expect(stopped.items["copper-ore"]).toBe(2);
+  expect(stopped.stopReason).toEqual({ kind: "stopped" });
 });
 
 test("the next Completion is due one interval after the last settle", () => {
@@ -97,4 +110,88 @@ test("completion progress is the fraction of the interval since the last settle"
 
   expect(completionProgress(active, T0 + COPPER.intervalMs / 4)).toBe(0.25);
   expect(completionProgress(active, T0 + COPPER.intervalMs * 3)).toBe(1);
+});
+
+test("smelting pays its inputs and grants bars and Smithing XP", () => {
+  const started = startAction(holding({ "copper-ore": 5, "tin-ore": 5 }), "smelt-bronze-bar", T0);
+
+  const { save, completions } = settle(started, T0 + 2 * BRONZE.intervalMs);
+
+  expect(completions).toBe(2);
+  expect(save.items).toEqual({ "copper-ore": 3, "tin-ore": 3, "bronze-bar": 2 });
+  expect(save.xp.smithing).toBe(2 * BRONZE.xp);
+  expect(save.activeAction).not.toBeNull();
+});
+
+test("an Action ends part-way through a batch when an input runs out", () => {
+  const started = startAction(holding({ "copper-ore": 10, "tin-ore": 3 }), "smelt-bronze-bar", T0);
+
+  const { save, completions } = settle(started, T0 + 10 * BRONZE.intervalMs);
+
+  expect(completions).toBe(3);
+  expect(save.items).toEqual({ "copper-ore": 7, "tin-ore": 0, "bronze-bar": 3 });
+  expect(save.activeAction).toBeNull();
+  expect(save.stopReason).toEqual({ kind: "out-of", item: "tin-ore" });
+});
+
+test("an Action ends as soon as it can't pay for the next Completion", () => {
+  const started = startAction(holding({ "copper-ore": 2, "tin-ore": 2 }), "smelt-bronze-bar", T0);
+
+  const { save } = settle(started, T0 + 2 * BRONZE.intervalMs);
+
+  expect(save.activeAction).toBeNull();
+  expect(save.stopReason).toEqual({ kind: "out-of", item: "copper-ore" });
+});
+
+test("nothing restarts after an Action ends", () => {
+  const started = startAction(holding({ "copper-ore": 1, "tin-ore": 1 }), "smelt-bronze-bar", T0);
+  const ended = settle(started, T0 + BRONZE.intervalMs).save;
+
+  const later = settle({ ...ended, items: { "copper-ore": 9, "tin-ore": 9 } }, T0 + 60_000);
+
+  expect(later.completions).toBe(0);
+  expect(later.save.activeAction).toBeNull();
+});
+
+test("settling in small steps ends at the same Completion as settling once", () => {
+  const started = startAction(holding({ "copper-ore": 10, "tin-ore": 3 }), "smelt-bronze-bar", T0);
+  let stepped = started;
+
+  for (let t = T0; t <= T0 + 10 * BRONZE.intervalMs; t += 700) {
+    stepped = settle(stepped, t).save;
+  }
+
+  expect(stepped).toEqual(settle(started, T0 + 10 * BRONZE.intervalMs).save);
+});
+
+test("starting an Action clears the last Stop Reason", () => {
+  const stopped = stopAction(startAction(emptySave(), "mine-copper-ore", T0), T0 + 1);
+
+  expect(startAction(stopped, "mine-tin-ore", T0 + 2).stopReason).toBeNull();
+});
+
+test("an Action whose inputs can't cover one Completion is refused", () => {
+  const save = holding({ "copper-ore": 4 });
+
+  expect(startRefusal(save, BRONZE)).toEqual({ kind: "inputs", item: "tin-ore" });
+  expect(startAction(save, "smelt-bronze-bar", T0)).toBe(save);
+});
+
+test("an Action above the Skill's Level is refused", () => {
+  const locked = { ...COPPER, levelRequirement: 3 };
+
+  expect(startRefusal(emptySave(), locked)).toEqual({ kind: "level", level: 3 });
+});
+
+test("an Action unlocks as soon as its Level Requirement is reached", () => {
+  const locked = { ...COPPER, levelRequirement: 3 };
+  const save = { ...emptySave(), xp: { ...emptySave().xp, mining: xpForLevel(3) } };
+
+  expect(startRefusal(save, locked)).toBeNull();
+});
+
+test("a refused start leaves the running Action alone", () => {
+  const mining = startAction(emptySave(), "mine-copper-ore", T0);
+
+  expect(startAction(mining, "smelt-bronze-bar", T0 + COPPER.intervalMs)).toBe(mining);
 });

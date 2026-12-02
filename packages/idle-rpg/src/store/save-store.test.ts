@@ -34,3 +34,20 @@ test("stopping removes the Active Action from storage", () => {
 
   expect(readSave(createSaveStore()).activeAction).toBeNull();
 });
+
+test("the Stop Reason survives a reload until another Action starts", () => {
+  const store = createSaveStore();
+  const holding = { ...emptySave(), items: { "copper-ore": 1, "tin-ore": 1 } };
+  const smelting = startAction(holding, "smelt-bronze-bar", T0);
+  const { save: ended } = settle(smelting, T0 + 3000);
+  const restarted = startAction(ended, "mine-tin-ore", T0 + 4000);
+
+  writeSave(store, emptySave(), smelting);
+  writeSave(store, smelting, ended);
+
+  expect(readSave(createSaveStore()).stopReason).toEqual({ kind: "out-of", item: "copper-ore" });
+
+  writeSave(store, ended, restarted);
+
+  expect(readSave(createSaveStore()).stopReason).toBeNull();
+});

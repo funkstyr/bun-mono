@@ -1,8 +1,9 @@
 import type { Action, ActionId } from "./action";
 import { MINING_ACTIONS } from "./mining";
 import type { SkillId } from "./skills";
+import { SMITHING_ACTIONS } from "./smithing";
 
-const ACTIONS: ReadonlyArray<Action> = [...MINING_ACTIONS];
+export const ACTIONS: ReadonlyArray<Action> = [...MINING_ACTIONS, ...SMITHING_ACTIONS];
 
 const ACTIONS_BY_ID: ReadonlyMap<ActionId, Action> = new Map(
   ACTIONS.map((action) => [action.id, action]),

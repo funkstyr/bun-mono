@@ -9,23 +9,35 @@ import {
 } from "@bun-mono/core-ui/progress";
 
 import { getAction } from "../content/catalog";
+import { ITEM_NAMES } from "../content/items";
 import { completionProgress } from "../engine/engine";
-import type { ActiveAction } from "../engine/engine";
+import type { ActiveAction, StopReason } from "../engine/engine";
 import { useNow } from "../use-now";
 
 type ActiveActionBarProps = {
   activeAction: ActiveAction | null;
+  stopReason: StopReason | null;
   onStop: () => void;
 };
 
-export function ActiveActionBar({ activeAction, onStop }: ActiveActionBarProps): JSX.Element {
+const stopReasonLabel = (reason: StopReason): string =>
+  reason.kind === "stopped" ? "Stopped." : `Out of ${ITEM_NAMES[reason.item].toLowerCase()}.`;
+
+export function ActiveActionBar({
+  activeAction,
+  stopReason,
+  onStop,
+}: ActiveActionBarProps): JSX.Element {
   const now = useNow(activeAction !== null);
 
   if (activeAction === null) {
     return (
-      <section className="border-border text-muted-foreground rounded-md border p-3 text-sm">
-        No Active Action. Pick an Action to start training.
-      </section>
+      <output className="border-border text-muted-foreground block rounded-md border p-3 text-sm">
+        {stopReason === null ? null : (
+          <strong className="text-foreground font-medium">{stopReasonLabel(stopReason)} </strong>
+        )}
+        Pick an Action to start training.
+      </output>
     );
   }
 
