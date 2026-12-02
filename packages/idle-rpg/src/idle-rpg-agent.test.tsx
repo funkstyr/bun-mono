@@ -22,16 +22,21 @@ const SHRIMP = getAction("catch-shrimp");
 const COOK = getAction("cook-shrimp");
 const OAK = getAction("chop-oak");
 
-// Opens the Action's Skill tab, then presses its Start, in one act. Pressing a
-// Start in a closed tab makes the agent open every closed tab (and Smithing's
-// recipe tabs) to search for it, which is slow enough to time out on CI.
-function pressStart(action: Action) {
-  return agent.act({
-    steps: [
-      { ref: "Skills", action: "setValue", args: [action.skill] },
-      { ref: `Start ${action.name}`, action: "press" },
-    ],
+// Opens the Action's Skill tab, then presses its Start. Pressing a Start in a
+// closed tab makes the agent open every closed tab (and Smithing's recipe tabs)
+// to search for it, which is slow enough to time out on CI. The tab gets its own
+// act and a render tick first: in one act, a slow runner can press before the
+// new tab has rendered, and the Start isn't on the page yet.
+async function pressStart(action: Action) {
+  const opened = await agent.act({
+    steps: [{ ref: "Skills", action: "setValue", args: [action.skill] }],
   });
+
+  expect(opened.error?.message).toBeUndefined();
+
+  await advance(20);
+
+  return agent.act({ steps: [{ ref: `Start ${action.name}`, action: "press" }] });
 }
 
 // Opens a Skill's tab and checks its Level Meter; only the open tab's Meter is visible.

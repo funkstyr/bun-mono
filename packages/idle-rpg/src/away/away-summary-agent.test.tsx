@@ -38,17 +38,22 @@ function seed(name: string, items: Save["items"]): void {
 // Starts an Action, closes the tab, lets `awayMs` pass, and opens the game again.
 // Opens the Action's Skill tab first: pressing a Start in a closed tab makes the
 // agent search every closed tab for it, which is slow enough to time out on CI.
+// The tab gets its own act and a render tick, so the Start is on the page before
+// the press (in one act, a slow runner can press before the tab renders).
 async function closeAndReopen(name: string, start: Action, awayMs: number) {
   const first = render(<IdleRpgApp store={createSaveStore(name)} />);
 
   await advance(20);
 
-  const started = await agent.act({
-    steps: [
-      { ref: "Skills", action: "setValue", args: [start.skill] },
-      { ref: `Start ${start.name}`, action: "press" },
-    ],
+  const opened = await agent.act({
+    steps: [{ ref: "Skills", action: "setValue", args: [start.skill] }],
   });
+
+  expect(opened.error?.message).toBeUndefined();
+
+  await advance(20);
+
+  const started = await agent.act({ steps: [{ ref: `Start ${start.name}`, action: "press" }] });
 
   expect(started.error?.message).toBeUndefined();
 
