@@ -1,3 +1,4 @@
+import { isAllowedOrigin, parseAllowedOrigins } from "./origin";
 import type { Env } from "./room-object";
 
 export { RoomObject } from "./room-object";
@@ -14,6 +15,12 @@ export default {
 
     if (slug === undefined) {
       return new Response("Not found", { status: 404 });
+    }
+
+    // Checked here, before the Durable Object is touched, so a refused
+    // handshake costs no DO request.
+    if (!isAllowedOrigin(request.headers.get("Origin"), parseAllowedOrigins(env.ALLOWED_ORIGINS))) {
+      return new Response("Forbidden origin", { status: 403 });
     }
 
     return env.ROOM.getByName(slug).fetch(request);
