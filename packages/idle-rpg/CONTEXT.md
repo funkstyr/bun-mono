@@ -1,6 +1,6 @@
 # Idle RPG
 
-> **In progress.** Built slice by slice from PRD #59; terms for later slices (Tools, Tiers, Offline Cap, Away Summary, Save Conflict) may not be in code yet.
+> **In progress.** Built slice by slice from PRD #59, then Woodcutting from PRD #78; terms for later slices (Tools, Tiers, Offline Cap, Away Summary, Save Conflict) may not be in code yet.
 
 A single-player idle game where the player picks an **Action** in a **Skill** and it repeats on its own, earning **XP** and **Items** — including while the tab is closed. Local-first: runs entirely in the browser today, with the data model shaped so saves can later sync to the server.
 
@@ -9,7 +9,7 @@ A single-player idle game where the player picks an **Action** in a **Skill** an
 ### Progression
 
 **Skill**:
-A trainable discipline (v1: Mining, Smithing, Fishing, Cooking) with its own XP total and level.
+A trainable discipline (Mining, Smithing, Fishing, Cooking, Woodcutting) with its own XP total and level. Gathering Skills (Mining, Fishing, Woodcutting) take no input Items.
 _Avoid_: Job, profession, class
 
 **XP**:
@@ -65,7 +65,7 @@ _Avoid_: Welcome back screen, offline report
 ### Inventory
 
 **Item**:
-A stackable resource (e.g. copper ore, bronze bar, raw shrimp, cooked shrimp) held as a count.
+A stackable resource (e.g. copper ore, bronze bar, raw shrimp, cooked shrimp, oak log) held as a count.
 _Avoid_: Resource, material, loot
 
 **Tool**:
@@ -108,7 +108,7 @@ _Avoid_: Merge, sync error
 
 ## Future direction
 
-Combat (v2+) is the intended sink for cooked food and smithed arms and armour (swords, shields, helmets, legs, chestplates); a woodcutting Skill for axes; a later crafting Skill for silver and gold bars. Until then, these are deliberate dead ends.
+Combat (v2+) is the intended sink for cooked food and smithed arms and armour (swords, shields, helmets, legs, chestplates); a later crafting Skill for silver and gold bars; a later Skill (Firemaking, Fletching or similar) for logs. Until then, these are deliberate dead ends. Axes become Woodcutting Tools in a later slice of PRD #78; until then they are dead ends too.
 
 ## Flagged ambiguities
 

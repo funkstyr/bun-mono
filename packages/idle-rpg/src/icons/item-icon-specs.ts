@@ -16,7 +16,8 @@ export type Glyph =
   | "lobster"
   | "swordfish"
   | "shark"
-  | "anglerfish";
+  | "anglerfish"
+  | "log";
 
 // How an Item is drawn: a Glyph tinted with its material or species colour,
 // with steam over it once cooked.
@@ -143,4 +144,5 @@ export const ITEM_ICONS: Readonly<Record<ItemId, ItemIconSpec>> = {
   "cooked-shark": cooked("shark", "#b58363"),
   "raw-anglerfish": raw("anglerfish", "#6b5a4a"),
   "cooked-anglerfish": cooked("anglerfish", "#a8744a"),
+  "oak-log": raw("log", "#9a6a3c"),
 };

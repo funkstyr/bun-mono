@@ -2,7 +2,9 @@ import { afterEach, expect, test } from "vitest";
 
 import { emptySave, settle, startAction } from "../engine/engine";
 import type { Save } from "../engine/engine";
-import { createSaveStore, readMeta, readSave, writeSave } from "./save-store";
+import { snapshotOf } from "./save-schema";
+import { readSealed, writeSealed } from "./save-seal";
+import { createSaveStore, readMeta, readSave, replaceSave, writeSave } from "./save-store";
 
 const T0 = 1_000_000;
 
@@ -85,4 +87,62 @@ test("an unsealed Save with impossible values starts over fresh", () => {
 
   expect(readSave(createSaveStore("broken"))).toEqual(emptySave());
   expect(readMeta(createSaveStore("broken")).revision).toBe(0);
+});
+
+function storedEntries(): Record<string, string | null> {
+  const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i) ?? "");
+
+  return Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)]));
+}
+
+// A Save written and sealed before Woodcutting existed: neither its rows nor its
+// sealed copy have a Woodcutting row.
+function sealedBeforeWoodcutting(name: string): Save {
+  const save = played(name);
+  const store = createSaveStore(name);
+  const current = snapshotOf(save, readMeta(store));
+  const old = { ...current, skills: current.skills.filter((row) => row.id !== "woodcutting") };
+
+  replaceSave(store, old);
+
+  writeSealed(`${name}:sealed`, old);
+
+  expect(store.skills.has("woodcutting")).toBe(false);
+
+  return save;
+}
+
+test("a Save sealed before Woodcutting existed loads untouched, with Woodcutting at 0 XP", () => {
+  const save = sealedBeforeWoodcutting("pre-woodcutting");
+
+  const stored = storedEntries();
+  const store = createSaveStore("pre-woodcutting");
+
+  expect(readSave(store)).toEqual(save);
+  expect(readSave(store).xp.woodcutting).toBe(0);
+  expect(Object.keys(stored)).toContain("pre-woodcutting:sealed");
+  expect(storedEntries()).toEqual(stored);
+});
+
+test("a pre-Woodcutting Save is still protected by its seal", () => {
+  const save = sealedBeforeWoodcutting("pre-woodcutting-edited");
+
+  tamper("pre-woodcutting-edited:skills", '"xp":15', '"xp":1000000');
+
+  expect(readSave(createSaveStore("pre-woodcutting-edited"))).toEqual(save);
+});
+
+test("the next change to a pre-Woodcutting Save writes the Woodcutting row and reseals it", () => {
+  const save = sealedBeforeWoodcutting("pre-woodcutting-written");
+
+  const store = createSaveStore("pre-woodcutting-written");
+  const stopped = { ...save, activeAction: null };
+
+  writeSave(store, save, stopped);
+
+  expect(readSealed("pre-woodcutting-written:sealed")?.skills).toContainEqual({
+    id: "woodcutting",
+    xp: 0,
+  });
+  expect(readSave(createSaveStore("pre-woodcutting-written"))).toEqual(stopped);
 });

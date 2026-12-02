@@ -8,6 +8,8 @@ const STEEL = "#9db0c2";
 const IRON = "#5f6870";
 const EMBER = "#f08a3c";
 const BOBBER = "#e0483a";
+const BARK = "#6b4423";
+const LEAF = "#4f8f3a";
 
 function MiningGlyph(): JSX.Element {
   return (
@@ -73,11 +75,30 @@ function CookingGlyph(): JSX.Element {
   );
 }
 
+// A tree with an axe bitten into its trunk.
+function WoodcuttingGlyph(): JSX.Element {
+  return (
+    <g>
+      <path d="M12 2.5 19 11h-3l3.5 4.5h-15L8 11H5Z" fill={LEAF} />
+      <path d="M10.5 15.5h3V21h-3Z" fill={BARK} />
+      <path
+        d="m14 17.5 7-5"
+        stroke={WOOD}
+        strokeOpacity={1}
+        strokeWidth={1.75}
+        strokeLinecap="round"
+      />
+      <path d="m12.5 15.5 2.5-1.5 1 3-2.5 1Z" fill={STEEL} />
+    </g>
+  );
+}
+
 const SKILL_GLYPHS: Readonly<Record<SkillId, () => JSX.Element>> = {
   mining: MiningGlyph,
   smithing: SmithingGlyph,
   fishing: FishingGlyph,
   cooking: CookingGlyph,
+  woodcutting: WoodcuttingGlyph,
 };
 
 type SkillIconProps = {

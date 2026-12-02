@@ -99,6 +99,19 @@ export function LobsterGlyph({ color }: GlyphProps): JSX.Element {
 }
 
 // Rising steam marks cooked food.
+// A cut log lying on its side: bark tinted with the tree's colour, pale end grain.
+export function LogGlyph({ color }: GlyphProps): JSX.Element {
+  return (
+    <g>
+      <path d="M5 8h13v9H5Z" fill={color} />
+      <path d="M8 10.5h7m-5 4h6" fill="none" strokeWidth={0.75} strokeLinecap="round" />
+      <ellipse cx={18} cy={12.5} rx={3} ry={4.5} fill="#e8cf9e" />
+      <ellipse cx={18} cy={12.5} rx={1.4} ry={2.2} fill="none" strokeWidth={0.6} />
+      <ellipse cx={5} cy={12.5} rx={3} ry={4.5} fill={color} />
+    </g>
+  );
+}
+
 export function SteamGlyph(): JSX.Element {
   return (
     <path
