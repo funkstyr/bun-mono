@@ -358,8 +358,8 @@ test("an hour away while mining credits an hour of Completions", () => {
   expect(save.items["copper-ore"]).toBe(3_600_000 / COPPER.intervalMs);
 });
 
-test("the Offline Cap is 12 hours", () => {
-  expect(OFFLINE_CAP_MS).toBe(12 * 60 * 60 * 1000);
+test("the Offline Cap is 7 days", () => {
+  expect(OFFLINE_CAP_MS).toBe(7 * 24 * 60 * 60 * 1000);
 });
 
 test("an absence longer than the Offline Cap credits exactly the cap", () => {

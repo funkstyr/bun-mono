@@ -8,7 +8,7 @@ import { routeTree } from "./routeTree.gen";
 
 const router = createRouter({
   routeTree,
-  basepath: "/bun-mono",
+  basepath: "/projects",
   scrollRestoration: true,
   defaultPreloadStaleTime: 0,
   defaultNotFoundComponent: () => <div>Not Found</div>,

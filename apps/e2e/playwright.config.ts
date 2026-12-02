@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: "html",
   testIsolation: true,
   use: {
-    baseURL: "http://localhost:4173/bun-mono/",
+    baseURL: "http://localhost:4173/projects/",
     trace: "on-first-retry",
   },
   projects: [
@@ -20,7 +20,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "bun --cwd=../static run serve",
-    url: "http://localhost:4173/bun-mono/",
+    url: "http://localhost:4173/projects/",
     reuseExistingServer: !process.env.CI,
   },
 });

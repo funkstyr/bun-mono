@@ -2,14 +2,24 @@ export const MAX_LEVEL = 100;
 
 // The XP to go from `level` to `level + 1`: a quadratic term keeps the early
 // Levels from flying by, and the exponential term makes the late ones a long
-// haul. Tuned so Level 30 takes about a night of the best Actions and Level 100
-// a couple of thousand hours (see pacing.test.ts).
+// haul. Past Level 40 a steep extra term puts most of the curve above it, so one
+// 7-day Offline Cap can't carry a Skill to Level 50. Tuned so Level 30 takes
+// about a night of the best Actions, Level 40 under a day, Level 50 over a week
+// and Level 100 thousands of hours (see pacing.test.ts).
+//
+// Retuning is safe for players: a Save stores XP, never Levels, so a new curve
+// can move a Skill's Level but never takes away XP already earned.
 const BASE_COST = 60;
 const COST_GROWTH = 1.14;
 const QUADRATIC_COST = 12;
+const LATE_FROM = 40;
+const LATE_COST = 40_000;
+const LATE_POWER = 1.5;
 
 function levelCost(level: number): number {
-  return Math.round(BASE_COST * COST_GROWTH ** (level - 1) + QUADRATIC_COST * level ** 2);
+  const late = LATE_COST * Math.max(level - LATE_FROM, 0) ** LATE_POWER;
+
+  return Math.round(BASE_COST * COST_GROWTH ** (level - 1) + QUADRATIC_COST * level ** 2 + late);
 }
 
 // LEVEL_XP[n] is the total XP that reaches level n + 1.

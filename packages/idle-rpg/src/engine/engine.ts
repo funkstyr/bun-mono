@@ -32,7 +32,7 @@ export type SettleResult = {
 };
 
 // The most elapsed time a single settle will credit.
-export const OFFLINE_CAP_MS: number = 12 * 60 * 60 * 1000;
+export const OFFLINE_CAP_MS: number = 7 * 24 * 60 * 60 * 1000;
 
 const NO_XP: Readonly<Record<SkillId, number>> = {
   mining: 0,

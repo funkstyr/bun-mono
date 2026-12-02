@@ -34,7 +34,7 @@ function spaGithubPagesFallback(): Plugin {
 }
 
 export default defineConfig({
-  base: "/bun-mono/",
+  base: "/projects/",
   plugins: [
     tailwindcss(),
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
@@ -48,9 +48,9 @@ export default defineConfig({
         short_name: "bun-mono",
         description:
           "Static showcase of bun-mono apps (royalty, tic-tac-toe, workout timer, idle RPG).",
-        id: "/bun-mono/",
-        start_url: "/bun-mono/",
-        scope: "/bun-mono/",
+        id: "/projects/",
+        start_url: "/projects/",
+        scope: "/projects/",
         display: "standalone",
         background_color: "#0a0a0a",
         theme_color: "#0a0a0a",

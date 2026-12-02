@@ -1,6 +1,6 @@
 # apps/e2e
 
-Playwright end-to-end suite. Targets the **`apps/static` preview server** (port 4173, base path `/bun-mono/`).
+Playwright end-to-end suite. Targets the **`apps/static` preview server** (port 4173, base path `/projects/`).
 
 ## Layout
 
@@ -25,7 +25,7 @@ Specs find controls by role and name ("Create set", "Active Seconds", `radio` "E
 ## Gotchas
 
 - `playwright.config.ts` starts the static app via `bun --cwd=../static run serve`; CI requires a built `static` bundle (`turbo` enforces `static#build` as a `test:e2e` dependency).
-- baseURL is `http://localhost:4173/bun-mono/` — relative paths in specs are resolved against it.
+- baseURL is `http://localhost:4173/projects/` — relative paths in specs are resolved against it.
 - Only `chromium` is configured; add a project entry to expand browser coverage.
 - Tests run **fully in parallel** locally; CI uses 1 worker with 2 retries.
 - Time-driven flows (workout-timer phases) use `page.clock.install()` before `goto` and `page.clock.runFor(ms)` to advance — never wait on real wall-clock time.

@@ -50,8 +50,12 @@ test.each(GATHERING)("%s reaches Level 2 within the first minute", (skill) => {
   expect(msToReach(skill, 2)).toBeLessThan(60_000);
 });
 
-test.each(GATHERING)("one Offline Cap of %s from Level 1 falls well short of Level 50", (skill) => {
-  expect(msToReach(skill, 50)).toBeGreaterThan(2 * OFFLINE_CAP_MS);
+test.each(GATHERING)("%s reaches Level 40 within a day of play", (skill) => {
+  expect(msToReach(skill, 40)).toBeLessThan(24 * HOUR_MS);
+});
+
+test.each(GATHERING)("one Offline Cap of %s from Level 1 stays short of Level 50", (skill) => {
+  expect(msToReach(skill, 50)).toBeGreaterThan(OFFLINE_CAP_MS);
 });
 
 test.each(GATHERING)("%s takes over a thousand hours to reach the max Level", (skill) => {

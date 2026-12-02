@@ -21,7 +21,7 @@ A **Skill**'s rank (1–100), computed from its **XP** via a fixed **XP Curve**.
 _Avoid_: Rank, tier
 
 **XP Curve**:
-The fixed table mapping **XP** totals to **Levels**, identical for every **Skill**. Each Level costs a quadratic plus an exponential term, so early Levels come in minutes and the last ones take hundreds of hours; one night of Offline Progress reaches roughly Level 30, not the cap.
+The fixed table mapping **XP** totals to **Levels**, identical for every **Skill**. Each Level costs a quadratic plus an exponential term, and past Level 40 a steep extra term, so most of the curve sits above Level 40: early Levels come in minutes, Level 40 within a day of play, and the last ones take hundreds of hours. One night of Offline Progress reaches roughly Level 30; one full **Offline Cap** from Level 1 stays short of Level 50. The **Save** keeps raw XP, so retuning the curve can move a Skill's Level but never takes earned XP away.
 _Avoid_: Level table, progression curve
 
 **Level Requirement**:
@@ -51,7 +51,7 @@ The **Completions** computed on load from the time elapsed since the **Active Ac
 _Avoid_: Idle gains, catch-up
 
 **Offline Cap**:
-The most elapsed time **Offline Progress** will credit (v1: 12 hours).
+The most elapsed time **Offline Progress** will credit (7 days).
 _Avoid_: Max idle time
 
 **Stop Reason**:
@@ -94,7 +94,7 @@ _Avoid_: Equipped tool, active tool
 > **Dev:** "If I close the tab while smelting bronze bars and come back an hour later, do I get an hour of **Completions**?"
 > **Domain expert:** "Only as many as your ores cover — **Offline Progress** stops at the first **Completion** whose inputs you can't pay for. The Action ends, and your **Away Summary** says 'stopped: out of tin ore'. Nothing restarts on its own."
 > **Dev:** "And if I'm gone a week?"
-> **Domain expert:** "You're credited the **Offline Cap** — 12 hours — and no more."
+> **Domain expert:** "You're credited the **Offline Cap** — 7 days — and no more."
 
 ### Persistence
 

@@ -1,5 +1,4 @@
 import { createCollection, localStorageCollectionOptions } from "@tanstack/db";
-import type { Collection, LocalStorageCollectionUtils } from "@tanstack/db";
 
 import type { ActionId } from "../content/action";
 import { ITEM_IDS } from "../content/items";
@@ -8,6 +7,11 @@ import { SKILL_IDS } from "../content/skills";
 import type { SkillId } from "../content/skills";
 import { emptySave } from "../engine/engine";
 import type { Save, StopReason } from "../engine/engine";
+import { replaceRows, remove, upsert } from "./row-collection";
+import type { RowCollection } from "./row-collection";
+import { isValidSnapshot, snapshotOf } from "./save-schema";
+import type { SaveSnapshot } from "./save-schema";
+import { readSealed, sealOf, writeSealed } from "./save-seal";
 
 const ACTIVE_KEY = "active";
 
@@ -39,29 +43,14 @@ type MetaRow = {
 
 export type SaveMeta = { saveId: string; revision: number };
 
-// Every row of a Save, as `replaceSave` writes it.
-export type StoredSave = {
-  meta: SaveMeta & { lastSettledAt: number | null };
-  skills: ReadonlyArray<SkillRow>;
-  items: ReadonlyArray<ItemRow>;
-  activeAction: Omit<ActiveActionRow, "id"> | null;
-  stopReason: StopReason | null;
-};
-
-type RowCollection<TRow extends object, TKey extends string> = Collection<
-  TRow,
-  TKey,
-  LocalStorageCollectionUtils,
-  never,
-  TRow
->;
-
 export type SaveStore = {
   skills: RowCollection<SkillRow, SkillId>;
   items: RowCollection<ItemRow, ItemId>;
   activeAction: RowCollection<ActiveActionRow, typeof ACTIVE_KEY>;
   stopReason: RowCollection<StopReasonRow, typeof STOP_REASON_KEY>;
   meta: RowCollection<MetaRow, typeof META_KEY>;
+  // localStorage key of the last Save the game sealed.
+  sealKey: string;
 };
 
 export type SaveRows = {
@@ -109,6 +98,7 @@ export function createSaveStore(storageKeyPrefix = "idle-rpg"): SaveStore {
         startSync: true,
       }),
     ),
+    sealKey: `${storageKeyPrefix}:sealed`,
   };
 
   if (!store.meta.has(META_KEY)) {
@@ -119,6 +109,8 @@ export function createSaveStore(storageKeyPrefix = "idle-rpg"): SaveStore {
       lastSettledAt: null,
     });
   }
+
+  checkSeal(store);
 
   return store;
 }
@@ -228,67 +220,66 @@ export function writeSave(store: SaveStore, previous: Save, next: Save): void {
       revision: (meta?.revision ?? 0) + 1,
       lastSettledAt: next.lastSettledAt,
     });
+
+    sealSave(store);
   }
 }
 
-// Makes the store hold exactly `stored`: rows it lacks are deleted.
-export function replaceSave(store: SaveStore, stored: StoredSave): void {
-  replaceRows(store.skills, stored.skills);
+// Makes the store hold exactly this snapshot's Save and metadata, sealed.
+export function replaceSave(store: SaveStore, snapshot: SaveSnapshot): void {
+  replaceRows(store.skills, snapshot.skills);
 
-  replaceRows(store.items, stored.items);
+  replaceRows(store.items, snapshot.items);
 
   replaceRows(
     store.activeAction,
-    stored.activeAction === null ? [] : [{ id: ACTIVE_KEY, ...stored.activeAction }],
+    snapshot.activeAction === null ? [] : [{ id: ACTIVE_KEY, ...snapshot.activeAction }],
   );
 
   replaceRows(
     store.stopReason,
-    stored.stopReason === null ? [] : [{ id: STOP_REASON_KEY, reason: stored.stopReason }],
+    snapshot.stopReason === null ? [] : [{ id: STOP_REASON_KEY, reason: snapshot.stopReason }],
   );
 
-  replaceRows(store.meta, [{ id: META_KEY, ...stored.meta }]);
+  replaceRows(store.meta, [
+    {
+      id: META_KEY,
+      saveId: snapshot.saveId,
+      revision: snapshot.revision,
+      lastSettledAt: snapshot.lastSettledAt,
+    },
+  ]);
+
+  sealSave(store);
 }
 
-function replaceRows<TRow extends { id: TKey }, TKey extends string>(
-  collection: RowCollection<TRow, TKey>,
-  rows: ReadonlyArray<TRow>,
-): void {
-  const keep = new Set(rows.map((row) => row.id));
+// Rolls back edits made outside the game: the rows must match the last Save the
+// game sealed. With no valid seal (a Save from before sealing, or a deleted seal)
+// valid rows are trusted and sealed, and invalid ones give way to a fresh Save.
+function checkSeal(store: SaveStore): void {
+  const sealed = readSealed(store.sealKey);
+  const live = snapshotOf(readSave(store), readMeta(store));
+  const valid = isValidSnapshot(live);
 
-  for (const row of collection.toArray) {
-    if (!keep.has(row.id)) {
-      collection.delete(row.id);
+  if (sealed !== null) {
+    if (!valid || sealOf(live) !== sealOf(sealed)) {
+      replaceSave(store, sealed);
     }
-  }
-
-  for (const row of rows) {
-    upsert(collection, row);
-  }
-}
-
-function remove<TRow extends object, TKey extends string>(
-  collection: RowCollection<TRow, TKey>,
-  key: TKey,
-): void {
-  if (collection.has(key)) {
-    collection.delete(key);
-  }
-}
-
-function upsert<TRow extends { id: TKey }, TKey extends string>(
-  collection: RowCollection<TRow, TKey>,
-  row: TRow,
-): void {
-  if (collection.has(row.id)) {
-    collection.update(row.id, (draft) => {
-      Object.assign(draft, row);
-    });
 
     return;
   }
 
-  collection.insert(row);
+  if (valid) {
+    writeSealed(store.sealKey, live);
+
+    return;
+  }
+
+  replaceSave(store, snapshotOf(emptySave(), { saveId: crypto.randomUUID(), revision: 0 }));
+}
+
+function sealSave(store: SaveStore): void {
+  writeSealed(store.sealKey, snapshotOf(readSave(store), readMeta(store)));
 }
 
 let defaultStore: SaveStore | null = null;

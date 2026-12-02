@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 
 import { emptySave, settle, startAction, stopAction } from "../engine/engine";
+import { MAX_LEVEL, xpForLevel } from "../progression/xp-curve";
 import { createSaveStore, readMeta, readSave, writeSave } from "./save-store";
 
 const T0 = 1_000_000;
@@ -107,4 +108,12 @@ test("the Save's lastSettledAt survives a reload", () => {
   writeSave(store, started, settled);
 
   expect(readSave(createSaveStore()).lastSettledAt).toBe(T0 + 6000);
+});
+
+test("XP is kept exactly as earned, whatever Level the XP Curve gives it", () => {
+  const earned = { ...emptySave().xp, mining: xpForLevel(MAX_LEVEL) * 3 + 7, fishing: 1234 };
+
+  writeSave(createSaveStore(), emptySave(), { ...emptySave(), xp: earned });
+
+  expect(readSave(createSaveStore()).xp).toEqual(earned);
 });
