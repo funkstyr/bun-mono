@@ -7,7 +7,8 @@
  *
  * Prints JSON, lowest issue number first. Used by the `work-issue` skill via
  * `bun issue:next`. Pass `--all` to include blocked/claimed issues with the
- * reason they were skipped.
+ * reason they were skipped. Pass `--stack-on <PR>` to plan every issue on top
+ * of that PR instead (a user-requested override, e.g. one stack per PRD).
  */
 import { z } from "zod";
 
@@ -146,6 +147,53 @@ export const planStack = (
   };
 };
 
+// The override: stack on a PR the user chose rather than the one the blockers
+// imply. Still refuses anything that would break the stack: a PR that isn't
+// open or isn't the top of its stack, a blocker the chosen stack doesn't
+// contain, or an issue that already has its own PR.
+export const planStackOn = (
+  issue: number,
+  openBlockers: Array<number>,
+  prs: Array<OpenPr>,
+  prNumber: number,
+): StackPlan => {
+  const own = prs.find((p) => issueFromBranch(p.head) === issue);
+
+  if (own) {
+    return { kind: "wait", reason: `#${issue} already has PR #${own.number}` };
+  }
+
+  const target = prs.find((p) => p.number === prNumber);
+
+  if (!target) {
+    return { kind: "wait", reason: `PR #${prNumber} is not open` };
+  }
+
+  const above = prs.find((p) => p.base === target.head);
+
+  if (above) {
+    return {
+      kind: "wait",
+      reason: `PR #${prNumber} already has PR #${above.number} stacked on it`,
+    };
+  }
+
+  const chain = chainBelow(target, prs);
+  const covered = new Set(chain.map((p) => issueFromBranch(p.head)));
+  const missing = openBlockers.find((n) => !covered.has(n));
+
+  if (missing !== undefined) {
+    return { kind: "wait", reason: `open blocker #${missing} is not in PR #${prNumber}'s stack` };
+  }
+
+  return {
+    kind: "stack",
+    onIssue: issueFromBranch(target.head) ?? 0,
+    branch: target.head,
+    chain: chain.map((p) => p.number),
+  };
+};
+
 const listReady = async (): Promise<Array<Issue>> => {
   const out = await gh([
     "issue",
@@ -189,7 +237,12 @@ const listOpenPrs = async (): Promise<Array<OpenPr>> => {
   return rows.map((r) => ({ number: r.number, head: r.headRefName, base: r.baseRefName }));
 };
 
-const toCandidate = (issue: Issue, open: Set<number>, prs: Array<OpenPr>): Candidate => {
+const toCandidate = (
+  issue: Issue,
+  open: Set<number>,
+  prs: Array<OpenPr>,
+  stackOn: number | undefined,
+): Candidate => {
   const blockedBy = parseBlockers(issue.body);
   const openBlockers = blockedBy.filter((n) => open.has(n));
 
@@ -199,17 +252,37 @@ const toCandidate = (issue: Issue, open: Set<number>, prs: Array<OpenPr>): Candi
     blockedBy,
     openBlockers,
     claimed: issue.labels.some((l) => l.name === CLAIMED),
-    stack: planStack(issue.number, openBlockers, prs),
+    stack:
+      stackOn === undefined
+        ? planStack(issue.number, openBlockers, prs)
+        : planStackOn(issue.number, openBlockers, prs, stackOn),
   };
+};
+
+const stackOnArg = (argv: Array<string>): number | undefined => {
+  const index = argv.indexOf("--stack-on");
+
+  if (index === -1) {
+    return undefined;
+  }
+
+  const pr = Number(argv[index + 1]);
+
+  if (!Number.isInteger(pr) || pr <= 0) {
+    throw new Error("--stack-on needs a PR number");
+  }
+
+  return pr;
 };
 
 const main = async () => {
   const showAll = process.argv.includes("--all");
+  const stackOn = stackOnArg(process.argv);
   const [ready, open, prs] = await Promise.all([listReady(), openIssueNumbers(), listOpenPrs()]);
 
   const candidates = ready
     .filter((issue) => !issue.labels.some((l) => l.name === PRD))
-    .map((issue) => toCandidate(issue, open, prs))
+    .map((issue) => toCandidate(issue, open, prs, stackOn))
     .toSorted((a, b) => a.number - b.number);
 
   const available = candidates.filter((c) => !c.claimed && c.stack.kind !== "wait");

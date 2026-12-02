@@ -12,6 +12,7 @@ The build step of the factory loop: `to-prd` → `to-issues` → `triage` → **
 ```sh
 bun scripts/next-issue.ts          # startable issues, lowest number first, each with a `stack` plan
 bun scripts/next-issue.ts --all    # include waiting / claimed, with the reason
+bun scripts/next-issue.ts --stack-on <PR>   # override: plan every issue on top of <PR> (user-requested only)
 ```
 
 ## Workflow
@@ -79,6 +80,7 @@ bun scripts/next-issue.ts --all    # include waiting / claimed, with the reason
 Dependent slices ship as [GitHub stacked PRs](https://docs.github.com/en/pull-requests/get-started/about-stacked-prs) (`gh extension install github/gh-stack`) instead of waiting for their blocker to merge. Each issue is still one branch and one PR; a stack is the chain of PRs along `## Blocked by`.
 
 - **Stacks are linear.** An issue only stacks when its open blockers all sit on one chain and the top one has nothing above it. Two slices blocked by the same open PR can't both stack on it — the second waits until the first merges, then starts off `main`. `next-issue.ts` encodes this; trust its `wait` reason.
+- **Override: stack on a chosen PR** — only when the user asks (e.g. "do the rest of the PRD in one stack", "work #63 on #73"). Run `next-issue.ts --stack-on <PR>` and use that plan instead of the default one. It still refuses a PR that isn't open or isn't the top of its stack, an open blocker missing from that stack, and an issue that already has a PR. Say in the PR body that it was stacked by request and which of the PRs below it it doesn't actually depend on.
 - **Use `gh stack link`, not `gh stack init` / `add`.** Work happens in per-issue worktrees, and `link` builds the stack on GitHub from existing PRs without local tracking.
 - **Blocker changed under you** (review fixes pushed to a lower PR): `gh stack checkout <your-pr>` then `gh stack rebase` and `gh stack push`. On a conflict, resolve, `git add`, `gh stack rebase --continue`.
 - **Merging is the human's call.** They merge from the bottom up (`gh stack merge <pr> --squash`, or the web UI). GitHub rebases and retargets the remaining PRs onto `main`; each squash closes its own issue via `Closes #N`.
@@ -86,7 +88,7 @@ Dependent slices ship as [GitHub stacked PRs](https://docs.github.com/en/pull-re
 ## Don'ts
 
 - Don't merge the PR or the stack (`gh stack merge`), approve it, or push to `main`.
-- Don't stack on a PR that isn't an open blocker, or on a branch that already has a PR above it.
+- Don't stack on a PR that isn't an open blocker unless the user asked for the `--stack-on` override; never on a branch that already has a PR above it.
 - Don't edit the parent PRD or other issues' labels.
 - Don't widen scope — out-of-scope findings go in the PR body as follow-ups.
 - Don't skip the claim; two agents on one issue waste a run and conflict.

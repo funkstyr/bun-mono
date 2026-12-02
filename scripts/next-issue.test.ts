@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { issueFromBranch, planStack } from "./next-issue";
+import { issueFromBranch, planStack, planStackOn } from "./next-issue";
 
 const pr = (number: number, issue: number, base = "main") => ({
   number,
@@ -69,6 +69,47 @@ describe("planStack", () => {
     expect(planStack(99, [61], prs)).toEqual({
       kind: "wait",
       reason: "#61's PR already has #62 stacked on it",
+    });
+  });
+});
+
+describe("planStackOn", () => {
+  const stack = [pr(69, 61), pr(70, 62, "issue/61-slice"), pr(73, 65, "issue/62-slice")];
+
+  test("stacks on the chosen PR even past the issue's own blockers", () => {
+    expect(planStackOn(63, [61], stack, 73)).toEqual({
+      kind: "stack",
+      onIssue: 65,
+      branch: "issue/65-slice",
+      chain: [69, 70, 73],
+    });
+  });
+
+  test("refuses a PR that isn't open", () => {
+    expect(planStackOn(63, [61], stack, 99)).toEqual({
+      kind: "wait",
+      reason: "PR #99 is not open",
+    });
+  });
+
+  test("refuses a PR that already has another PR above it", () => {
+    expect(planStackOn(63, [61], stack, 70)).toEqual({
+      kind: "wait",
+      reason: "PR #70 already has PR #73 stacked on it",
+    });
+  });
+
+  test("refuses when an open blocker isn't in the chosen PR's stack", () => {
+    expect(planStackOn(63, [61, 66], stack, 73)).toEqual({
+      kind: "wait",
+      reason: "open blocker #66 is not in PR #73's stack",
+    });
+  });
+
+  test("refuses when the issue already has its own PR", () => {
+    expect(planStackOn(65, [], stack, 73)).toEqual({
+      kind: "wait",
+      reason: "#65 already has PR #73",
     });
   });
 });
