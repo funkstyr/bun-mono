@@ -29,6 +29,9 @@ export type SettleResult = {
   completions: number;
 };
 
+// The most elapsed time a single settle will credit.
+export const OFFLINE_CAP_MS: number = 12 * 60 * 60 * 1000;
+
 const NO_XP: Readonly<Record<SkillId, number>> = {
   mining: 0,
   smithing: 0,
@@ -83,7 +86,8 @@ export function stopAction(save: Save, now: number): Save {
 }
 
 // Credits every Completion that is both due by `now` and paid for, one by one,
-// and ends the Active Action the moment it can't pay for the next one.
+// and ends the Active Action the moment it can't pay for the next one. Elapsed
+// time is capped at the Offline Cap; anything older is dropped, not deferred.
 export function settle(save: Save, now: number): SettleResult {
   const active = save.activeAction;
 
@@ -93,7 +97,8 @@ export function settle(save: Save, now: number): SettleResult {
 
   const action = getAction(active.actionId);
   const intervalMs = effectiveIntervalMs(action, save.items);
-  const due = Math.max(Math.floor((now - active.lastSettledAt) / intervalMs), 0);
+  const from = Math.max(active.lastSettledAt, now - OFFLINE_CAP_MS);
+  const due = Math.max(Math.floor((now - from) / intervalMs), 0);
   const completions = Math.min(due, affordable(save.items, action.inputs));
 
   const items = addStacks(
@@ -113,9 +118,7 @@ export function settle(save: Save, now: number): SettleResult {
       xp: { ...save.xp, [action.skill]: save.xp[action.skill] + completions * action.xp },
       items,
       activeAction:
-        short === null
-          ? { ...active, lastSettledAt: active.lastSettledAt + completions * intervalMs }
-          : null,
+        short === null ? { ...active, lastSettledAt: from + completions * intervalMs } : null,
       stopReason: short === null ? save.stopReason : { kind: "out-of", item: short },
     },
     completions,

@@ -4,6 +4,7 @@ import type { JSX } from "react";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@bun-mono/core-ui/tabs";
 
 import { ActiveActionBar } from "./active-action/active-action-bar";
+import { AwaySummaryDialog } from "./away/away-summary-dialog";
 import type { Action } from "./content/action";
 import { SKILL_IDS, SKILL_NAMES } from "./content/skills";
 import { InventoryPanel } from "./inventory/inventory-panel";
@@ -20,7 +21,7 @@ type IdleRpgAppProps = {
 export function IdleRpgApp({ store }: IdleRpgAppProps): JSX.Element {
   const [saveStore] = useState(() => store ?? getDefaultSaveStore());
 
-  const { save, start, stop } = useIdleGame(saveStore);
+  const { save, start, stop, summary, dismissSummary } = useIdleGame(saveStore);
 
   const handleStart = useCallback(
     (action: Action) => {
@@ -59,6 +60,8 @@ export function IdleRpgApp({ store }: IdleRpgAppProps): JSX.Element {
 
         <InventoryPanel items={save.items} />
       </Tabs>
+
+      {summary === null ? null : <AwaySummaryDialog summary={summary} onClose={dismissSummary} />}
     </div>
   );
 }

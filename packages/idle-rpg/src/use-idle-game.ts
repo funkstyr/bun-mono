@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "@tanstack/react-db";
 
 import type { ActionId } from "./content/action";
+import { AWAY_SUMMARY_MIN_MS, awaySummary } from "./engine/away-summary";
+import type { AwaySummary } from "./engine/away-summary";
 import { nextCompletionAt, settle, startAction, stopAction } from "./engine/engine";
 import type { Save } from "./engine/engine";
 import { readSave, saveFromRows, writeSave } from "./store/save-store";
@@ -11,6 +13,8 @@ export type IdleGame = {
   save: Save;
   start: (actionId: ActionId) => void;
   stop: () => void;
+  summary: AwaySummary | null;
+  dismissSummary: () => void;
 };
 
 export function useIdleGame(store: SaveStore): IdleGame {
@@ -92,5 +96,76 @@ export function useIdleGame(store: SaveStore): IdleGame {
     };
   }, [dueAt, store]);
 
-  return { save, start, stop };
+  // Offline Progress on load: what settling at `at` will credit, and whether
+  // the absence is long enough to report. The effect below writes that settle.
+  const [load] = useState(() => {
+    const before = readSave(store);
+    const at = Date.now();
+    const lastSettledAt = before.activeAction?.lastSettledAt ?? at;
+
+    return { at, summary: reportAbsence(before, settle(before, at).save, at - lastSettledAt) };
+  });
+
+  const [summary, setSummary] = useState<AwaySummary | null>(load.summary);
+
+  const dismissSummary = useCallback(() => {
+    setSummary(null);
+  }, []);
+
+  // Settles at `now` and returns what changed since `before`, the Save when the
+  // player left, if the absence earns an Away Summary.
+  const catchUp = useCallback(
+    (before: Save, awayMs: number, now: number): AwaySummary | null => {
+      const current = readSave(store);
+      const { save: next } = settle(current, now);
+
+      if (next !== current) {
+        writeSave(store, current, next);
+      }
+
+      return reportAbsence(before, next, awayMs);
+    },
+    [store],
+  );
+
+  useEffect(() => {
+    catchUp(readSave(store), 0, load.at);
+  }, [catchUp, load.at, store]);
+
+  useEffect(() => {
+    let left: { save: Save; at: number } | null = null;
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        left = { save: readSave(store), at: Date.now() };
+
+        return;
+      }
+
+      if (left === null) {
+        return;
+      }
+
+      const now = Date.now();
+      const report = catchUp(left.save, now - left.at, now);
+
+      left = null;
+
+      if (report !== null) {
+        setSummary(report);
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [catchUp, store]);
+
+  return { save, start, stop, summary, dismissSummary };
+}
+
+function reportAbsence(before: Save, after: Save, awayMs: number): AwaySummary | null {
+  return awayMs >= AWAY_SUMMARY_MIN_MS ? awaySummary(before, after) : null;
 }
