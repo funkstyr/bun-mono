@@ -1,6 +1,6 @@
 ---
 name: work-issue
-description: Take one `ready-for-agent` GitHub issue from claim to open PR — pick or accept an issue, claim it with the `agent-in-progress` label, build it test-first in a worktree off `origin/main`, pass `bun check` and the merge-ready gate, then open a PR that closes the issue. Use when the user says "work issue #N", "pick up the next issue", "grab a ready-for-agent issue", "run the factory", or invokes `/work-issue`.
+description: Take one `ready-for-agent` GitHub issue from claim to open PR — pick or accept an issue, claim it with the `agent-in-progress` label, build it test-first in a worktree off `origin/main` (or stacked on an open blocker's PR), pass `bun check` and the merge-ready gate, then open a PR that closes the issue. Use when the user says "work issue #N", "pick up the next issue", "grab a ready-for-agent issue", "run the factory", or invokes `/work-issue`.
 ---
 
 # Work an issue
@@ -10,13 +10,17 @@ The build step of the factory loop: `to-prd` → `to-issues` → `triage` → **
 ## Quick start
 
 ```sh
-bun scripts/next-issue.ts          # startable issues, lowest number first
-bun scripts/next-issue.ts --all    # include blocked / claimed, with blockers
+bun scripts/next-issue.ts          # startable issues, lowest number first, each with a `stack` plan
+bun scripts/next-issue.ts --all    # include waiting / claimed, with the reason
 ```
 
 ## Workflow
 
-1. **Pick.** If given `#N`, use it — but refuse if it lacks `ready-for-agent`, has `agent-in-progress`, is a `prd`, or its `## Blocked by` issues are still open (`--all` shows them). Otherwise take the first entry from `next-issue.ts`. Empty list → report what is blocked on what and stop.
+1. **Pick.** If given `#N`, use it — but refuse if it lacks `ready-for-agent`, has `agent-in-progress`, is a `prd`, or its `stack.kind` is `wait` (`--all` shows the reason). Otherwise take the first entry from `next-issue.ts`. Empty list → report what is waiting on what and stop.
+
+   The entry's `stack` decides where the branch starts ([stacked PRs](#stacked-prs)):
+   - `main` — every blocker is closed; branch off `origin/main`.
+   - `stack` — an open blocker has an open PR; branch off `stack.branch` and join its stack. `stack.chain` is the stack's PR numbers, bottom to top.
 
 2. **Claim** before writing any code, so parallel agents skip it:
 
@@ -25,13 +29,16 @@ bun scripts/next-issue.ts --all    # include blocked / claimed, with blockers
    gh issue comment N --body "Claimed by an agent — branch \`issue/N-<slug>\`."
    ```
 
-3. **Isolate.** Fresh worktree off the latest main — never work on `main` or in the user's checkout:
+3. **Isolate.** Fresh worktree off the base from step 1 — `main`, or `stack.branch` — never work on `main` or in the user's checkout:
 
    ```sh
-   git fetch origin main
-   git worktree add .claude/worktrees/issue-N -b issue/N-<slug> origin/main
+   BASE=main   # or the stack.branch from step 1, e.g. issue/61-mining-chain
+   git fetch origin "$BASE"
+   git worktree add .claude/worktrees/issue-N -b issue/N-<slug> "origin/$BASE"
    cd .claude/worktrees/issue-N && bun install && bun check-types
    ```
+
+   The branch name must stay `issue/N-<slug>`: `next-issue.ts` maps PRs back to issues by it.
 
    Type-checking first matters: type-aware lint reads workspace types from each package's `dist/*.d.ts`, which only `tsc --build` emits. A fresh worktree fails lint with hundreds of `error`-type findings until `check-types` has run.
 
@@ -48,22 +55,38 @@ bun scripts/next-issue.ts --all    # include blocked / claimed, with blockers
 
 6. **Build** with the `tdd` skill (and `house-style`): one acceptance criterion → one failing test → pass → refactor. UI-visible behaviour also gets a Playwright spec in `apps/e2e`. Stay inside the issue's scope; note follow-ups for the PR body instead of doing them.
 
-7. **Verify.** `bun check` green, then `bun e2e` if UI or realtime behaviour changed, then the `pr-ready` gate. Fix and repeat until all pass.
+7. **Verify.** `bun check` green, then `bun e2e` if UI or realtime behaviour changed, then the `pr-ready` gate against `$BASE`. Fix and repeat until all pass.
 
 8. **Ship.** Conventional commits (`feat:`, `fix:`, `test:`…). Push and open the PR using `.github/pull_request_template.md`:
 
    ```sh
    git push -u origin issue/N-<slug>
-   gh pr create --title "feat: <slice in domain terms>" --body-file <filled template with "Closes #N">
+   gh pr create --base "$BASE" --title "feat: <slice in domain terms>" --body-file <filled template with "Closes #N">
    ```
 
-   Leave `agent-in-progress` on; merging closes the issue. Comment the PR link on the issue.
+   When stacking, link the new PR on top of the blocker's stack — `stack.chain` then the new PR, bottom to top:
+
+   ```sh
+   gh stack link <stack.chain...> <new-pr-number>
+   ```
+
+   Add `Stacked on #<blocker PR>` to the PR body. Leave `agent-in-progress` on; merging closes the issue. Comment the PR link on the issue.
 
 9. **Report** the PR URL, each acceptance criterion → the test covering it, and any follow-ups noted.
 
+## Stacked PRs
+
+Dependent slices ship as [GitHub stacked PRs](https://docs.github.com/en/pull-requests/get-started/about-stacked-prs) (`gh extension install github/gh-stack`) instead of waiting for their blocker to merge. Each issue is still one branch and one PR; a stack is the chain of PRs along `## Blocked by`.
+
+- **Stacks are linear.** An issue only stacks when its open blockers all sit on one chain and the top one has nothing above it. Two slices blocked by the same open PR can't both stack on it — the second waits until the first merges, then starts off `main`. `next-issue.ts` encodes this; trust its `wait` reason.
+- **Use `gh stack link`, not `gh stack init` / `add`.** Work happens in per-issue worktrees, and `link` builds the stack on GitHub from existing PRs without local tracking.
+- **Blocker changed under you** (review fixes pushed to a lower PR): `gh stack checkout <your-pr>` then `gh stack rebase` and `gh stack push`. On a conflict, resolve, `git add`, `gh stack rebase --continue`.
+- **Merging is the human's call.** They merge from the bottom up (`gh stack merge <pr> --squash`, or the web UI). GitHub rebases and retargets the remaining PRs onto `main`; each squash closes its own issue via `Closes #N`.
+
 ## Don'ts
 
-- Don't merge the PR, approve it, or push to `main`.
+- Don't merge the PR or the stack (`gh stack merge`), approve it, or push to `main`.
+- Don't stack on a PR that isn't an open blocker, or on a branch that already has a PR above it.
 - Don't edit the parent PRD or other issues' labels.
 - Don't widen scope — out-of-scope findings go in the PR body as follow-ups.
 - Don't skip the claim; two agents on one issue waste a run and conflict.

@@ -1,6 +1,6 @@
 ---
 name: pr-ready
-description: Run the bun-mono pre-PR merge-ready gate on the current branch. Verifies zero must-fix review findings, green `bun check`, and a clean rebase on `origin/main`. Pass / fail — if all three gates pass, the branch is ready for `gh pr create`. Use when the user wants to confirm a branch is merge-ready before opening a PR, asks "is this ready?", "ready to ship?", "ready for PR?", or invokes `/pr-ready`.
+description: Run the bun-mono pre-PR merge-ready gate on the current branch. Verifies zero must-fix review findings, green `bun check`, and a clean rebase on its base branch (`origin/main`, or the blocker branch a stacked PR sits on). Pass / fail — if all three gates pass, the branch is ready for `gh pr create`. Use when the user wants to confirm a branch is merge-ready before opening a PR, asks "is this ready?", "ready to ship?", "ready for PR?", or invokes `/pr-ready`.
 ---
 
 # Pre-PR merge-ready gate
@@ -11,14 +11,16 @@ Sibling of [[pr-review]] (advisory local review) and [[pr-review-pr]] (active Gi
 
 1. **Branch ≠ `main`.** Refuse on `main`; the gate is for feature branches headed for PR.
 
+`$BASE` is the branch the PR merges into: `main`, or for a stacked PR the blocker branch below it (`gh pr view --json baseRefName -q .baseRefName` once the PR exists; before that, the `stack.branch` the `work-issue` skill branched from).
+
 2. **`bun check` clean** — full suite: lint + format + types + tests + build. The Stop hook only covers fix + types; this runs the rest.
 
-3. **Zero must-fix review findings** — apply the [[pr-review]] [Review dimensions](../pr-review/SKILL.md#review-dimensions) against `git diff main...HEAD` (three-dot range). Should-fix and nits don't block the gate but are listed in the report.
+3. **Zero must-fix review findings** — apply the [[pr-review]] [Review dimensions](../pr-review/SKILL.md#review-dimensions) against `git diff origin/$BASE...HEAD` (three-dot range). Should-fix and nits don't block the gate but are listed in the report.
 
-4. **Clean rebase on `origin/main`**:
-   - `git fetch origin main`
-   - `git log --oneline origin/main..HEAD` → commits ahead (must be ≥ 1).
-   - `git log --oneline HEAD..origin/main` → commits behind. If > 0, the gate fails.
+4. **Clean rebase on `origin/$BASE`**:
+   - `git fetch origin "$BASE"`
+   - `git log --oneline origin/$BASE..HEAD` → commits ahead (must be ≥ 1).
+   - `git log --oneline HEAD..origin/$BASE` → commits behind. If > 0, the gate fails. For a stacked branch the fix is `gh stack rebase`, not a rebase onto `main`.
    - **Do not rebase the user's working branch.** If behind, report and offer: _"Try the rebase in a worktree to confirm it's clean? (y/n)"_ — only attempt the rebase in a throwaway worktree, never on the user's HEAD.
 
 ## Workflow
@@ -34,14 +36,14 @@ Sibling of [[pr-review]] (advisory local review) and [[pr-review-pr]] (active Gi
 ## Output format
 
 ````md
-# Merge-ready check: <branch> → origin/main
+# Merge-ready check: <branch> → origin/<base>
 
 | Gate                          | Status               |
 | ----------------------------- | -------------------- |
 | Branch ≠ `main`               | ✅                   |
 | `bun check`                   | ✅ / ❌              |
 | Zero must-fix review          | ✅ / ❌ (N findings) |
-| Clean rebase on `origin/main` | ✅ / ❌ (N behind)   |
+| Clean rebase on `origin/<base>` | ✅ / ❌ (N behind) |
 
 <if any ❌, expand the failing gate(s) below with the relevant detail>
 
@@ -49,7 +51,7 @@ Sibling of [[pr-review]] (advisory local review) and [[pr-review-pr]] (active Gi
 **Ready.** Suggested PR title: `<topmost commit subject>`.
 
 ```sh
-gh pr create
+gh pr create --base <base>
 ```
 
 </if>

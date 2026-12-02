@@ -19,7 +19,7 @@ For local-markdown issues, these strings are written as a `Status: <role>` line 
 | `prd`               | Parent product-requirements issue; never implemented directly                                   |
 | `agent-in-progress` | Claimed by an agent running `work-issue`; other agents skip it. Removed if the agent hands back |
 
-Dependencies between slices live in the issue body under a `## Blocked by` (or `### Blocked by`) heading. `bun scripts/next-issue.ts` lists only `ready-for-agent` issues whose blockers are all closed and that nobody has claimed.
+Dependencies between slices live in the issue body under a `## Blocked by` (or `### Blocked by`) heading. `bun scripts/next-issue.ts` lists unclaimed `ready-for-agent` issues whose blockers are all closed, or whose open blockers already have an open PR to stack on (see the `work-issue` skill's Stacked PRs section).
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
