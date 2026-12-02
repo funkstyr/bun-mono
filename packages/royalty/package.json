@@ -16,6 +16,10 @@
       "types": "./dist/bot.d.ts",
       "import": "./dist/bot.js"
     },
+    "./seat-occupancy": {
+      "types": "./dist/seat-occupancy.d.ts",
+      "import": "./dist/seat-occupancy.js"
+    },
     "./use-game": {
       "types": "./dist/use-game.d.ts",
       "import": "./dist/use-game.js"
@@ -28,6 +32,10 @@
       "types": "./dist/royalty-watch.d.ts",
       "import": "./dist/royalty-watch.js"
     },
+    "./royalty-room": {
+      "types": "./dist/royalty-room.d.ts",
+      "import": "./dist/royalty-room.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
@@ -37,7 +45,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@projects/core-ui": "workspace:*"
+    "@projects/core-ui": "workspace:*",
+    "@projects/room-protocol": "workspace:*"
   },
   "devDependencies": {
     "@projects/config": "workspace:*",

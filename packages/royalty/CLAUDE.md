@@ -13,6 +13,8 @@ src/
 ├── use-game-helpers.ts
 ├── storage.ts, storage.test.ts           # Persistence
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
+├── royalty-room.tsx                      # Multiplayer shell: renders a server Table; the app owns the socket
+├── seat-occupancy.ts                     # Pure Slot/Occupancy model for multiplayer seats (bot or human)
 ├── play-log.tsx, session-summary-modal.tsx,
 │   top-hand.tsx, rules-modal.tsx, end-game-overlay.tsx
 ├── royalty-agent.test.tsx                # ui-sdk agent plays a turn, reads the table
@@ -24,7 +26,7 @@ src/
 
 ## Subpath exports
 
-`./engine`, `./bot`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./styles.css`. Consumers import via the subpath, not the package root.
+`./engine`, `./bot`, `./seat-occupancy`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./royalty-room`, `./styles.css`. `./engine`, `./bot` and `./seat-occupancy` are pure and also run on the server (`@projects/room-server`). Consumers import via the subpath, not the package root.
 
 ## Commands
 
