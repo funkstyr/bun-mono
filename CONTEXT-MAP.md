@@ -5,6 +5,7 @@ This repo runs in **multi-context** mode. Each context owns its glossary and rul
 ## Contexts
 
 - [Royalty](./packages/royalty/CONTEXT.md) — four-player shedding card game (engine, bots, tribute, single-player UI). Frontend-only; lives entirely in `packages/royalty/`.
+- [Idle RPG](./packages/idle-rpg/CONTEXT.md) — single-player idle skilling game (Mining, Smithing, Fishing, Cooking). Local-first in the browser; designed for later server sync. **Not yet implemented**; context is forward-looking design.
 - [Realtime rooms (iteration 2)](./apps/server/CONTEXT.md) — generic PartyKit Room primitive intended to host Royalty multiplayer. **Not yet implemented**; context is forward-looking design.
 
 ## Relationships
