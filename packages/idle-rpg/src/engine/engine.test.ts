@@ -4,6 +4,7 @@ import { getAction } from "../content/catalog";
 import { xpForLevel } from "../progression/xp-curve";
 import {
   completionProgress,
+  effectiveIntervalMs,
   emptySave,
   nextCompletionAt,
   settle,
@@ -104,14 +105,14 @@ test("stopping credits finished Completions, then clears the Active Action", () 
 });
 
 test("the next Completion is due one interval after the last settle", () => {
-  expect(nextCompletionAt(startedCopper())).toBe(T0 + COPPER.intervalMs);
+  expect(nextCompletionAt(startedCopper(), {})).toBe(T0 + COPPER.intervalMs);
 });
 
 test("completion progress is the fraction of the interval since the last settle", () => {
   const active = startedCopper();
 
-  expect(completionProgress(active, T0 + COPPER.intervalMs / 4)).toBe(0.25);
-  expect(completionProgress(active, T0 + COPPER.intervalMs * 3)).toBe(1);
+  expect(completionProgress(active, {}, T0 + COPPER.intervalMs / 4)).toBe(0.25);
+  expect(completionProgress(active, {}, T0 + COPPER.intervalMs * 3)).toBe(1);
 });
 
 test("smelting pays its inputs and grants bars and Smithing XP", () => {
@@ -235,4 +236,66 @@ test("cooking ends when the raw shrimp run out", () => {
   expect(completions).toBe(2);
   expect(save.activeAction).toBeNull();
   expect(save.stopReason).toEqual({ kind: "out-of", item: "raw-shrimp" });
+});
+
+test("smithing a bronze pickaxe consumes bronze bars and adds the Tool", () => {
+  const smith = getAction("smith-bronze-pickaxe");
+
+  const skilled = {
+    ...holding({ "bronze-bar": 5 }),
+    xp: { ...emptySave().xp, smithing: xpForLevel(6) },
+  };
+
+  const started = startAction(skilled, "smith-bronze-pickaxe", T0);
+
+  const { save } = settle(started, T0 + smith.intervalMs);
+
+  expect(save.items["bronze-pickaxe"]).toBe(1);
+  expect(save.items["bronze-bar"]).toBe(5 - (smith.inputs[0]?.count ?? 0));
+});
+
+test("Tool Actions are locked until Smithing Level 6", () => {
+  expect(startRefusal(holding({ "bronze-bar": 9 }), getAction("smith-bronze-pickaxe"))).toEqual({
+    kind: "level",
+    level: 6,
+  });
+});
+
+test("a bronze pickaxe shortens every Mining interval by 10%", () => {
+  const items = { "bronze-pickaxe": 1 };
+
+  expect(effectiveIntervalMs(COPPER, items)).toBe(COPPER.intervalMs * 0.9);
+  expect(effectiveIntervalMs(getAction("mine-tin-ore"), items)).toBe(COPPER.intervalMs * 0.9);
+});
+
+test("a bronze harpoon shortens every Fishing interval by 10%", () => {
+  expect(effectiveIntervalMs(SHRIMP, { "bronze-harpoon": 1 })).toBe(SHRIMP.intervalMs * 0.9);
+});
+
+test("Skills without a Tool run at base speed", () => {
+  const items = { "bronze-pickaxe": 1, "bronze-harpoon": 1 };
+
+  expect(effectiveIntervalMs(BRONZE, items)).toBe(BRONZE.intervalMs);
+  expect(effectiveIntervalMs(COOK, items)).toBe(COOK.intervalMs);
+});
+
+test("a Tool for another Skill doesn't change this one", () => {
+  expect(effectiveIntervalMs(COPPER, { "bronze-harpoon": 1 })).toBe(COPPER.intervalMs);
+});
+
+test("Offline Progress uses the interval after the Best Tool's bonus", () => {
+  const away = 27 * COPPER.intervalMs;
+  const bare = startAction(emptySave(), "mine-copper-ore", T0);
+  const tooled = startAction(holding({ "bronze-pickaxe": 1 }), "mine-copper-ore", T0);
+
+  expect(settle(bare, T0 + away).completions).toBe(27);
+  expect(settle(tooled, T0 + away).completions).toBe(30);
+});
+
+test("with a Tool, the next Completion is due one shortened interval after the last settle", () => {
+  const items = { "bronze-pickaxe": 1 };
+  const active = startedCopper();
+
+  expect(nextCompletionAt(active, items)).toBe(T0 + COPPER.intervalMs * 0.9);
+  expect(completionProgress(active, items, T0 + COPPER.intervalMs * 0.45)).toBe(0.5);
 });

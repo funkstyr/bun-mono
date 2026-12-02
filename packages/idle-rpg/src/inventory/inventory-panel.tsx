@@ -3,6 +3,7 @@ import type { JSX } from "react";
 import { Meter } from "@bun-mono/core-ui/meter";
 
 import { ITEM_IDS, ITEM_NAMES } from "../content/items";
+import { isTool } from "../content/tools";
 import type { Save } from "../engine/engine";
 
 const countLabel = (count: number): string => `${count}`;
@@ -36,7 +37,15 @@ export function InventoryPanel({ items }: InventoryPanelProps): JSX.Element {
                   getValueLabel={countLabel}
                   className="border-border flex items-center justify-between rounded-md border px-2 py-1.5 text-xs"
                 >
-                  <span>{ITEM_NAMES[item]}</span>
+                  <span className="flex items-center gap-1.5">
+                    {ITEM_NAMES[item]}
+
+                    {isTool(item) ? (
+                      <span className="bg-primary/10 text-primary rounded px-1 text-[0.65rem] font-medium uppercase">
+                        Tool
+                      </span>
+                    ) : null}
+                  </span>
 
                   <span className="font-semibold tabular-nums">{count}</span>
                 </Meter>

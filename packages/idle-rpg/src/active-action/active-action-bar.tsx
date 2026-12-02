@@ -11,11 +11,12 @@ import {
 import { getAction } from "../content/catalog";
 import { ITEM_NAMES } from "../content/items";
 import { completionProgress } from "../engine/engine";
-import type { ActiveAction, StopReason } from "../engine/engine";
+import type { ActiveAction, Save, StopReason } from "../engine/engine";
 import { useNow } from "../use-now";
 
 type ActiveActionBarProps = {
   activeAction: ActiveAction | null;
+  items: Save["items"];
   stopReason: StopReason | null;
   onStop: () => void;
 };
@@ -25,6 +26,7 @@ const stopReasonLabel = (reason: StopReason): string =>
 
 export function ActiveActionBar({
   activeAction,
+  items,
   stopReason,
   onStop,
 }: ActiveActionBarProps): JSX.Element {
@@ -42,7 +44,7 @@ export function ActiveActionBar({
   }
 
   const action = getAction(activeAction.actionId);
-  const percent = Math.round(completionProgress(activeAction, now) * 100);
+  const percent = Math.round(completionProgress(activeAction, items, now) * 100);
 
   return (
     <section className="border-primary bg-primary/5 flex items-center gap-4 rounded-md border p-3">

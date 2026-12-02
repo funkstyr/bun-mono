@@ -6,7 +6,7 @@ Idle RPG: a local-first idle skilling game. Pure engine + TanStack DB save store
 
 ```
 src/
-├── content/                 # Skills, Items, Actions as typed data (one file per Skill) + catalog lookups
+├── content/                 # Skills, Items, Actions (one file per Skill), Tools + Best Tool, catalog lookups
 ├── progression/xp-curve.ts  # XP Curve: levelForXp, xpForLevel, levelProgress
 ├── engine/engine.ts         # Pure: startAction, stopAction, settle(save, now)
 ├── store/save-store.ts      # TanStack DB localStorage collections ↔ Save

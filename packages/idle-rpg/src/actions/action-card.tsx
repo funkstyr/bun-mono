@@ -12,6 +12,7 @@ import { formatSeconds } from "../format";
 type ActionCardProps = {
   action: Action;
   running: boolean;
+  intervalMs: number;
   refusal: StartRefusal | null;
   onStart: (action: Action) => void;
 };
@@ -23,7 +24,13 @@ const refusalLabel = (refusal: StartRefusal): string =>
     ? `Locked until Level ${refusal.level}`
     : `Not enough ${ITEM_NAMES[refusal.item]}`;
 
-export function ActionCard({ action, running, refusal, onStart }: ActionCardProps): JSX.Element {
+export function ActionCard({
+  action,
+  running,
+  intervalMs,
+  refusal,
+  onStart,
+}: ActionCardProps): JSX.Element {
   const reasonId = useId();
 
   const handleStart = useCallback(() => {
@@ -50,7 +57,10 @@ export function ActionCard({ action, running, refusal, onStart }: ActionCardProp
             <dt className="text-muted-foreground">Makes</dt>
             <dd>{outputs}</dd>
             <dt className="text-muted-foreground">Takes</dt>
-            <dd>{formatSeconds(action.intervalMs)}</dd>
+            <dd>
+              {formatSeconds(intervalMs)}
+              {intervalMs < action.intervalMs ? " (Tool bonus)" : null}
+            </dd>
             <dt className="text-muted-foreground">XP</dt>
             <dd>{action.xp}</dd>
             <dt className="text-muted-foreground">Needs</dt>

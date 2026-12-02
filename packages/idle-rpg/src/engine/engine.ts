@@ -2,6 +2,7 @@ import type { Action, ActionId, ItemStack } from "../content/action";
 import { getAction } from "../content/catalog";
 import type { ItemId } from "../content/items";
 import type { SkillId } from "../content/skills";
+import { bestTool } from "../content/tools";
 import { levelForXp } from "../progression/xp-curve";
 
 export type ActiveAction = {
@@ -91,7 +92,8 @@ export function settle(save: Save, now: number): SettleResult {
   }
 
   const action = getAction(active.actionId);
-  const due = Math.max(Math.floor((now - active.lastSettledAt) / action.intervalMs), 0);
+  const intervalMs = effectiveIntervalMs(action, save.items);
+  const due = Math.max(Math.floor((now - active.lastSettledAt) / intervalMs), 0);
   const completions = Math.min(due, affordable(save.items, action.inputs));
 
   const items = addStacks(
@@ -112,7 +114,7 @@ export function settle(save: Save, now: number): SettleResult {
       items,
       activeAction:
         short === null
-          ? { ...active, lastSettledAt: active.lastSettledAt + completions * action.intervalMs }
+          ? { ...active, lastSettledAt: active.lastSettledAt + completions * intervalMs }
           : null,
       stopReason: short === null ? save.stopReason : { kind: "out-of", item: short },
     },
@@ -120,14 +122,26 @@ export function settle(save: Save, now: number): SettleResult {
   };
 }
 
-export function completionProgress(active: ActiveAction, now: number): number {
-  const { intervalMs } = getAction(active.actionId);
+// An Action's interval after its Skill's Best Tool bonus. Tools are the only
+// thing that changes an interval; Levels never do.
+export function effectiveIntervalMs(action: Action, items: Save["items"]): number {
+  const bonus = bestTool(action.skill, items)?.speedBonus ?? 0;
+
+  return Math.round(action.intervalMs * (1 - bonus));
+}
+
+export function completionProgress(
+  active: ActiveAction,
+  items: Save["items"],
+  now: number,
+): number {
+  const intervalMs = effectiveIntervalMs(getAction(active.actionId), items);
 
   return Math.min(Math.max((now - active.lastSettledAt) / intervalMs, 0), 1);
 }
 
-export function nextCompletionAt(active: ActiveAction): number {
-  return active.lastSettledAt + getAction(active.actionId).intervalMs;
+export function nextCompletionAt(active: ActiveAction, items: Save["items"]): number {
+  return active.lastSettledAt + effectiveIntervalMs(getAction(active.actionId), items);
 }
 
 // How many Completions the held Items can pay for.

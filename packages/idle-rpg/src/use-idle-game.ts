@@ -57,7 +57,7 @@ export function useIdleGame(store: SaveStore): IdleGame {
   }, [update]);
 
   const active = save.activeAction;
-  const dueAt = active === null ? null : nextCompletionAt(active);
+  const dueAt = active === null ? null : nextCompletionAt(active, save.items);
 
   useEffect(() => {
     if (dueAt === null) {
