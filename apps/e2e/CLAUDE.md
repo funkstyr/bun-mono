@@ -27,4 +27,5 @@ Specs find controls by role and name ("Create set", "Active Seconds", `radio` "E
 - baseURL is `http://localhost:4173/bun-mono/` — relative paths in specs are resolved against it.
 - Only `chromium` is configured; add a project entry to expand browser coverage.
 - Tests run **fully in parallel** locally; CI uses 1 worker with 2 retries.
+- Time-driven flows (workout-timer phases) use `page.clock.install()` before `goto` and `page.clock.runFor(ms)` to advance — never wait on real wall-clock time.
 - Reports land in `playwright-report/` and traces in `test-results/` — both gitignored and in `permissions.deny`.

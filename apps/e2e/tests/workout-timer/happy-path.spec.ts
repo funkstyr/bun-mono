@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test("creates an inline workout, runs it, and reaches the done screen", async ({ page }) => {
+  // The engine ticks on setInterval + Date.now(); a fake clock lets the test
+  // fast-forward through the prep/active phases instead of waiting ~10s.
+  await page.clock.install();
   await page.goto("timer");
 
   await expect(page.getByText("No workouts yet")).toBeVisible();
@@ -41,8 +44,10 @@ test("creates an inline workout, runs it, and reaches the done screen", async ({
 
   await expect(page.getByText("GET READY", { exact: true })).toBeVisible();
 
-  await expect(page.getByText("ACTIVE", { exact: true })).toBeVisible({ timeout: 10_000 });
+  await page.clock.runFor(5000);
+  await expect(page.getByText("ACTIVE", { exact: true })).toBeVisible();
 
-  await expect(page.getByRole("button", { name: "Repeat" })).toBeVisible({ timeout: 15_000 });
+  await page.clock.runFor(5000);
+  await expect(page.getByRole("button", { name: "Repeat" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
 });
