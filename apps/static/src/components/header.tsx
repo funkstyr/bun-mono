@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { ThemeToggle } from "@bun-mono/core-ui/theme-toggle";
+import { ThemeToggle } from "@projects/core-ui/theme-toggle";
 
 const ACTIVE_PROPS = { "aria-current": "page" } as const;
 const EXACT_ACTIVE_OPTIONS = { exact: true } as const;

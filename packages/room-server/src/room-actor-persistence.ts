@@ -1,10 +1,10 @@
 import { type } from "arktype";
 import { eq, sql } from "drizzle-orm";
 
-import { roomEvent } from "@bun-mono/db/schema/room";
-import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
-import { durable, knownEvent } from "@bun-mono/room-protocol/kinds";
-import type { KnownEvent } from "@bun-mono/room-protocol/kinds";
+import { roomEvent } from "@projects/db/schema/room";
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
+import { durable, knownEvent } from "@projects/room-protocol/kinds";
+import type { KnownEvent } from "@projects/room-protocol/kinds";
 
 import { loadMembers } from "./member-presence";
 import type { MemberInfo } from "./member-presence";
@@ -93,7 +93,7 @@ export async function persistAndPruneEvent(
 
 function rowToDurableEvent(row: RoomEventRow): KnownEvent | null {
   // Source of truth for "is this kind durable" lives in
-  // `@bun-mono/room-protocol/kinds`. A row whose kind isn't in the registry
+  // `@projects/room-protocol/kinds`. A row whose kind isn't in the registry
   // (legacy data), whose payload no longer matches its kind's schema, or
   // whose kind is registered as transient (shouldn't be in the log, but
   // defensive) is dropped from rehydration.

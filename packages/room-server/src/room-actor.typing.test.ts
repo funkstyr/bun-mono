@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { roomEvent } from "@bun-mono/db/schema/room";
+import { roomEvent } from "@projects/db/schema/room";
 
 import {
   eventsOfKind,

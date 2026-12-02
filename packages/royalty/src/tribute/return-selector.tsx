@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { Button } from "@projects/core-ui/button";
 
 import { cardKey } from "../card/card-labels";
 import { HandListbox } from "../card/hand-listbox";

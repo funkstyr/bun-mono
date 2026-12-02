@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import { room as roomTable } from "@bun-mono/db/schema/room";
+import { room as roomTable } from "@projects/db/schema/room";
 
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
@@ -23,7 +23,7 @@ export async function getOrCreateActorBySlug(
 ): Promise<ResolvedRoom | null> {
   // The app's db singleton is loaded lazily so callers that inject `db`
   // (tests) never construct it or trigger its env validation.
-  const dbInst = deps.db ?? (await import("@bun-mono/db")).db;
+  const dbInst = deps.db ?? (await import("@projects/db")).db;
 
   const rows = await dbInst.select().from(roomTable).where(eq(roomTable.slug, slug)).limit(1);
   const row = rows[0];

@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { JSX } from "react";
 
-import { SegmentedControl, SegmentedControlItem } from "@bun-mono/core-ui/segmented-control";
+import { SegmentedControl, SegmentedControlItem } from "@projects/core-ui/segmented-control";
 
 import type { Side } from "./engine";
 

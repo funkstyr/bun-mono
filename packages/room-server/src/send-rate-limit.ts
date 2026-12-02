@@ -1,4 +1,4 @@
-import { SEND_RATE_LIMIT_COUNT, SEND_RATE_LIMIT_WINDOW_MS } from "@bun-mono/room-protocol/limits";
+import { SEND_RATE_LIMIT_COUNT, SEND_RATE_LIMIT_WINDOW_MS } from "@projects/room-protocol/limits";
 
 export type SendRateLimitState = Map<string, Array<number>>;
 

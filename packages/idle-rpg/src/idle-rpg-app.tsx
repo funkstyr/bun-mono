@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import type { JSX } from "react";
 
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@bun-mono/core-ui/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@projects/core-ui/tabs";
 
 import { ActiveActionBar } from "./active-action/active-action-bar";
 import { AwaySummaryDialog } from "./away/away-summary-dialog";

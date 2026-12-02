@@ -1,6 +1,6 @@
 ---
 name: pr-ready
-description: Run the bun-mono pre-PR merge-ready gate on the current branch. Verifies zero must-fix review findings, green `bun check`, and a clean rebase on its base branch (`origin/main`, or the blocker branch a stacked PR sits on). Pass / fail — if all three gates pass, the branch is ready for `gh pr create`. Use when the user wants to confirm a branch is merge-ready before opening a PR, asks "is this ready?", "ready to ship?", "ready for PR?", or invokes `/pr-ready`.
+description: Run the projects pre-PR merge-ready gate on the current branch. Verifies zero must-fix review findings, green `bun check`, and a clean rebase on its base branch (`origin/main`, or the blocker branch a stacked PR sits on). Pass / fail — if all three gates pass, the branch is ready for `gh pr create`. Use when the user wants to confirm a branch is merge-ready before opening a PR, asks "is this ready?", "ready to ship?", "ready for PR?", or invokes `/pr-ready`.
 ---
 
 # Pre-PR merge-ready gate

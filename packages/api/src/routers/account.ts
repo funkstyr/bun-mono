@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { type } from "arktype";
 
-import { auth } from "@bun-mono/auth";
+import { auth } from "@projects/auth";
 
 import { protectedProcedure } from "../index";
 import { parseUserAgent } from "../lib/parse-user-agent";

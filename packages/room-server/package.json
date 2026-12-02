@@ -1,5 +1,5 @@
 {
-  "name": "@bun-mono/room-server",
+  "name": "@projects/room-server",
   "version": "0.0.0",
   "private": true,
   "files": [
@@ -52,18 +52,18 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@bun-mono/auth": "workspace:*",
-    "@bun-mono/db": "workspace:*",
-    "@bun-mono/room-protocol": "workspace:*",
+    "@projects/auth": "workspace:*",
+    "@projects/db": "workspace:*",
+    "@projects/room-protocol": "workspace:*",
     "arktype": "catalog:",
     "drizzle-orm": "^0.45.2",
     "effect": "catalog:",
     "nanoid": "catalog:"
   },
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
     "@effect/vitest": "catalog:",
     "@libsql/client": "catalog:",
+    "@projects/config": "workspace:*",
     "@types/bun": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

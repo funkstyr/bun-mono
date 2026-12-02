@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 
-import { Confetti } from "@bun-mono/core-ui/confetti";
+import { Confetti } from "@projects/core-ui/confetti";
 
 import { isMuted, playFanfare, playPhaseChange, playTick, setMuted } from "../audio";
 import { buildPhaseSequence, phaseAt } from "../engine";

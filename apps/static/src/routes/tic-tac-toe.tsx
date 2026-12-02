@@ -2,8 +2,8 @@ import { useCallback, useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type } from "arktype";
 
-import type { Difficulty } from "@bun-mono/tic-tac-toe/engine";
-import { TicTacToeApp } from "@bun-mono/tic-tac-toe/tic-tac-toe-app";
+import type { Difficulty } from "@projects/tic-tac-toe/engine";
+import { TicTacToeApp } from "@projects/tic-tac-toe/tic-tac-toe-app";
 
 const ticTacToeSearchSchema = type({
   "difficulty?": "'easy' | 'medium' | 'hard' | undefined",
@@ -29,7 +29,7 @@ function RouteComponent() {
   const navigate = useNavigate({ from: "/tic-tac-toe" });
 
   useEffect(() => {
-    document.title = "Tic-tac-toe — bun-mono";
+    document.title = "Tic-tac-toe — Project Showcase";
   }, []);
 
   const handleDifficultyChange = useCallback(

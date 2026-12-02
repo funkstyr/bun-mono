@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import type { JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { SegmentedControl, SegmentedControlItem } from "@bun-mono/core-ui/segmented-control";
+import { Button } from "@projects/core-ui/button";
+import { SegmentedControl, SegmentedControlItem } from "@projects/core-ui/segmented-control";
 
 import { EndGameOverlay } from "./end-game-overlay";
 import { PlayLog } from "./play-log";

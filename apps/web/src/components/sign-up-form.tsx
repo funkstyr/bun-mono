@@ -3,9 +3,9 @@ import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { validateUsername } from "@bun-mono/api/lib/validate-username";
-import { Button } from "@bun-mono/core-ui/button";
-import { toast } from "@bun-mono/core-ui/toast";
+import { validateUsername } from "@projects/api/lib/validate-username";
+import { Button } from "@projects/core-ui/button";
+import { toast } from "@projects/core-ui/toast";
 import { authClient } from "@/lib/auth-client";
 
 import { FormPasswordField, FormTextField } from "./form-field";

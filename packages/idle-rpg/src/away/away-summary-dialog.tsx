@@ -8,7 +8,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@bun-mono/core-ui/dialog";
+} from "@projects/core-ui/dialog";
 
 import { stopReasonLabel } from "../active-action/stop-reason-label";
 import { ITEM_NAMES } from "../content/items";

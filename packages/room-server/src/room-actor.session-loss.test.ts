@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { roomMember } from "@bun-mono/db/schema/room";
+import { roomMember } from "@projects/db/schema/room";
 
 import {
   makeConnection,

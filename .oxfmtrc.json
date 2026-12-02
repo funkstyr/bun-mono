@@ -7,7 +7,7 @@
       },
       {
         "groupName": "workspace",
-        "elementNamePattern": ["@bun-mono/**"]
+        "elementNamePattern": ["@projects/**"]
       }
     ],
     "groups": [

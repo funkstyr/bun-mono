@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { MoreVerticalIcon } from "lucide-react";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Card, CardContent, CardTitle } from "@bun-mono/core-ui/card";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@bun-mono/core-ui/menu";
+import { Button } from "@projects/core-ui/button";
+import { Card, CardContent, CardTitle } from "@projects/core-ui/card";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@projects/core-ui/menu";
 
 export type SavedItemCardProps = {
   name: string;

@@ -1,4 +1,4 @@
-import { auth } from "@bun-mono/auth";
+import { auth } from "@projects/auth";
 
 // Only the incoming request is read, so any Hono `Context` (whatever its
 // env/path generics) satisfies this without widening through `any`.

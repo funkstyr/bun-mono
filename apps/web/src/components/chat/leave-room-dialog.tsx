@@ -7,7 +7,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@bun-mono/core-ui/alert-dialog";
+} from "@projects/core-ui/alert-dialog";
 
 type Props = {
   onLeave: () => Promise<void>;

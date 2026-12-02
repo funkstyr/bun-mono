@@ -1,5 +1,5 @@
 {
-  "extends": "@bun-mono/config/tsconfig.base.json",
+  "extends": "@projects/config/tsconfig.base.json",
   "include": ["src/**/*.ts"],
   "exclude": ["dist", "node_modules", "**/*.test.ts", "**/_*.ts"],
   "compilerOptions": {

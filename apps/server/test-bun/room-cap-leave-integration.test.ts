@@ -14,8 +14,8 @@ import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdirSync, rmSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 
-import type { AppRouter } from "@bun-mono/api/routers/index";
-import { applyMigrations } from "@bun-mono/db/test-migrate";
+import type { AppRouter } from "@projects/api/routers/index";
+import { applyMigrations } from "@projects/db/test-migrate";
 
 const TEST_PORT = 3988;
 

@@ -2,8 +2,8 @@ import { useCallback, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { Card, CardContent } from "@bun-mono/core-ui/card";
-import { toast } from "@bun-mono/core-ui/toast";
+import { Card, CardContent } from "@projects/core-ui/card";
+import { toast } from "@projects/core-ui/toast";
 import { client, queryClient, orpc } from "@/utils/orpc";
 
 import { LeaveRoomDialog } from "./leave-room-dialog";

@@ -1,9 +1,9 @@
 ---
 name: house-style
-description: Code conventions for bun-mono — duck/feature layout, file-size limits, blank-line groups, strict TypeScript, fast tests. Use when writing or refactoring code in this repo, splitting large files, planning a package refactor, or whenever code structure decisions come up.
+description: Code conventions for projects — duck/feature layout, file-size limits, blank-line groups, strict TypeScript, fast tests. Use when writing or refactoring code in this repo, splitting large files, planning a package refactor, or whenever code structure decisions come up.
 ---
 
-# bun-mono house style
+# projects house style
 
 The repo enforces formatting, lint, and types automatically — see [automation](#automation). This skill documents what mechanical tools **don't** check: structure, sizing, test discipline.
 
@@ -35,7 +35,7 @@ royalty/src/
 └── royalty-app.tsx           # composition root
 ```
 
-**No `index.ts` barrel files.** Every import goes to the exact file that defines the symbol. Barrels defeat tree-shaking and force bundlers to walk dependency graphs they shouldn't have to. Import `@bun-mono/core-ui/button`, not `@bun-mono/core-ui`.
+**No `index.ts` barrel files.** Every import goes to the exact file that defines the symbol. Barrels defeat tree-shaking and force bundlers to walk dependency graphs they shouldn't have to. Import `@projects/core-ui/button`, not `@projects/core-ui`.
 
 **One concern per file.** A `.tsx` file may contain one main component plus tightly-coupled sub-components. It should not also export hooks or generic utils — those move to their own file.
 
@@ -286,9 +286,9 @@ See `packages/royalty/src/engine.test.ts` for the target shape: data in, behavio
 bun turbo gen package
 ```
 
-Prompts: kebab-case name, flavor (`lib` or `ui`), and (for `ui`) whether to depend on `@bun-mono/core-ui`. Non-interactive: `bun turbo gen package --args my-pkg ui true`.
+Prompts: kebab-case name, flavor (`lib` or `ui`), and (for `ui`) whether to depend on `@projects/core-ui`. Non-interactive: `bun turbo gen package --args my-pkg ui true`.
 
-The generator scaffolds `packages/<name>/` with `package.json`, `tsconfig.json` (already `isolatedDeclarations: true`), `tsdown.config.ts` and `vitest.config.ts` (both two-line files that delegate to a preset from `@bun-mono/config`), a starter duck source + test file, and (for `ui`) `styles.css`. The `ui` flavor's jsdom + localStorage shim is wired in by the shared vitest preset, not a per-package `vitest.setup.ts`. Run `bun install` after.
+The generator scaffolds `packages/<name>/` with `package.json`, `tsconfig.json` (already `isolatedDeclarations: true`), `tsdown.config.ts` and `vitest.config.ts` (both two-line files that delegate to a preset from `@projects/config`), a starter duck source + test file, and (for `ui`) `styles.css`. The `ui` flavor's jsdom + localStorage shim is wired in by the shared vitest preset, not a per-package `vitest.setup.ts`. Run `bun install` after.
 
 **Flavors:**
 

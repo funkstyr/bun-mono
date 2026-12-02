@@ -1,4 +1,4 @@
-import { Button } from "@bun-mono/core-ui/button";
+import { Button } from "@projects/core-ui/button";
 
 import { formatMmSs } from "../format";
 

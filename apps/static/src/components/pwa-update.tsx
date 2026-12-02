@@ -2,7 +2,7 @@
 import { useEffect } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 
-import { toast } from "@bun-mono/core-ui/toast";
+import { toast } from "@projects/core-ui/toast";
 
 const OFFLINE_TOAST_ID = "pwa-offline-ready";
 const UPDATE_TOAST_ID = "pwa-update-available";

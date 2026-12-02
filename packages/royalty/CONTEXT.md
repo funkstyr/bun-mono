@@ -45,7 +45,7 @@ No migrations in v1. If the blob shape changes between deploys, the blob is drop
 
 **Celebration.**
 
-- **End of a game**: confetti (reusing `@bun-mono/core-ui/confetti`) only when the **human** is crowned **King**. Other finishes show a muted role label; Joker gets a small, self-aware "Joker" badge with no animation.
+- **End of a game**: confetti (reusing `@projects/core-ui/confetti`) only when the **human** is crowned **King**. Other finishes show a muted role label; Joker gets a small, self-aware "Joker" badge with no animation.
 - **End of a session**: triggered manually via an **End session** button. Opens a session summary modal (games played, role counts for the session), then clears `currentSession` and rolls counts into `lifetime` stats.
 - **Watch mode**: no celebrations at all — it's a viewer.
 

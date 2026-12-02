@@ -1,20 +1,20 @@
 import { Clock, Effect, Semaphore } from "effect";
 import { customAlphabet } from "nanoid";
 
-import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
-import { broadcastToSpectators, isEventKind } from "@bun-mono/room-protocol/kinds";
-import { MEMBERSHIP_CAP } from "@bun-mono/room-protocol/limits";
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
+import { broadcastToSpectators, isEventKind } from "@projects/room-protocol/kinds";
+import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
 import type {
   MemberJoinedPayload,
   MemberLeftPayload,
   MemberOfflinePayload,
   MemberOnlinePayload,
-} from "@bun-mono/room-protocol/member-events";
+} from "@projects/room-protocol/member-events";
 import type {
   RoomMember,
   RoomSnapshotPayload,
   SpectatorReason,
-} from "@bun-mono/room-protocol/system";
+} from "@projects/room-protocol/system";
 
 import { clockFromNow } from "./actor-clock";
 import { SessionRevalidator } from "./auth-revalidate";

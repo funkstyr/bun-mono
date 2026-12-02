@@ -1,11 +1,11 @@
-# bun-mono
+# projects
 
 TypeScript monorepo on Bun. Per the Claude Code best-practices guide, this root file stays lean — see per-package `CLAUDE.md` files (in each `apps/*` and `packages/*`) for local conventions, build/test commands, and gotchas.
 
 ## Workspace layout
 
 ```
-bun-mono/
+projects/
 ├── apps/
 │   ├── web/             # TanStack Start SPA (primary product UI)
 │   ├── server/          # Hono + oRPC API, room WS
@@ -59,11 +59,11 @@ All run from the repo root. They fan out via Turbo.
 | `bun knip`                                                              | Unused files, exports, and dependencies (`knip.json`)                                         |
 | `bun sherif`                                                            | `package.json` hygiene: catalog drift, misplaced deps                                         |
 | `bun e2e`                                                               | Playwright suite (`apps/e2e`)                                                                 |
-| `bun db:push` / `db:studio` / `db:generate` / `db:migrate` / `db:local` | Drizzle / Turso, scoped to `@bun-mono/db`                                                     |
+| `bun db:push` / `db:studio` / `db:generate` / `db:migrate` / `db:local` | Drizzle / Turso, scoped to `@projects/db`                                                     |
 | `bun db:check`                                                          | Fail if the schema has changes with no committed migration                                    |
 | `bun up-deps`                                                           | `taze` minor upgrades across workspaces                                                       |
 
-**Use `bun --filter <name> <script>`** to run a script in a single workspace (e.g. `bun --filter web dev`, `bun --filter @bun-mono/db build`).
+**Use `bun --filter <name> <script>`** to run a script in a single workspace (e.g. `bun --filter web dev`, `bun --filter @projects/db build`).
 
 ## Versions are pinned via the bun catalog
 

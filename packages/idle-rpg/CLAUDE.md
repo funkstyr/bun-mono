@@ -32,10 +32,10 @@ src/
 
 | Command                                       | Purpose        |
 | --------------------------------------------- | -------------- |
-| `bun --filter @bun-mono/idle-rpg dev`         | tsdown --watch |
-| `bun --filter @bun-mono/idle-rpg build`       | tsdown         |
-| `bun --filter @bun-mono/idle-rpg test`        | vitest run     |
-| `bun --filter @bun-mono/idle-rpg check-types` | tsc --build    |
+| `bun --filter @projects/idle-rpg dev`         | tsdown --watch |
+| `bun --filter @projects/idle-rpg build`       | tsdown         |
+| `bun --filter @projects/idle-rpg test`        | vitest run     |
+| `bun --filter @projects/idle-rpg check-types` | tsc --build    |
 
 ## Conventions
 

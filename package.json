@@ -1,5 +1,5 @@
 {
-  "name": "bun-mono",
+  "name": "projects",
   "private": true,
   "workspaces": {
     "packages": [
@@ -61,13 +61,13 @@
     "format:fix": "oxfmt --write",
     "check": "bun check-types && bun lint && bun format && bun run knip && bun run sherif && bun run test && bun run build && bun run doctor && bun db:check",
     "fix": "bun lint:fix && bun format:fix",
-    "db:push": "turbo -F @bun-mono/db db:push",
-    "db:studio": "turbo -F @bun-mono/db db:studio",
-    "db:generate": "turbo -F @bun-mono/db db:generate",
-    "db:migrate": "turbo -F @bun-mono/db db:migrate",
-    "db:local": "turbo -F @bun-mono/db db:local",
-    "db:init": "turbo -F @bun-mono/db db:init",
-    "db:check": "turbo -F @bun-mono/db db:check",
+    "db:push": "turbo -F @projects/db db:push",
+    "db:studio": "turbo -F @projects/db db:studio",
+    "db:generate": "turbo -F @projects/db db:generate",
+    "db:migrate": "turbo -F @projects/db db:migrate",
+    "db:local": "turbo -F @projects/db db:local",
+    "db:init": "turbo -F @projects/db db:init",
+    "db:check": "turbo -F @projects/db db:check",
     "postinstall": "lefthook install",
     "up-deps": "bunx taze -r -w minor",
     "up-deps:major": "bunx taze -r -w major",
@@ -78,9 +78,9 @@
     "sherif": "sherif"
   },
   "devDependencies": {
-    "@bun-mono/config": "workspace:*",
     "@cloudflare/oxlint-config": "0.2.0",
     "@oxlint/plugins": "1.96.0",
+    "@projects/config": "workspace:*",
     "@turbo/gen": "^2.11.13",
     "@types/bun": "catalog:",
     "knip": "^6.50.0",

@@ -35,10 +35,10 @@ src/
 
 | Command                                            | Purpose        |
 | -------------------------------------------------- | -------------- |
-| `bun --filter @bun-mono/workout-timer dev`         | tsdown --watch |
-| `bun --filter @bun-mono/workout-timer build`       | tsdown         |
-| `bun --filter @bun-mono/workout-timer test`        | vitest run     |
-| `bun --filter @bun-mono/workout-timer check-types` | tsc --build    |
+| `bun --filter @projects/workout-timer dev`         | tsdown --watch |
+| `bun --filter @projects/workout-timer build`       | tsdown         |
+| `bun --filter @projects/workout-timer test`        | vitest run     |
+| `bun --filter @projects/workout-timer check-types` | tsc --build    |
 
 ## Conventions
 

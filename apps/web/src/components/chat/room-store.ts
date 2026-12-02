@@ -1,7 +1,7 @@
 import { Store } from "@tanstack/store";
 
-import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
-import type { SpectatorReason } from "@bun-mono/room-protocol/system";
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
+import type { SpectatorReason } from "@projects/room-protocol/system";
 
 import {
   isChatMessage,

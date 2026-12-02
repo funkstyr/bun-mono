@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@bun-mono/core-ui/dialog";
+} from "@projects/core-ui/dialog";
 
 export function RulesModal(): JSX.Element {
   return (

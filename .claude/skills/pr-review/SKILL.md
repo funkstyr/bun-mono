@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Review the current branch's diff (or the latest commit on main) against bun-mono's house style, TypeScript conventions, test discipline, and security baselines. Use when the user is about to push, open a PR, or asks "review my branch", "review before push", or "code review this".
+description: Review the current branch's diff (or the latest commit on main) against projects's house style, TypeScript conventions, test discipline, and security baselines. Use when the user is about to push, open a PR, or asks "review my branch", "review before push", or "code review this".
 ---
 
 # PR review
@@ -58,7 +58,7 @@ Reviews not-yet-pushed work against the project's actual standards, not generic 
 - HTTP / handler input validated via arktype at the boundary; don't re-validate downstream.
 - DB access via Drizzle's parameterized API — no string-concatenated SQL.
 - `dangerouslySetInnerHTML` only with explicitly sanitized input; flag every instance.
-- `process.env` / `Bun.env` access goes through `@bun-mono/env`, not raw.
+- `process.env` / `Bun.env` access goes through `@projects/env`, not raw.
 - No new `console.log` of request bodies, tokens, or PII.
 - Auth checks present on protected routes / oRPC procedures.
 

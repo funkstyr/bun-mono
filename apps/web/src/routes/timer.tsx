@@ -2,11 +2,11 @@ import { useCallback, useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type } from "arktype";
 
-import { Skeleton } from "@bun-mono/core-ui/skeleton";
-import { useIsClient } from "@bun-mono/core-ui/use-is-client";
-import { TimerApp } from "@bun-mono/workout-timer/timer-app";
-import type { TimerKind, TimerView } from "@bun-mono/workout-timer/timer-app";
-import { useTimers, useWorkouts } from "@bun-mono/workout-timer/use-timers";
+import { Skeleton } from "@projects/core-ui/skeleton";
+import { useIsClient } from "@projects/core-ui/use-is-client";
+import { TimerApp } from "@projects/workout-timer/timer-app";
+import type { TimerKind, TimerView } from "@projects/workout-timer/timer-app";
+import { useTimers, useWorkouts } from "@projects/workout-timer/use-timers";
 
 const timerSearchSchema = type({
   "view?": "'list' | 'edit' | 'run' | undefined",

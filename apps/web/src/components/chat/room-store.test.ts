@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
 
 import type {
   ChatMessageEvent,

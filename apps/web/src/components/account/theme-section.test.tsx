@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import { ThemeProvider } from "@bun-mono/core-ui/theme-provider";
-import { createAgent } from "@bun-mono/core-ui/ui-agent";
+import { ThemeProvider } from "@projects/core-ui/theme-provider";
+import { createAgent } from "@projects/core-ui/ui-agent";
 
 import { ThemeSection } from "./theme-section";
 

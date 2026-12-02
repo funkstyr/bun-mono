@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
-import { Skeleton } from "@bun-mono/core-ui/skeleton";
-import { useIsClient } from "@bun-mono/core-ui/use-is-client";
-import { IdleRpgApp } from "@bun-mono/idle-rpg/idle-rpg-app";
+import { Skeleton } from "@projects/core-ui/skeleton";
+import { useIsClient } from "@projects/core-ui/use-is-client";
+import { IdleRpgApp } from "@projects/idle-rpg/idle-rpg-app";
 
 export const Route = createFileRoute("/idle")({
   component: RouteComponent,
@@ -14,7 +14,7 @@ function RouteComponent() {
   const isClient = useIsClient();
 
   useEffect(() => {
-    document.title = "Idle RPG — bun-mono";
+    document.title = "Idle RPG — Project Showcase";
   }, []);
 
   if (!isClient) {

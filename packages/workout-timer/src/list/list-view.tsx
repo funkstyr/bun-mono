@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@bun-mono/core-ui/tabs";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@projects/core-ui/tabs";
 
 import type { TimerAppNavigate, TimerKind } from "../timer-app";
 import { SetsList } from "./sets-list";

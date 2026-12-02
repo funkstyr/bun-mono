@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import type { JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { Button } from "@projects/core-ui/button";
 
 import { RANK_ORDER, SUIT_ORDER } from "../engine";
 import type { Card } from "../engine";

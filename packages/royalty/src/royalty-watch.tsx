@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { JSX } from "react";
 
-import { Button } from "@bun-mono/core-ui/button";
+import { Button } from "@projects/core-ui/button";
 
 import { PlayLog } from "./play-log";
 import { OpponentSeat } from "./seat/opponent-seat";

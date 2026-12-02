@@ -1,6 +1,6 @@
 import { customAlphabet } from "nanoid";
 
-import { decodeIntent } from "@bun-mono/room-protocol/kinds";
+import { decodeIntent } from "@projects/room-protocol/kinds";
 
 import { getOrCreateActorBySlug } from "./room-registry";
 import type { RegistryDeps } from "./room-registry";
@@ -35,11 +35,11 @@ export type SessionLookup = (headers: Headers) => Promise<string | null>;
 
 export type UpgradeDeps = RegistryDeps & { lookupSession?: SessionLookup };
 
-// `@bun-mono/auth` is loaded on first use rather than at module load so that
+// `@projects/auth` is loaded on first use rather than at module load so that
 // importing this module (e.g. in tests that inject `lookupSession`) does not
 // pull in the auth/db singletons and their env validation.
 const lookupBetterAuthSession: SessionLookup = async (headers) => {
-  const { auth } = await import("@bun-mono/auth");
+  const { auth } = await import("@projects/auth");
   const session = await auth.api.getSession({ headers });
 
   return session?.user?.id ?? null;

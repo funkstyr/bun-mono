@@ -1,4 +1,4 @@
-# bun-mono
+# projects
 
 TypeScript monorepo on **Bun**. Web + realtime server + game packages, with shared schemas, auth, and DB layers.
 
@@ -24,7 +24,7 @@ For codebase orientation, conventions, and per-package gotchas, the source of tr
 ## Workspaces
 
 ```
-bun-mono/
+projects/
 ├── apps/
 │   ├── web/             # TanStack Start SPA (primary product UI)
 │   ├── server/          # Hono + oRPC API, room WS, OpenTelemetry
@@ -102,7 +102,7 @@ All run from the repo root. They fan out via Turbo where applicable.
 | `bun up-deps`               | `taze` minor upgrades across workspaces                                         |
 | `bun up-deps:major`         | Same but allow major bumps                                                      |
 
-To scope a script to one workspace: `bun --filter <name> <script>` (e.g. `bun --filter web dev`, `bun --filter @bun-mono/db build`).
+To scope a script to one workspace: `bun --filter <name> <script>` (e.g. `bun --filter web dev`, `bun --filter @projects/db build`).
 
 ## Dep versions are pinned via the bun catalog
 

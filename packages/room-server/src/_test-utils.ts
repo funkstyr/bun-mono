@@ -6,9 +6,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import * as authSchema from "@bun-mono/db/schema/auth";
-import * as roomSchema from "@bun-mono/db/schema/room";
-import { applyMigrations } from "@bun-mono/db/test-migrate";
+import * as authSchema from "@projects/db/schema/auth";
+import * as roomSchema from "@projects/db/schema/room";
+import { applyMigrations } from "@projects/db/test-migrate";
 
 type TestSchema = typeof authSchema & typeof roomSchema;
 

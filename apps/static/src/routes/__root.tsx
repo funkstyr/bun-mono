@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { Outlet, createRootRoute } from "@tanstack/react-router";
 
-import { ThemeProvider } from "@bun-mono/core-ui/theme-provider";
-import { Toaster } from "@bun-mono/core-ui/toaster";
-import { startUiAgent } from "@bun-mono/core-ui/ui-agent";
+import { ThemeProvider } from "@projects/core-ui/theme-provider";
+import { Toaster } from "@projects/core-ui/toaster";
+import { startUiAgent } from "@projects/core-ui/ui-agent";
 
 import Header from "../components/header";
 import PwaUpdate from "../components/pwa-update";

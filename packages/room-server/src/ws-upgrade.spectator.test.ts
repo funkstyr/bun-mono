@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { eventEnvelope } from "@bun-mono/room-protocol/envelope";
-import type { EventEnvelope } from "@bun-mono/room-protocol/envelope";
+import { eventEnvelope } from "@projects/room-protocol/envelope";
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
 
 import { rejectionPayload, snapshotPayload } from "./_room-actor-test-utils";
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";

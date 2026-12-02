@@ -3,8 +3,8 @@ import type {
   SendMessagePayload,
   TypingPayload,
   TypingPingPayload,
-} from "@bun-mono/room-protocol/chat";
-import type { EventEnvelope, IntentEnvelope } from "@bun-mono/room-protocol/envelope";
+} from "@projects/room-protocol/chat";
+import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
 
 import type { ReducerContext, ReducerResult, RoomReducer } from "./types";
 

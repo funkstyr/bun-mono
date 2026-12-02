@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { MEMBERSHIP_CAP } from "@bun-mono/room-protocol/limits";
+import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
 
 import {
   makeConnection,

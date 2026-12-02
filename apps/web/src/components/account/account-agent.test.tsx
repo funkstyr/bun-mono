@@ -8,7 +8,7 @@ import {
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import { createAgent } from "@bun-mono/core-ui/ui-agent";
+import { createAgent } from "@projects/core-ui/ui-agent";
 
 import { DangerZoneSection } from "./danger-zone-section";
 import { PasswordSection } from "./password-section";

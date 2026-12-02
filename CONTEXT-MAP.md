@@ -11,7 +11,7 @@ This repo runs in **multi-context** mode. Each context owns its glossary and rul
 ## Relationships
 
 - **Royalty → Realtime rooms**: iteration 2 will host Royalty as a multiplayer Room kind. Royalty's "Player" concept will be refined: a Player becomes either a bot or a Room **Member** who has claimed a Royalty seat.
-- **Realtime rooms → auth**: Members are identified by `userId` from `@bun-mono/auth`. Spectator connections are anonymous.
+- **Realtime rooms → auth**: Members are identified by `userId` from `@projects/auth`. Spectator connections are anonymous.
 
 ## System-wide decisions
 

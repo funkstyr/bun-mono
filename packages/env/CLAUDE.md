@@ -6,17 +6,17 @@
 
 | Export                 | Use from                                      |
 | ---------------------- | --------------------------------------------- |
-| `@bun-mono/env/server` | `apps/server`, `packages/auth`, `packages/db` |
-| `@bun-mono/env/web`    | `apps/web`, `apps/static`                     |
-| `@bun-mono/env/native` | Native targets (future)                       |
+| `@projects/env/server` | `apps/server`, `packages/auth`, `packages/db` |
+| `@projects/env/web`    | `apps/web`, `apps/static`                     |
+| `@projects/env/native` | Native targets (future)                       |
 
 ## Commands
 
 | Command                                  | Purpose        |
 | ---------------------------------------- | -------------- |
-| `bun --filter @bun-mono/env dev`         | tsdown --watch |
-| `bun --filter @bun-mono/env build`       | tsdown         |
-| `bun --filter @bun-mono/env check-types` | tsc --build    |
+| `bun --filter @projects/env dev`         | tsdown --watch |
+| `bun --filter @projects/env build`       | tsdown         |
+| `bun --filter @projects/env check-types` | tsc --build    |
 
 ## Conventions
 

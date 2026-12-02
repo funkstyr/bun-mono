@@ -44,10 +44,10 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ["favicon.png", "pwa-icon.svg"],
       manifest: {
-        name: "bun-mono — static showcase",
-        short_name: "bun-mono",
+        name: "Project Showcase",
+        short_name: "Projects",
         description:
-          "Static showcase of bun-mono apps (royalty, tic-tac-toe, workout timer, idle RPG).",
+          "Project Showcase: static builds of the monorepo apps (royalty, tic-tac-toe, workout timer, idle RPG).",
         id: "/projects/",
         start_url: "/projects/",
         scope: "/projects/",

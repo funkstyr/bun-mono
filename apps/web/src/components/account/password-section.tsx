@@ -4,9 +4,9 @@ import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { type } from "arktype";
 
-import { Button } from "@bun-mono/core-ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@bun-mono/core-ui/card";
-import { toast } from "@bun-mono/core-ui/toast";
+import { Button } from "@projects/core-ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@projects/core-ui/card";
+import { toast } from "@projects/core-ui/toast";
 import { client, orpc } from "@/utils/orpc";
 
 import { FormPasswordField } from "../form-field";
