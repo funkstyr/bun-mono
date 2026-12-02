@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { createAgent } from "@projects/core-ui/ui-agent";
 
+import type { Action } from "../content/action";
 import { getAction } from "../content/catalog";
 import { emptySave } from "../engine/engine";
 import type { Save } from "../engine/engine";
@@ -35,12 +36,19 @@ function seed(name: string, items: Save["items"]): void {
 }
 
 // Starts an Action, closes the tab, lets `awayMs` pass, and opens the game again.
-async function closeAndReopen(name: string, start: string, awayMs: number) {
+// Opens the Action's Skill tab first: pressing a Start in a closed tab makes the
+// agent search every closed tab for it, which is slow enough to time out on CI.
+async function closeAndReopen(name: string, start: Action, awayMs: number) {
   const first = render(<IdleRpgApp store={createSaveStore(name)} />);
 
   await advance(20);
 
-  await agent.act({ steps: [{ ref: `Start ${start}`, action: "press" }] });
+  await agent.act({
+    steps: [
+      { ref: "Skills", action: "setValue", args: [start.skill] },
+      { ref: `Start ${start.name}`, action: "press" },
+    ],
+  });
 
   first.unmount();
 
@@ -58,7 +66,7 @@ function setVisibility(state: DocumentVisibilityState) {
 }
 
 test("an hour away while mining credits an hour and shows the Away Summary", async () => {
-  await closeAndReopen("idle-rpg-away-hour", "Mine copper ore", HOUR);
+  await closeAndReopen("idle-rpg-away-hour", COPPER, HOUR);
 
   const dialog = screen.getByRole("dialog", { name: "Away Summary" });
   const mined = HOUR / COPPER.intervalMs;
@@ -69,7 +77,7 @@ test("an hour away while mining credits an hour and shows the Away Summary", asy
 });
 
 test("a gap shorter than 60 seconds is credited without a dialog", async () => {
-  await closeAndReopen("idle-rpg-away-short", "Mine copper ore", 30_000);
+  await closeAndReopen("idle-rpg-away-short", COPPER, 30_000);
 
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(agent.snapshot().find((e) => e.label === "Copper ore in inventory")?.value).toBe(
@@ -80,7 +88,7 @@ test("a gap shorter than 60 seconds is credited without a dialog", async () => {
 test("offline smelting stops at the right Completion and the summary says why", async () => {
   seed("idle-rpg-away-smelt", { "copper-ore": 10, "tin-ore": 3 });
 
-  await closeAndReopen("idle-rpg-away-smelt", "Smelt bronze bar", HOUR);
+  await closeAndReopen("idle-rpg-away-smelt", getAction("smelt-bronze-bar"), HOUR);
 
   const dialog = screen.getByRole("dialog", { name: "Away Summary" });
 
@@ -110,7 +118,7 @@ test("coming back to a hidden tab after a minute shows the Away Summary", async 
 });
 
 test("the Away Summary closes from the keyboard", async () => {
-  await closeAndReopen("idle-rpg-away-close", "Mine copper ore", HOUR);
+  await closeAndReopen("idle-rpg-away-close", COPPER, HOUR);
 
   const close = screen.getByRole("button", { name: "Continue" });
 
