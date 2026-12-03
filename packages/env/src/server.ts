@@ -15,6 +15,9 @@ export const env = createEnv({
     // `infra/observability`, http://localhost:4318). Unset: telemetry is off.
     OTEL_EXPORTER_OTLP_ENDPOINT: z.url().optional(),
     OTEL_SERVICE_NAME: z.string().min(1).default("projects-server"),
+    // Folder for finished Royalty Game archives (e.g. .data/royalty-games).
+    // Unset: Games aren't archived.
+    ROYALTY_ARCHIVE_DIR: z.string().min(1).optional(),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

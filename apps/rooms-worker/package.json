@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "wrangler dev --port 8787 --var ALLOWED_ORIGINS:http://localhost:3001,http://localhost:5173,http://localhost:4173",
     "deploy": "wrangler deploy",
-    "check-types": "tsc --noEmit && tsc --noEmit -p test",
+    "check-types": "tsc --noEmit && tsc --noEmit -p test && tsc --noEmit -p scripts",
     "test": "vitest run",
-    "coverage": "vitest run --coverage"
+    "coverage": "vitest run --coverage",
+    "analytics:royalty": "bun scripts/royalty-analytics.ts",
+    "analytics:royalty-games": "bun scripts/royalty-games.ts"
   },
   "dependencies": {
     "@projects/room-protocol": "workspace:*",

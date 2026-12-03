@@ -15,6 +15,9 @@ src/
 ├── chat-reducer.ts            # Reducer for the "chat" Room kind
 ├── royalty-reducer.ts         # Reducer for the "royalty" Room kind: intent dispatch, deal, replay, seed redaction
 ├── royalty-types.ts           # Royalty intents/events/state + eventBase
+├── royalty-play-log.ts        # The current Game as it happened (dealt seating, moves, vacates): one fold for live steps and rehydrate
+├── royalty-archive.ts         # GameArchive: one finished Game (seed, seating, every move, vacates, titles) + its arktype validator
+├── royalty-signals.ts         # RoyaltySignal + royaltySignals(before, after): seat dealt, human moves, vacates, seat results, Game archive
 ├── royalty-moves.ts           # Bot and Player moves through the engine (Seat from the sender, never the wire)
 ├── royalty-seating.ts         # Lobby start, Seat claim/release/vacate, queued Players seated at the deal
 ├── royalty-table.ts           # Per-recipient Royalty Table (royalty.state_snapshot payload)
@@ -22,6 +25,7 @@ src/
 ├── bot-driver.ts              # RoomDriver choosing Royalty bot ticks at solo pace
 ├── driver-loop.ts             # One pending driver tick per Room; ScheduleFn (setTimeout or a test's manual scheduler)
 ├── room-metrics.ts            # OpenTelemetry instruments (connections, joins, intents, latency, events, games) labelled by Room kind
+├── royalty-metrics.ts         # OTel instruments for Royalty play (moves, decision time, seat results, dealt/vacated Seats)
 ├── member-presence.ts         # Member rows, online/offline, slot allocation
 ├── auth-revalidate.ts         # Per-connection better-auth session re-check cache
 ├── actor-clock.ts             # Bridges the actor's injected `now` into Effect's Clock
@@ -30,14 +34,15 @@ src/
 ├── slug.ts                    # Opaque 10-char Room slugs
 ├── types.ts                   # RoomServerDb, RoomReducer, Connection, etc.
 └── _test-utils.ts, _room-actor-test-utils.ts,
-    _metrics-test-utils.ts     # Temp-DB, actor and in-memory meter harnesses for tests
+    _metrics-test-utils.ts,
+    _royalty-test-utils.ts     # Temp-DB, actor, in-memory meter and hand-driven Royalty table harnesses for tests
 ```
 
 Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 ## Subpath exports
 
-`./types`, `./slug`, `./chat-reducer`, `./tictactoe-reducer`, `./royalty-reducer`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-actor-persistence`, `./room-registry`, `./ttl`, `./ws-upgrade`.
+`./types`, `./slug`, `./chat-reducer`, `./tictactoe-reducer`, `./royalty-reducer`, `./royalty-archive`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-actor-persistence`, `./room-registry`, `./ttl`, `./ws-upgrade`.
 
 ## Commands
 
@@ -57,6 +62,6 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 - Time is injected (`now: () => number`) everywhere; tests drive clocks, never sleep.
 - Tests run against real temp libsql databases built from the `@projects/db` schema, not mocks.
 - **Telemetry uses only `@opentelemetry/api`** (no-op until an app registers an SDK). The actor takes an optional `meter` dep; tests pass one from `_metrics-test-utils.ts` and read data points back. `observeActiveRooms()` registers the active-Rooms gauge; the app calls it once.
-- **Game kinds report `signals`** (`GameSignal`: `game_started`, `game_finished` with outcome, moves, duration) in their reducer result; the actor turns them into the shared `room.games.*` metrics. Keep `outcome` a small fixed set: it is a metric label. Signals come from live intents only, never from `rehydrate`.
+- **Game kinds report `signals`** (`GameSignal`: `game_started`, `game_finished` with outcome, moves, duration) in their reducer result; the actor turns them into the shared `room.games.*` metrics. Keep `outcome` a small fixed set: it is a metric label. Signals come from live intents only, never from `rehydrate`. Royalty also reports `royalty.*` signals (`RoyaltySignal`) for play analytics, diffed from its play log; hosts turn them into OTel metrics (Bun; plus any `setSignalSink` sink the app registers, e.g. `apps/server`'s archive writer) or Analytics Engine points and an R2 Game archive (rooms-worker).
 - Tuning constants (`TTL_MS`, rate limits) are code constants, not runtime config.
 - Effect v4 is used internally (sweeper, auth cache, actor locks). Exports stay Promise-based — run effects at the module edge. The actor's injected `now` is bridged into Effect as a `Clock`; Effect-level unit tests use `@effect/vitest` + `TestClock`.

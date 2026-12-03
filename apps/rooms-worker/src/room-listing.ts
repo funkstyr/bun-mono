@@ -1,6 +1,7 @@
 import { LISTING_REFRESH_MS } from "./lobby-directory";
 import { LOBBY_NAME } from "./lobby-object";
 import type { LobbyObject } from "./lobby-object";
+import { logEvent } from "./log";
 import type { WorkerRoomKind } from "./room-kinds";
 import { listingStatus, lobbyCall } from "./room-session";
 import type { ListingFacts, ListingState, SeatFill } from "./room-session";
@@ -94,11 +95,11 @@ export class RoomListing {
 
       // A full Lobby refuses new Rooms; the next refresh tries again.
       if (!(await lobby.list(slug, kind, fill))) {
-        console.warn("lobby_full", { slug });
+        logEvent("lobby_full", { slug }, "warn");
       }
     } catch (error) {
       this.lobby = null;
-      console.error("lobby_sync_failed", { slug, call, error });
+      logEvent("lobby_sync_failed", { slug, call, error: String(error) }, "error");
     }
   }
 }

@@ -16,6 +16,7 @@ infra/observability/
     ├── provisioning/            # Datasources (Prometheus, Tempo) + dashboard provider
     └── dashboards/
         ├── rooms.json           # "Rooms": health and engagement for every Room kind
+        ├── royalty.json         # "Royalty": how people play — titles by table, pass rate, hand types, decision time, leave rate
         └── tictactoe.json       # "Tic-tac-toe": outcomes, rematches, game length
 ```
 
@@ -54,7 +55,7 @@ kubectl -n observability port-forward svc/grafana 3002:3000
 | `room_game_moves`                      | histogram | RoomActor      | `room_kind`, `room_game_outcome`                       |
 | `http_server_request_duration_seconds` | histogram | `@hono/otel`   | `http_route`, `http_response_status_code`              |
 
-Game metrics come from each kind's reducer reporting `GameSignal`s (`room-server/src/types.ts`); the actor counts them. A new game kind gets the shared game metrics by returning `signals`, then can add its own dashboard next to `tictactoe.json`, linked to and from Rooms.
+Game metrics come from each kind's reducer reporting `GameSignal`s (`room-server/src/types.ts`); the actor counts them. A new game kind gets the shared game metrics by returning `signals`, then can add its own dashboard next to `tictactoe.json`, linked to and from Rooms. Royalty also reports `royalty.*` signals that feed its own `royalty_*` metrics (`room-server/src/royalty-metrics.ts`); `royalty.json` shows the same KPIs as the production Analytics Engine queries (`bun analytics:royalty`).
 
 To fill the dashboards with realistic traffic, run `bun load` (see `apps/server/CLAUDE.md`). Its end-of-run report should match the counters here.
 

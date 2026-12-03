@@ -6,7 +6,10 @@ import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
 import type { ActorIntent } from "@projects/room-server/room-actor";
 import type { DriverContext } from "@projects/room-server/types";
 
+import { writeSignals } from "./analytics-writer";
+import type { AnalyticsSinks } from "./analytics-writer";
 import type { LobbyObject } from "./lobby-object";
+import { logEvent } from "./log";
 import { roomKindOf } from "./room-kinds";
 import { RoomListing } from "./room-listing";
 import type { ListedRoom } from "./room-listing";
@@ -16,6 +19,7 @@ import {
   guestPlayerId,
   isGuestSecret,
   rejectionEnvelope,
+  slugFor,
   stepRoom,
   viewEnvelope,
   visibilityOf,
@@ -29,7 +33,14 @@ export type Env = {
   ROOM: DurableObjectNamespace<RoomObject>;
   LOBBY: DurableObjectNamespace<LobbyObject>;
   ALLOWED_ORIGINS?: string;
+  // Royalty play analytics (dataset `royalty_play`) and Game archives (bucket `royalty-games`).
+  ROYALTY_ANALYTICS: AnalyticsEngineDataset;
+  GAME_ARCHIVE: R2Bucket;
 };
+
+function roleOf(viewerId: string | null): "guest" | "spectator" {
+  return viewerId === null ? "spectator" : "guest";
+}
 
 // What each hibernatable socket remembers about its viewer. Null is a
 // Spectator (no guest secret on the handshake).
@@ -83,6 +94,7 @@ export class RoomObject extends DurableObject<Env> {
       const visibility = visibilityOf(url.searchParams.get("visibility"));
       const founding = { creatorId: viewerId, kind, slug, visibility };
       this.room = foundRoom(this.store, this.ctx.id.toString(), founding);
+      logEvent("room_founded", { slug, kind, visibility });
     }
 
     const pair = new WebSocketPair();
@@ -90,6 +102,7 @@ export class RoomObject extends DurableObject<Env> {
 
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ viewerId } satisfies Attachment);
+    logEvent("guest_attached", { slug: this.slug(), role: roleOf(viewerId) });
     this.sendView(server, viewerId);
 
     // A guest back within the grace keeps their Seat.
@@ -170,7 +183,11 @@ export class RoomObject extends DurableObject<Env> {
 
       // A rejection (they'd already left their Seat) needs nothing more.
       if (vacate !== undefined) {
-        this.apply(vacate(due.userId, crypto.randomUUID()), SYSTEM);
+        const step = this.apply(vacate(due.userId, crypto.randomUUID()), SYSTEM);
+
+        if (step?.ok === true) {
+          logEvent("seat_vacated", { slug: this.slug() });
+        }
       }
     }
 
@@ -196,6 +213,8 @@ export class RoomObject extends DurableObject<Env> {
 
     const { viewerId } = attachmentOf(ws);
     const others = this.ctx.getWebSockets().filter((socket) => socket !== ws);
+
+    logEvent("guest_detached", { slug: this.slug(), role: roleOf(viewerId), code });
 
     // Nobody watching: the bots stop until someone connects again.
     if (others.length === 0) {
@@ -243,7 +262,26 @@ export class RoomObject extends DurableObject<Env> {
     this.rescheduleDriver();
     this.syncListing(null);
 
+    if (step.signals.length > 0) {
+      this.ctx.waitUntil(writeSignals(step.signals, this.slug(), this.analyticsSinks()));
+    }
+
     return step;
+  }
+
+  // The Room's name in logs and analytics (its object id before it is founded).
+  private slug(): string {
+    return slugFor(this.room ?? { slug: null }, this.ctx.id.toString());
+  }
+
+  private analyticsSinks(): AnalyticsSinks {
+    return {
+      analytics: this.env.ROYALTY_ANALYTICS,
+      archive: this.env.GAME_ARCHIVE,
+      log: (event, fields) => {
+        logEvent(event, fields, "error");
+      },
+    };
   }
 
   // Feeds the driver's chosen intent in now. The state hasn't moved since the

@@ -6,7 +6,7 @@ import { room as roomTable } from "@projects/db/schema/room";
 import { royaltyBotDriver } from "./bot-driver";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
-import type { ActorDriver, ActorReducer, RoomActorDeps } from "./room-actor";
+import type { ActorDriver, ActorReducer, RoomActorDeps, SignalSink } from "./room-actor";
 import { defaultRoomMeter } from "./room-metrics";
 import { royaltyReducer } from "./royalty-reducer";
 import { tictactoeReducer } from "./tictactoe-reducer";
@@ -29,6 +29,14 @@ export type RegistryDeps = {
 export type ResolvedRoom = { actor: RoomActor; row: RoomRow };
 
 const actors = new Map<string, RoomActor>();
+
+let signalSink: SignalSink | undefined;
+
+// Where every Room created from now on sends its game signals (beyond
+// metrics). The app sets it once at startup, like `observeActiveRooms`.
+export function setSignalSink(sink: SignalSink | undefined): void {
+  signalSink = sink;
+}
 
 export async function getOrCreateActorBySlug(
   slug: string,
@@ -65,6 +73,10 @@ export async function getOrCreateActorBySlug(
 
   if (runtime.driver !== undefined) {
     actorDeps.driver = runtime.driver;
+  }
+
+  if (signalSink !== undefined) {
+    actorDeps.signalSink = signalSink;
   }
 
   if (deps.now !== undefined) {

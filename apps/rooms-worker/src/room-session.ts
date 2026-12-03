@@ -1,7 +1,7 @@
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { ROYALTY_QUEUE_CAP } from "@projects/room-protocol/limits";
 import type { ActorIntent } from "@projects/room-server/room-actor";
-import type { RoomReducer } from "@projects/room-server/types";
+import type { GameSignal, RoomReducer } from "@projects/room-server/types";
 
 // The pure half of a Room hosted in a Durable Object: guest identity and one
 // reducer step. The Durable Object owns sockets and storage; everything here
@@ -32,7 +32,13 @@ export async function guestPlayerId(secret: string): Promise<string> {
 }
 
 export type RoomStep<TState> =
-  | { ok: true; state: TState; events: Array<EventEnvelope>; nextPosition: number }
+  | {
+      ok: true;
+      state: TState;
+      events: Array<EventEnvelope>;
+      nextPosition: number;
+      signals: Array<GameSignal>;
+    }
   | { ok: false; rejection: EventEnvelope };
 
 // Runs one intent through the reducer and stamps each durable event with the
@@ -66,7 +72,19 @@ export function stepRoom<TState>(
     }
   }
 
-  return { ok: true, state: result.state, events, nextPosition: position };
+  return {
+    ok: true,
+    state: result.state,
+    events,
+    nextPosition: position,
+    signals: result.signals ?? [],
+  };
+}
+
+// The Room's name in analytics: its slug, or (for a Room founded before slugs
+// were stored) its Durable Object id.
+export function slugFor(room: { slug: string | null }, objectId: string): string {
+  return room.slug ?? objectId;
 }
 
 export function rejectionEnvelope(

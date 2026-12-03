@@ -43,3 +43,4 @@ configMapGenerator:
     files:
       - rooms.json=grafana/dashboards/rooms.json
       - tictactoe.json=grafana/dashboards/tictactoe.json
+      - royalty.json=grafana/dashboards/royalty.json

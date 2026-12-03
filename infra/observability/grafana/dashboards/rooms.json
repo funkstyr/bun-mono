@@ -866,6 +866,13 @@
       "url": "/d/projects-tictactoe/tic-tac-toe",
       "icon": "dashboard",
       "keepTime": true
+    },
+    {
+      "title": "Royalty play",
+      "type": "link",
+      "url": "/d/projects-royalty/royalty",
+      "icon": "dashboard",
+      "keepTime": true
     }
   ]
 }

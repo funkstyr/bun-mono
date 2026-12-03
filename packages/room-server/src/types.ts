@@ -5,6 +5,8 @@ import type * as roomSchema from "@projects/db/schema/room";
 import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 
+import type { RoyaltySignal } from "./royalty-signals";
+
 // The drizzle client shape the room server talks to: the app's real schema
 // (auth + room tables). Both `@projects/db`'s singleton and the per-test temp
 // databases are built from exactly these schema modules.
@@ -53,7 +55,8 @@ export type ReducerContext = {
 // label), e.g. "x_won" | "o_won" | "draw" for tic-tac-toe.
 export type GameSignal =
   | { kind: "game_started" }
-  | { kind: "game_finished"; outcome: string; moves: number; durationMs: number };
+  | { kind: "game_finished"; outcome: string; moves: number; durationMs: number }
+  | RoyaltySignal;
 
 export type ReducerResult<TState, TEvent> =
   | { ok: true; state: TState; emit: Array<TEvent>; signals?: Array<GameSignal> }

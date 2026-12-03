@@ -4,6 +4,10 @@ name: Deploy rooms worker
 # passes on main, so the Worker and the Pages site move to a new Room protocol
 # together. Needs repo secrets CLOUDFLARE_API_TOKEN (Workers Scripts: Edit) and
 # CLOUDFLARE_ACCOUNT_ID; without them the job skips instead of failing.
+# The Worker binds the R2 bucket `royalty-games` (Game archives), so the token
+# also needs Workers R2 Storage: Edit, and the bucket must exist before the first
+# deploy that carries the binding (`bunx wrangler r2 bucket create royalty-games`),
+# or the deploy fails. Analytics Engine datasets need no setup.
 
 on:
   workflow_run:

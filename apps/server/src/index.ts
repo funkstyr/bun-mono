@@ -24,7 +24,11 @@ import { createContext } from "@projects/api/context";
 import { appRouter } from "@projects/api/routers/index";
 import { auth } from "@projects/auth";
 import { env } from "@projects/env/server";
-import { iterateActors, observeActiveRooms } from "@projects/room-server/room-registry";
+import {
+  iterateActors,
+  observeActiveRooms,
+  setSignalSink,
+} from "@projects/room-server/room-registry";
 import { startTtlSweeper } from "@projects/room-server/ttl";
 import {
   authoriseRoomUpgrade,
@@ -35,9 +39,14 @@ import {
 } from "@projects/room-server/ws-upgrade";
 import type { RoomUpgradeContext, WsClose, WsSend } from "@projects/room-server/ws-upgrade";
 
+import { royaltyArchiveSink } from "./royalty-archive-sink";
 import { shutdownTelemetry, telemetryEnabled } from "./telemetry";
 
 const { upgradeWebSocket, websocket } = createBunWebSocket<ServerWebSocket<RoomUpgradeContext>>();
+
+if (env.ROYALTY_ARCHIVE_DIR !== undefined) {
+  setSignalSink(royaltyArchiveSink(env.ROYALTY_ARCHIVE_DIR));
+}
 
 const app = new Hono();
 

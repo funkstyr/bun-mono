@@ -17,6 +17,12 @@
       { "name": "LOBBY", "class_name": "LobbyObject" },
     ],
   },
+  // Royalty play analytics: one data point per human move and per Seat per
+  // Game (layout in src/analytics-writer.ts). Created on first write.
+  "analytics_engine_datasets": [{ "binding": "ROYALTY_ANALYTICS", "dataset": "royalty_play" }],
+  // One JSON archive per finished Royalty Game. Create before deploying:
+  // `wrangler r2 bucket create royalty-games`.
+  "r2_buckets": [{ "binding": "GAME_ARCHIVE", "bucket_name": "royalty-games" }],
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["RoomObject"] },
     { "tag": "v2", "new_sqlite_classes": ["LobbyObject"] },

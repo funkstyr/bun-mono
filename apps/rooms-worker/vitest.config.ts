@@ -9,7 +9,13 @@ import { nodePreset } from "@projects/config/vitest";
 export default mergeConfig(nodePreset(), {
   test: {
     projects: [
-      { test: { name: "unit", environment: "node", include: ["src/**/*.test.ts"] } },
+      {
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
+        },
+      },
       {
         test: {
           name: "runtime",

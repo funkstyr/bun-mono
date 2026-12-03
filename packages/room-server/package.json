@@ -24,6 +24,10 @@
       "types": "./dist/royalty-reducer.d.ts",
       "import": "./dist/royalty-reducer.js"
     },
+    "./royalty-archive": {
+      "types": "./dist/royalty-archive.d.ts",
+      "import": "./dist/royalty-archive.js"
+    },
     "./bot-driver": {
       "types": "./dist/bot-driver.d.ts",
       "import": "./dist/bot-driver.js"
@@ -90,13 +94,17 @@
   "unexported": [
     "src/_metrics-test-utils.ts",
     "src/_room-actor-test-utils.ts",
+    "src/_royalty-test-utils.ts",
     "src/_test-utils.ts",
     "src/actor-clock.ts",
     "src/auth-revalidate.ts",
     "src/driver-loop.ts",
     "src/room-metrics.ts",
+    "src/royalty-metrics.ts",
     "src/royalty-moves.ts",
+    "src/royalty-play-log.ts",
     "src/royalty-seating.ts",
+    "src/royalty-signals.ts",
     "src/royalty-table.ts",
     "src/royalty-types.ts",
     "src/send-rate-limit.ts"

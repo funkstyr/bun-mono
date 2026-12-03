@@ -16,7 +16,9 @@ import type { GameState, Seat } from "@projects/royalty/engine";
 import { allBotOccupancy } from "@projects/royalty/seat-occupancy";
 
 import { botMove, humanMove } from "./royalty-moves";
+import { emptyPlayLog, foldPlayLog } from "./royalty-play-log";
 import { claim, release, seatAtNextDeal, start } from "./royalty-seating";
+import { royaltySignals } from "./royalty-signals";
 import { royaltyTable } from "./royalty-table";
 import { eventBase } from "./royalty-types";
 import type {
@@ -49,6 +51,7 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
       gameNumber: 0,
       game: null,
       rotation: null,
+      playLog: emptyPlayLog(allBotOccupancy()),
     };
   },
 
@@ -56,35 +59,22 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
     let next = state;
 
     for (const event of durableEvents) {
-      next = replay(next, event);
+      next = logged(next, replay(next, event), [event]);
     }
 
     return next;
   },
 
   handle(state, intent, ctx): RoyaltyResult {
-    switch (intent.kind) {
-      case "royalty.bot_tick": {
-        const tick = intent.payload;
+    const result = dispatch(state, intent, ctx);
 
-        return tick.action === "deal" ? deal(state, tick.seed, ctx) : botMove(state, tick, ctx);
-      }
-
-      case "royalty.play_hand":
-        return humanMove(state, intent.payload, ctx);
-      case "royalty.pass":
-        return humanMove(state, "pass", ctx);
-      case "royalty.claim_seat":
-        return claim(state, ctx);
-      case "royalty.release_seat":
-        return release(state, ctx.fromUserId, ctx.fromUserId, ctx);
-      case "royalty.vacate":
-        return release(state, intent.payload.userId, null, ctx);
-      case "royalty.start":
-        return start(state, ctx);
-      default:
-        return { ok: false, reason: unsupported(intent) };
+    if (!result.ok) {
+      return result;
     }
+
+    const next = logged(state, result.state, result.emit);
+
+    return { ...result, state: next, signals: royaltySignals(state, next) };
   },
 
   vacateIntent: (userId, intentId): RoyaltyIntent => ({
@@ -113,6 +103,46 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
     return { ...event, payload: wire };
   },
 };
+
+function dispatch(state: RoyaltyState, intent: RoyaltyIntent, ctx: ReducerContext): RoyaltyResult {
+  switch (intent.kind) {
+    case "royalty.bot_tick": {
+      const tick = intent.payload;
+
+      return tick.action === "deal" ? deal(state, tick.seed, ctx) : botMove(state, tick, ctx);
+    }
+
+    case "royalty.play_hand":
+      return humanMove(state, intent.payload, ctx);
+    case "royalty.pass":
+      return humanMove(state, "pass", ctx);
+    case "royalty.claim_seat":
+      return claim(state, ctx);
+    case "royalty.release_seat":
+      return release(state, ctx.fromUserId, ctx.fromUserId, ctx);
+    case "royalty.vacate":
+      return release(state, intent.payload.userId, null, ctx);
+    case "royalty.start":
+      return start(state, ctx);
+    default:
+      return { ok: false, reason: unsupported(intent) };
+  }
+}
+
+// Folds a step's events into the play log, against the Game as it was before.
+function logged(
+  before: RoyaltyState,
+  after: RoyaltyState,
+  events: ReadonlyArray<KnownEvent>,
+): RoyaltyState {
+  let playLog = before.playLog;
+
+  for (const event of events) {
+    playLog = foldPlayLog(playLog, event, before.game);
+  }
+
+  return { ...after, playLog };
+}
 
 function deal(state: RoyaltyState, seed: number, ctx: ReducerContext): RoyaltyResult {
   if (state.game !== null && !gameIsOver(state.game)) {
