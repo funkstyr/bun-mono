@@ -14,7 +14,8 @@ tests/
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
 ├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts; guests.ts helpers
 ├── tic-tac-toe/    # happy-path.spec.ts
-└── workout-timer/  # happy-path.spec.ts
+├── workout-timer/  # happy-path.spec.ts
+└── a11y.ts         # expectNoSeriousA11yViolations: axe scan helper
 web-tests/
 ├── users.ts        # newUser (unique per call), open (waits for hydration), signUp, signIn
 ├── auth.spec.ts    # sign up → sign out → sign in
@@ -24,6 +25,8 @@ web-stack.ts        # webServer entries + env for the `web` project
 ```
 
 Specs find controls by role and name ("Create set", "Active Seconds", `radio` "Easy", the `listbox` "Your hand"): when a control is renamed for the ui-sdk agent bridge, update the spec in the same change.
+
+Each spec calls `expectNoSeriousA11yViolations(page, "<screen>")` at its key screens (after content renders; dialogs while open). It fails on serious/critical axe violations. Fix the UI; if a fix is out of scope, pass `exclude: [{ rule, selector, reason }]` for that one node with a follow-up issue in the reason, never a whole rule.
 
 ## Commands
 

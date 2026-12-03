@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { expectNoSeriousA11yViolations } from "../a11y";
+
 test("plays a full game until a terminal state is rendered", async ({ page }) => {
   await page.goto("tic-tac-toe");
 
@@ -10,6 +12,7 @@ test("plays a full game until a terminal state is rendered", async ({ page }) =>
 
   const emptyCells = page.getByLabel(/^Cell \d+, empty$/);
   await expect(emptyCells).toHaveCount(9);
+  await expectNoSeriousA11yViolations(page, "tic-tac-toe: empty board");
 
   const endBanner = page.getByText(/You won!|AI wins|Draw/);
   const yourTurn = page.getByText("Your turn", { exact: true });
@@ -40,4 +43,5 @@ test("plays a full game until a terminal state is rendered", async ({ page }) =>
   }
 
   await expect(endBanner).toBeVisible();
+  await expectNoSeriousA11yViolations(page, "tic-tac-toe: finished game");
 });
