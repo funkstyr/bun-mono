@@ -23,7 +23,10 @@ src/
 ├── workout/                          # Workout editor, slot rows, nested set picker
 ├── set-editor/                       # Set/round editor dialog
 │   ├── editor-sheet.tsx, duration-fields.tsx, validators.ts
-└── runner/
+├── styles.css                        # Tailwind @source + CSS vars (exported as ./styles.css)
+└── runner/                           # Running a set or workout
+    ├── runner-host.tsx, runner-view.tsx   # Host loads the saved set/workout; view runs it (mute, sequence)
+    ├── active-view.tsx, complete-view.tsx # In-progress and finished screens
     └── phase-helpers.ts
 ```
 

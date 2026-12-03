@@ -58,6 +58,10 @@ jobs:
       - name: Package exports
         run: bun check:exports
 
+      # Layout listings in apps/*/CLAUDE.md and packages/*/CLAUDE.md vs. the files.
+      - name: CLAUDE.md listings
+        run: bun check:claude-md
+
       - name: DB schema drift
         run: bun db:check
 

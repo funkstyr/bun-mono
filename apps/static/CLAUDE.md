@@ -8,6 +8,7 @@ Standalone Vite SPA that hosts the game/timer packages (`royalty`, `tic-tac-toe`
 src/
 ├── main.tsx                # Vite entry
 ├── routeTree.gen.ts        # GENERATED — do not edit
+├── index.css               # Tailwind entry: imports each package's styles.css
 ├── routes/                 # File-based routes (royalty.*, tic-tac-toe.*, timer)
 └── components/             # PWA update prompt, header, tic-tac-toe guest-Room host
 ```
