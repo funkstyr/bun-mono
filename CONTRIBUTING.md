@@ -32,6 +32,21 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
 
 5. **Open a PR** using the template. Link the issue with `Closes #N`. The `CI / check` job must be green before merge; PRs are squash-merged.
 
+## Dependency advisories
+
+CI runs `bun deps:audit` (`bun audit` at `--audit-level=high`) and fails on any high or critical advisory. To resolve one, upgrade: bump the version in the root `package.json` → `workspaces.catalog` and run `bun install`, or run `bun audit fix` for a transitive dependency. When no fixed version can be reached (say a dependency pins the vulnerable one), accept the advisory in [`audit-ignore.json`](audit-ignore.json) with its id and why it is safe:
+
+```json
+[
+  {
+    "id": "GHSA-xxxx-xxxx-xxxx",
+    "reason": "Only reachable from the local dev server; drop once <dep> upgrades."
+  }
+]
+```
+
+An entry without a reason fails the check. Remove the entry once the fix lands.
+
 ## Commit messages
 
 [Conventional Commits](https://www.conventionalcommits.org/): `type(scope)?: subject`, e.g. `feat(royalty): join the queue behind a full table`.
