@@ -68,6 +68,7 @@
   "dependencies": {
     "@opentelemetry/api": "catalog:",
     "@projects/core-ui": "workspace:*",
+    "@projects/local-store": "workspace:*",
     "@projects/room-client": "workspace:*",
     "@projects/room-protocol": "workspace:*",
     "arktype": "catalog:"
@@ -92,9 +93,11 @@
   "unexported": [
     "src/bot-pacing.ts",
     "src/end-game-overlay.tsx",
+    "src/legacy-storage.ts",
     "src/play-log.tsx",
     "src/rules-modal.tsx",
     "src/scoring.ts",
+    "src/session-codec.ts",
     "src/session-moves.ts",
     "src/session-summary-modal.tsx",
     "src/storage.ts",

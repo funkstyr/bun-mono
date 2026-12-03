@@ -47,8 +47,10 @@
   },
   "dependencies": {
     "@projects/core-ui": "workspace:*",
+    "@projects/local-store": "workspace:*",
     "@projects/room-client": "workspace:*",
-    "@projects/room-protocol": "workspace:*"
+    "@projects/room-protocol": "workspace:*",
+    "arktype": "catalog:"
   },
   "devDependencies": {
     "@projects/config": "workspace:*",
@@ -71,6 +73,7 @@
     "src/cell-keys.ts",
     "src/difficulty-selector.tsx",
     "src/game.tsx",
+    "src/legacy-storage.ts",
     "src/side-selector.tsx",
     "src/storage.ts"
   ]

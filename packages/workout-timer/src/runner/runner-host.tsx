@@ -4,7 +4,7 @@ import { toast } from "@projects/core-ui/toast";
 
 import type { SavedSet, SavedWorkout } from "../schemas";
 import type { TimerAppNavigate } from "../timer-app";
-import { useTimers, useWorkouts } from "../use-timers";
+import { useTimers, useWorkouts } from "../timer-store";
 import { RunnerView } from "./runner-view";
 
 export type RunnerHostProps = {

@@ -8,7 +8,7 @@ import { toast } from "@projects/core-ui/toast";
 import { formatMmSs } from "../format";
 import type { SavedSet } from "../schemas";
 import type { TimerAppNavigate } from "../timer-app";
-import { deleteSet, duplicateSet, restoreSet, useTimers, useWorkouts } from "../use-timers";
+import { deleteSet, duplicateSet, restoreSet, useTimers, useWorkouts } from "../timer-store";
 import { SavedItemCard } from "./saved-item-card";
 
 export function SetsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {

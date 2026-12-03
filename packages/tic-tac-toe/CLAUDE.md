@@ -8,7 +8,8 @@ Tic-tac-toe: pure engine + React UI + bot + persistence. Consumed by `apps/web` 
 src/
 ├── engine.ts, engine.test.ts        # Pure game engine
 ├── use-game.ts, use-game.test.ts    # React hook bridging engine ↔ UI
-├── storage.ts                       # Persistence
+├── storage.ts, storage.test.ts      # Persistence: TanStack DB collections (scores per Difficulty, last side) via @projects/local-store
+├── legacy-storage.ts                # Reads the pre-collections keys (tic-tac-toe:stats, tic-tac-toe:side) for the one-time migration
 ├── game.tsx                         # Solo game vs the bot
 ├── board-cell.tsx                   # One board cell (shared by solo and Room)
 ├── cell-keys.ts                     # Stable React keys for the nine cells
@@ -40,6 +41,7 @@ src/
 ## Conventions
 
 - **Engine is pure** — same rule as `@projects/royalty`. Tests must run without jsdom.
+- **Saves follow ADR 0008** via `@projects/local-store`: `tic-tac-toe:scores` (one row per Difficulty) and `tic-tac-toe:settings` (the `side` row), arktype-checked on load. On first load `createTicTacToeStore` moves the old `tic-tac-toe:stats` / `tic-tac-toe:side` keys in and removes them. `storage.ts` keeps its function API (`readStats`, `writeStats`, `readLastUsedSide`, `persistSide`); never write those keys by hand.
 - `react`, `react-dom`, `tailwindcss` are peerDependencies.
 - Controls are ui-sdk via `core-ui` (`segmented-control`, `button`). Cell names carry their mark ("Cell 5, X"), so an agent reads the board from the cells; keep that shape (e2e matches it too).
 - The package never reads env: each app binds the Room host from its own env (`apps/web/src/components/rooms/room-endpoint.ts`, `apps/static/src/components/rooms/guest-rooms.ts`) and passes it to `useTicTacToeSocket`.

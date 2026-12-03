@@ -15,7 +15,7 @@ import { FieldError } from "../form/field-error";
 import { NameTextField } from "../form/name-text-field";
 import { NumberField } from "../form/number-field";
 import type { SetConfig } from "../schemas";
-import { createSet, updateSet } from "../use-timers";
+import { createSet, updateSet } from "../timer-store";
 import { DurationFieldset, DurationPart } from "./duration-fields";
 import {
   composedActiveError,

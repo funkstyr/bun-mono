@@ -441,6 +441,7 @@
       "dependencies": {
         "@opentelemetry/api": "catalog:",
         "@projects/core-ui": "workspace:*",
+        "@projects/local-store": "workspace:*",
         "@projects/room-client": "workspace:*",
         "@projects/room-protocol": "workspace:*",
         "arktype": "catalog:",
@@ -468,8 +469,10 @@
       "version": "0.0.0",
       "dependencies": {
         "@projects/core-ui": "workspace:*",
+        "@projects/local-store": "workspace:*",
         "@projects/room-client": "workspace:*",
         "@projects/room-protocol": "workspace:*",
+        "arktype": "catalog:",
       },
       "devDependencies": {
         "@projects/config": "workspace:*",
@@ -497,6 +500,7 @@
         "@dnd-kit/utilities": "^3.2.2",
         "@formkit/auto-animate": "^0.11.0",
         "@projects/core-ui": "workspace:*",
+        "@projects/local-store": "workspace:*",
         "@tanstack/react-form": "^1.33.6",
         "arktype": "catalog:",
       },

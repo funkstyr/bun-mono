@@ -5,7 +5,7 @@ import { Skeleton } from "@projects/core-ui/skeleton";
 import { useIsClient } from "@projects/core-ui/use-is-client";
 import { TimerApp } from "@projects/workout-timer/timer-app";
 import type { TimerKind, TimerView } from "@projects/workout-timer/timer-app";
-import { useTimers, useWorkouts } from "@projects/workout-timer/use-timers";
+import { useTimers, useWorkouts } from "@projects/workout-timer/timer-store";
 
 import type { TimerSearch } from "./timer-search";
 import { useDocumentTitle } from "./use-document-title";

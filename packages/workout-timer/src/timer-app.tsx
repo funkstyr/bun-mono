@@ -4,7 +4,7 @@ import { ListView } from "./list/list-view";
 import { RunnerHost, WorkoutRunnerHost } from "./runner/runner-host";
 import { EditorSheet } from "./set-editor/editor-sheet";
 import type { EditorInitialValues } from "./set-editor/editor-sheet";
-import { useTimers } from "./use-timers";
+import { useTimers } from "./timer-store";
 import { WorkoutEditor } from "./workout/workout-editor";
 
 export type TimerView = "list" | "edit" | "run";

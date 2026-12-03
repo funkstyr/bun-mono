@@ -33,7 +33,7 @@ import { NumberField } from "../form/number-field";
 import { nameSchema, prepSecSchema, repeatsSchema } from "../schemas";
 import type { SavedSet, Slot } from "../schemas";
 import type { TimerAppNavigate } from "../timer-app";
-import { createWorkout, updateWorkout, useTimers, useWorkouts } from "../use-timers";
+import { createWorkout, updateWorkout, useTimers, useWorkouts } from "../timer-store";
 import { SetPicker } from "./set-picker";
 import { newSlotDraft, slotsToDraft } from "./slot-draft";
 import type { SlotDraft } from "./slot-draft";

@@ -14,7 +14,7 @@ import {
   restoreWorkout,
   useTimers,
   useWorkouts,
-} from "../use-timers";
+} from "../timer-store";
 import { SavedItemCard } from "./saved-item-card";
 
 export function WorkoutsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {

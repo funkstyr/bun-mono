@@ -13,7 +13,9 @@ src/
 ├── use-game-helpers.ts                   # HookState, PassEvent, new sessions, tribute-bundle helpers
 ├── bot-pacing.ts                         # Pure: nextBotStep(session) → { delay, advance }: bot moves, scoring, closing tribute
 ├── session-moves.ts                      # Pure: restartSession, endSession
-├── storage.ts, storage.test.ts           # Persistence
+├── storage.ts, storage.test.ts           # Persistence: TanStack DB collections (lifetime, Session in progress) via @projects/local-store
+├── session-codec.ts                      # Session ↔ stored JSON (Set ↔ array) + arktype Session schema
+├── legacy-storage.ts                     # Reads the pre-collections royalty:v1 blob for the one-time migration
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
 ├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand
 ├── use-royalty-socket.ts                 # Room socket hook (on `@projects/room-client`): latest Table + claim/release/start/play/pass
@@ -55,6 +57,7 @@ src/
 
 - **`applyPlay` is the rules gate.** It reclassifies the played cards and refuses a Hand whose declared type doesn't match, cards not held, one that doesn't beat the top, a pass on a lead, or a move out of turn. Every caller (solo hook, bots, Room reducer, event replay) goes through it, so never apply a move any other way.
 - **Engine is pure** — no React, no DOM, no I/O. Tests must run without jsdom.
+- **Saves follow ADR 0008** via `@projects/local-store`: `royalty:lifetime` (the `lifetime` row) and `royalty:session` (the `current` row, absent between Sessions), arktype-checked on load: a Session that fails `sessionSchema` loads as none, lifetime is kept. On first load `createRoyaltyStore` moves the old `royalty:v1` blob in (schemaVersion 1 only, as before) and removes it. A change to `GameState`/`SessionBlob` needs `session-codec.ts`'s schema updated, or saved Sessions stop loading.
 - **React glue lives in hooks** (`use-game.ts`) — UI components stay dumb.
 - **Card primitives** in `src/card/` are reusable across games — extend rather than fork.
 - `react`, `react-dom`, `tailwindcss` are peerDependencies.
