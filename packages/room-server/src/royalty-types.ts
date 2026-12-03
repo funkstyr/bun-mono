@@ -17,6 +17,7 @@ import type {
 import type { GameState } from "@projects/royalty/engine";
 import type { Occupancy, Rotation } from "@projects/royalty/seat-occupancy";
 
+import type { PlayLog } from "./royalty-play-log";
 import type { ReducerContext, ReducerResult } from "./types";
 
 type Intent<K extends string, P> = IntentEnvelope & { kind: K; payload: P };
@@ -66,6 +67,8 @@ export type RoyaltyState = {
   gameNumber: number;
   game: GameState | null;
   rotation: (Rotation & { gameNumber: number }) | null;
+  // The current Game as it happened, for analytics and the Game archive.
+  playLog: PlayLog;
 };
 
 export type RoyaltyResult = ReducerResult<RoyaltyState, RoyaltyEvent>;

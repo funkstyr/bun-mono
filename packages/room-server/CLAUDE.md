@@ -15,6 +15,7 @@ src/
 ├── chat-reducer.ts            # Reducer for the "chat" Room kind
 ├── royalty-reducer.ts         # Reducer for the "royalty" Room kind: intent dispatch, deal, replay, seed redaction
 ├── royalty-types.ts           # Royalty intents/events/state + eventBase
+├── royalty-play-log.ts        # The current Game as it happened (dealt seating, moves, vacates): one fold for live steps and rehydrate
 ├── royalty-moves.ts           # Bot and Player moves through the engine (Seat from the sender, never the wire)
 ├── royalty-seating.ts         # Lobby start, Seat claim/release/vacate, queued Players seated at the deal
 ├── royalty-table.ts           # Per-recipient Royalty Table (royalty.state_snapshot payload)
@@ -30,7 +31,8 @@ src/
 ├── slug.ts                    # Opaque 10-char Room slugs
 ├── types.ts                   # RoomServerDb, RoomReducer, Connection, etc.
 └── _test-utils.ts, _room-actor-test-utils.ts,
-    _metrics-test-utils.ts     # Temp-DB, actor and in-memory meter harnesses for tests
+    _metrics-test-utils.ts,
+    _royalty-test-utils.ts     # Temp-DB, actor, in-memory meter and hand-driven Royalty table harnesses for tests
 ```
 
 Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
