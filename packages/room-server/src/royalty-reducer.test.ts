@@ -12,8 +12,8 @@ import type { ReducerContext } from "./types";
 
 const SEED = 1234;
 
-function ctx(): ReducerContext {
-  return { now: () => 100, nextEventId: makeIdCounter(), fromUserId: "system" };
+function ctx(fromUserId = "system"): ReducerContext {
+  return { now: () => 100, nextEventId: makeIdCounter(), fromUserId };
 }
 
 function tick(payload: RoyaltyIntent["payload"], intentId = "t-1"): RoyaltyIntent {
@@ -182,7 +182,7 @@ describe("royaltyReducer — bot plays", () => {
       ctx(),
     );
 
-    expect(result).toEqual({ ok: false, reason: "illegal_move" });
+    expect(result).toEqual({ ok: false, reason: "cannot_pass_lead" });
   });
 
   it("a pass after a play emits passed", () => {

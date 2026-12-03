@@ -1,0 +1,99 @@
+import type { ListingStatus, Visibility } from "./room-session";
+import type { PendingVacate } from "./room-timers";
+
+export type Founding = {
+  creatorId: string;
+  kind: string;
+  slug: string;
+  visibility: Visibility;
+};
+
+type TimerKey = "driver_at" | "refresh_at";
+
+// The SQLite tables behind one RoomObject. `meta` holds the founding facts
+// (`creator`, `kind`, `slug`, `visibility`), what the Lobby was last told
+// (`listing`) and two timers: the driver's next tick (`driver_at`) and the
+// Listing's next refresh (`refresh_at`). `event` is the durable log;
+// `vacate` lists Seats to free once their grace runs out.
+export class RoomStore {
+  private readonly sql: SqlStorage;
+
+  constructor(sql: SqlStorage) {
+    this.sql = sql;
+  }
+
+  migrate(): void {
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS event (position INTEGER PRIMARY KEY, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS vacate (user_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+    `);
+  }
+
+  meta(): Map<string, string> {
+    const rows = this.sql.exec<{ key: string; value: string }>("SELECT key, value FROM meta");
+
+    return new Map(rows.toArray().map((row) => [row.key, row.value]));
+  }
+
+  found({ creatorId, kind, slug, visibility }: Founding): void {
+    this.sql.exec(
+      "INSERT INTO meta (key, value) VALUES ('creator', ?), ('kind', ?), ('slug', ?), ('visibility', ?)",
+      creatorId,
+      kind,
+      slug,
+      visibility,
+    );
+  }
+
+  events(): Array<{ position: number; body: string }> {
+    return this.sql
+      .exec<{ position: number; body: string }>(
+        "SELECT position, body FROM event ORDER BY position",
+      )
+      .toArray();
+  }
+
+  appendEvent(position: number, body: string): void {
+    this.sql.exec("INSERT INTO event (position, body) VALUES (?, ?)", position, body);
+  }
+
+  listing(): ListingStatus {
+    return this.meta().get("listing") === "listed" ? "listed" : "delisted";
+  }
+
+  setListing(status: ListingStatus): void {
+    this.sql.exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('listing', ?)", status);
+  }
+
+  timer(key: TimerKey): number | null {
+    const value = this.meta().get(key);
+
+    return value === undefined ? null : Number(value);
+  }
+
+  setTimer(key: TimerKey, at: number | null): void {
+    if (at === null) {
+      this.sql.exec("DELETE FROM meta WHERE key = ?", key);
+
+      return;
+    }
+
+    this.sql.exec("INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", key, String(at));
+  }
+
+  vacates(): Array<PendingVacate> {
+    return this.sql
+      .exec<{ user_id: string; at: number }>("SELECT user_id, at FROM vacate")
+      .toArray()
+      .map((row) => ({ userId: row.user_id, at: row.at }));
+  }
+
+  scheduleVacate(userId: string, at: number): void {
+    this.sql.exec("INSERT OR REPLACE INTO vacate (user_id, at) VALUES (?, ?)", userId, at);
+  }
+
+  cancelVacate(userId: string): void {
+    this.sql.exec("DELETE FROM vacate WHERE user_id = ?", userId);
+  }
+}

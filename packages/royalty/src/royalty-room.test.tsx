@@ -1,10 +1,21 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { createAgent } from "@projects/core-ui/ui-agent";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
+import type { Card } from "./engine";
 import { RoyaltyRoom } from "./royalty-room";
+
+function noActions() {
+  return {
+    onClaim: vi.fn<() => void>(),
+    onRelease: vi.fn<() => void>(),
+    onStart: vi.fn<() => void>(),
+    onPlay: vi.fn<(cards: ReadonlyArray<Card>) => void>(),
+    onPass: vi.fn<() => void>(),
+  };
+}
 
 const agent = createAgent();
 
@@ -49,7 +60,7 @@ function meters() {
 }
 
 test("an agent reads all four seats' card counts and whose turn it is", async () => {
-  render(<RoyaltyRoom table={table()} connection="open" />);
+  render(<RoyaltyRoom table={table()} connection="open" {...noActions()} />);
 
   await screen.findByText("Game 3");
 
@@ -62,7 +73,7 @@ test("an agent reads all four seats' card counts and whose turn it is", async ()
 });
 
 test("shows the hand to beat and the play log", async () => {
-  render(<RoyaltyRoom table={table()} connection="open" />);
+  render(<RoyaltyRoom table={table()} connection="open" {...noActions()} />);
 
   expect(await screen.findByText("Top — Seat 0")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Play log/ }).textContent).toContain("(2)");
@@ -75,7 +86,7 @@ test("names each seat's Title once a Game is decided", async () => {
     titles: { 0: "king", 1: "queen", 2: "third", 3: "joker" },
   });
 
-  render(<RoyaltyRoom table={decided} connection="open" />);
+  render(<RoyaltyRoom table={decided} connection="open" {...noActions()} />);
 
   await screen.findByText("Game 3");
 
@@ -88,18 +99,104 @@ test("names each seat's Title once a Game is decided", async () => {
   expect(screen.getByText("Next Game starting…")).toBeTruthy();
 });
 
-test("waits for the table before the first snapshot or deal", () => {
-  const { rerender } = render(<RoyaltyRoom table={null} connection="connecting" />);
+test("waits for the table, then shows the lobby until the first deal", () => {
+  const { rerender } = render(
+    <RoyaltyRoom table={null} connection="connecting" {...noActions()} />,
+  );
 
   expect(screen.getByText("Connecting to the table…")).toBeTruthy();
 
-  rerender(<RoyaltyRoom table={table({ phase: "waiting", gameNumber: 0 })} connection="open" />);
+  rerender(
+    <RoyaltyRoom
+      table={table({ phase: "waiting", gameNumber: 0 })}
+      connection="open"
+      {...noActions()}
+    />,
+  );
 
-  expect(screen.getByText("Dealing the first Game…")).toBeTruthy();
+  expect(screen.getByText(/Waiting in the lobby/)).toBeTruthy();
 });
 
 test("says so when the connection drops", () => {
-  render(<RoyaltyRoom table={table()} connection="closed" />);
+  render(<RoyaltyRoom table={table()} connection="closed" {...noActions()} />);
 
   expect(screen.getByRole("status").textContent).toContain("Reconnecting");
+});
+
+const ME = { kind: "human", userId: "g-me" } as const;
+
+test("a spectator with an open bot Seat can take it", async () => {
+  const actions = noActions();
+
+  render(<RoyaltyRoom table={table()} connection="open" {...actions} />);
+
+  screen.getByRole("button", { name: "Take a seat" }).click();
+
+  expect(actions.onClaim).toHaveBeenCalledOnce();
+  expect(screen.getByText(/join from the next Game/)).toBeTruthy();
+});
+
+test("a queued Player can cancel, and can't claim twice", () => {
+  render(
+    <RoyaltyRoom table={table({ queued: true, waiting: 1 })} connection="open" {...noActions()} />,
+  );
+
+  expect(screen.queryByRole("button", { name: "Take a seat" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Cancel joining" })).toBeTruthy();
+});
+
+test("anyone in the lobby can deal the first Game", () => {
+  const actions = noActions();
+  const lobby = table({ phase: "waiting", gameNumber: 0, turn: null, top: null, log: [] });
+
+  render(<RoyaltyRoom table={lobby} connection="open" {...actions} />);
+
+  screen.getByRole("button", { name: "Deal the first Game" }).click();
+
+  expect(actions.onStart).toHaveBeenCalledOnce();
+});
+
+test("a seated Player sees their hand and plays a Hand that beats the top", async () => {
+  const actions = noActions();
+  const seats = table().seats;
+  const seatTwo = seats[2]!;
+
+  seats[2] = { ...seatTwo, occupant: ME };
+
+  const mine = table({
+    seats,
+    mySeat: 2,
+    myHand: [
+      { rank: 5, suit: "C" },
+      { rank: 9, suit: "S" },
+    ],
+  });
+
+  render(<RoyaltyRoom table={mine} connection="open" {...actions} />);
+
+  expect(screen.getByText("You")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Leave seat" })).toBeTruthy();
+
+  await screen.findByRole("listbox", { name: /Your hand/ });
+
+  const hand = agent.snapshot().find((entry) => entry.label?.startsWith("Your hand"));
+  // The 5 can't beat the 7 on top: Play stays off, so nothing is sent.
+  await agent.act({
+    steps: [
+      { ref: hand?.ref ?? "", action: "setValue", args: [["5C"]] },
+      { ref: "Play cards", action: "press" },
+    ],
+  });
+
+  expect(actions.onPlay).not.toHaveBeenCalled();
+
+  const result = await agent.act({
+    steps: [
+      { ref: hand?.ref ?? "", action: "setValue", args: [["9S"]] },
+      { ref: "Play cards", action: "press" },
+    ],
+  });
+
+  expect(result.error?.message).toBeUndefined();
+  expect(actions.onPlay).toHaveBeenCalledWith([{ rank: 9, suit: "S" }]);
 });

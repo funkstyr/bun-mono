@@ -13,7 +13,10 @@ src/
 ├── room-registry.ts           # Slug → actor lookup/creation (getOrCreateActorBySlug)
 ├── ws-upgrade.ts              # Bun WS upgrade + message routing into the actor
 ├── chat-reducer.ts            # Reducer for the "chat" Room kind
-├── royalty-reducer.ts         # Reducer for the "royalty" Room kind: wraps @projects/royalty/engine; replay; seed redaction
+├── royalty-reducer.ts         # Reducer for the "royalty" Room kind: intent dispatch, deal, replay, seed redaction
+├── royalty-types.ts           # Royalty intents/events/state + eventBase
+├── royalty-moves.ts           # Bot and Player moves through the engine (Seat from the sender, never the wire)
+├── royalty-seating.ts         # Lobby start, Seat claim/release/vacate, queued Players seated at the deal
 ├── royalty-table.ts           # Per-recipient Royalty Table (royalty.state_snapshot payload)
 ├── tictactoe-reducer.ts       # Reducer for the "tictactoe" Room kind: wraps @projects/tic-tac-toe/engine; X = creator, first other mover claims O; rematch swaps sides
 ├── bot-driver.ts              # RoomDriver choosing Royalty bot ticks at solo pace
@@ -32,7 +35,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 ## Subpath exports
 
-`./types`, `./slug`, `./chat-reducer`, `./member-presence`, `./room-actor`, `./room-actor-persistence`, `./room-registry`, `./ttl`, `./ws-upgrade`.
+`./types`, `./slug`, `./chat-reducer`, `./tictactoe-reducer`, `./royalty-reducer`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-actor-persistence`, `./room-registry`, `./ttl`, `./ws-upgrade`.
 
 ## Commands
 
@@ -47,6 +50,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 - **New Room kinds plug in as reducers** (`RoomReducer` in `types.ts`), following `chat-reducer.ts`, registered by kind in `room-registry.ts`. The actor stays kind-agnostic; redaction of private payloads (e.g. Royalty hands) is the reducer's job: `view` builds each recipient's state event (sent on attach and after every change), `redact` strips server-only fields (the Royalty deal seed) from events before any client sees them.
 - **Drivers feed a Room synthetic intents** (Royalty's bots) through the same reducer path, as `fromUserId: "system"`. They tick only while a connection is attached. Intents marked `systemOnlyIntent` in the protocol are rejected from connections (`system_only_intent`).
+- **Royalty Rooms open in a lobby.** Nothing is dealt until someone sends `royalty.start`, so friends can take Seats first. A claim between Games seats the Player at once; mid-Game it queues them for the next deal (nobody inherits a bot's hand). A release hands the Seat to a bot at once. Tribute is skipped in Rooms for now (#55): the King simply leads the next Game.
 - Reducer steps run under the actor's dispatch lock, so a driver tick and a Member intent never interleave.
 - Time is injected (`now: () => number`) everywhere; tests drive clocks, never sleep.
 - Tests run against real temp libsql databases built from the `@projects/db` schema, not mocks.

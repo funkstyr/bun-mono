@@ -7,8 +7,8 @@ import {
   guestRoomHost,
   guestRoomSocketOptions,
   publicGuestRoomSocketOptions,
-} from "@/components/tic-tac-toe/guest-rooms";
-import { RoomsUnavailable } from "@/components/tic-tac-toe/rooms-unavailable";
+} from "@/components/rooms/guest-rooms";
+import { RoomsUnavailable } from "@/components/rooms/rooms-unavailable";
 
 const roomSearchSchema = type({ "visibility?": "'public' | undefined" });
 

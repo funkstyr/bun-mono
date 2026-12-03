@@ -60,6 +60,15 @@ function latestTable(conn: CapturedConnection): StateSnapshotPayload {
   return stateSnapshotPayload.assert(last.payload);
 }
 
+// Alice (a Member) connects and starts the Room, closing its lobby.
+async function startRoom(actor: RoomActor): Promise<CapturedConnection> {
+  const host = makeConnection("c-host", "alice");
+  await actor.attach(host);
+  await actor.submit(host, { kind: "royalty.start", payload: {}, intentId: "start" });
+
+  return host;
+}
+
 async function runTicks(scheduler: ManualScheduler, count: number): Promise<void> {
   for (let i = 0; i < count; i++) {
     // eslint-disable-next-line no-await-in-loop -- ticks are sequential by design
@@ -79,7 +88,7 @@ async function runUntil(
 }
 
 describe("RoomActor — Royalty Room", () => {
-  it("a Spectator's first connect gets the Room snapshot, then a waiting Table, and queues the first deal", async () => {
+  it("a Spectator's first connect gets the Room snapshot and a waiting Table; the lobby deals nothing", async () => {
     const scheduler = makeManualScheduler();
     const actor = makeActor(scheduler);
     const anon = makeConnection("c-anon", null);
@@ -95,6 +104,16 @@ describe("RoomActor — Royalty Room", () => {
       "bot",
       "bot",
     ]);
+    expect(scheduler.pendingDelays()).toEqual([]);
+  });
+
+  it("starting the Room queues the first deal", async () => {
+    const scheduler = makeManualScheduler();
+    const actor = makeActor(scheduler);
+
+    const host = await startRoom(actor);
+
+    expect(eventsOfKind(host, "royalty.started")).toHaveLength(1);
     expect(scheduler.pendingDelays()).toEqual([0]);
   });
 
@@ -103,6 +122,7 @@ describe("RoomActor — Royalty Room", () => {
     const actor = makeActor(scheduler);
     const anon = makeConnection("c-anon", null);
     await actor.attach(anon);
+    await startRoom(actor);
 
     await scheduler.runNext();
 
@@ -113,8 +133,9 @@ describe("RoomActor — Royalty Room", () => {
     expect(latestTable(anon).seats.map((s) => s.cardCount)).toEqual([13, 13, 13, 13]);
 
     const rows = await testDb.select().from(roomEvent).where(eq(roomEvent.roomId, room.id));
-    expect(rows.map((r) => r.kind)).toEqual(["royalty.game_started"]);
-    expect(JSON.parse(rows[0]!.payload)).toHaveProperty("seed");
+    const startedRow = rows.find((r) => r.kind === "royalty.game_started");
+    expect(rows.map((r) => r.kind)).toContain("royalty.started");
+    expect(JSON.parse(startedRow!.payload)).toHaveProperty("seed");
   });
 
   it("bots then play at solo pace, each move broadcast with a fresh Table", async () => {
@@ -122,6 +143,7 @@ describe("RoomActor — Royalty Room", () => {
     const actor = makeActor(scheduler);
     const anon = makeConnection("c-anon", null);
     await actor.attach(anon);
+    await startRoom(actor);
     await scheduler.runNext();
 
     expect([BOT_PLAY_MS, BOT_PASS_MS]).toContain(scheduler.pendingDelays()[0]);
@@ -142,6 +164,7 @@ describe("RoomActor — Royalty Room", () => {
     const actor = makeActor(scheduler);
     const anon = makeConnection("c-anon", null);
     await actor.attach(anon);
+    await startRoom(actor);
 
     await runUntil(scheduler, anon, (c) => eventsOfKind(c, "royalty.game_ended").length > 0);
 
@@ -179,9 +202,11 @@ describe("RoomActor — Royalty Room", () => {
     const actor = makeActor(scheduler);
     const anon = makeConnection("c-anon", null);
     await actor.attach(anon);
+    const host = await startRoom(actor);
     await runTicks(scheduler, 3);
 
     await actor.detach(anon);
+    await actor.detach(host);
 
     expect(scheduler.pendingDelays()).toEqual([]);
 
@@ -197,9 +222,11 @@ describe("RoomActor — Royalty Room", () => {
     const first = makeActor(firstScheduler);
     const anon = makeConnection("c-anon", null);
     await first.attach(anon);
+    const host = await startRoom(first);
     await runTicks(firstScheduler, 9);
     const before = latestTable(anon);
     await first.detach(anon);
+    await first.detach(host);
 
     const secondScheduler = makeManualScheduler();
     const second = makeActor(secondScheduler);
@@ -217,6 +244,7 @@ describe("RoomActor — Royalty Room", () => {
     const scheduler = makeManualScheduler();
     const actor = makeActor(scheduler);
     await actor.attach(makeConnection("c-1", null));
+    await startRoom(actor);
     await scheduler.runNext();
 
     const late = makeConnection("c-2", null);

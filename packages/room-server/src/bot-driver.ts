@@ -1,21 +1,23 @@
 import { decide } from "@projects/royalty/bot";
 import { BETWEEN_GAMES_MS, BOT_PASS_MS, BOT_PLAY_MS, gameIsOver } from "@projects/royalty/engine";
 
-import type { RoyaltyIntent, RoyaltyState } from "./royalty-reducer";
+import type { RoyaltyBotTickIntent, RoyaltyIntent, RoyaltyState } from "./royalty-types";
 import type { DriverContext, DriverTick, RoomDriver } from "./types";
 
 // Deal seeds span the engine shuffle's 31-bit range.
 const SEED_RANGE = 2 ** 31;
 
-// Plays a Royalty Room's bot seats at solo Watch pace. Each tick is a
+// Plays a Royalty Room's bot seats at solo Watch pace, and skips human Seats
+// (their Players move for themselves). Each tick is a
 // synthetic `royalty.bot_tick` the reducer validates like any other intent,
 // so a bot can never make a move a human couldn't.
 export const royaltyBotDriver: RoomDriver<RoyaltyState, RoyaltyIntent> = {
   next(state, ctx) {
     const game = state.game;
 
+    // A Room waits in its lobby until someone starts it.
     if (game === null) {
-      return tick(0, { action: "deal", seed: seedFrom(ctx) }, ctx);
+      return state.started ? tick(0, { action: "deal", seed: seedFrom(ctx) }, ctx) : null;
     }
 
     if (gameIsOver(game)) {
@@ -45,7 +47,7 @@ export const royaltyBotDriver: RoomDriver<RoyaltyState, RoyaltyIntent> = {
 
 function tick(
   delayMs: number,
-  payload: RoyaltyIntent["payload"],
+  payload: RoyaltyBotTickIntent["payload"],
   ctx: DriverContext,
 ): DriverTick<RoyaltyIntent> {
   return { delayMs, intent: { kind: "royalty.bot_tick", payload, intentId: ctx.nextIntentId() } };

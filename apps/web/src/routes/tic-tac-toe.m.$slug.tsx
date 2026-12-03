@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { TicTacToeRoom } from "@projects/tic-tac-toe/tic-tac-toe-room";
 import { useTicTacToeSocket } from "@projects/tic-tac-toe/use-tictactoe-socket";
-import { currentRoomSocketOptions } from "@/components/tic-tac-toe/room-endpoint";
+import { currentRoomSocketOptions } from "@/components/rooms/room-endpoint";
 
 // Not auth-gated: anyone with the link watches live as a Spectator. Signed-in
 // visitors become Members, and the first one to move on O's turn plays O.

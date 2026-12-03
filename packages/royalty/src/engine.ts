@@ -589,8 +589,17 @@ export function applyPlay(state: GameState, seat: Seat, action: Action): GameSta
     };
   }
 
+  // The declared type is never trusted: the cards are classified again, so a
+  // mislabelled hand (a "bomb" of one card, a "pair" of different ranks) or a
+  // hand repeating a card can't reach the table from any caller.
+  const hand = classifyHand(action.hand.cards);
+
+  if (hand === null || hand.type !== action.hand.type) {
+    return state;
+  }
+
   const player = state.players[seat];
-  const playedCards = action.hand.cards;
+  const playedCards = hand.cards;
 
   for (const card of playedCards) {
     if (!player.hand.some((c) => sameCard(c, card))) {
@@ -598,7 +607,7 @@ export function applyPlay(state: GameState, seat: Seat, action: Action): GameSta
     }
   }
 
-  if (state.trick.top !== null && !beats(action.hand, state.trick.top)) {
+  if (state.trick.top !== null && !beats(hand, state.trick.top)) {
     return state;
   }
 
@@ -617,12 +626,12 @@ export function applyPlay(state: GameState, seat: Seat, action: Action): GameSta
     players,
     turn: seat,
     trick: {
-      top: action.hand,
+      top: hand,
       lastPlayer: seat,
       passedThisTrick: state.trick.passedThisTrick,
     },
     finishingOrder,
-    log: [...state.log, { tick: state.log.length, seat, action: "play", hand: action.hand }],
+    log: [...state.log, { tick: state.log.length, seat, action: "play", hand }],
   };
 
   const nextActor = findNextResponder(afterPlay, seat, afterPlay.trick.passedThisTrick, seat);

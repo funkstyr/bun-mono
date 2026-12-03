@@ -13,8 +13,11 @@ src/
 ├── use-game-helpers.ts
 ├── storage.ts, storage.test.ts           # Persistence
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
-├── royalty-room.tsx                      # Multiplayer shell: renders a server Table; the app owns the socket
-├── seat-occupancy.ts                     # Pure Slot/Occupancy model for multiplayer seats (bot or human)
+├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand
+├── use-royalty-socket.ts                 # Room socket hook: latest Table + claim/release/start/play/pass; the app picks the host
+├── room/seat-controls.tsx                # Take a seat / leave / cancel joining / deal the first Game
+├── seat-occupancy.ts                     # Pure Seats + join queue: claimSeat, releaseSeat, seatQueued
+├── engine.invariants.test.ts             # Whole Games (bots, random players, garbage input): every accepted move is legal
 ├── play-log.tsx, session-summary-modal.tsx,
 │   top-hand.tsx, rules-modal.tsx, end-game-overlay.tsx
 ├── royalty-agent.test.tsx                # ui-sdk agent plays a turn, reads the table
@@ -26,7 +29,7 @@ src/
 
 ## Subpath exports
 
-`./engine`, `./bot`, `./seat-occupancy`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./royalty-room`, `./styles.css`. `./engine`, `./bot` and `./seat-occupancy` are pure and also run on the server (`@projects/room-server`). Consumers import via the subpath, not the package root.
+`./engine`, `./bot`, `./seat-occupancy`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./royalty-room`, `./use-royalty-socket`, `./styles.css`. `./engine`, `./bot` and `./seat-occupancy` are pure and also run on the server (`@projects/room-server`). Consumers import via the subpath, not the package root.
 
 ## Commands
 
@@ -39,6 +42,7 @@ src/
 
 ## Conventions
 
+- **`applyPlay` is the rules gate.** It reclassifies the played cards and refuses a Hand whose declared type doesn't match, cards not held, one that doesn't beat the top, a pass on a lead, or a move out of turn. Every caller (solo hook, bots, Room reducer, event replay) goes through it, so never apply a move any other way.
 - **Engine is pure** — no React, no DOM, no I/O. Tests must run without jsdom.
 - **React glue lives in hooks** (`use-game.ts`) — UI components stay dumb.
 - **Card primitives** in `src/card/` are reusable across games — extend rather than fork.

@@ -5,7 +5,7 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { Button } from "@projects/core-ui/button";
 import { toast } from "@projects/core-ui/toast";
 import { newGuestRoomSlug } from "@projects/tic-tac-toe/room-endpoint";
-import { usesGuestRooms } from "@/components/tic-tac-toe/room-endpoint";
+import { usesGuestRooms } from "@/components/rooms/room-endpoint";
 import { getUser } from "@/functions/get-user";
 import { orpc } from "@/utils/orpc";
 

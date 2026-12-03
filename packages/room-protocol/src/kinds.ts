@@ -12,11 +12,19 @@ import {
 import { leaveRoomPayload } from "./room-intents";
 import {
   botTickPayload,
+  claimSeatPayload,
   gameEndedPayload,
   gameStartedPayload,
   handPlayedPayload,
   passedPayload,
+  passPayload,
+  playHandPayload,
+  releaseSeatPayload,
+  seatChangedPayload,
+  startedPayload,
+  startPayload,
   stateSnapshotPayload,
+  vacatePayload,
 } from "./royalty";
 import { intentRejectedPayload, roomSnapshotPayload } from "./system";
 import {
@@ -62,6 +70,22 @@ const intentSchemas = {
       kind: "'royalty.bot_tick'",
       payload: botTickPayload,
     }),
+  ),
+  "royalty.claim_seat": lazy(() =>
+    intentEnvelope.and({ kind: "'royalty.claim_seat'", payload: claimSeatPayload }),
+  ),
+  "royalty.release_seat": lazy(() =>
+    intentEnvelope.and({ kind: "'royalty.release_seat'", payload: releaseSeatPayload }),
+  ),
+  "royalty.start": lazy(() =>
+    intentEnvelope.and({ kind: "'royalty.start'", payload: startPayload }),
+  ),
+  "royalty.play_hand": lazy(() =>
+    intentEnvelope.and({ kind: "'royalty.play_hand'", payload: playHandPayload }),
+  ),
+  "royalty.pass": lazy(() => intentEnvelope.and({ kind: "'royalty.pass'", payload: passPayload })),
+  "royalty.vacate": lazy(() =>
+    intentEnvelope.and({ kind: "'royalty.vacate'", payload: vacatePayload }),
   ),
   "tictactoe.move": lazy(() =>
     intentEnvelope.and({ kind: "'tictactoe.move'", payload: movePayload }),
@@ -139,6 +163,12 @@ const eventSchemas = {
       payload: gameEndedPayload,
     }),
   ),
+  "royalty.started": lazy(() =>
+    eventEnvelope.and({ kind: "'royalty.started'", payload: startedPayload }),
+  ),
+  "royalty.seat_changed": lazy(() =>
+    eventEnvelope.and({ kind: "'royalty.seat_changed'", payload: seatChangedPayload }),
+  ),
   "tictactoe.state_snapshot": lazy(() =>
     eventEnvelope.and({
       kind: "'tictactoe.state_snapshot'",
@@ -180,6 +210,8 @@ export const durable: Record<EventKind, boolean> = {
   "royalty.hand_played": true,
   "royalty.passed": true,
   "royalty.game_ended": true,
+  "royalty.started": true,
+  "royalty.seat_changed": true,
   "tictactoe.state_snapshot": false,
   "tictactoe.game_started": true,
   "tictactoe.moved": true,
@@ -203,6 +235,8 @@ export const broadcastToSpectators: Record<EventKind, boolean> = {
   "royalty.hand_played": true,
   "royalty.passed": true,
   "royalty.game_ended": true,
+  "royalty.started": true,
+  "royalty.seat_changed": true,
   "tictactoe.state_snapshot": true,
   "tictactoe.game_started": true,
   "tictactoe.moved": true,
@@ -215,6 +249,12 @@ export const systemOnlyIntent: Record<IntentKind, boolean> = {
   "chat.typing_ping": false,
   "room.leave": false,
   "royalty.bot_tick": true,
+  "royalty.claim_seat": false,
+  "royalty.release_seat": false,
+  "royalty.start": false,
+  "royalty.play_hand": false,
+  "royalty.pass": false,
+  "royalty.vacate": true,
   "tictactoe.move": false,
   "tictactoe.rematch": false,
 };

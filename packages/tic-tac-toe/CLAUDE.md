@@ -39,5 +39,5 @@ src/
 - **Engine is pure** — same rule as `@projects/royalty`. Tests must run without jsdom.
 - `react`, `react-dom`, `tailwindcss` are peerDependencies.
 - Controls are ui-sdk via `core-ui` (`segmented-control`, `button`). Cell names carry their mark ("Cell 5, X"), so an agent reads the board from the cells; keep that shape (e2e matches it too).
-- The package never reads env: each app binds the Room host from its own env (`apps/web/src/components/tic-tac-toe/room-endpoint.ts`, `apps/static/src/components/tic-tac-toe/guest-rooms.ts`) and passes it to `useTicTacToeSocket`.
+- The package never reads env: each app binds the Room host from its own env (`apps/web/src/components/rooms/room-endpoint.ts`, `apps/static/src/components/rooms/guest-rooms.ts`) and passes it to `useTicTacToeSocket`.
 - App shell (`tic-tac-toe-app.tsx`) is what apps mount; route files in `apps/{web,static}` should be thin wrappers around it.

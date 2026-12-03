@@ -46,6 +46,23 @@ describe("roomSocketOptions", () => {
   });
 });
 
+describe("roomSocketOptions for another kind", () => {
+  it("founds a guest Room as the kind it's asked for", () => {
+    const options = roomSocketOptions("abc123", {
+      serverUrl: "http://localhost:3000",
+      roomHost: "http://localhost:8787",
+      guestSecret: () => "secret-1234567890abcdef",
+      kind: "royalty",
+    });
+
+    expect(options.query).toEqual({
+      kind: "royalty",
+      guest: "secret-1234567890abcdef",
+      visibility: "private",
+    });
+  });
+});
+
 describe("newGuestRoomSlug", () => {
   it("makes a 10-character slug the worker accepts", () => {
     expect(newGuestRoomSlug()).toMatch(/^[A-Za-z0-9]{10}$/);
