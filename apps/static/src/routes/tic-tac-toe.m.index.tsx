@@ -7,6 +7,7 @@ import type { RoomVisibility } from "@projects/tic-tac-toe/room-endpoint";
 import { guestRoomHost } from "@/components/tic-tac-toe/guest-rooms";
 import { OpenGames } from "@/components/tic-tac-toe/open-games";
 import { RoomsUnavailable } from "@/components/tic-tac-toe/rooms-unavailable";
+import { useQuickMatch } from "@/components/tic-tac-toe/use-quick-match";
 import { VisibilitySelector } from "@/components/tic-tac-toe/visibility-selector";
 
 // Guest Rooms live in the Cloudflare rooms-worker: there is no row to create,
@@ -16,7 +17,17 @@ export const Route = createFileRoute("/tic-tac-toe/m/")({
 });
 
 function RouteComponent(): React.ReactElement {
+  if (guestRoomHost === undefined) {
+    return <RoomsUnavailable />;
+  }
+
+  return <PlayOnline roomHost={guestRoomHost} />;
+}
+
+function PlayOnline({ roomHost }: { roomHost: string }): React.ReactElement {
   const navigate = useNavigate();
+
+  const quickMatch = useQuickMatch(roomHost);
 
   const [visibility, setVisibility] = useState<RoomVisibility>("private");
 
@@ -32,25 +43,28 @@ function RouteComponent(): React.ReactElement {
     });
   }, [navigate, visibility]);
 
-  if (guestRoomHost === undefined) {
-    return <RoomsUnavailable />;
-  }
-
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
       <h1 className="text-2xl font-semibold">Tic-tac-toe — play online</h1>
 
       <p className="text-muted-foreground text-sm">
         Open a Room and you play X. A private Room is reached only by its link, so share it with a
-        friend. A public Room is listed in Open games until someone joins. The first other player to
-        move on O&apos;s turn plays O.
+        friend. A public Room is listed in Open games until someone joins; Quick match joins the one
+        that has waited longest, or opens one for you. The first other player to move on O&apos;s
+        turn plays O.
       </p>
 
       <VisibilitySelector value={visibility} onChange={setVisibility} />
 
-      <Button onClick={handleOpen}>Open a Room</Button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button onClick={handleOpen}>Open a Room</Button>
 
-      <OpenGames roomHost={guestRoomHost} />
+        <Button variant="outline" disabled={quickMatch.isPending} onClick={quickMatch.start}>
+          Quick match
+        </Button>
+      </div>
+
+      <OpenGames roomHost={roomHost} quickMatch={quickMatch} />
     </div>
   );
 }

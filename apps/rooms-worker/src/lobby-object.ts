@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-import { delist, list, LISTING_TTL_MS, openListings, prune } from "./lobby-directory";
+import { delist, list, LISTING_TTL_MS, openListings, prune, quickMatch } from "./lobby-directory";
 import type { Listing, OpenRoom } from "./lobby-directory";
 import { roomKindOf } from "./room-kinds";
 import type { WorkerRoomKind } from "./room-kinds";
@@ -68,6 +68,10 @@ export class LobbyObject extends DurableObject<Env> {
 
   open(kind: WorkerRoomKind): ReadonlyArray<OpenRoom> {
     return openListings(this.listings, kind, Date.now());
+  }
+
+  quickMatch(kind: WorkerRoomKind): OpenRoom | null {
+    return quickMatch(this.listings, kind, Date.now());
   }
 
   // Removes Listings past their TTL, and rearms only while some remain.

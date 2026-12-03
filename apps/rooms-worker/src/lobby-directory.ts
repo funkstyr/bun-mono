@@ -76,3 +76,13 @@ export function delist(listings: ReadonlyArray<Listing>, slug: string): Readonly
 export function prune(listings: ReadonlyArray<Listing>, now: number): ReadonlyArray<Listing> {
   return listings.filter((l) => isLive(l, now));
 }
+
+// The Room a guest asking for "any game" should join: the one that has
+// waited longest, among live Listings of the kind. Null when none waits.
+export function quickMatch(
+  listings: ReadonlyArray<Listing>,
+  kind: WorkerRoomKind,
+  now: number,
+): OpenRoom | null {
+  return openListings(listings, kind, now)[0] ?? null;
+}

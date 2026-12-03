@@ -7,3 +7,6 @@ export function roomSlugOf(pathname: string): string | null {
 }
 
 export const LOBBY_PATH = "/lobby";
+
+// The one Room a Quick match should join, if any is waiting.
+export const LOBBY_QUICK_PATH = "/lobby/quick";

@@ -8,6 +8,7 @@ import {
   OPEN_PAGE_SIZE,
   openListings,
   prune,
+  quickMatch,
 } from "./lobby-directory";
 import type { Listing } from "./lobby-directory";
 
@@ -106,5 +107,22 @@ describe("Lobby directory", () => {
     const after = list(full, { slug: "latecomer", kind: "tictactoe" }, 1000 + LISTING_TTL_MS);
 
     expect(after.some((l) => l.slug === "latecomer")).toBe(true);
+  });
+
+  it("quick-matches the Room that has waited longest", () => {
+    const older = list([], { slug: "older", kind: "tictactoe" }, 1000);
+    const both = list(older, { slug: "newer", kind: "tictactoe" }, 2000);
+
+    expect(quickMatch(both, "tictactoe", 3000)?.slug).toBe("older");
+  });
+
+  it("has no quick match when no Room is waiting", () => {
+    expect(quickMatch([], "tictactoe", 1000)).toBeNull();
+  });
+
+  it("never quick-matches an expired Listing", () => {
+    const stale = list([], { slug: "stale", kind: "tictactoe" }, 1000);
+
+    expect(quickMatch(stale, "tictactoe", 1000 + LISTING_TTL_MS)).toBeNull();
   });
 });
