@@ -6,6 +6,7 @@ import { decodeEvent, decodeIntent, systemOnlyIntent } from "@projects/room-prot
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 import type { RoomRow } from "@projects/room-server/types";
 
+import { LISTING_REFRESH_MS } from "./lobby-directory";
 import { LOBBY_NAME } from "./lobby-object";
 import type { LobbyObject } from "./lobby-object";
 import { roomKindOf, runtimeFor } from "./room-kinds";
@@ -207,8 +208,32 @@ export class RoomObject extends DurableObject<Env> {
     );
     this.listing = next;
 
+    // A listed Room refreshes its Listing on an alarm, since a creator
+    // waiting for an opponent sends nothing that would wake the Room.
+    this.ctx.waitUntil(
+      next === "listed"
+        ? this.ctx.storage.setAlarm(Date.now() + LISTING_REFRESH_MS)
+        : this.ctx.storage.deleteAlarm(),
+    );
+
     // Not awaited: neither a handshake nor a move waits on the Lobby.
     this.ctx.waitUntil(this.tellLobby(room.slug, room.kind, next));
+  }
+
+  // Confirms a still-waiting Room's Listing before the Lobby's TTL drops it,
+  // after checking it really is still waiting (a socket may have died
+  // without a close reaching this Room).
+  override async alarm(): Promise<void> {
+    this.syncListing(null);
+
+    const room = this.room;
+
+    if (this.listing !== "listed" || room === null || room.slug === null) {
+      return;
+    }
+
+    await this.tellLobby(room.slug, room.kind, "listed");
+    await this.ctx.storage.setAlarm(Date.now() + LISTING_REFRESH_MS);
   }
 
   private broadcast(events: ReadonlyArray<EventEnvelope>): void {
@@ -264,7 +289,16 @@ export class RoomObject extends DurableObject<Env> {
     const lobby = this.lobby;
 
     try {
-      await (status === "listed" ? lobby.list(slug, kind) : lobby.delist(slug));
+      if (status === "delisted") {
+        await lobby.delist(slug);
+
+        return;
+      }
+
+      // A full Lobby refuses new Rooms; the next refresh tries again.
+      if (!(await lobby.list(slug, kind))) {
+        console.warn("lobby_full", { slug });
+      }
     } catch (error) {
       this.lobby = null;
       console.error("lobby_sync_failed", { slug, status, error });
