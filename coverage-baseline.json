@@ -47,6 +47,12 @@
     "functions": 31.19,
     "statements": 19.26
   },
+  "static": {
+    "lines": 16.59,
+    "branches": 20.3,
+    "functions": 14.11,
+    "statements": 17.07
+  },
   "web": {
     "lines": 39.96,
     "branches": 27.02,

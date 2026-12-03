@@ -291,7 +291,7 @@ Every vitest workspace has a `coverage` script (`vitest run --coverage`; v8 prov
 
 On pull requests CI posts one sticky "Quality report" comment (marker `<!-- quality-report -->`, updated in place on every push). Its coverage section has the package table and the changed-files table, and still appears when the step fails; bundle size, lint warnings in changed files, and e2e failures are the other sections (CONTRIBUTING.md → The PR quality report). The logic lives in pure, `bun:test`-tested modules: `scripts/coverage-ratchet.ts`, `scripts/coverage-floor.ts`, `scripts/coverage-report.ts` (markdown); `scripts/coverage.ts` does the I/O (`COVERAGE_REPORT=<path>` writes the markdown locally).
 
-Not covered: `apps/server`'s `bun:test` integration suite (`test:bun`; bun's runner, not vitest), and code that runs inside workerd in `apps/rooms-worker`'s runtime tests (v8 coverage only sees the Node process). A new workspace with a `coverage` script shows as untracked until `coverage:update` adds it.
+Not covered: `apps/server`'s `bun:test` integration suite (`test:bun`; bun's runner, not vitest), so `apps/server` has no `coverage` script: its few vitest tests would report ~11% and fail the changed-file floor on files `test:bun` does test; and code that runs inside workerd in `apps/rooms-worker`'s runtime tests (v8 coverage only sees the Node process). A new workspace with a `coverage` script shows as untracked until `coverage:update` adds it.
 
 ## Creating a new package
 
