@@ -53,7 +53,6 @@
   "type": "module",
   "scripts": {
     "dev": "bun run build:packages && turbo dev",
-    "dev:native": "bun run build:packages && turbo -F native dev",
     "dev:web": "bun run build:packages && turbo -F web dev",
     "dev:server": "bun run build:packages && turbo -F server dev",
     "build": "turbo build",
