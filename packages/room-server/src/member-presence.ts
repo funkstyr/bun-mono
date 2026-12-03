@@ -2,10 +2,12 @@ import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 
 import { user } from "@projects/db/schema/auth";
 import { roomMember } from "@projects/db/schema/room";
+import { ROYALTY_MEMBER_CAP } from "@projects/room-protocol/limits";
 
 import type { RoomServerDb } from "./types";
 
-export type Slot = 0 | 1 | 2 | 3;
+// A Member's slot in a Room: 0 up to the Room kind's Member cap.
+export type Slot = number;
 
 export type MemberInfo = {
   slot: Slot;
@@ -13,10 +15,9 @@ export type MemberInfo = {
   lastSeenAt: number | null;
 };
 
-const SLOTS: ReadonlyArray<Slot> = [0, 1, 2, 3] as const;
-
-export function allocateSlot(taken: ReadonlySet<number>): Slot | null {
-  for (const s of SLOTS) {
+// The lowest free slot under the Room kind's Member cap, or null when full.
+export function allocateSlot(taken: ReadonlySet<number>, cap: number): Slot | null {
+  for (let s = 0; s < cap; s++) {
     if (!taken.has(s)) {
       return s;
     }
@@ -25,8 +26,9 @@ export function allocateSlot(taken: ReadonlySet<number>): Slot | null {
   return null;
 }
 
-function isSlot(n: number): n is Slot {
-  return n === 0 || n === 1 || n === 2 || n === 3;
+// Rows past the largest cap any Room kind has are corrupt, not just full.
+function isSlot(n: number): boolean {
+  return Number.isInteger(n) && n >= 0 && n < ROYALTY_MEMBER_CAP;
 }
 
 export async function loadMembers(

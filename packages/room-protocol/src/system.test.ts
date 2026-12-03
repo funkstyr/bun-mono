@@ -1,6 +1,7 @@
 import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 
+import { ROYALTY_MEMBER_CAP } from "./limits";
 import { intentRejectedPayload, roomMember, roomSnapshotPayload } from "./system";
 
 const validMember = {
@@ -28,13 +29,14 @@ describe("roomMember", () => {
     expect(result instanceof type.errors).toBe(false);
   });
 
-  it.each([0, 1, 2, 3] as const)("accepts slot %i", (slot) => {
+  // Up to a Royalty Room's Member cap: a full table plus a full queue.
+  it.each([0, 3, 4, ROYALTY_MEMBER_CAP - 1])("accepts slot %i", (slot) => {
     const result = roomMember({ ...validMember, slot });
     expect(result instanceof type.errors).toBe(false);
   });
 
-  it("rejects slot 4", () => {
-    const result = roomMember({ ...validMember, slot: 4 });
+  it.each([ROYALTY_MEMBER_CAP, 1.5])("rejects slot %d", (slot) => {
+    const result = roomMember({ ...validMember, slot });
     expect(result instanceof type.errors).toBe(true);
   });
 

@@ -2,6 +2,7 @@ import { type } from "arktype";
 
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
+import { ROYALTY_MEMBER_CAP } from "@projects/room-protocol/limits";
 import { gameStartedPayload } from "@projects/room-protocol/royalty";
 import {
   ALL_SEATS,
@@ -36,6 +37,9 @@ export type {
 
 export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltyState> = {
   kind: "royalty",
+
+  // A Member for every Seat and every queue spot (ROYALTY_QUEUE_CAP).
+  memberCap: ROYALTY_MEMBER_CAP,
 
   initialState(): RoyaltyState {
     return { occupancy: allBotOccupancy(), queue: [], started: false, gameNumber: 0, game: null };

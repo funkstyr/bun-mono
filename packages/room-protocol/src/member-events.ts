@@ -1,6 +1,7 @@
 import { type } from "arktype";
 
-const slot = "0 | 1 | 2 | 3";
+// Slots run 0 to the Room kind's Member cap; Royalty's is the largest (12).
+const slot = "0 <= number.integer < 12";
 
 export const memberJoinedPayload = type({
   userId: "string >= 1",

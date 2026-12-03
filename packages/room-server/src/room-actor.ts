@@ -10,7 +10,7 @@ import {
   systemOnlyIntent,
 } from "@projects/room-protocol/kinds";
 import type { KnownIntent } from "@projects/room-protocol/kinds";
-import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
+import { MEMBERSHIP_CAP, ROOM_MEMBER_CAP } from "@projects/room-protocol/limits";
 import type {
   MemberJoinedPayload,
   MemberLeftPayload,
@@ -652,7 +652,7 @@ export class RoomActor {
       takenSlots.add(info.slot);
     }
 
-    const slot = allocateSlot(takenSlots);
+    const slot = allocateSlot(takenSlots, this.reducer.memberCap ?? ROOM_MEMBER_CAP);
 
     if (slot === null) {
       return null;
