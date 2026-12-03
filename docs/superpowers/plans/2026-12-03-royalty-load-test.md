@@ -122,7 +122,10 @@ export function chooseMove(snap: RoyaltySnapshot, strategy: "easy" | "hard"): In
 export function illegalIntent(
   snap: RoyaltySnapshot,
   rng: Rng,
-): { intent: Intent; expected: "cannot_pass_lead" | "illegal_move" };
+): {
+  intent: Intent;
+  expected: ReadonlyArray<"cannot_pass_lead" | "illegal_move" | "illegal_hand">;
+};
 export function turnWaitMs(thinkMs: number): number; // max(30_000, thinkMs * 8 + 15_000)
 export function pickHumans(rng: Rng, range: HumansRange): number;
 ```
@@ -132,7 +135,7 @@ export function pickHumans(rng: Rng, range: HumansRange): number;
   - `finishedAt`: the seat's index in finished-seat order if `finished`, else null;
   - `finishingOrder`: the finished seats in seat order;
   - `trick { top, lastPlayer, passedThisTrick: Set(seats with passed) }`, plus `turn` and `log`.
-- `illegalIntent`: on a lead (`top === null`), a pass expects `cannot_pass_lead`. Otherwise, a single card not in `myHand` expects `illegal_move`.
+- `illegalIntent`: on a lead (`top === null`), a pass expects `cannot_pass_lead`. Otherwise, a single card not in `myHand` expects `illegal_move` or `illegal_hand` (`royalty-moves.ts` can answer either).
 
 - [ ] **Step 1: Write failing tests** (snapshots built by hand, or from `dealGame(seed, …)` through the royalty `royaltyTable` view if that's simpler):
   - `gameStateFromTable gives the strategy only my hand and opponents' counts`: own hand equals `myHand`; opponent hand lengths equal their `cardCount`; returns null when it isn't my turn.
