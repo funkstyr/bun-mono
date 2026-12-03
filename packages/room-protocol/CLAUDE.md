@@ -16,7 +16,12 @@ src/
 ├── royalty.ts         # royalty.* payloads (Player intents, bot_tick, vacate, game_started/ended, hand_played, passed, seat_changed, state_snapshot Table)
 ├── tictactoe.ts       # tictactoe.* payloads (move, rematch, moved, game_started, state_snapshot board)
 ├── system.ts          # room_snapshot, intent_rejected, RoomMember
-└── limits.ts          # MEMBERSHIP_CAP, send rate-limit constants (shared with UI copy)
+├── limits.ts          # MEMBERSHIP_CAP, send rate-limit constants (shared with UI copy)
+└── wire-fixtures.test.ts # Every frame in fixtures/ still decodes; every kind has one
+
+fixtures/
+├── intents/           # <kind>.<variant>.json — one client → server frame each
+└── events/            # <kind>.<variant>.json — one server → client frame each
 ```
 
 Each module has a co-located `*.test.ts`.
@@ -40,3 +45,4 @@ Each module has a co-located `*.test.ts`.
 - **Kind schemas are lazy.** Each `intentSchemas` / `eventSchemas` entry is wrapped in `lazy(() => …)` and built on first decode, and there is no runtime union of all kinds (`KnownIntent` / `KnownEvent` are types only). This keeps import cheap for the Cloudflare rooms-worker, whose startup CPU is capped; wrap new kinds the same way. Because schemas are then built inside a request, Cloudflare Workers consumers must run arktype jitless (see `apps/rooms-worker/src/arktype-config.ts`).
 - Intents carry no authoritative facts (`id`, `ts`, `from`); the server assigns them on the event.
 - Limits that the UI quotes live in `limits.ts`, so client copy and server enforcement can't drift.
+- **Wire fixtures are append-only.** Old frames keep arriving: deployed clients and the rooms-worker update separately, and the rooms-worker replays its stored event log on every load. `fixtures/` holds one frame per file, named `<kind>.<variant>.json`; `wire-fixtures.test.ts` decodes every one and fails if a registered kind has none. When a message changes, keep every existing file (a `.current` file simply becomes one of the old shapes) and add one for the new shape, named for what it adds (e.g. `royalty.seat_changed.with-rotation.json`). Never edit or delete a fixture to make a schema change pass: make the new field optional instead. A new kind needs its fixture in the same change.

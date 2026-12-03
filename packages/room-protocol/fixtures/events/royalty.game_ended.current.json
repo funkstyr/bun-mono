@@ -1,0 +1,17 @@
+{
+  "kind": "royalty.game_ended",
+  "payload": {
+    "gameNumber": 1,
+    "titles": {
+      "0": "queen",
+      "1": "king",
+      "2": "joker",
+      "3": "third"
+    }
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": "u_alice",
+  "durable": true
+}

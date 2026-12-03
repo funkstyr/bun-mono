@@ -1,0 +1,7 @@
+{
+  "kind": "chat.send_message",
+  "payload": {
+    "text": "gg"
+  },
+  "intentId": "i-7d2f"
+}
