@@ -1,0 +1,6 @@
+{
+  "extends": "@projects/config/tsconfig.lib.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM"]
+  }
+}

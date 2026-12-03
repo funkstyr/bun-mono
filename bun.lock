@@ -327,7 +327,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@projects/core-ui": "workspace:*",
-        "@tanstack/db": "catalog:",
+        "@projects/local-store": "workspace:*",
         "@tanstack/react-db": "catalog:",
         "arktype": "catalog:",
       },
@@ -346,6 +346,22 @@
         "react": "catalog:",
         "react-dom": "catalog:",
         "tailwindcss": "catalog:",
+      },
+    },
+    "packages/local-store": {
+      "name": "@projects/local-store",
+      "version": "0.0.0",
+      "dependencies": {
+        "@tanstack/db": "catalog:",
+        "arktype": "catalog:",
+      },
+      "devDependencies": {
+        "@projects/config": "workspace:*",
+        "@types/bun": "catalog:",
+        "@vitest/coverage-v8": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:",
       },
     },
     "packages/room-client": {
@@ -1319,6 +1335,8 @@
     "@projects/game-shell": ["@projects/game-shell@workspace:packages/game-shell"],
 
     "@projects/idle-rpg": ["@projects/idle-rpg@workspace:packages/idle-rpg"],
+
+    "@projects/local-store": ["@projects/local-store@workspace:packages/local-store"],
 
     "@projects/room-client": ["@projects/room-client@workspace:packages/room-client"],
 

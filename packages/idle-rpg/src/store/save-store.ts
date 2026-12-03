@@ -1,4 +1,10 @@
-import { createCollection, localStorageCollectionOptions } from "@tanstack/db";
+import {
+  createRowCollection,
+  replaceRows,
+  remove,
+  upsert,
+} from "@projects/local-store/row-collection";
+import type { RowCollection } from "@projects/local-store/row-collection";
 
 import type { ActionId } from "../content/action";
 import { ITEM_IDS } from "../content/items";
@@ -7,8 +13,6 @@ import { SKILL_IDS } from "../content/skills";
 import type { SkillId } from "../content/skills";
 import { emptySave } from "../engine/engine";
 import type { Save, StopReason } from "../engine/engine";
-import { replaceRows, remove, upsert } from "./row-collection";
-import type { RowCollection } from "./row-collection";
 import { isValidSnapshot, snapshotOf, withCurrentSkills } from "./save-schema";
 import type { SaveSnapshot } from "./save-schema";
 import { readSealed, sealOf, writeSealed } from "./save-seal";
@@ -62,42 +66,18 @@ export type SaveRows = {
 };
 
 export function createSaveStore(storageKeyPrefix = "idle-rpg"): SaveStore {
+  // No row schemas: the seal check below validates the whole Save, and rolls
+  // back or starts over as a whole rather than dropping single rows.
   const store: SaveStore = {
-    skills: createCollection(
-      localStorageCollectionOptions<SkillRow, SkillId>({
-        storageKey: `${storageKeyPrefix}:skills`,
-        getKey: (row) => row.id,
-        startSync: true,
-      }),
-    ),
-    items: createCollection(
-      localStorageCollectionOptions<ItemRow, ItemId>({
-        storageKey: `${storageKeyPrefix}:items`,
-        getKey: (row) => row.id,
-        startSync: true,
-      }),
-    ),
-    activeAction: createCollection(
-      localStorageCollectionOptions<ActiveActionRow, typeof ACTIVE_KEY>({
-        storageKey: `${storageKeyPrefix}:active-action`,
-        getKey: (row) => row.id,
-        startSync: true,
-      }),
-    ),
-    stopReason: createCollection(
-      localStorageCollectionOptions<StopReasonRow, typeof STOP_REASON_KEY>({
-        storageKey: `${storageKeyPrefix}:stop-reason`,
-        getKey: (row) => row.id,
-        startSync: true,
-      }),
-    ),
-    meta: createCollection(
-      localStorageCollectionOptions<MetaRow, typeof META_KEY>({
-        storageKey: `${storageKeyPrefix}:meta`,
-        getKey: (row) => row.id,
-        startSync: true,
-      }),
-    ),
+    skills: createRowCollection<SkillRow, SkillId>({ storageKey: `${storageKeyPrefix}:skills` }),
+    items: createRowCollection<ItemRow, ItemId>({ storageKey: `${storageKeyPrefix}:items` }),
+    activeAction: createRowCollection<ActiveActionRow, typeof ACTIVE_KEY>({
+      storageKey: `${storageKeyPrefix}:active-action`,
+    }),
+    stopReason: createRowCollection<StopReasonRow, typeof STOP_REASON_KEY>({
+      storageKey: `${storageKeyPrefix}:stop-reason`,
+    }),
+    meta: createRowCollection<MetaRow, typeof META_KEY>({ storageKey: `${storageKeyPrefix}:meta` }),
     sealKey: `${storageKeyPrefix}:sealed`,
   };
 
