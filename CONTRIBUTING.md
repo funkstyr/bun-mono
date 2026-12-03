@@ -30,6 +30,8 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
 
    This is the same command CI runs ([ADR-0001](docs/adr/0001-ci-cd-quality-gates.md)). `bun fix` applies the mechanical lint and format fixes.
 
+   `git push` also runs a fast pre-push check (lefthook): type checks and tests (`check-types`, `test`, `test:bun`) for the packages changed since `origin/main` and the packages that depend on them, via `turbo --affected`. Turbo's cache keeps a one-package change to a few seconds. To skip it for one push, run `LEFTHOOK_EXCLUDE=affected git push`. `LEFTHOOK=0` skips every git hook.
+
 5. **Open a PR** using the template. Link the issue with `Closes #N`. The `CI / check` job must be green before merge; PRs are squash-merged.
 
 ## Coverage

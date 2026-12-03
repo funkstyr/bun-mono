@@ -6,6 +6,12 @@ import { defineConfig } from "vitest/config";
 
 const browserSetupFile = fileURLToPath(new URL("./vitest-setup-browser.ts", import.meta.url));
 
+// CI's 2-core runner runs every package's tests at once under turbo, so
+// CPU-heavy tests (minimax search, agent-driven UI flows) can take several
+// times longer there than locally. Locally the 5s default keeps hangs quick
+// to notice.
+const testTimeout = process.env.CI ? 20_000 : 5000;
+
 /**
  * v8 coverage for `vitest run --coverage` (each workspace's `coverage`
  * script). Every source file counts, tested or not, so an untested new file
@@ -36,6 +42,7 @@ export function nodePreset(overrides = {}) {
     test: {
       environment: "node",
       coverage,
+      testTimeout,
       ...overrides,
     },
   });
@@ -51,6 +58,7 @@ export function browserPreset(overrides = {}) {
       environment: "jsdom",
       setupFiles: [browserSetupFile],
       coverage,
+      testTimeout,
       ...overrides,
     },
   });

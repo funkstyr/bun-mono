@@ -1,0 +1,7 @@
+{
+  "kind": "royalty.vacate",
+  "payload": {
+    "userId": "u_alice"
+  },
+  "intentId": "i-7d2f"
+}

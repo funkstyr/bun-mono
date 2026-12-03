@@ -1,0 +1,7 @@
+{
+  "kind": "tictactoe.move",
+  "payload": {
+    "cell": 4
+  },
+  "intentId": "i-7d2f"
+}
