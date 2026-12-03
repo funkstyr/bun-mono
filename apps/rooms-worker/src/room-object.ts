@@ -3,8 +3,9 @@ import { DurableObject } from "cloudflare:workers";
 
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
-import type { ActorIntent } from "@projects/room-server/room-actor";
-import type { DriverContext } from "@projects/room-server/types";
+import { rejectionEnvelope, stepRoom, viewEnvelope } from "@projects/room-server/room-step";
+import type { EventClock, RoomStep } from "@projects/room-server/room-step";
+import type { ActorIntent, DriverContext } from "@projects/room-server/types";
 
 import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
@@ -14,16 +15,7 @@ import { RoomListing } from "./room-listing";
 import type { ListedRoom } from "./room-listing";
 import { foundRoom, loadRoom } from "./room-loader";
 import type { LoadedRoom } from "./room-loader";
-import {
-  guestPlayerId,
-  isGuestSecret,
-  rejectionEnvelope,
-  slugFor,
-  stepRoom,
-  viewEnvelope,
-  visibilityOf,
-} from "./room-session";
-import type { Clock, RoomStep } from "./room-session";
+import { guestPlayerId, isGuestSecret, slugFor, visibilityOf } from "./room-session";
 import { RoomStore } from "./room-store";
 import { dueVacates, nextAlarmAt, timerDue, VACATE_GRACE_MS } from "./room-timers";
 import { roomSlugOf } from "./routes";
@@ -41,7 +33,7 @@ type Attachment = typeof attachment.infer;
 // The `fromUserId` of intents the Room feeds itself (bot moves, vacates).
 const SYSTEM = "system";
 
-const clock: Clock = { now: () => Date.now(), nextEventId: () => crypto.randomUUID() };
+const clock: EventClock = { now: () => Date.now(), nextEventId: () => crypto.randomUUID() };
 
 // One Room, hosted on Cloudflare: the guest-identity twin of the Bun
 // RoomActor. The first guest to connect founds the Room. Durable events live
@@ -148,7 +140,7 @@ export class RoomObject extends DurableObject<Env> {
     const step = this.apply(intent, viewerId);
 
     if (step !== null && !step.ok) {
-      ws.send(JSON.stringify(step.rejection));
+      this.reject(ws, intent.intentId, step.reason);
     }
 
     await this.arm();

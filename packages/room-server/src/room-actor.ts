@@ -9,7 +9,6 @@ import {
   isEventKind,
   systemOnlyIntent,
 } from "@projects/room-protocol/kinds";
-import type { KnownIntent } from "@projects/room-protocol/kinds";
 import { MEMBERSHIP_CAP, ROOM_MEMBER_CAP, VACATE_GRACE_MS } from "@projects/room-protocol/limits";
 import type {
   MemberJoinedPayload,
@@ -41,18 +40,19 @@ import type { MemberInfo } from "./member-presence";
 import { persistAndPruneEvent, rehydrateRoom } from "./room-actor-persistence";
 import { defaultRoomMeter, roomMetrics } from "./room-metrics";
 import type { IntentOutcome, RoomMetrics } from "./room-metrics";
+import { rejectionEnvelope, replayLog, serverEvent, stepRoom, viewEnvelope } from "./room-step";
+import type { EventClock, RoomStep } from "./room-step";
 import { createSendRateLimitState, tryRecordSend } from "./send-rate-limit";
 import type { SendRateLimitState } from "./send-rate-limit";
 import { TTL_MS } from "./ttl";
 import type {
-  RoomServerDb,
+  ActorDriver,
+  ActorIntent,
+  ActorReducer,
   Connection,
   GameSignal,
-  ReducerContext,
-  ReducerResult,
-  RoomDriver,
-  RoomReducer,
   RoomRow,
+  RoomServerDb,
 } from "./types";
 
 const SNAPSHOT_EVENT_COUNT = 100;
@@ -67,15 +67,6 @@ const tracer = trace.getTracer("@projects/room-server");
 
 const idAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
 const generateEventId = customAlphabet(idAlphabet, 21);
-
-// Every intent the actor hands to a reducer. `room.leave` is the actor's own.
-export type ActorIntent = Exclude<KnownIntent, { kind: "room.leave" }>;
-
-// The actor is kind-agnostic: it holds whichever kind's reducer (and driver)
-// the registry picked for the Room, typed only at the envelope level.
-export type ActorReducer = RoomReducer<ActorIntent, EventEnvelope, unknown>;
-
-export type ActorDriver = RoomDriver<unknown, ActorIntent>;
 
 // The `fromUserId` a driver's synthetic intents carry. Not a real User id.
 export const SYSTEM_USER_ID = "system";
@@ -114,6 +105,7 @@ export class RoomActor {
   private readonly db: RoomServerDb;
   private readonly now: () => number;
   private readonly nextEventId: () => string;
+  private readonly eventClock: EventClock;
   private readonly connections = new Map<string, Connection>();
   private readonly connectionsByUser = new Map<string, Set<string>>();
   private readonly members = new Map<string, MemberInfo>();
@@ -148,6 +140,7 @@ export class RoomActor {
     this.db = deps.db;
     this.now = deps.now ?? (() => Date.now());
     this.nextEventId = deps.nextEventId ?? generateEventId;
+    this.eventClock = { now: this.now, nextEventId: this.nextEventId };
     this.state = reducer.initialState(room);
     this.clock = clockFromNow(this.now);
     this.metrics = roomMetrics(deps.meter ?? defaultRoomMeter(), room.kind);
@@ -489,10 +482,7 @@ export class RoomActor {
   // One reducer step: handle, commit, persist and broadcast what it emitted,
   // then refresh every connection's view and the driver. Under the dispatch
   // lock, so steps apply in arrival order.
-  private dispatch(
-    intent: ActorIntent,
-    fromUserId: string,
-  ): Promise<ReducerResult<unknown, EventEnvelope>> {
+  private dispatch(intent: ActorIntent, fromUserId: string): Promise<RoomStep<unknown>> {
     const step = Effect.tryPromise({
       try: () => this.dispatchUnlocked(intent, fromUserId),
       catch: (cause) => cause,
@@ -504,53 +494,54 @@ export class RoomActor {
   private async dispatchUnlocked(
     intent: ActorIntent,
     fromUserId: string,
-  ): Promise<ReducerResult<unknown, EventEnvelope>> {
-    const ctx: ReducerContext = {
-      now: this.now,
-      nextEventId: this.nextEventId,
+  ): Promise<RoomStep<unknown>> {
+    const step = stepRoom(
+      this.reducer,
+      this.state,
+      intent,
       fromUserId,
-    };
+      this.nextPosition,
+      this.eventClock,
+    );
 
-    const result = this.reducer.handle(this.state, intent, ctx);
-
-    if (!result.ok) {
-      return result;
+    if (!step.ok) {
+      return step;
     }
 
-    for (const ev of result.emit) {
+    for (const ev of step.events) {
       // Server-side debounce for typing broadcasts. The reducer is pure; the
       // debounce map lives on the actor and is consulted before broadcast
-      // so a swallowed ping consumes nothing — no event id pressure, no
-      // position increment, no listener wakeup.
+      // so a swallowed ping consumes nothing — no position increment, no
+      // listener wakeup.
       if (ev.kind === "chat.typing" && !this.shouldEmitTyping(fromUserId)) {
         continue;
       }
 
-      const positioned: EventEnvelope = { ...ev, position: this.nextPosition };
-
       // Transient events from the reducer use `nextPosition` as a marker for
       // "the state up to here" but do not claim a slot — matches the
       // `emitTransient` shape for `room.member_online` / `room.member_offline`.
-      if (positioned.durable) {
-        this.nextPosition += 1;
+      // The position moves before the write, so a failed write never hands
+      // its slot to the next step.
+      if (ev.durable) {
+        this.nextPosition = ev.position + 1;
         // eslint-disable-next-line no-await-in-loop -- monotonic position assignment requires sequential persistence
-        await this.persistAndPrune(positioned);
-        this.pushRecentDurable(positioned);
+        await this.persistAndPrune(ev);
+        this.pushRecentDurable(ev);
       }
 
-      this.broadcast(positioned);
+      this.broadcast(ev);
     }
 
-    this.state = result.state;
+    this.state = step.state;
 
-    for (const signal of result.signals ?? []) {
+    for (const signal of step.signals) {
       this.metrics.gameSignalled(signal);
       this.sinkSignal(signal);
     }
 
     this.afterStateChange();
 
-    return result;
+    return step;
   }
 
   private sinkSignal(signal: GameSignal): void {
@@ -572,21 +563,17 @@ export class RoomActor {
   }
 
   private sendView(conn: Connection): void {
-    const view = this.reducer.view?.(this.state, conn.userId);
+    const view = viewEnvelope(
+      this.reducer,
+      this.state,
+      conn.userId,
+      this.nextPosition,
+      this.eventClock,
+    );
 
-    if (view === undefined || view === null) {
-      return;
+    if (view !== null) {
+      conn.send(view);
     }
-
-    conn.send({
-      kind: view.kind,
-      payload: view.payload,
-      id: this.nextEventId(),
-      ts: this.now(),
-      position: this.nextPosition,
-      from: null,
-      durable: false,
-    });
   }
 
   private shouldEmitTyping(fromUserId: string): boolean {
@@ -828,17 +815,7 @@ export class RoomActor {
   }
 
   private sendRejection(conn: Connection, intentId: string, reason: string): void {
-    const rejection: EventEnvelope = {
-      kind: "room.intent_rejected",
-      payload: { intentId, reason },
-      id: this.nextEventId(),
-      ts: this.now(),
-      position: this.nextPosition,
-      from: null,
-      durable: false,
-    };
-
-    conn.send(rejection);
+    conn.send(rejectionEnvelope(intentId, reason, this.nextPosition, this.eventClock));
   }
 
   private buildSnapshot(conn: Connection, reason?: SpectatorReason): EventEnvelope {
@@ -872,30 +849,16 @@ export class RoomActor {
       payload.reason = reason;
     }
 
-    return {
-      kind: "room.snapshot",
-      payload,
-      id: this.nextEventId(),
-      ts: this.now(),
-      position: this.nextPosition,
-      from: null,
-      durable: false,
-    };
+    const body = { kind: "room.snapshot", payload, durable: false };
+
+    return serverEvent(body, this.nextPosition, this.eventClock);
   }
 
   private async emitDurableSystem<TKind extends "room.member_joined" | "room.member_left">(
     kind: TKind,
     payload: SystemEventPayloads[TKind],
   ): Promise<void> {
-    const event: EventEnvelope = {
-      kind,
-      payload,
-      id: this.nextEventId(),
-      ts: this.now(),
-      position: this.nextPosition,
-      from: null,
-      durable: true,
-    };
+    const event = serverEvent({ kind, payload, durable: true }, this.nextPosition, this.eventClock);
 
     this.nextPosition += 1;
 
@@ -911,17 +874,9 @@ export class RoomActor {
     // Transient events use `nextPosition` as a marker for "the state up to
     // here"; they do not consume a durable slot. This matches the slice-01
     // `room.intent_rejected` and `room.snapshot` patterns.
-    const event: EventEnvelope = {
-      kind,
-      payload,
-      id: this.nextEventId(),
-      ts: this.now(),
-      position: this.nextPosition,
-      from: null,
-      durable: false,
-    };
-
-    this.broadcast(event);
+    this.broadcast(
+      serverEvent({ kind, payload, durable: false }, this.nextPosition, this.eventClock),
+    );
   }
 
   private pushRecentDurable(ev: EventEnvelope): void {
@@ -945,9 +900,10 @@ export class RoomActor {
   }
 
   private async runRehydrate(): Promise<void> {
-    const { durableEvents, nextPosition, members } = await rehydrateRoom(this.db, this.room);
+    const { log, members } = await rehydrateRoom(this.db, this.room);
+    const { state, durableEvents, nextPosition } = replayLog(this.reducer, this.state, log);
 
-    this.state = this.reducer.rehydrate(this.state, durableEvents);
+    this.state = state;
     this.recentDurableEvents = durableEvents.slice(-SNAPSHOT_EVENT_COUNT);
     this.nextPosition = nextPosition;
 

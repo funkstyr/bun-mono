@@ -1,3 +1,4 @@
+import { archivePath } from "@projects/room-server/royalty-archive";
 import type { GameArchive } from "@projects/room-server/royalty-archive";
 import type { GameSignal } from "@projects/room-server/types";
 
@@ -147,11 +148,11 @@ export function dataPointFor(signal: GameSignal, slug: string): AnalyticsEngineD
   };
 }
 
-// `royalty/v1/YYYY/MM/DD/<slug>-<gameNumber>.json`, by the UTC day it ended.
+// The archive's R2 key: the shared `archivePath` layout under `royalty/v1/`,
+// so the bucket can hold other games and later versions beside it. Syncing
+// that prefix down gives the folder `bun analytics:royalty-games` reads.
 export function archiveKeyFor(slug: string, archive: GameArchive): string {
-  const day = new Date(archive.endedAt).toISOString().slice(0, 10).replaceAll("-", "/");
-
-  return `royalty/${SCHEMA_VERSION}/${day}/${slug}-${archive.gameNumber}.json`;
+  return `royalty/${SCHEMA_VERSION}/${archivePath(slug, archive)}`;
 }
 
 export async function writeSignals(

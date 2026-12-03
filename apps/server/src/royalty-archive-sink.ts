@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import type { SignalSink } from "@projects/room-server/room-actor";
+import { archivePath } from "@projects/room-server/royalty-archive";
 
 type Write = (path: string, body: string) => Promise<void>;
 
@@ -18,9 +19,10 @@ async function writeLogged(write: Write, path: string, body: string): Promise<vo
   }
 }
 
-// Writes each finished Royalty Game's archive to `<dir>/YYYY/MM/DD/<slug>-<game>.json`
-// (the UTC date it ended), the same layout the rooms-worker uses in R2. A
-// failed write is logged and dropped: archiving never affects play.
+// Writes each finished Royalty Game's archive to `<dir>/<archivePath>`
+// (`YYYY/MM/DD/<slug>-<game>.json`, the UTC date it ended), the same layout
+// the rooms-worker uses under its R2 prefix. A failed write is logged and
+// dropped: archiving never affects play.
 export function royaltyArchiveSink(dir: string, write: Write = writeCreatingDirs): SignalSink {
   return (signal, room) => {
     if (signal.kind !== "royalty.game_archived") {
@@ -28,8 +30,7 @@ export function royaltyArchiveSink(dir: string, write: Write = writeCreatingDirs
     }
 
     const { archive } = signal;
-    const day = new Date(archive.endedAt).toISOString().slice(0, 10).replaceAll("-", "/");
-    const path = join(dir, day, `${room.slug}-${archive.gameNumber}.json`);
+    const path = join(dir, archivePath(room.slug, archive));
 
     void writeLogged(write, path, JSON.stringify({ slug: room.slug, ...archive }));
   };
