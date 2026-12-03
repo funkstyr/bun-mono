@@ -16,6 +16,7 @@ src/
 ├── royalty-reducer.ts         # Reducer for the "royalty" Room kind: intent dispatch, deal, replay, seed redaction
 ├── royalty-types.ts           # Royalty intents/events/state + eventBase
 ├── royalty-play-log.ts        # The current Game as it happened (dealt seating, moves, vacates): one fold for live steps and rehydrate
+├── royalty-archive.ts         # GameArchive: one finished Game (seed, seating, every move, vacates, titles) + its arktype validator
 ├── royalty-moves.ts           # Bot and Player moves through the engine (Seat from the sender, never the wire)
 ├── royalty-seating.ts         # Lobby start, Seat claim/release/vacate, queued Players seated at the deal
 ├── royalty-table.ts           # Per-recipient Royalty Table (royalty.state_snapshot payload)
@@ -39,7 +40,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 ## Subpath exports
 
-`./types`, `./slug`, `./chat-reducer`, `./tictactoe-reducer`, `./royalty-reducer`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-actor-persistence`, `./room-registry`, `./ttl`, `./ws-upgrade`.
+`./types`, `./slug`, `./chat-reducer`, `./tictactoe-reducer`, `./royalty-reducer`, `./royalty-archive`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-actor-persistence`, `./room-registry`, `./ttl`, `./ws-upgrade`.
 
 ## Commands
 

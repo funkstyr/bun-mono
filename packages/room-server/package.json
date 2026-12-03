@@ -24,6 +24,10 @@
       "types": "./dist/royalty-reducer.d.ts",
       "import": "./dist/royalty-reducer.js"
     },
+    "./royalty-archive": {
+      "types": "./dist/royalty-archive.d.ts",
+      "import": "./dist/royalty-archive.js"
+    },
     "./bot-driver": {
       "types": "./dist/bot-driver.d.ts",
       "import": "./dist/bot-driver.js"
