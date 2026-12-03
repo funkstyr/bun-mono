@@ -1,6 +1,8 @@
 import type { GameArchive } from "@projects/room-server/royalty-archive";
 import type { GameSignal } from "@projects/room-server/types";
 
+import type { LogFields } from "./log";
+
 // Royalty play analytics, written after a step commits. Analytics Engine gets
 // one data point per human move and per Seat at a Game's start, vacate and
 // end; R2 gets one archive per finished Game. Nothing here can stop play: a
@@ -24,8 +26,6 @@ import type { GameSignal } from "@projects/room-server/types";
 //   double5 gameNumber        double10 durationMs
 
 export const SCHEMA_VERSION = "v1";
-
-export type LogFields = Record<string, string | number>;
 
 // The slices of the Analytics Engine and R2 bindings this writer uses.
 export type AnalyticsSinks = {

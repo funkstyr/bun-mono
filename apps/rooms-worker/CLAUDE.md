@@ -20,6 +20,7 @@ src/
 ├── lobby-object.ts  # LobbyObject Durable Object (one, named "lobby"): Listings in SQLite, RPC list/delist/open, prune alarm
 ├── lobby-directory.ts # Pure: the Lobby's rules — list, delist, open oldest first, TTL, prune, cap, quick match (unit-tested)
 ├── room-session.ts  # Pure: guest identity, one reducer step (events + game signals), view/rejection envelopes, listing status + lobbyCall (unit-tested)
+├── log.ts           # logEvent: one structured Workers Logs object per line (room_founded, guest_attached/detached, seat_vacated, Lobby and analytics failures)
 ├── analytics-writer.ts # Royalty play signals → Analytics Engine data points (`royalty_play`) and Game archives → R2 (unit-tested)
 └── room-kinds.ts    # Room kinds this Worker hosts → reducer, open-seat rule, optional driver and vacate intent
 
@@ -52,6 +53,8 @@ A Durable Object has one alarm, so it serves every timer. The bot driver's next 
 ## Play analytics
 
 After a step commits, `RoomObject` hands the reducer's game signals to `writeSignals` (`analytics-writer.ts`) inside `ctx.waitUntil`. Royalty's human moves and each Seat's deal, vacate and result become one Analytics Engine data point each (binding `ROYALTY_ANALYTICS`, dataset `royalty_play`); the column layout is documented at the top of `analytics-writer.ts` and queries depend on it, so change it only with a new schema version (`blob8`). Each finished Game's archive (every move, bots included; `@projects/room-server/royalty-archive`) is put in R2 (binding `GAME_ARCHIVE`, bucket `royalty-games`) at `royalty/v1/YYYY/MM/DD/<slug>-<gameNumber>.json`. A failed write is logged (`analytics_write_failed` / `archive_write_failed`) and never stops play. Under `wrangler dev` Analytics Engine writes go nowhere and R2 is local; local trends come from the Bun server's OTel metrics in Grafana. Before the first deploy: `wrangler r2 bucket create royalty-games`.
+
+Room lifecycle goes to **Workers Logs** (`observability.enabled`) through `logEvent` in `log.ts`: one object per line with an `event` field (`room_founded`, `guest_attached`, `guest_detached`, `seat_vacated`, `lobby_full`, `lobby_sync_failed`, `analytics_write_failed`, `archive_write_failed`), filterable in the dashboard. They're for debugging, not trends: no cards and no guest secrets.
 
 ## Commands
 
