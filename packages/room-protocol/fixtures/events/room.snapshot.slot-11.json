@@ -1,0 +1,24 @@
+{
+  "kind": "room.snapshot",
+  "payload": {
+    "members": [
+      {
+        "userId": "u_zed",
+        "slot": 11,
+        "displayName": "Zed",
+        "online": false,
+        "lastSeenAt": 1796299990000
+      }
+    ],
+    "recentEvents": [],
+    "spectatorCount": 0,
+    "yourRole": "member",
+    "yourSlot": 11,
+    "yourUserId": "u_zed"
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": null,
+  "durable": false
+}
