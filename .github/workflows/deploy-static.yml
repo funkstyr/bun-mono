@@ -39,18 +39,9 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - uses: ./.github/actions/setup
         with:
-          bun-version-file: package.json
-
-      - run: bun install --frozen-lockfile
-
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .turbo
-          key: turbo-${{ runner.os }}-${{ github.event.workflow_run.head_sha || github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-
+          cache-sha: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Build static app
         run: bunx turbo run build --filter=static...

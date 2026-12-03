@@ -13,3 +13,5 @@ We enforce code quality through three layers running the **same canonical comman
 - **Blocking pre-commit hook** — rejected. Interrupts iteration; AI agents that "claim done" should be gated by `bun check`, not by the act of committing.
 - **Parallel CI jobs (lint / format / types / test / build)** — rejected for now. Wall time on a small monorepo is dominated by `setup-bun` + `bun install`; splitting jobs pays that cost N times. Single job also exactly mirrors `bun check`, eliminating local/CI drift. Re-evaluate if `test` becomes the long pole.
 - **Turbo Cloud remote cache** — deferred. Local Actions cache (`.turbo/`) is sufficient until CI duration becomes painful.
+
+**Amendment (2026-12, React Doctor):** CI no longer runs `bun doctor` as a blocking step. React Doctor runs only as the advisory `react-doctor.yml` workflow (PR comment, commit status, never a failure). `bun check` and the local Stop hook still run it with `--blocking warning`.
