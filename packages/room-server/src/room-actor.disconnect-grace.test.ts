@@ -161,3 +161,61 @@ describe("RoomActor — disconnect grace for a Royalty Room", () => {
     expect(scheduler.pendingDelays()).toEqual([]);
   });
 });
+
+// Leaving the Room (WS `room.leave` or the oRPC procedure) gives the Seat or
+// queue spot up at once: a former Member must never hold a Seat the Game waits on.
+describe("RoomActor — leaving a Royalty Room", () => {
+  it("a seated Member who leaves has their Seat handed to a bot at once", async () => {
+    const actor = makeActor();
+    const alice = await sitDown(actor, "alice");
+    await sitDown(actor, "bob");
+
+    await actor.leave(alice, "i-leave");
+
+    expect(latestTable(alice).seats[0]?.occupant).toEqual({ kind: "bot", strategy: "hard" });
+    expect(latestTable(alice).mySeat).toBeNull();
+  });
+
+  it("a queued Member who leaves gives up their place in the queue", async () => {
+    const actor = makeActor();
+
+    for (const id of ["alice", "bob", "cat", "dan"]) {
+      // eslint-disable-next-line no-await-in-loop -- Players sit one at a time
+      await sitDown(actor, id);
+    }
+
+    const eve = await sitDown(actor, "eve");
+
+    expect(latestTable(eve).queuePosition).toBe(1);
+
+    await actor.leave(eve, "i-leave");
+
+    expect(latestTable(eve).waiting).toBe(0);
+  });
+
+  it("leaving while away frees the Seat now and cancels the grace", async () => {
+    const actor = makeActor();
+    const alice = await sitDown(actor, "alice");
+    const bob = await sitDown(actor, "bob");
+
+    await actor.detach(bob);
+
+    expect(graceTimers()).toBe(1);
+
+    await actor.leaveAsMember("bob");
+
+    expect(graceTimers()).toBe(0);
+    expect(latestTable(alice).seats[1]?.occupant).toEqual({ kind: "bot", strategy: "hard" });
+  });
+
+  it("a Member without a Seat leaves cleanly", async () => {
+    const actor = makeActor();
+    const alice = makeConnection("c-alice", "alice");
+    await actor.attach(alice);
+
+    await actor.leave(alice, "i-leave");
+
+    expect(eventsOfKind(alice, "room.intent_rejected")).toHaveLength(0);
+    expect(eventsOfKind(alice, "room.member_left")).toHaveLength(1);
+  });
+});
