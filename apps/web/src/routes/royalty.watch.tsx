@@ -1,11 +1,19 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, lazyRouteComponent, notFound } from "@tanstack/react-router";
 
-import { RoyaltyWatch } from "@projects/royalty/royalty-watch";
-
+// Watch mode and its sim panel are a dev tool. A production build replaces
+// `import.meta.env.DEV` with `false`, so the import below is dead code and
+// the sim never reaches the bundle; the route only answers Not Found.
 export const Route = createFileRoute("/royalty/watch")({
-  component: RouteComponent,
+  beforeLoad: () => {
+    if (!import.meta.env.DEV) {
+      notFound({ throw: true });
+    }
+  },
+  component: import.meta.env.DEV
+    ? lazyRouteComponent(() => import("@projects/royalty/royalty-watch"), "RoyaltyWatch")
+    : NotInThisBuild,
 });
 
-function RouteComponent() {
-  return <RoyaltyWatch />;
+function NotInThisBuild(): null {
+  return null;
 }

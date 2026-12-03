@@ -21,6 +21,7 @@ projects/
     ├── core-ui/         # ui-sdk wrappers (button, dialog, field, …) + agent bridge
     ├── db/              # drizzle schema + libsql client + db:* scripts
     ├── env/             # @t3-oss/env-core schemas (./server, ./web, ./native)
+    ├── game-shell/      # Game pages + app chrome shared by web and static; RoomBackend seam
     ├── idle-rpg/        # Idle skilling game: pure engine + TanStack DB save + React UI
     ├── room-client/     # Browser Room client: socket hook, endpoint, connection badge, Lobby hooks
     ├── room-protocol/   # arktype schemas for Room intents/events + limits

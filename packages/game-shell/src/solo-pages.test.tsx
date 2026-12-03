@@ -1,0 +1,70 @@
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { guestRoomBackend } from "./room-backend";
+import { RoyaltyPage } from "./royalty-page";
+import { renderInRouter } from "./testing/render-in-router";
+import { TicTacToePage } from "./tic-tac-toe-page";
+import { TimerPage } from "./timer-page";
+
+const guests = guestRoomBackend("https://rooms.example");
+
+const EASY = { difficulty: "easy" } as const;
+
+const NO_TIMER = { view: "list", kind: undefined, id: undefined } as const;
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe("TicTacToePage", () => {
+  it("links to online play when the app has a Room backend", async () => {
+    await renderInRouter(() => <TicTacToePage search={EASY} backend={guests} />);
+
+    expect(screen.getByRole("link", { name: "Play a friend online" }).getAttribute("href")).toBe(
+      "/tic-tac-toe/m",
+    );
+  });
+
+  it("hides online play without a Room backend", async () => {
+    await renderInRouter(() => <TicTacToePage search={EASY} backend={undefined} />);
+
+    expect(screen.queryByRole("link", { name: "Play a friend online" })).toBeNull();
+  });
+
+  it("keeps the chosen difficulty in the URL", async () => {
+    const router = await renderInRouter(
+      () => <TicTacToePage search={EASY} backend={undefined} />,
+      "/tic-tac-toe",
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Hard" }));
+
+    await waitFor(() => expect(router.state.location.search).toEqual({ difficulty: "hard" }));
+  });
+});
+
+describe("RoyaltyPage", () => {
+  it("links to online play when the app has a Room backend", async () => {
+    await renderInRouter(() => <RoyaltyPage backend={guests} />);
+
+    expect(screen.getByRole("link", { name: "Play with friends online" })).toBeTruthy();
+  });
+
+  it("hides online play without a Room backend", async () => {
+    await renderInRouter(() => <RoyaltyPage backend={undefined} />);
+
+    expect(screen.queryByRole("link", { name: "Play with friends online" })).toBeNull();
+  });
+});
+
+describe("TimerPage", () => {
+  it("opens on workouts when no kind is chosen", async () => {
+    const router = await renderInRouter(() => <TimerPage search={NO_TIMER} />, "/timer");
+
+    await waitFor(() =>
+      expect(router.state.location.search).toEqual({ view: "list", kind: "workout" }),
+    );
+  });
+});

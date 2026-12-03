@@ -1,16 +1,14 @@
-import { useEffect } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
-import { ThemeProvider } from "@projects/core-ui/theme-provider";
-import { Toaster } from "@projects/core-ui/toaster";
-import { startUiAgent } from "@projects/core-ui/ui-agent";
+import { AppShell } from "@projects/game-shell/app-shell";
+import { NavHeader } from "@projects/game-shell/nav-header";
 import type { orpc } from "@/utils/orpc";
 
 import appCss from "../index.css?url";
-import Header from "../components/header";
+import UserMenu from "../components/user-menu";
 
 export type RouterAppContext = {
   orpc: typeof orpc;
@@ -49,28 +47,44 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   component: RootDocument,
 });
 
-function RootDocument() {
-  useEffect(() => startUiAgent({ exposeOnWindow: import.meta.env.DEV }), []);
+const HOME = { to: "/", label: "Home" } as const;
 
+const LINKS = [
+  { to: "/dashboard", label: "Dashboard" },
+  { to: "/ai", label: "AI Chat" },
+  { to: "/timer", label: "Workouts" },
+  { to: "/idle", label: "Idle" },
+  { to: "/tic-tac-toe", label: "Tic-tac-toe" },
+  { to: "/royalty", label: "Royalty" },
+] as const;
+
+const USER_MENU = <UserMenu />;
+
+const HEADER = <NavHeader home={HOME} links={LINKS} trailing={USER_MENU} />;
+
+function RootDocument() {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
       <body>
-        <ThemeProvider>
-          <div className="grid h-svh grid-rows-[auto_1fr]">
-            <Header />
-            <main id="main-content" tabIndex={-1} className="outline-none">
-              <Outlet />
-            </main>
-          </div>
-          <Toaster />
+        <AppShell
+          header={HEADER}
+          extras={
+            <>
+              <TanStackRouterDevtools position="bottom-left" />
 
-          <TanStackRouterDevtools position="bottom-left" />
-          <ReactQueryDevtools position="bottom" buttonPosition="bottom-right" />
-          <Scripts />
-        </ThemeProvider>
+              <ReactQueryDevtools position="bottom" buttonPosition="bottom-right" />
+
+              <Scripts />
+            </>
+          }
+          fixedHeight
+          exposeAgentOnWindow={import.meta.env.DEV}
+        >
+          <Outlet />
+        </AppShell>
       </body>
     </html>
   );

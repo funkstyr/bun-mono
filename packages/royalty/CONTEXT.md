@@ -7,7 +7,7 @@ A four-player shedding card game played with a standard 52-card deck. The first 
 Two play modes, sharing one engine and one bot dispatcher, each on its own route:
 
 - **Play mode** (route: `/royalty`): one human + three bots in a single browser tab. The human is dealt a **random seat** at session start (no seat-picker UI).
-- **Watch mode** (route: `/royalty/watch`): no human, four bots play each other end-to-end. Useful for previewing strategy, testing the engine, and showing off the game on a landing page. A **sim panel** behind `?sim=1` (dev-only surface) repurposes Watch as a bot-tuning testbed — batch-runs many headless games with a per-seat strategy matrix and reports the role distribution per seat.
+- **Watch mode** (route: `/royalty/watch`, **dev builds only**): no human, four bots play each other end-to-end. Useful for previewing strategy and testing the engine. Production builds have no such route (Not Found), and the Watch and sim code is left out of their bundles. A **sim panel** behind `?sim=1` (dev-only surface) repurposes Watch as a bot-tuning testbed — batch-runs many headless games with a per-seat strategy matrix and reports the role distribution per seat.
 
 These two modes are frontend-only — no backend, no auth, no DB writes. Same architectural shape as `packages/tic-tac-toe`: a pure-functions engine package, a React hook owning state and pacing, a top-level app component, and thin public routes.
 
