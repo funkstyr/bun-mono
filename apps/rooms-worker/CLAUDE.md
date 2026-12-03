@@ -24,6 +24,12 @@ src/
 ├── analytics-writer.ts # Royalty play signals → Analytics Engine data points (`royalty_play`) and Game archives → R2 (unit-tested)
 └── room-kinds.ts    # Room kinds this Worker hosts → reducer, open-seat rule, optional driver and vacate intent
 
+scripts/             # Local CLIs (Bun), unit-tested in the `unit` project
+├── cloudflare-env.ts  # CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN for the analytics CLIs
+├── royalty-queries.ts # Royalty play KPIs as Analytics Engine SQL over `royalty_play` (same set as Grafana's royalty.json)
+├── royalty-analytics.ts # `bun analytics:royalty [--days 7] [--kpi name]`: runs the KPI queries, prints tables
+└── tsconfig.json      # Bun types for scripts/
+
 test/
 ├── harness.ts       # Starts the Worker in workerd; guest sockets, Lobby reads, `eventually`
 ├── tsconfig.json    # Node + Bun types for the tests (src/ has Workers types)
@@ -58,12 +64,13 @@ Room lifecycle goes to **Workers Logs** (`observability.enabled`) through `logEv
 
 ## Commands
 
-| Command                                 | Purpose                                                                                |
-| --------------------------------------- | -------------------------------------------------------------------------------------- |
-| `bun --filter rooms-worker dev`         | `wrangler dev` on `:8787` (local DOs)                                                  |
-| `bun --filter rooms-worker deploy`      | `wrangler deploy` (needs CF login)                                                     |
-| `bun --filter rooms-worker test`        | vitest: `unit` (pure modules in `src/`) and `runtime` (`test/`, the Worker in workerd) |
-| `bun --filter rooms-worker check-types` | tsc                                                                                    |
+| Command                                 | Purpose                                                                                                                      |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `bun --filter rooms-worker dev`         | `wrangler dev` on `:8787` (local DOs)                                                                                        |
+| `bun --filter rooms-worker deploy`      | `wrangler deploy` (needs CF login)                                                                                           |
+| `bun --filter rooms-worker test`        | vitest: `unit` (pure modules in `src/`) and `runtime` (`test/`, the Worker in workerd)                                       |
+| `bun --filter rooms-worker check-types` | tsc                                                                                                                          |
+| `bun analytics:royalty`                 | Royalty play KPIs from Analytics Engine (needs `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` with Account Analytics: Read) |
 
 ## Deploying
 

@@ -80,6 +80,7 @@
     "obs:up": "docker compose -f infra/observability/compose.yaml up -d",
     "obs:down": "docker compose -f infra/observability/compose.yaml down",
     "load": "bun apps/server/load-test/run.ts",
+    "analytics:royalty": "bun --filter rooms-worker analytics:royalty",
     "db:init": "turbo -F @projects/db db:init",
     "db:check": "turbo -F @projects/db db:check",
     "postinstall": "lefthook install",

@@ -25,7 +25,7 @@ import type { LogFields } from "./log";
 //   double4 decisionMs        double9  passes
 //   double5 gameNumber        double10 durationMs
 
-export const SCHEMA_VERSION = "v1";
+const SCHEMA_VERSION = "v1";
 
 // The slices of the Analytics Engine and R2 bindings this writer uses.
 export type AnalyticsSinks = {

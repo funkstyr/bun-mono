@@ -71,6 +71,7 @@ All run from the repo root. They fan out via Turbo.
 | `bun up-deps`                                                           | `taze` minor upgrades across workspaces                                                            |
 | `bun obs:up` / `obs:down`                                               | Local observability stack (Grafana on :3002); see `infra/observability/CLAUDE.md`                  |
 | `bun load`                                                              | Load-test tic-tac-toe Rooms on a running server (`--help`); see `apps/server/CLAUDE.md`            |
+| `bun analytics:royalty`                                                 | Royalty play KPIs from Workers Analytics Engine; see `apps/rooms-worker/CLAUDE.md`                 |
 
 **Use `bun --filter <name> <script>`** to run a script in a single workspace (e.g. `bun --filter web dev`, `bun --filter @projects/db build`).
 
