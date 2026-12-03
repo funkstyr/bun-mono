@@ -280,7 +280,7 @@ const royaltyTable = type({
 });
 
 describe("ws integration — Royalty Room", () => {
-  it("a Spectator watches four bots start a Game and play it live", async () => {
+  it("opens in a lobby; once a Member deals, a Spectator watches four bots play live", async () => {
     const host = await signup("royal-host");
     const slug = await createRoom(host.cookie, "royalty");
 
@@ -290,7 +290,11 @@ describe("ws integration — Royalty Room", () => {
     const first = royaltyTable.assert(await nextMessage(buf, "royalty.state_snapshot"));
 
     expect(snap.payload.yourRole).toBe("spectator");
-    expect(first.payload.gameNumber).toBeLessThanOrEqual(1);
+    expect(first.payload.gameNumber).toBe(0);
+
+    const hostWs = await openWs(slug, host.cookie);
+    await nextMessage(hostWs, "room.snapshot");
+    hostWs.ws.send(JSON.stringify({ kind: "royalty.start", payload: {}, intentId: "start" }));
 
     const started = await nextMessage(buf, "royalty.game_started");
 
@@ -299,6 +303,25 @@ describe("ws integration — Royalty Room", () => {
     // The opener's bot plays BOT_PLAY_MS (500ms) after the deal.
     await nextMessage(buf, "royalty.hand_played", 3000);
 
+    buf.ws.close();
+    hostWs.ws.close();
+  });
+
+  it("a Member takes a Seat in the lobby and is dealt their own hand", async () => {
+    const host = await signup("royal-seat");
+    const slug = await createRoom(host.cookie, "royalty");
+    const buf = await openWs(slug, host.cookie);
+    await nextMessage(buf, "room.snapshot");
+
+    buf.ws.send(JSON.stringify({ kind: "royalty.claim_seat", payload: {}, intentId: "claim" }));
+    await nextMessage(buf, "royalty.seat_changed");
+    buf.ws.send(JSON.stringify({ kind: "royalty.start", payload: {}, intentId: "start" }));
+    await nextMessage(buf, "royalty.game_started");
+
+    const dealt = seatedTable.assert(await nextMessage(buf, "royalty.state_snapshot"));
+
+    expect(dealt.payload.mySeat).toBe(0);
+    expect(dealt.payload.myHand).toHaveLength(13);
     buf.ws.close();
   });
 
@@ -322,6 +345,8 @@ describe("ws integration — Royalty Room", () => {
     buf.ws.close();
   });
 });
+
+const seatedTable = type({ payload: { mySeat: "number | null", myHand: "unknown[] | null" } });
 
 const tictactoeBoard = type({
   payload: {

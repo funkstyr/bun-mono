@@ -2,7 +2,7 @@
 
 Cloudflare Worker that hosts realtime **Rooms** in Durable Objects, as signed-out **guests**. It is the Cloudflare twin of the Bun `RoomActor` (`@projects/room-server`): the same wire protocol (`@projects/room-protocol`) and the same per-kind reducers, but no database, no better-auth and no Member caps. One SQLite-backed Durable Object per Room slug, with WebSocket hibernation, fits the Workers Free plan.
 
-Today it hosts the `tictactoe` kind. The web app uses it when `VITE_ROOM_HOST` is set (see `apps/web/src/components/tic-tac-toe/room-endpoint.ts`).
+It hosts the `tictactoe` and `royalty` kinds. The web app uses it when `VITE_ROOM_HOST` is set (see `apps/web/src/components/rooms/room-endpoint.ts`); the static site always does (`apps/static/src/components/rooms/guest-rooms.ts`).
 
 ## Layout
 
@@ -12,11 +12,15 @@ src/
 ├── routes.ts        # Pure: Room slug from a `/ws/room/:slug` path, the Lobby path
 ├── arktype-config.ts # Puts arktype in jitless mode; must stay worker.ts's first import
 ├── origin.ts        # Pure: ALLOWED_ORIGINS parsing + exact-match check (unit-tested)
-├── room-object.ts   # RoomObject Durable Object: sockets, SQLite event log, rehydrate on wake, keeps its Listing in step
+├── room-object.ts   # RoomObject Durable Object: sockets, reducer steps, the one alarm (driver ticks, vacates, Listing refresh)
+├── room-store.ts    # The object's SQLite tables: meta (founding facts, listing, driver_at, refresh_at), event log, vacate
+├── room-loader.ts   # Founds a Room, or rebuilds it from its stored events on wake
+├── room-listing.ts  # Keeps the Room's Lobby Listing in step (list/delist on change, refresh while listed)
+├── room-timers.ts   # Pure: which timer the one alarm wakes for, what's due, VACATE_GRACE_MS (unit-tested)
 ├── lobby-object.ts  # LobbyObject Durable Object (one, named "lobby"): Listings in SQLite, RPC list/delist/open, prune alarm
 ├── lobby-directory.ts # Pure: the Lobby's rules — list, delist, open oldest first, TTL, prune, cap, quick match (unit-tested)
 ├── room-session.ts  # Pure: guest identity, one reducer step, view/rejection envelopes, listing status (unit-tested)
-└── room-kinds.ts    # Room kinds this Worker hosts → their reducer and open-seat rule
+└── room-kinds.ts    # Room kinds this Worker hosts → reducer, open-seat rule, optional driver and vacate intent
 ```
 
 ## Allowed origins
@@ -33,14 +37,18 @@ Listings expire: one not confirmed within `LISTING_TTL_MS` (10 min) is hidden fr
 
 The browser sends `?guest=<secret>` (a UUID it keeps in localStorage) and `?kind=` on the WebSocket handshake. The Worker publishes only `g-` + a SHA-256 prefix of the secret as the player id, so another player who sees your id can't play as you. With no secret the connection is a Spectator. The first guest to connect founds the Room: the `kind` and the creator (X in tic-tac-toe) are stored in the object's `meta` table.
 
+## Timers (Royalty's bots, gone guests, Listing refresh)
+
+A Durable Object has one alarm, so it serves every timer. The bot driver's next tick is stored as `driver_at` in `meta`, a listed Room's next Listing refresh as `refresh_at`; each closed-for-good guest gets a `vacate` row due `VACATE_GRACE_MS` (30s) later, cancelled if they reconnect. The alarm is set for the earliest of these; on waking, due vacates run first (a system `royalty.vacate` gives the Seat back to a bot), then the driver tick, then the Listing re-check and refresh. The driver tick is recomputed from the current state when it fires (any state change reschedules it, so it is the same choice). The driver idles while no socket is connected, as on the Bun server.
+
 ## Commands
 
-| Command                                 | Purpose                                                   |
-| --------------------------------------- | --------------------------------------------------------- |
-| `bun --filter rooms-worker dev`         | `wrangler dev` on `:8787` (local DOs)                     |
-| `bun --filter rooms-worker deploy`      | `wrangler deploy` (needs CF login)                        |
-| `bun --filter rooms-worker test`        | vitest (pure `room-session`, `origin`, `lobby-directory`) |
-| `bun --filter rooms-worker check-types` | tsc                                                       |
+| Command                                 | Purpose                                                                  |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| `bun --filter rooms-worker dev`         | `wrangler dev` on `:8787` (local DOs)                                    |
+| `bun --filter rooms-worker deploy`      | `wrangler deploy` (needs CF login)                                       |
+| `bun --filter rooms-worker test`        | vitest (pure `room-session`, `room-timers`, `origin`, `lobby-directory`) |
+| `bun --filter rooms-worker check-types` | tsc                                                                      |
 
 ## Deploying
 
@@ -50,7 +58,7 @@ The browser sends `?guest=<secret>` (a UUID it keeps in localStorage) and `?kind
 
 - Durable events are written to SQLite **before** the in-memory state moves; the state is rebuilt from them in the constructor whenever the object wakes from hibernation.
 - Workspace packages are bundled from their `dist/`, so run `bun build:packages` before `dev`.
-- Adding a kind: register its reducer and its `hasOpenSeat` rule in `room-kinds.ts`. Royalty also needs its bot driver moved onto Durable Object alarms (`setTimeout` dies on hibernation).
+- Adding a kind: register its runtime in `room-kinds.ts` (reducer; its `hasOpenSeat` rule; a driver if it feeds itself intents; a `vacate` builder if guests hold Seats). Never use `setTimeout` for Room timers: it dies on hibernation, so go through the alarm.
 - **arktype runs jitless here.** Workers forbid `new Function` during a request, and `@projects/room-protocol` builds kind schemas on first decode (inside a request), so JIT arktype throws `EvalError: Code generation from strings disallowed`. `arktype-config.ts` must be imported before anything that loads arktype. Unit tests run in Node and can't catch this: check Room changes against `wrangler dev`, which runs the real runtime.
 - **Startup CPU is capped by Cloudflare** (deploy error `10021`). Startup is ~40ms locally, which is arktype's own fixed cost; `@projects/room-protocol` builds its kind schemas lazily so they add nothing. Measure with `bunx wrangler check startup` before adding module-level work. The deploy workflow retries `10021` up to 3 times because Cloudflare's check is noisy.
-- Only the pure modules (`room-session.ts`, `origin.ts`, `lobby-directory.ts`) have unit tests. `room-object.ts` and `lobby-object.ts` were checked by hand against `wrangler dev`; `@cloudflare/vitest-pool-workers` is the route to automate that.
+- Only the pure modules (`room-session.ts`, `room-timers.ts`, `origin.ts`, `lobby-directory.ts`) have unit tests. `room-object.ts` and `lobby-object.ts` were checked by hand against `wrangler dev`; `@cloudflare/vitest-pool-workers` is the route to automate that.

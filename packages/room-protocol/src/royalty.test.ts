@@ -6,7 +6,10 @@ import {
   gameEndedPayload,
   gameStartedPayload,
   handPlayedPayload,
+  playHandPayload,
+  seatChangedPayload,
   stateSnapshotPayload,
+  vacatePayload,
 } from "./royalty";
 
 const threeOfClubs = { rank: 3, suit: "C" } as const;
@@ -86,5 +89,44 @@ describe("royalty payloads", () => {
     const table = { ...validTable(), seats: validTable().seats.slice(0, 3) };
 
     expect(stateSnapshotPayload(table)).toBeInstanceOf(type.errors);
+  });
+});
+
+describe("royalty Player intents", () => {
+  it("play_hand carries 1 to 13 cards and nothing about the Seat", () => {
+    expect(playHandPayload({ cards: [threeOfClubs] })).toEqual({ cards: [threeOfClubs] });
+    expect(playHandPayload({ cards: [] })).toBeInstanceOf(type.errors);
+    expect(
+      playHandPayload({ cards: Array.from({ length: 14 }, () => threeOfClubs) }),
+    ).toBeInstanceOf(type.errors);
+  });
+
+  it("vacate names the Player whose Seat is freed", () => {
+    expect(vacatePayload({ userId: "g-1" })).toEqual({ userId: "g-1" });
+    expect(vacatePayload({ userId: "" })).toBeInstanceOf(type.errors);
+  });
+
+  it("seat_changed carries all four Seats and the queue", () => {
+    const occupancy = [
+      { kind: "human", userId: "g-1" },
+      { kind: "bot", strategy: "hard" },
+      { kind: "bot", strategy: "hard" },
+      { kind: "bot", strategy: "hard" },
+    ];
+
+    expect(seatChangedPayload({ occupancy, queue: ["g-2"] })).toEqual({
+      occupancy,
+      queue: ["g-2"],
+    });
+    expect(seatChangedPayload({ occupancy: occupancy.slice(1), queue: [] })).toBeInstanceOf(
+      type.errors,
+    );
+  });
+
+  it("a Table may carry the queue, and still parses without one", () => {
+    expect(stateSnapshotPayload({ ...validTable(), queued: true, waiting: 1 })).not.toBeInstanceOf(
+      type.errors,
+    );
+    expect(stateSnapshotPayload(validTable())).not.toBeInstanceOf(type.errors);
   });
 });

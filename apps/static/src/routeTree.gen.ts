@@ -17,6 +17,8 @@ import { Route as TimerRouteImport } from './routes/timer'
 import { Route as RoyaltyIndexRouteImport } from './routes/royalty.index'
 import { Route as RoyaltyWatchRouteImport } from './routes/royalty.watch'
 import { Route as TicTacToeIndexRouteImport } from './routes/tic-tac-toe.index'
+import { Route as RoyaltyMIndexRouteImport } from './routes/royalty.m.index'
+import { Route as RoyaltyMSlugRouteImport } from './routes/royalty.m.$slug'
 import { Route as TicTacToeMIndexRouteImport } from './routes/tic-tac-toe.m.index'
 import { Route as TicTacToeMSlugRouteImport } from './routes/tic-tac-toe.m.$slug'
 
@@ -60,6 +62,16 @@ const TicTacToeIndexRoute = TicTacToeIndexRouteImport.update({
   path: '/',
   getParentRoute: () => TicTacToeRoute,
 } as any)
+const RoyaltyMIndexRoute = RoyaltyMIndexRouteImport.update({
+  id: '/m/',
+  path: '/m/',
+  getParentRoute: () => RoyaltyRoute,
+} as any)
+const RoyaltyMSlugRoute = RoyaltyMSlugRouteImport.update({
+  id: '/m/$slug',
+  path: '/m/$slug',
+  getParentRoute: () => RoyaltyRoute,
+} as any)
 const TicTacToeMIndexRoute = TicTacToeMIndexRouteImport.update({
   id: '/m/',
   path: '/m/',
@@ -80,7 +92,9 @@ export interface FileRoutesByFullPath {
   '/royalty/watch': typeof RoyaltyWatchRoute
   '/royalty/': typeof RoyaltyIndexRoute
   '/tic-tac-toe/': typeof TicTacToeIndexRoute
+  '/royalty/m/$slug': typeof RoyaltyMSlugRoute
   '/tic-tac-toe/m/$slug': typeof TicTacToeMSlugRoute
+  '/royalty/m/': typeof RoyaltyMIndexRoute
   '/tic-tac-toe/m/': typeof TicTacToeMIndexRoute
 }
 export interface FileRoutesByTo {
@@ -90,7 +104,9 @@ export interface FileRoutesByTo {
   '/royalty/watch': typeof RoyaltyWatchRoute
   '/royalty': typeof RoyaltyIndexRoute
   '/tic-tac-toe': typeof TicTacToeIndexRoute
+  '/royalty/m/$slug': typeof RoyaltyMSlugRoute
   '/tic-tac-toe/m/$slug': typeof TicTacToeMSlugRoute
+  '/royalty/m': typeof RoyaltyMIndexRoute
   '/tic-tac-toe/m': typeof TicTacToeMIndexRoute
 }
 export interface FileRoutesById {
@@ -103,7 +119,9 @@ export interface FileRoutesById {
   '/royalty/watch': typeof RoyaltyWatchRoute
   '/royalty/': typeof RoyaltyIndexRoute
   '/tic-tac-toe/': typeof TicTacToeIndexRoute
+  '/royalty/m/$slug': typeof RoyaltyMSlugRoute
   '/tic-tac-toe/m/$slug': typeof TicTacToeMSlugRoute
+  '/royalty/m/': typeof RoyaltyMIndexRoute
   '/tic-tac-toe/m/': typeof TicTacToeMIndexRoute
 }
 export interface FileRouteTypes {
@@ -117,7 +135,9 @@ export interface FileRouteTypes {
     | '/royalty/watch'
     | '/royalty/'
     | '/tic-tac-toe/'
+    | '/royalty/m/$slug'
     | '/tic-tac-toe/m/$slug'
+    | '/royalty/m/'
     | '/tic-tac-toe/m/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -127,7 +147,9 @@ export interface FileRouteTypes {
     | '/royalty/watch'
     | '/royalty'
     | '/tic-tac-toe'
+    | '/royalty/m/$slug'
     | '/tic-tac-toe/m/$slug'
+    | '/royalty/m'
     | '/tic-tac-toe/m'
   id:
     | '__root__'
@@ -139,7 +161,9 @@ export interface FileRouteTypes {
     | '/royalty/watch'
     | '/royalty/'
     | '/tic-tac-toe/'
+    | '/royalty/m/$slug'
     | '/tic-tac-toe/m/$slug'
+    | '/royalty/m/'
     | '/tic-tac-toe/m/'
   fileRoutesById: FileRoutesById
 }
@@ -209,6 +233,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TicTacToeIndexRouteImport
       parentRoute: typeof TicTacToeRoute
     }
+    '/royalty/m/': {
+      id: '/royalty/m/'
+      path: '/m'
+      fullPath: '/royalty/m/'
+      preLoaderRoute: typeof RoyaltyMIndexRouteImport
+      parentRoute: typeof RoyaltyRoute
+    }
+    '/royalty/m/$slug': {
+      id: '/royalty/m/$slug'
+      path: '/m/$slug'
+      fullPath: '/royalty/m/$slug'
+      preLoaderRoute: typeof RoyaltyMSlugRouteImport
+      parentRoute: typeof RoyaltyRoute
+    }
     '/tic-tac-toe/m/': {
       id: '/tic-tac-toe/m/'
       path: '/m'
@@ -229,11 +267,15 @@ declare module '@tanstack/react-router' {
 interface RoyaltyRouteChildren {
   RoyaltyWatchRoute: typeof RoyaltyWatchRoute
   RoyaltyIndexRoute: typeof RoyaltyIndexRoute
+  RoyaltyMSlugRoute: typeof RoyaltyMSlugRoute
+  RoyaltyMIndexRoute: typeof RoyaltyMIndexRoute
 }
 
 const RoyaltyRouteChildren: RoyaltyRouteChildren = {
   RoyaltyWatchRoute: RoyaltyWatchRoute,
   RoyaltyIndexRoute: RoyaltyIndexRoute,
+  RoyaltyMSlugRoute: RoyaltyMSlugRoute,
+  RoyaltyMIndexRoute: RoyaltyMIndexRoute,
 }
 
 const RoyaltyRouteWithChildren =

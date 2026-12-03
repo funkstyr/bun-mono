@@ -383,6 +383,8 @@ describe("durable registry", () => {
         "royalty.hand_played",
         "royalty.passed",
         "royalty.game_ended",
+        "royalty.started",
+        "royalty.seat_changed",
         "tictactoe.state_snapshot",
         "tictactoe.game_started",
         "tictactoe.moved",
@@ -406,6 +408,8 @@ describe("broadcastToSpectators registry", () => {
     ["royalty.hand_played", true],
     ["royalty.passed", true],
     ["royalty.game_ended", true],
+    ["royalty.started", true],
+    ["royalty.seat_changed", true],
     ["tictactoe.state_snapshot", true],
     ["tictactoe.game_started", true],
     ["tictactoe.moved", true],
@@ -423,12 +427,18 @@ describe("broadcastToSpectators registry", () => {
 });
 
 describe("systemOnlyIntent registry", () => {
-  it("only the server's own bot_tick is system-only", () => {
+  it("only the server's own bot_tick and vacate are system-only", () => {
     expect(systemOnlyIntent).toEqual({
       "chat.send_message": false,
       "chat.typing_ping": false,
       "room.leave": false,
       "royalty.bot_tick": true,
+      "royalty.claim_seat": false,
+      "royalty.release_seat": false,
+      "royalty.start": false,
+      "royalty.play_hand": false,
+      "royalty.pass": false,
+      "royalty.vacate": true,
       "tictactoe.move": false,
       "tictactoe.rematch": false,
     });

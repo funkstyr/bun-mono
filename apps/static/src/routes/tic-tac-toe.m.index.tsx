@@ -4,11 +4,11 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Button } from "@projects/core-ui/button";
 import { newGuestRoomSlug } from "@projects/tic-tac-toe/room-endpoint";
 import type { RoomVisibility } from "@projects/tic-tac-toe/room-endpoint";
-import { guestRoomHost } from "@/components/tic-tac-toe/guest-rooms";
-import { OpenGames } from "@/components/tic-tac-toe/open-games";
-import { RoomsUnavailable } from "@/components/tic-tac-toe/rooms-unavailable";
-import { useQuickMatch } from "@/components/tic-tac-toe/use-quick-match";
-import { VisibilitySelector } from "@/components/tic-tac-toe/visibility-selector";
+import { guestRoomHost } from "@/components/rooms/guest-rooms";
+import { OpenGames } from "@/components/rooms/open-games";
+import { RoomsUnavailable } from "@/components/rooms/rooms-unavailable";
+import { useQuickMatch } from "@/components/rooms/use-quick-match";
+import { VisibilitySelector } from "@/components/rooms/visibility-selector";
 
 // Guest Rooms live in the Cloudflare rooms-worker: there is no row to create,
 // so opening one is picking a fresh slug and going there.

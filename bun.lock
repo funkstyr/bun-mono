@@ -345,6 +345,7 @@
       "dependencies": {
         "@projects/core-ui": "workspace:*",
         "@projects/room-protocol": "workspace:*",
+        "partysocket": "^1.3.0",
       },
       "devDependencies": {
         "@projects/config": "workspace:*",

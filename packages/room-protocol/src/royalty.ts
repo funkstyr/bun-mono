@@ -22,6 +22,46 @@ const title = type("'king' | 'queen' | 'third' | 'joker'");
 
 const titles = type({ "0": title, "1": title, "2": title, "3": title });
 
+const occupant = type({ kind: "'bot'", strategy: "'easy' | 'hard'" }).or({
+  kind: "'human'",
+  userId: "string >= 1",
+});
+
+// Player intents. The sender's Seat is never on the wire: the Room looks it
+// up from who sent the intent, so a Player can only ever act for themselves.
+
+// Take a bot's Seat: at once between Games, else at the next deal (queued).
+export const claimSeatPayload = type({});
+
+export type ClaimSeatPayload = typeof claimSeatPayload.infer;
+
+// Give the Seat (or the queue spot) back; a bot plays the Seat from here.
+export const releaseSeatPayload = type({});
+
+export type ReleaseSeatPayload = typeof releaseSeatPayload.infer;
+
+// Deal the Room's first Game. Rooms open in a lobby so friends can sit first.
+export const startPayload = type({});
+
+export type StartPayload = typeof startPayload.infer;
+
+// The cards only: the Room classifies them into a Hand itself.
+export const playHandPayload = type({
+  cards: royaltyCard.array().atLeastLength(1).atMostLength(13),
+});
+
+export type PlayHandPayload = typeof playHandPayload.infer;
+
+export const passPayload = type({});
+
+export type PassPayload = typeof passPayload.infer;
+
+// System-only: the host frees the Seat of a Player who has gone (e.g. their
+// last connection closed and didn't come back), so the Game never stalls.
+export const vacatePayload = type({ userId: "string >= 1" });
+
+export type VacatePayload = typeof vacatePayload.infer;
+
 // Synthetic intent the server's bot driver feeds into the Room actor. Never
 // accepted from a client (see `systemOnlyIntent` in `kinds.ts`). `deal`
 // carries the shuffle seed so the reducer stays pure.
@@ -53,10 +93,19 @@ export const gameEndedPayload = type({ gameNumber: "number.integer >= 1", titles
 
 export type GameEndedPayload = typeof gameEndedPayload.infer;
 
-const occupant = type({ kind: "'bot'", strategy: "'easy' | 'hard'" }).or({
-  kind: "'human'",
-  userId: "string >= 1",
+// Durable: the lobby closed and dealing began. Carries nothing; replay only
+// needs to know it happened.
+export const startedPayload = type({});
+
+export type StartedPayload = typeof startedPayload.infer;
+
+// Durable: who holds each Seat, and who is queued for the next deal.
+export const seatChangedPayload = type({
+  occupancy: occupant.array().exactlyLength(4),
+  queue: "string[]",
 });
+
+export type SeatChangedPayload = typeof seatChangedPayload.infer;
 
 const seatView = type({
   seat,
@@ -90,6 +139,10 @@ export const stateSnapshotPayload = type({
   titles: titles.or("null"),
   mySeat: seat.or("null"),
   myHand: royaltyCard.array().or("null"),
+  // Whether the recipient is queued for a Seat at the next deal, and how many
+  // Players are. Optional so a Table from an older host still parses.
+  "queued?": "boolean",
+  "waiting?": "number.integer >= 0",
 });
 
 export type StateSnapshotPayload = typeof stateSnapshotPayload.infer;

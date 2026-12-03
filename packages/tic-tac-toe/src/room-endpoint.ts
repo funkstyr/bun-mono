@@ -15,9 +15,12 @@ export type RoomEndpointConfig = {
   // Asked for when the Room is opened; the rooms-worker honours it only on
   // the handshake that founds the Room. Absent means private.
   visibility?: RoomVisibility;
+  // The Room kind a guest founds the Room as (default tic-tac-toe). The Bun
+  // server knows each Room's kind from its row, so this is guest-only.
+  kind?: "tictactoe" | "royalty";
 };
 
-// Where a tic-tac-toe Room's socket goes. Both hosts serve `/ws/room/:slug`:
+// Where a Room's socket goes. Both hosts serve `/ws/room/:slug`:
 // the Bun server identifies a Member by session cookie, the Cloudflare
 // rooms-worker by a guest secret the browser keeps.
 export function roomSocketOptions(slug: string, config: RoomEndpointConfig): RoomSocketOptions {
@@ -35,7 +38,7 @@ export function roomSocketOptions(slug: string, config: RoomEndpointConfig): Roo
   }
 
   const query = {
-    kind: "tictactoe",
+    kind: config.kind ?? "tictactoe",
     guest: config.guestSecret(),
     visibility: config.visibility ?? "private",
   };

@@ -2,25 +2,27 @@ import { type } from "arktype";
 import { DurableObject } from "cloudflare:workers";
 
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
-import { decodeEvent, decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
-import type { KnownEvent } from "@projects/room-protocol/kinds";
-import type { RoomRow } from "@projects/room-server/types";
+import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
+import type { ActorIntent } from "@projects/room-server/room-actor";
+import type { DriverContext } from "@projects/room-server/types";
 
-import { LISTING_REFRESH_MS } from "./lobby-directory";
-import { LOBBY_NAME } from "./lobby-object";
 import type { LobbyObject } from "./lobby-object";
-import { roomKindOf, runtimeFor } from "./room-kinds";
-import type { WorkerRoomKind } from "./room-kinds";
+import { roomKindOf } from "./room-kinds";
+import { RoomListing } from "./room-listing";
+import type { ListedRoom } from "./room-listing";
+import { foundRoom, loadRoom } from "./room-loader";
+import type { LoadedRoom } from "./room-loader";
 import {
   guestPlayerId,
   isGuestSecret,
-  listingStatus,
   rejectionEnvelope,
   stepRoom,
   viewEnvelope,
   visibilityOf,
 } from "./room-session";
-import type { Clock, ListingStatus, RoomReducerAny, Visibility } from "./room-session";
+import type { Clock, RoomStep } from "./room-session";
+import { RoomStore } from "./room-store";
+import { dueVacates, nextAlarmAt, timerDue, VACATE_GRACE_MS } from "./room-timers";
 import { roomSlugOf } from "./routes";
 
 export type Env = {
@@ -35,47 +37,31 @@ const attachment = type({ viewerId: "string | null" });
 
 type Attachment = typeof attachment.infer;
 
-type Founding = {
-  creatorId: string;
-  kind: WorkerRoomKind;
-  slug: string;
-  visibility: Visibility;
-};
-
-// `slug` is null for Rooms founded before it was stored; they are private.
-type Loaded = {
-  reducer: RoomReducerAny;
-  state: unknown;
-  nextPosition: number;
-  kind: WorkerRoomKind;
-  creatorId: string;
-  slug: string | null;
-  visibility: Visibility;
-};
+// The `fromUserId` of intents the Room feeds itself (bot moves, vacates).
+const SYSTEM = "system";
 
 const clock: Clock = { now: () => Date.now(), nextEventId: () => crypto.randomUUID() };
 
 // One Room, hosted on Cloudflare: the guest-identity twin of the Bun
-// RoomActor. The first guest to connect founds the Room (and, for
-// tic-tac-toe, plays X). Durable events live in this object's SQLite; the
-// in-memory state is rebuilt from them whenever the object wakes, so
-// hibernating between moves loses nothing.
+// RoomActor. The first guest to connect founds the Room. Durable events live
+// in this object's SQLite; the in-memory state is rebuilt from them whenever
+// the object wakes, so hibernating between moves loses nothing. Timers (the
+// bot driver's next tick, freeing a gone guest's Seat, refreshing a Lobby
+// Listing) run on the object's one alarm, which survives hibernation where
+// `setTimeout` would not.
 export class RoomObject extends DurableObject<Env> {
-  private room: Loaded | null = null;
-
-  // What the Lobby was last told about this Room, kept in `meta` so that a
-  // Room waking from hibernation doesn't repeat itself.
-  private listing: ListingStatus = "delisted";
-
-  private lobby: DurableObjectStub<LobbyObject> | null = null;
+  private room: LoadedRoom | null = null;
+  private readonly store: RoomStore;
+  private readonly listing: RoomListing;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.store = new RoomStore(ctx.storage.sql);
+    this.store.migrate();
+    this.listing = new RoomListing(this.store, env.LOBBY, (p) => ctx.waitUntil(p));
 
     void ctx.blockConcurrencyWhile(async () => {
-      this.migrate();
-      this.room = this.load();
-      this.listing = this.loadListing();
+      this.room = loadRoom(this.store, ctx.id.toString());
     });
   }
 
@@ -95,7 +81,8 @@ export class RoomObject extends DurableObject<Env> {
     // exists, no later handshake can make a private Room public.
     if (this.room === null && viewerId !== null && kind !== null && slug !== null) {
       const visibility = visibilityOf(url.searchParams.get("visibility"));
-      this.room = this.found({ creatorId: viewerId, kind, slug, visibility });
+      const founding = { creatorId: viewerId, kind, slug, visibility };
+      this.room = foundRoom(this.store, this.ctx.id.toString(), founding);
     }
 
     const pair = new WebSocketPair();
@@ -104,12 +91,24 @@ export class RoomObject extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ viewerId } satisfies Attachment);
     this.sendView(server, viewerId);
+
+    // A guest back within the grace keeps their Seat.
+    if (viewerId !== null) {
+      this.store.cancelVacate(viewerId);
+    }
+
+    // Wakes the driver if the Room was unwatched (it idles with no sockets).
+    if (this.store.timer("driver_at") === null) {
+      this.rescheduleDriver();
+    }
+
     this.syncListing(null);
+    await this.arm();
 
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  override webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): void {
+  override async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     if (message instanceof ArrayBuffer) {
       return;
     }
@@ -143,45 +142,143 @@ export class RoomObject extends DurableObject<Env> {
       return;
     }
 
+    const step = this.apply(intent, viewerId);
+
+    if (step !== null && !step.ok) {
+      ws.send(JSON.stringify(step.rejection));
+    }
+
+    await this.arm();
+  }
+
+  override async webSocketClose(ws: WebSocket, code: number): Promise<void> {
+    await this.socketGone(ws, code);
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    await this.socketGone(ws, 1011);
+  }
+
+  // Runs whatever is due: Seats of guests gone past the grace go back to
+  // bots, then the driver's tick, then the Listing refresh.
+  override async alarm(): Promise<void> {
+    const now = clock.now();
+    const vacate = this.room?.runtime.vacate;
+
+    for (const due of dueVacates(this.store.vacates(), now)) {
+      this.store.cancelVacate(due.userId);
+
+      // A rejection (they'd already left their Seat) needs nothing more.
+      if (vacate !== undefined) {
+        this.apply(vacate(due.userId, crypto.randomUUID()), SYSTEM);
+      }
+    }
+
+    if (timerDue(this.store.timer("driver_at"), now)) {
+      this.store.setTimer("driver_at", null);
+      this.tickDriver();
+    }
+
+    // Checks the Room really is still waiting (a socket may have died without
+    // a close reaching it) before confirming its Listing ahead of the Lobby's
+    // TTL: a creator waiting for an opponent sends nothing that would wake it.
+    this.syncListing(null);
+
+    if (timerDue(this.store.timer("refresh_at"), now) && this.room !== null) {
+      await this.listing.refresh(listedRoom(this.room), now);
+    }
+
+    await this.arm();
+  }
+
+  private async socketGone(ws: WebSocket, code: number): Promise<void> {
+    ws.close(code === 1005 || code === 1006 ? 1000 : code, "closing");
+
+    const { viewerId } = attachmentOf(ws);
+    const others = this.ctx.getWebSockets().filter((socket) => socket !== ws);
+
+    // Nobody watching: the bots stop until someone connects again.
+    if (others.length === 0) {
+      this.store.setTimer("driver_at", null);
+    }
+
+    const stillHere = others.some((socket) => attachmentOf(socket).viewerId === viewerId);
+
+    if (viewerId !== null && !stillHere && this.room?.runtime.vacate !== undefined) {
+      this.store.scheduleVacate(viewerId, clock.now() + VACATE_GRACE_MS);
+    }
+
+    this.syncListing(ws);
+    await this.arm();
+  }
+
+  // One reducer step, committed and broadcast. Null when there is no Room.
+  private apply(intent: ActorIntent, fromUserId: string): RoomStep<unknown> | null {
     const room = this.room;
-    const step = stepRoom(room.reducer, room.state, intent, viewerId, room.nextPosition, clock);
+
+    if (room === null) {
+      return null;
+    }
+
+    const step = stepRoom(
+      room.runtime.reducer,
+      room.state,
+      intent,
+      fromUserId,
+      room.nextPosition,
+      clock,
+    );
 
     if (!step.ok) {
-      ws.send(JSON.stringify(step.rejection));
-
-      return;
+      return step;
     }
 
     // Persist first: if the write throws, the in-memory state never moves.
     for (const event of step.events.filter((e) => e.durable)) {
-      this.ctx.storage.sql.exec(
-        "INSERT INTO event (position, body) VALUES (?, ?)",
-        event.position,
-        JSON.stringify(event),
-      );
+      this.store.appendEvent(event.position, JSON.stringify(event));
     }
 
     this.room = { ...room, state: step.state, nextPosition: step.nextPosition };
     this.broadcast(step.events);
+    this.rescheduleDriver();
     this.syncListing(null);
+
+    return step;
   }
 
-  override webSocketClose(ws: WebSocket): void {
-    this.syncListing(ws);
+  // Feeds the driver's chosen intent in now. The state hasn't moved since the
+  // tick was scheduled (any change reschedules it), so this is that choice.
+  private tickDriver(): void {
+    const driver = this.room?.runtime.driver;
+
+    if (driver === undefined || this.room === null) {
+      return;
+    }
+
+    const tick = driver.next(this.room.state, driverContext());
+
+    if (tick !== null) {
+      this.apply(tick.intent, SYSTEM);
+    }
   }
 
-  override webSocketError(ws: WebSocket): void {
-    this.syncListing(ws);
+  private rescheduleDriver(): void {
+    const driver = this.room?.runtime.driver;
+
+    if (driver === undefined || this.room === null || this.ctx.getWebSockets().length === 0) {
+      this.store.setTimer("driver_at", null);
+
+      return;
+    }
+
+    const tick = driver.next(this.room.state, driverContext());
+
+    this.store.setTimer("driver_at", tick === null ? null : clock.now() + tick.delayMs);
   }
 
-  // Works out whether the Lobby should list this Room from the sockets open
-  // right now (never from counts in memory, which hibernation forgets) and
-  // tells the Lobby only when that changes. `closing` is a socket on its
-  // way out that may still be reported as open.
+  // `closing` is a socket on its way out that may still be reported as open.
   private syncListing(closing: WebSocket | null): void {
-    const room = this.room;
-
-    if (room === null || room.slug === null) {
+    if (this.room === null) {
       return;
     }
 
@@ -191,49 +288,24 @@ export class RoomObject extends DurableObject<Env> {
       return socket === closing || viewerId === null ? [] : [viewerId];
     });
 
-    const next = listingStatus({
-      visibility: room.visibility,
-      creatorId: room.creatorId,
-      hasOpenSeat: runtimeFor(room.kind).hasOpenSeat(room.state),
-      connectedGuestIds,
-    });
-
-    if (next === this.listing) {
-      return;
-    }
-
-    this.ctx.storage.sql.exec(
-      "INSERT OR REPLACE INTO meta (key, value) VALUES ('listing', ?)",
-      next,
-    );
-    this.listing = next;
-
-    // A listed Room refreshes its Listing on an alarm, since a creator
-    // waiting for an opponent sends nothing that would wake the Room.
-    this.ctx.waitUntil(
-      next === "listed"
-        ? this.ctx.storage.setAlarm(Date.now() + LISTING_REFRESH_MS)
-        : this.ctx.storage.deleteAlarm(),
-    );
-
-    // Not awaited: neither a handshake nor a move waits on the Lobby.
-    this.ctx.waitUntil(this.tellLobby(room.slug, room.kind, next));
+    this.listing.sync(listedRoom(this.room), connectedGuestIds, clock.now());
   }
 
-  // Confirms a still-waiting Room's Listing before the Lobby's TTL drops it,
-  // after checking it really is still waiting (a socket may have died
-  // without a close reaching this Room).
-  override async alarm(): Promise<void> {
-    this.syncListing(null);
+  // Sets the alarm for the earliest pending timer, or clears it.
+  private async arm(): Promise<void> {
+    const at = nextAlarmAt({
+      driverAt: this.store.timer("driver_at"),
+      refreshAt: this.store.timer("refresh_at"),
+      vacates: this.store.vacates(),
+    });
 
-    const room = this.room;
+    if (at === null) {
+      await this.ctx.storage.deleteAlarm();
 
-    if (this.listing !== "listed" || room === null || room.slug === null) {
       return;
     }
 
-    await this.tellLobby(room.slug, room.kind, "listed");
-    await this.ctx.storage.setAlarm(Date.now() + LISTING_REFRESH_MS);
+    await this.ctx.storage.setAlarm(at);
   }
 
   private broadcast(events: ReadonlyArray<EventEnvelope>): void {
@@ -251,13 +323,8 @@ export class RoomObject extends DurableObject<Env> {
       return;
     }
 
-    const view = viewEnvelope(
-      this.room.reducer,
-      this.room.state,
-      viewerId,
-      this.room.nextPosition,
-      clock,
-    );
+    const { runtime, state, nextPosition } = this.room;
+    const view = viewEnvelope(runtime.reducer, state, viewerId, nextPosition, clock);
 
     if (view !== null) {
       ws.send(JSON.stringify(view));
@@ -269,120 +336,20 @@ export class RoomObject extends DurableObject<Env> {
       JSON.stringify(rejectionEnvelope(intentId, reason, this.room?.nextPosition ?? 0, clock)),
     );
   }
-
-  private migrate(): void {
-    this.ctx.storage.sql.exec(`
-      CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS event (position INTEGER PRIMARY KEY, body TEXT NOT NULL);
-    `);
-  }
-
-  // The Lobby is a convenience: a failed call is logged and play goes on.
-  // Calls share one stub, so a quick list → delist arrives in that order; a
-  // stub that has thrown may be broken, so the next call gets a fresh one.
-  private async tellLobby(
-    slug: string,
-    kind: WorkerRoomKind,
-    status: ListingStatus,
-  ): Promise<void> {
-    this.lobby ??= this.env.LOBBY.getByName(LOBBY_NAME);
-    const lobby = this.lobby;
-
-    try {
-      if (status === "delisted") {
-        await lobby.delist(slug);
-
-        return;
-      }
-
-      // A full Lobby refuses new Rooms; the next refresh tries again.
-      if (!(await lobby.list(slug, kind))) {
-        console.warn("lobby_full", { slug });
-      }
-    } catch (error) {
-      this.lobby = null;
-      console.error("lobby_sync_failed", { slug, status, error });
-    }
-  }
-
-  private found(founding: Founding): Loaded {
-    const { creatorId, kind, slug, visibility } = founding;
-
-    this.ctx.storage.sql.exec(
-      "INSERT INTO meta (key, value) VALUES ('creator', ?), ('kind', ?), ('slug', ?), ('visibility', ?)",
-      creatorId,
-      kind,
-      slug,
-      visibility,
-    );
-
-    const { reducer } = runtimeFor(kind);
-    const state = reducer.initialState(this.roomRow(creatorId, kind));
-
-    return { reducer, state, nextPosition: 0, kind, creatorId, slug, visibility };
-  }
-
-  private load(): Loaded | null {
-    const meta = new Map<string, string>();
-
-    for (const row of this.ctx.storage.sql.exec<{ key: string; value: string }>(
-      "SELECT key, value FROM meta",
-    )) {
-      meta.set(row.key, row.value);
-    }
-
-    const creatorId = meta.get("creator");
-    const kind = roomKindOf(meta.get("kind") ?? null);
-
-    if (creatorId === undefined || kind === null) {
-      return null;
-    }
-
-    const events: Array<KnownEvent> = [];
-    let nextPosition = 0;
-
-    for (const row of this.ctx.storage.sql.exec<{ position: number; body: string }>(
-      "SELECT position, body FROM event ORDER BY position",
-    )) {
-      const parsed = decodeEvent(row.body);
-
-      if (parsed.ok) {
-        events.push(parsed.value);
-      }
-
-      nextPosition = row.position + 1;
-    }
-
-    const { reducer } = runtimeFor(kind);
-    const state = reducer.rehydrate(reducer.initialState(this.roomRow(creatorId, kind)), events);
-    const slug = meta.get("slug") ?? null;
-    const visibility = visibilityOf(meta.get("visibility"));
-
-    return { reducer, state, nextPosition, kind, creatorId, slug, visibility };
-  }
-
-  private loadListing(): ListingStatus {
-    const rows = this.ctx.storage.sql.exec<{ value: string }>(
-      "SELECT value FROM meta WHERE key = 'listing'",
-    );
-
-    return rows.toArray()[0]?.value === "listed" ? "listed" : "delisted";
-  }
-
-  private roomRow(creatorId: string, kind: WorkerRoomKind): RoomRow {
-    return {
-      id: this.ctx.id.toString(),
-      slug: this.ctx.id.toString(),
-      kind,
-      name: null,
-      createdBy: creatorId,
-      createdAt: 0,
-    };
-  }
 }
 
-function redactFor(room: Loaded | null, event: EventEnvelope): EventEnvelope {
-  return room?.reducer.redact?.(event) ?? event;
+function driverContext(): DriverContext {
+  return { random: Math.random, nextIntentId: () => crypto.randomUUID() };
+}
+
+function listedRoom(room: LoadedRoom): ListedRoom {
+  const { slug, kind, visibility, creatorId } = room;
+
+  return { slug, kind, visibility, creatorId, hasOpenSeat: room.runtime.hasOpenSeat(room.state) };
+}
+
+function redactFor(room: LoadedRoom | null, event: EventEnvelope): EventEnvelope {
+  return room?.runtime.reducer.redact?.(event) ?? event;
 }
 
 // Attachments survive hibernation as structured clones; a socket accepted by

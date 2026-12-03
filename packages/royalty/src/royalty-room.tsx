@@ -2,7 +2,10 @@ import type { JSX } from "react";
 
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
+import type { Card } from "./engine";
 import { PlayLog } from "./play-log";
+import { SeatControls } from "./room/seat-controls";
+import { HumanSeat } from "./seat/human-seat";
 import { OpponentSeat } from "./seat/opponent-seat";
 import { TopHand } from "./top-hand";
 
@@ -12,12 +15,20 @@ type RoyaltyRoomProps = {
   // The latest Table the Room sent this viewer, or null before the first one.
   table: StateSnapshotPayload | null;
   connection: RoomConnection;
+  onClaim: () => void;
+  onRelease: () => void;
+  onStart: () => void;
+  onPlay: (cards: ReadonlyArray<Card>) => void;
+  onPass: () => void;
 };
 
+type Actions = Omit<RoyaltyRoomProps, "table" | "connection">;
+
 // Multiplayer Royalty, rendered from the server's Table. Dumb by design: the
-// app owns the socket and passes each `royalty.state_snapshot` in. Everyone
-// watches for now; seats are bots until humans can claim them.
-export function RoyaltyRoom({ table, connection }: RoyaltyRoomProps): JSX.Element {
+// app owns the socket and passes each `royalty.state_snapshot` in, and every
+// action goes back to the server, which checks it against the rules. Bots
+// hold every Seat no Player has taken.
+export function RoyaltyRoom({ table, connection, ...actions }: RoyaltyRoomProps): JSX.Element {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
       <header className="flex w-full items-center justify-between">
@@ -30,55 +41,94 @@ export function RoyaltyRoom({ table, connection }: RoyaltyRoomProps): JSX.Elemen
         </div>
       </header>
 
-      <TableBody table={table} />
+      {table === null ? (
+        <Notice text="Connecting to the table…" />
+      ) : (
+        <TableBody table={table} {...actions} />
+      )}
     </div>
   );
 }
 
 const CONNECTION_LABEL: Record<RoomConnection, string> = {
   connecting: "Connecting…",
-  open: "Watching live",
+  open: "Live",
   closed: "Reconnecting…",
 };
 
-function TableBody({ table }: { table: StateSnapshotPayload | null }): JSX.Element {
-  if (table === null) {
-    return <Notice text="Connecting to the table…" />;
-  }
-
-  if (table.phase === "waiting") {
-    return <Notice text="Dealing the first Game…" />;
-  }
+function TableBody({ table, ...actions }: Actions & { table: StateSnapshotPayload }): JSX.Element {
+  const { mySeat, myHand } = table;
+  const me = mySeat === null ? null : table.seats[mySeat];
 
   return (
     <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col items-center gap-6">
+        <SeatControls
+          table={table}
+          onClaim={actions.onClaim}
+          onRelease={actions.onRelease}
+          onStart={actions.onStart}
+        />
+
         <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
           {table.seats.map((seat) => (
-            <OpponentSeat
-              key={seat.seat}
-              seat={seat.seat}
-              cardCount={seat.cardCount}
-              active={seat.seat === table.turn}
-              finished={seat.finished}
-              passing={seat.passed}
-              titles={table.titles}
-            />
+            <div key={seat.seat} className="flex flex-col gap-1">
+              <OpponentSeat
+                seat={seat.seat}
+                cardCount={seat.cardCount}
+                active={seat.seat === table.turn}
+                finished={seat.finished}
+                passing={seat.passed}
+                titles={table.titles}
+              />
+              <span className="text-muted-foreground text-center text-xs">
+                {occupantLabel(seat.occupant, seat.seat === mySeat)}
+              </span>
+            </div>
           ))}
         </div>
 
-        <TopHand top={table.top} lastPlayer={table.lastPlayer} />
+        {table.phase === "waiting" ? (
+          <Notice text="Waiting in the lobby. Bots fill any empty Seat once the Game is dealt." />
+        ) : (
+          <TopHand top={table.top} lastPlayer={table.lastPlayer} />
+        )}
 
         {table.phase === "between_games" ? (
           <p className="text-muted-foreground text-sm">Next Game starting…</p>
         ) : null}
+
+        {me !== null && me !== undefined && mySeat !== null && myHand !== null ? (
+          <HumanSeat
+            seat={mySeat}
+            hand={myHand}
+            active={table.phase === "playing" && table.turn === mySeat}
+            top={table.top}
+            lastPlayer={table.lastPlayer}
+            finished={me.finished}
+            passing={me.passed}
+            onPlay={actions.onPlay}
+            onPass={actions.onPass}
+          />
+        ) : null}
       </div>
 
       <aside className="w-full lg:sticky lg:top-4 lg:w-72 lg:shrink-0">
-        <PlayLog log={table.log} humanSeat={table.mySeat} />
+        <PlayLog log={table.log} humanSeat={mySeat} />
       </aside>
     </div>
   );
+}
+
+function occupantLabel(
+  occupant: StateSnapshotPayload["seats"][number]["occupant"],
+  mine: boolean,
+): string {
+  if (mine) {
+    return "You";
+  }
+
+  return occupant.kind === "human" ? "Player" : "Bot";
 }
 
 function Notice({ text }: { text: string }): JSX.Element {

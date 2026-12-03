@@ -20,6 +20,14 @@
       "types": "./dist/tictactoe-reducer.d.ts",
       "import": "./dist/tictactoe-reducer.js"
     },
+    "./royalty-reducer": {
+      "types": "./dist/royalty-reducer.d.ts",
+      "import": "./dist/royalty-reducer.js"
+    },
+    "./bot-driver": {
+      "types": "./dist/bot-driver.d.ts",
+      "import": "./dist/bot-driver.js"
+    },
     "./chat-reducer": {
       "types": "./dist/chat-reducer.d.ts",
       "import": "./dist/chat-reducer.js"

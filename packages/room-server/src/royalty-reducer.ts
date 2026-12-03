@@ -1,15 +1,8 @@
 import { type } from "arktype";
 
-import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 import { gameStartedPayload } from "@projects/room-protocol/royalty";
-import type {
-  BotTickPayload,
-  GameEndedPayload,
-  GameStartedPayload,
-  HandPlayedPayload,
-  PassedPayload,
-} from "@projects/room-protocol/royalty";
 import {
   ALL_SEATS,
   applyPlay,
@@ -18,61 +11,34 @@ import {
   finalTitles,
   gameIsOver,
 } from "@projects/royalty/engine";
-import type { Action, Card, GameState, Seat } from "@projects/royalty/engine";
+import type { GameState, Seat } from "@projects/royalty/engine";
 import { allBotOccupancy } from "@projects/royalty/seat-occupancy";
-import type { Occupancy } from "@projects/royalty/seat-occupancy";
 
+import { botMove, humanMove } from "./royalty-moves";
+import { claim, release, seatQueuedAtDeal, start } from "./royalty-seating";
 import { royaltyTable } from "./royalty-table";
-import type { ReducerContext, ReducerResult, RoomReducer } from "./types";
+import { eventBase } from "./royalty-types";
+import type {
+  RoyaltyEvent,
+  RoyaltyGameStartedEvent,
+  RoyaltyIntent,
+  RoyaltyResult,
+  RoyaltyState,
+} from "./royalty-types";
+import type { ReducerContext, RoomReducer } from "./types";
 
-export type RoyaltyBotTickIntent = IntentEnvelope & {
-  kind: "royalty.bot_tick";
-  payload: BotTickPayload;
-};
-
-export type RoyaltyIntent = RoyaltyBotTickIntent;
-
-export type RoyaltyGameStartedEvent = EventEnvelope & {
-  kind: "royalty.game_started";
-  payload: GameStartedPayload;
-};
-
-export type RoyaltyHandPlayedEvent = EventEnvelope & {
-  kind: "royalty.hand_played";
-  payload: HandPlayedPayload;
-};
-
-export type RoyaltyPassedEvent = EventEnvelope & {
-  kind: "royalty.passed";
-  payload: PassedPayload;
-};
-
-export type RoyaltyGameEndedEvent = EventEnvelope & {
-  kind: "royalty.game_ended";
-  payload: GameEndedPayload;
-};
-
-export type RoyaltyEvent =
-  | RoyaltyGameStartedEvent
-  | RoyaltyHandPlayedEvent
-  | RoyaltyPassedEvent
-  | RoyaltyGameEndedEvent;
-
-// `game` is the current Game, or the last one once it is decided (it stays
-// until the next deal so the King can lead it). `gameNumber` counts deals.
-export type RoyaltyState = {
-  occupancy: Occupancy;
-  gameNumber: number;
-  game: GameState | null;
-};
-
-type Result = ReducerResult<RoyaltyState, RoyaltyEvent>;
+export type {
+  RoyaltyBotTickIntent,
+  RoyaltyEvent,
+  RoyaltyIntent,
+  RoyaltyState,
+} from "./royalty-types";
 
 export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltyState> = {
   kind: "royalty",
 
   initialState(): RoyaltyState {
-    return { occupancy: allBotOccupancy(), gameNumber: 0, game: null };
+    return { occupancy: allBotOccupancy(), queue: [], started: false, gameNumber: 0, game: null };
   },
 
   rehydrate(state, durableEvents): RoyaltyState {
@@ -85,14 +51,29 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
     return next;
   },
 
-  handle(state, intent, ctx): Result {
-    const tick = intent.payload;
+  handle(state, intent, ctx): RoyaltyResult {
+    switch (intent.kind) {
+      case "royalty.bot_tick": {
+        const tick = intent.payload;
 
-    if (tick.action === "deal") {
-      return deal(state, tick.seed, ctx);
+        return tick.action === "deal" ? deal(state, tick.seed, ctx) : botMove(state, tick, ctx);
+      }
+
+      case "royalty.play_hand":
+        return humanMove(state, intent.payload, ctx);
+      case "royalty.pass":
+        return humanMove(state, "pass", ctx);
+      case "royalty.claim_seat":
+        return claim(state, ctx);
+      case "royalty.release_seat":
+        return release(state, ctx.fromUserId, ctx.fromUserId, ctx);
+      case "royalty.vacate":
+        return release(state, intent.payload.userId, null, ctx);
+      case "royalty.start":
+        return start(state, ctx);
+      default:
+        return { ok: false, reason: unsupported(intent) };
     }
-
-    return botMove(state, tick, ctx);
   },
 
   view(state, viewerUserId) {
@@ -116,121 +97,70 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
   },
 };
 
-function deal(state: RoyaltyState, seed: number, ctx: ReducerContext): Result {
+function deal(state: RoyaltyState, seed: number, ctx: ReducerContext): RoyaltyResult {
   if (state.game !== null && !gameIsOver(state.game)) {
     return { ok: false, reason: "game_in_progress" };
   }
 
-  const opener = state.game === null ? "three-of-clubs-holder" : kingOf(state.game);
+  const seated = seatQueuedAtDeal(state, ctx);
+  const before = seated?.state ?? state;
+
+  const opener = before.game === null ? "three-of-clubs-holder" : kingOf(before.game);
   const game = dealGame(seed, opener);
-  const gameNumber = state.gameNumber + 1;
+  const gameNumber = before.gameNumber + 1;
 
   const started: RoyaltyGameStartedEvent = {
-    ...eventBase(ctx),
+    ...eventBase(ctx, null),
     kind: "royalty.game_started",
     payload: { gameNumber, opener: game.turn, seed },
   };
 
-  return { ok: true, state: { ...state, gameNumber, game }, emit: [started] };
+  const emit: Array<RoyaltyEvent> = seated === null ? [started] : [seated.event, started];
+
+  return { ok: true, state: { ...before, started: true, gameNumber, game }, emit };
 }
 
-function botMove(
-  state: RoyaltyState,
-  tick: Exclude<BotTickPayload, { action: "deal" }>,
-  ctx: ReducerContext,
-): Result {
-  const game = state.game;
-
-  if (game === null || gameIsOver(game)) {
-    return { ok: false, reason: "no_game_in_progress" };
-  }
-
-  if (state.occupancy[tick.seat].kind !== "bot") {
-    return { ok: false, reason: "not_a_bot_seat" };
-  }
-
-  if (tick.seat !== game.turn) {
-    return { ok: false, reason: "not_your_turn" };
-  }
-
-  const action = toAction(tick);
-
-  if (action === null) {
-    return { ok: false, reason: "illegal_hand" };
-  }
-
-  const next = applyPlay(game, tick.seat, action);
-
-  if (next === game) {
-    return { ok: false, reason: "illegal_move" };
-  }
-
-  const emit: Array<RoyaltyEvent> = [moveEvent(tick.seat, action, ctx)];
-  const titles = finalTitles(next);
-
-  if (titles !== null) {
-    emit.push({
-      ...eventBase(ctx),
-      kind: "royalty.game_ended",
-      payload: { gameNumber: state.gameNumber, titles },
-    });
-  }
-
-  return { ok: true, state: { ...state, game: next }, emit };
-}
-
-function toAction(tick: Exclude<BotTickPayload, { action: "deal" }>): Action | null {
-  if (tick.action === "pass") {
-    return { kind: "pass" };
-  }
-
-  const hand = classifyHand(tick.cards);
-
-  return hand === null ? null : { kind: "play", hand };
-}
-
-function moveEvent(seat: Seat, action: Action, ctx: ReducerContext): RoyaltyEvent {
-  if (action.kind === "pass") {
-    return { ...eventBase(ctx), kind: "royalty.passed", payload: { seat } };
-  }
-
-  return {
-    ...eventBase(ctx),
-    kind: "royalty.hand_played",
-    payload: { seat, hand: { type: action.hand.type, cards: copyCards(action.hand.cards) } },
-  };
-}
-
-// Bot moves come from the server, not a Member, so their events carry no
-// `from`. The actor assigns `position`.
-function eventBase(ctx: ReducerContext): Omit<EventEnvelope, "kind" | "payload"> {
-  return { id: ctx.nextEventId(), ts: ctx.now(), position: 0, from: null, durable: true };
-}
-
+// Rebuilds state from the durable log. Moves go back through the engine, so a
+// tampered or stale log can't put an illegal Hand on the table either.
 function replay(state: RoyaltyState, event: KnownEvent): RoyaltyState {
-  if (event.kind === "royalty.game_started") {
-    const { gameNumber, opener, seed } = event.payload;
+  switch (event.kind) {
+    case "royalty.started":
+      return { ...state, started: true };
+    case "royalty.seat_changed": {
+      const [a, b, c, d] = event.payload.occupancy;
 
-    return seed === undefined ? state : { ...state, gameNumber, game: dealGame(seed, opener) };
+      return a === undefined || b === undefined || c === undefined || d === undefined
+        ? state
+        : { ...state, occupancy: [a, b, c, d], queue: event.payload.queue };
+    }
+
+    case "royalty.game_started": {
+      const { gameNumber, opener, seed } = event.payload;
+
+      return seed === undefined
+        ? state
+        : { ...state, started: true, gameNumber, game: dealGame(seed, opener) };
+    }
+
+    case "royalty.hand_played": {
+      const hand = classifyHand(event.payload.hand.cards);
+
+      return hand === null ? state : replayMove(state, event.payload.seat, { kind: "play", hand });
+    }
+
+    case "royalty.passed":
+      return replayMove(state, event.payload.seat, { kind: "pass" });
+    default:
+      return state;
   }
+}
 
-  if (state.game === null) {
-    return state;
-  }
-
-  if (event.kind === "royalty.hand_played") {
-    const { seat, hand } = event.payload;
-
-    return { ...state, game: applyPlay(state.game, seat, { kind: "play", hand }) };
-  }
-
-  if (event.kind === "royalty.passed") {
-    const { seat } = event.payload;
-
-    return { ...state, game: applyPlay(state.game, seat, { kind: "pass" }) };
-  }
-
-  return state;
+function replayMove(
+  state: RoyaltyState,
+  seat: Seat,
+  action: Parameters<typeof applyPlay>[2],
+): RoyaltyState {
+  return state.game === null ? state : { ...state, game: applyPlay(state.game, seat, action) };
 }
 
 function kingOf(game: GameState): Seat {
@@ -239,6 +169,7 @@ function kingOf(game: GameState): Seat {
   return ALL_SEATS.find((seat) => titles?.[seat] === "king") ?? game.turn;
 }
 
-function copyCards(cards: ReadonlyArray<Card>): Array<Card> {
-  return cards.map((card) => ({ ...card }));
+// Another kind's intent routed here (the actor is kind-agnostic).
+function unsupported(_intent: never): string {
+  return "unsupported_intent";
 }

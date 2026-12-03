@@ -4,7 +4,7 @@ import { type } from "arktype";
 
 import type { Difficulty } from "@projects/tic-tac-toe/engine";
 import { TicTacToeApp } from "@projects/tic-tac-toe/tic-tac-toe-app";
-import { guestRoomHost } from "@/components/tic-tac-toe/guest-rooms";
+import { guestRoomHost } from "@/components/rooms/guest-rooms";
 
 const ticTacToeSearchSchema = type({
   "difficulty?": "'easy' | 'medium' | 'hard' | undefined",

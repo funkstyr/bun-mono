@@ -3,7 +3,7 @@ import { ALL_SEATS, finalTitles, gameIsOver } from "@projects/royalty/engine";
 import type { Card, GameState, Hand, LogEntry } from "@projects/royalty/engine";
 import { findHumanSeat } from "@projects/royalty/seat-occupancy";
 
-import type { RoyaltyState } from "./royalty-reducer";
+import type { RoyaltyState } from "./royalty-types";
 
 type WireHand = NonNullable<StateSnapshotPayload["top"]>;
 
@@ -36,6 +36,8 @@ export function royaltyTable(
     titles: game === null ? null : finalTitles(game),
     mySeat,
     myHand: game === null || mySeat === null ? null : copyCards(game.players[mySeat].hand),
+    queued: viewerUserId !== null && state.queue.includes(viewerUserId),
+    waiting: state.queue.length,
   };
 }
 

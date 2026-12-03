@@ -36,6 +36,10 @@
       "types": "./dist/royalty-room.d.ts",
       "import": "./dist/royalty-room.js"
     },
+    "./use-royalty-socket": {
+      "types": "./dist/use-royalty-socket.d.ts",
+      "import": "./dist/use-royalty-socket.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
@@ -46,7 +50,8 @@
   },
   "dependencies": {
     "@projects/core-ui": "workspace:*",
-    "@projects/room-protocol": "workspace:*"
+    "@projects/room-protocol": "workspace:*",
+    "partysocket": "^1.3.0"
   },
   "devDependencies": {
     "@projects/config": "workspace:*",
