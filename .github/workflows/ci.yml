@@ -96,6 +96,9 @@ jobs:
       - name: Install chromium
         run: bunx playwright install --with-deps chromium
 
+      # Both Playwright projects: `chromium` against the static site, and `web`
+      # against apps/server + apps/web on a throwaway SQLite file the config
+      # creates and migrates (no secrets or remote database needed).
       - name: Run e2e tests
         run: bun e2e
 
