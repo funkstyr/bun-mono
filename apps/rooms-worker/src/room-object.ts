@@ -6,6 +6,8 @@ import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
 import type { ActorIntent } from "@projects/room-server/room-actor";
 import type { DriverContext } from "@projects/room-server/types";
 
+import { writeSignals } from "./analytics-writer";
+import type { AnalyticsSinks } from "./analytics-writer";
 import type { LobbyObject } from "./lobby-object";
 import { roomKindOf } from "./room-kinds";
 import { RoomListing } from "./room-listing";
@@ -16,6 +18,7 @@ import {
   guestPlayerId,
   isGuestSecret,
   rejectionEnvelope,
+  slugFor,
   stepRoom,
   viewEnvelope,
   visibilityOf,
@@ -29,6 +32,9 @@ export type Env = {
   ROOM: DurableObjectNamespace<RoomObject>;
   LOBBY: DurableObjectNamespace<LobbyObject>;
   ALLOWED_ORIGINS?: string;
+  // Royalty play analytics (dataset `royalty_play`) and Game archives (bucket `royalty-games`).
+  ROYALTY_ANALYTICS: AnalyticsEngineDataset;
+  GAME_ARCHIVE: R2Bucket;
 };
 
 // What each hibernatable socket remembers about its viewer. Null is a
@@ -243,7 +249,23 @@ export class RoomObject extends DurableObject<Env> {
     this.rescheduleDriver();
     this.syncListing(null);
 
+    if (step.signals.length > 0) {
+      const slug = slugFor(room, this.ctx.id.toString());
+
+      this.ctx.waitUntil(writeSignals(step.signals, slug, this.analyticsSinks()));
+    }
+
     return step;
+  }
+
+  private analyticsSinks(): AnalyticsSinks {
+    return {
+      analytics: this.env.ROYALTY_ANALYTICS,
+      archive: this.env.GAME_ARCHIVE,
+      log: (event, fields) => {
+        console.error(event, fields);
+      },
+    };
   }
 
   // Feeds the driver's chosen intent in now. The state hasn't moved since the

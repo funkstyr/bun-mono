@@ -8,6 +8,7 @@ import {
   isGuestSecret,
   listingStatus,
   lobbyCall,
+  slugFor,
   stepRoom,
   viewEnvelope,
 } from "./room-session";
@@ -59,6 +60,17 @@ describe("stepRoom", () => {
       nextPosition: 8,
       events: [{ kind: "tictactoe.moved", position: 7, from: "alice" }],
     });
+  });
+
+  it("passes the reducer's game signals through", () => {
+    const step = stepRoom(reducer, reducer.initialState(room), move, "alice", 0, clock);
+
+    expect(step).toMatchObject({ ok: true, signals: [{ kind: "game_started" }] });
+  });
+
+  it("a Room with no stored slug is keyed by its object id", () => {
+    expect(slugFor({ slug: null }, "do-id-1")).toBe("do-id-1");
+    expect(slugFor({ slug: "abc" }, "do-id-1")).toBe("abc");
   });
 
   it("turns a reducer refusal into a rejection for the sender", () => {
