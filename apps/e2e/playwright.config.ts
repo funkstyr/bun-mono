@@ -1,5 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { webStack, WEB_URL } from "./web-stack";
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
@@ -17,10 +19,18 @@ export default defineConfig({
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
     },
+    {
+      name: "web",
+      testDir: "./web-tests",
+      use: { ...devices["Desktop Chrome"], baseURL: WEB_URL },
+    },
   ],
-  webServer: {
-    command: "bun --cwd=../static run serve",
-    url: "http://localhost:4173/projects/",
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: "bun --cwd=../static run serve",
+      url: "http://localhost:4173/projects/",
+      reuseExistingServer: !process.env.CI,
+    },
+    ...webStack,
+  ],
 });
