@@ -128,3 +128,81 @@ describe("parseOptions", () => {
     expect(parseOptions(["--url", "https://example.com", "--allow-remote"], 1).ok).toBe(true);
   });
 });
+
+const royalty = (...args: Array<string>) => parseOptions(["--kind", "royalty", ...args], 1);
+
+describe("parseOptions — royalty", () => {
+  it("defaults to tic-tac-toe with today's defaults", () => {
+    expect(parseOptions([], 1)).toMatchObject({
+      ok: true,
+      options: { kind: "tictactoe", tables: 10, thinkMs: 250 },
+    });
+  });
+
+  it("the stress profile sets its preset", () => {
+    expect(royalty("--profile", "stress")).toMatchObject({
+      ok: true,
+      options: {
+        tables: 50,
+        humans: { min: 4, max: 4 },
+        thinkMs: 50,
+        leave: 0.02,
+        illegal: 0.02,
+        spectate: 0.1,
+        durationMs: 60_000,
+      },
+    });
+  });
+
+  it("the realistic profile sets its preset", () => {
+    expect(royalty("--profile", "realistic")).toMatchObject({
+      ok: true,
+      options: {
+        tables: 10,
+        humans: { min: 1, max: 3 },
+        thinkMs: 4000,
+        leave: 0.1,
+        illegal: 0.02,
+        spectate: 0.2,
+        durationMs: 300_000,
+      },
+    });
+  });
+
+  it("an explicit flag beats the profile", () => {
+    expect(royalty("--profile", "stress", "--tables", "3")).toMatchObject({
+      ok: true,
+      options: { tables: 3, thinkMs: 50 },
+    });
+  });
+
+  it("royalty without a profile", () => {
+    expect(royalty()).toMatchObject({
+      ok: true,
+      options: { kind: "royalty", humans: { min: 1, max: 4 }, thinkMs: 1000, leave: 0.05 },
+    });
+  });
+
+  it("refuses a profile for tic-tac-toe", () => {
+    const parsed = parseOptions(["--profile", "stress"], 1);
+
+    expect(parsed.ok ? "" : parsed.message).toContain("--profile");
+  });
+
+  it("refuses an unknown kind", () => {
+    expect(parseOptions(["--kind", "chess"], 1).ok).toBe(false);
+  });
+
+  it("refuses --humans 0, 5 and 3-2", () => {
+    for (const humans of ["0", "5", "3-2"]) {
+      expect(royalty("--humans", humans).ok).toBe(false);
+    }
+  });
+
+  it("accepts --humans 2 as a fixed count", () => {
+    expect(royalty("--humans", "2")).toMatchObject({
+      ok: true,
+      options: { humans: { min: 2, max: 2 } },
+    });
+  });
+});
