@@ -1,0 +1,5 @@
+{
+  "kind": "room.leave",
+  "payload": {},
+  "intentId": "i-7d2f"
+}

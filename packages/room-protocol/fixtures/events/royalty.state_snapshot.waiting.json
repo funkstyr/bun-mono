@@ -1,0 +1,65 @@
+{
+  "kind": "royalty.state_snapshot",
+  "payload": {
+    "phase": "waiting",
+    "gameNumber": 0,
+    "turn": null,
+    "seats": [
+      {
+        "seat": 0,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "hard"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      },
+      {
+        "seat": 1,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "hard"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      },
+      {
+        "seat": 2,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "hard"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      },
+      {
+        "seat": 3,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "hard"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      }
+    ],
+    "top": null,
+    "lastPlayer": null,
+    "log": [],
+    "titles": null,
+    "mySeat": null,
+    "myHand": null,
+    "queued": false,
+    "waiting": 0,
+    "queuePosition": null,
+    "rotation": null
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": "u_alice",
+  "durable": false
+}
