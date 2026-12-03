@@ -1,10 +1,13 @@
+import { ROYALTY_QUEUE_CAP } from "@projects/room-protocol/limits";
+
 import { ALL_SEATS } from "./engine";
 import type { Seat } from "./engine";
 import type { StrategyName } from "./strategy/types";
 
 // Who plays each Seat in a multiplayer Room: a bot running a strategy, or a
-// human Player who claimed the Seat. Players who claim mid-Game wait in the
-// queue and take bot Seats at the next deal, so nobody inherits a bot's hand.
+// human Player who claimed the Seat. Players who claim mid-Game, or when no
+// bot Seat is free, wait in the queue; they take bot Seats at the next deal,
+// so nobody inherits a bot's hand.
 export type Slot = { kind: "human"; userId: string } | { kind: "bot"; strategy: StrategyName };
 
 export type Occupancy = readonly [Slot, Slot, Slot, Slot];
@@ -14,7 +17,7 @@ export type Seating = { occupancy: Occupancy; queue: ReadonlyArray<string> };
 
 export type SeatingResult =
   | { ok: true; seating: Seating }
-  | { ok: false; reason: "already_seated" | "already_queued" | "room_full" | "not_seated" };
+  | { ok: false; reason: "already_seated" | "already_queued" | "queue_full" | "not_seated" };
 
 // Multiplayer bots default to `hard`, so a four-Player table isn't trivial.
 const ROOM_BOT: Slot = { kind: "bot", strategy: "hard" };
@@ -42,8 +45,8 @@ function withSlot(occupancy: Occupancy, seat: Seat, slot: Slot): Occupancy {
   return next;
 }
 
-// Takes the lowest bot Seat now when no Game is in progress; mid-Game the
-// Player queues, if a bot Seat is still unspoken for.
+// Takes the lowest bot Seat now when no Game is in progress and one is free
+// of the queue; otherwise the Player joins the back of the queue, up to its cap.
 export function claimSeat(
   seating: Seating,
   userId: string,
@@ -60,21 +63,21 @@ export function claimSeat(
   const open = botSeats(seating.occupancy);
   const [first] = open;
 
-  if (first === undefined || open.length <= seating.queue.length) {
-    return { ok: false, reason: "room_full" };
+  if (!gameInProgress && first !== undefined && open.length > seating.queue.length) {
+    return {
+      ok: true,
+      seating: {
+        ...seating,
+        occupancy: withSlot(seating.occupancy, first, { kind: "human", userId }),
+      },
+    };
   }
 
-  if (gameInProgress) {
-    return { ok: true, seating: { ...seating, queue: [...seating.queue, userId] } };
+  if (seating.queue.length >= ROYALTY_QUEUE_CAP) {
+    return { ok: false, reason: "queue_full" };
   }
 
-  return {
-    ok: true,
-    seating: {
-      ...seating,
-      occupancy: withSlot(seating.occupancy, first, { kind: "human", userId }),
-    },
-  };
+  return { ok: true, seating: { ...seating, queue: [...seating.queue, userId] } };
 }
 
 // A held Seat goes back to a bot at once (it plays on the Player's hand); a
@@ -100,7 +103,7 @@ export function releaseSeat(seating: Seating, userId: string): SeatingResult {
 }
 
 // At a deal, queued Players take bot Seats, oldest claim first. Anyone left
-// over (only possible if Seats filled some other way) keeps waiting.
+// over keeps waiting for a Seat to free up.
 export function seatQueued(seating: Seating): Seating {
   let occupancy = seating.occupancy;
   const queue = [...seating.queue];

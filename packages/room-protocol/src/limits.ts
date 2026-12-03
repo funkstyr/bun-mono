@@ -8,3 +8,14 @@ export const MEMBERSHIP_CAP = 10;
 // the same numbers in its rate-limit toast copy.
 export const SEND_RATE_LIMIT_COUNT = 5;
 export const SEND_RATE_LIMIT_WINDOW_MS = 10_000;
+
+// Members a Room admits; past this, a signed-in User attaches as a Spectator.
+export const ROOM_MEMBER_CAP = 4;
+
+// Most Players a Royalty Room's queue holds: with 4 Seats, up to 12 people
+// take turns at one table. Past this, a claim is refused with `queue_full`.
+export const ROYALTY_QUEUE_CAP = 8;
+
+// A Royalty Room admits a Member for every Seat and every queue spot, so a
+// full table can still fill its queue with signed-in Players.
+export const ROYALTY_MEMBER_CAP = 4 + ROYALTY_QUEUE_CAP;

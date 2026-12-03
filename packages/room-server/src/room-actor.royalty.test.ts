@@ -255,3 +255,48 @@ describe("RoomActor — Royalty Room", () => {
     expect(started?.payload).toEqual({ gameNumber: 1, opener: expect.any(Number) });
   });
 });
+
+describe("RoomActor — a Royalty Room's queue of signed-in Players", () => {
+  const claim = { kind: "royalty.claim_seat", payload: {}, intentId: "claim" } as const;
+
+  // Signs in `ids`, attaches each and has them claim, in order.
+  async function seatAll(actor: RoomActor, ids: ReadonlyArray<string>) {
+    const conns: Array<CapturedConnection> = [];
+
+    for (const id of ids) {
+      // eslint-disable-next-line no-await-in-loop -- Players arrive one at a time
+      await seedUser(testDb, id, id);
+
+      const conn = makeConnection(`c-${id}`, id);
+      // eslint-disable-next-line no-await-in-loop -- Players arrive one at a time
+      await actor.attach(conn);
+      // eslint-disable-next-line no-await-in-loop -- Players arrive one at a time
+      await actor.submit(conn, claim);
+      conns.push(conn);
+    }
+
+    return conns;
+  }
+
+  it("a fifth signed-in User joins as a Member and queues behind a full table", async () => {
+    const actor = makeActor(makeManualScheduler());
+    const [, , , , eve] = await seatAll(actor, ["bob", "cat", "dan", "fay", "eve"]);
+
+    expect(snapshotPayload(eventsOfKind(eve!, "room.snapshot")[0]!).yourRole).toBe("member");
+    expect(latestTable(eve!)).toMatchObject({ mySeat: null, queued: true, queuePosition: 1 });
+  });
+
+  it("admits 12 Members, enough for a full table and a full queue, then makes a Spectator", async () => {
+    const actor = makeActor(makeManualScheduler());
+    const ids = Array.from({ length: 12 }, (_, n) => `p${n}`);
+    const conns = await seatAll(actor, ids);
+
+    expect(latestTable(conns.at(-1)!).queuePosition).toBe(8);
+
+    await seedUser(testDb, "late", "Late");
+    const late = makeConnection("c-late", "late");
+    await actor.attach(late);
+
+    expect(snapshotPayload(eventsOfKind(late, "room.snapshot")[0]!).yourRole).toBe("spectator");
+  });
+});

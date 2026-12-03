@@ -75,7 +75,7 @@ _Avoid_: "round" (ambiguous — could mean a single deal or a trick), "hand" (al
 
 **Game**:
 One full play-through of a shuffled deck, from the initial deal until all four players have either run out of cards or finished in 4th place. A game ends with all four players ranked 1st through 4th. A new game begins with a fresh shuffle.
-_Avoid_: "round" (reserved for trick), "match" (not used)
+_Avoid_: "round" (players say "a round" for a Game — use **Game** in code and docs), "match" (not used)
 
 **King / Queen / Joker**:
 Titles awarded by finishing position at the end of a **game**:
@@ -102,6 +102,17 @@ The card-transfer phase that occurs after a game ends and before the next game s
 - **Return phase** — symmetric returns. The **King returns 2 cards** of their choice to the Joker, and the **Queen returns 1 card** of their choice to the 3rd-place player. The giver picks any cards from their hand — no constraint to return "lowest."
 
 _Avoid_: "exchange" (suggests symmetric trade — it is not), "tax" (different game's term)
+
+**Rotation** (multiplayer Rooms):
+When every Seat holds a human Player and someone is waiting in the queue, the **Joker** of the Game that just ended gives up their Seat to the longest-waiting queued Player before the next deal. Rotation counts whole Games, never Tricks.
+
+- A Player who takes a Seat is **protected** for their first 2 Games in it and can't be rotated out. This also covers the opening: all four starting Players are protected for Games 1 and 2.
+- If the Joker is still protected, **nobody rotates** that Game. The queue waits; no one else leaves in the Joker's place.
+- The rotated-out Player goes to the **back of the queue** automatically. From there they can leave the queue and keep watching, or leave the Room.
+- The queue holds at most **8** Players (so up to 12 people take turns at one table). Once it's full, newcomers can only watch.
+- The incoming Player takes the Joker's place **and pays the Joker's Tribute** from their fresh hand at the next deal. Every Game is a fresh deal, so they take over the Joker's spot at the table, never the Joker's cards.
+- Rotation only applies when every Seat holds a human. While any Seat holds a bot, a queued Player takes that bot's Seat at the next deal instead (existing behaviour).
+  _Avoid_: "kick", "swap" (a rotated-out Player isn't being punished; they just rejoin the queue or watch)
 
 ## Rules locked in so far
 

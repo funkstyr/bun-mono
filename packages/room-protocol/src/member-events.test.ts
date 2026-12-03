@@ -25,8 +25,8 @@ describe("memberJoinedPayload", () => {
     expect(result instanceof type.errors).toBe(false);
   });
 
-  it("rejects slot 4", () => {
-    const result = memberJoinedPayload({ userId: "u", slot: 4, displayName: "x" });
+  it("rejects a slot past the largest Member cap", () => {
+    const result = memberJoinedPayload({ userId: "u", slot: 12, displayName: "x" });
     expect(result instanceof type.errors).toBe(true);
   });
 
@@ -106,7 +106,7 @@ describe("decodeEvent — member events round-trip", () => {
   it("rejects a room.member_joined envelope with a bad slot", () => {
     const envelope = {
       kind: "room.member_joined",
-      payload: { userId: "u-1", slot: 9, displayName: "Alice" },
+      payload: { userId: "u-1", slot: 12, displayName: "Alice" },
       id: "e-1",
       ts: 1,
       position: 0,

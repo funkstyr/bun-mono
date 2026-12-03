@@ -74,6 +74,9 @@ export interface RoomReducer<TIntent extends IntentEnvelope, TEvent extends Even
   // Strips server-only fields from an event before any client sees it. The
   // persisted copy keeps them, so rehydration still has them.
   redact?(event: EventEnvelope): EventEnvelope;
+  // How many Members the Room admits; past it, signed-in Users attach as
+  // Spectators. Defaults to `ROOM_MEMBER_CAP` (4).
+  readonly memberCap?: number;
 }
 
 export type DriverContext = { random: () => number; nextIntentId: () => string };

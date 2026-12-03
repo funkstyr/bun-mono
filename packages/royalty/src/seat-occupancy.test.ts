@@ -80,12 +80,24 @@ describe("claimSeat", () => {
     });
   });
 
-  it("refuses when every bot Seat is held or spoken for", () => {
+  it("queues a Player behind a table where every Seat is human", () => {
     const full = seating([human("a"), human("b"), human("c"), human("d")]);
+
+    expect(expectOk(claimSeat(full, "z", false))).toEqual({ ...full, queue: ["z"] });
+    expect(expectOk(claimSeat(full, "z", true))).toEqual({ ...full, queue: ["z"] });
+  });
+
+  it("between Games, queues a Player whose only bot Seat is already spoken for", () => {
     const spoken = seating([human("a"), human("b"), human("c"), bot], ["e"]);
 
-    expect(claimSeat(full, "z", false)).toEqual({ ok: false, reason: "room_full" });
-    expect(claimSeat(spoken, "z", true)).toEqual({ ok: false, reason: "room_full" });
+    expect(expectOk(claimSeat(spoken, "z", false))).toEqual({ ...spoken, queue: ["e", "z"] });
+  });
+
+  it("refuses a claim once the queue holds its cap of 8", () => {
+    const eight = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8"];
+    const full = seating([human("a"), human("b"), human("c"), human("d")], eight);
+
+    expect(claimSeat(full, "z", false)).toEqual({ ok: false, reason: "queue_full" });
   });
 });
 

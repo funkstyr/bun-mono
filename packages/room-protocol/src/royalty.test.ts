@@ -129,4 +129,14 @@ describe("royalty Player intents", () => {
     );
     expect(stateSnapshotPayload(validTable())).not.toBeInstanceOf(type.errors);
   });
+
+  it("a queue position starts at 1, or is null for a viewer who isn't queued", () => {
+    expect(at(1)).not.toBeInstanceOf(type.errors);
+    expect(at(null)).not.toBeInstanceOf(type.errors);
+    expect(at(0)).toBeInstanceOf(type.errors);
+  });
 });
+
+function at(queuePosition: number | null) {
+  return stateSnapshotPayload({ ...validTable(), queuePosition });
+}

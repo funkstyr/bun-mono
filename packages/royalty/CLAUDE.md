@@ -15,8 +15,8 @@ src/
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
 ├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand
 ├── use-royalty-socket.ts                 # Room socket hook: latest Table + claim/release/start/play/pass; the app picks the host
-├── room/seat-controls.tsx                # Take a seat / leave / cancel joining / deal the first Game
-├── seat-occupancy.ts                     # Pure Seats + join queue: claimSeat, releaseSeat, seatQueued
+├── room/seat-controls.tsx                # Take a seat / join or leave the queue / leave seat / deal the first Game
+├── seat-occupancy.ts                     # Pure Seats + queue (cap 8): claimSeat, releaseSeat, seatQueued
 ├── engine.invariants.test.ts             # Whole Games (bots, random players, garbage input): every accepted move is legal
 ├── play-log.tsx, session-summary-modal.tsx,
 │   top-hand.tsx, rules-modal.tsx, end-game-overlay.tsx

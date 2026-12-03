@@ -30,7 +30,8 @@ const occupant = type({ kind: "'bot'", strategy: "'easy' | 'hard'" }).or({
 // Player intents. The sender's Seat is never on the wire: the Room looks it
 // up from who sent the intent, so a Player can only ever act for themselves.
 
-// Take a bot's Seat: at once between Games, else at the next deal (queued).
+// Take a bot's Seat: at once between Games, else join the queue (also when
+// every Seat is human); refused with `queue_full` once it holds its cap.
 export const claimSeatPayload = type({});
 
 export type ClaimSeatPayload = typeof claimSeatPayload.infer;
@@ -143,6 +144,8 @@ export const stateSnapshotPayload = type({
   // Players are. Optional so a Table from an older host still parses.
   "queued?": "boolean",
   "waiting?": "number.integer >= 0",
+  // The recipient's place in the queue, 1 at the front; null when not queued.
+  "queuePosition?": "number.integer >= 1 | null",
 });
 
 export type StateSnapshotPayload = typeof stateSnapshotPayload.infer;

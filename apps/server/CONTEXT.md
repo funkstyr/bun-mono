@@ -16,7 +16,7 @@ A realtime container — one server-side Room actor, addressed by slug — that 
 _Avoid_: "channel" (collides with chat-app conventions), "session" (already taken — `currentSession` is the localStorage blob for single-player [[royalty]]).
 
 **Member**:
-An authenticated participant in a Room. Has a stable `userId` (via better-auth), can publish events, and occupies one of the Room's bounded acting slots. v1 cap: **4 Members per Room**. A Member's slot survives reconnection; closing a tab does not free the slot.
+An authenticated participant in a Room. Has a stable `userId` (via better-auth), can publish events, and occupies one of the Room's bounded acting slots. Cap: **4 Members per Room**, except a Royalty Room, which admits **12** (4 Seats plus a full queue of 8, see [[royalty]] **Rotation**). A Member's slot survives reconnection; closing a tab does not free the slot.
 _Avoid_: "user" (too generic; a `User` is the auth-layer concept that exists independently of any Room), "participant" (acceptable in prose, but **Member** is the code term).
 
 **Spectator**:
@@ -43,12 +43,14 @@ The directory of public Rooms waiting for a player: one Durable Object on the ro
 _Avoid_: "matchmaker" (the Lobby only lists; picking a Room is the client's job), "room list".
 
 **Listing**:
-One public Room's entry in the Lobby: its slug, kind, when it was listed and when it was last confirmed. Carries nothing about who opened it: no player id, no guest secret, no free text.
+One public Room's entry in the Lobby: its slug, kind, when it was listed and when it was last confirmed. For a Royalty Room it also carries how many Seats hold humans and how many Players are queued, so Open games can show the table's fill (four seat icons, shaded per Player) and a waiting count, and people can filter out full tables. Carries nothing about who opened it: no player id, no guest secret, no free text.
+
+A Royalty Room stays listed while it has a free bot Seat **or** room in its queue (see [[royalty]] **Rotation**). **Quick match** only places people in Rooms with a free bot Seat; it never puts anyone in a queue.
 
 ## Rules locked in so far
 
 - **Join model:** a Room is reached by a URL with an **opaque slug** (~10 URL-safe chars), which is unguessable, so a link is all a private Room needs (no passcodes). Guest Rooms on the rooms-worker may instead be founded **public**, which lists them in the **Lobby** until another guest joins (PRD #88). Signed-in Rooms on the Bun server have no discovery yet, and chat Rooms never get discovery. No DM directory.
-- **Caps:** up to **4 Members per Room**. **Spectators are uncapped.**
+- **Caps:** up to **4 Members per Room**; a Royalty Room admits **12** so signed-in Players can fill its queue behind a full table. The cap is per Room kind. **Spectators are uncapped.**
 - **Identity for joining:** signed-in opens the URL → joins as a Member (if a slot is free; otherwise as a Spectator). Signed-out opens the URL → joins as a Spectator. The signed-out → signed-in upgrade path promotes a Spectator to a Member if a slot is free at upgrade time.
 - **Member slot persistence:** a Member's slot is held through disconnect. Slot auto-releases after **24 hours of inactivity** with no reconnect. While disconnected-but-held, the Member is still listed in the Room and shown to others with an **offline marker** — they do not vanish from the roster (this is required so that Royalty multiplayer can hold a seat through a tab-crash or overnight pause without leaking the existence of an absent player).
 - **Server authority:** the server is the authoritative source of what happened in a Room. Clients submit **intents**; the server validates and emits **events**. Clients never "publish" facts directly — there is no peer-broadcast. Spectators and Members receive **identical broadcasts** in v1; per-Room-kind reducers are responsible for any payload redaction (e.g., Royalty hides each Player's hand from non-owners before emission).

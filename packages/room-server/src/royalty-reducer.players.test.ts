@@ -191,16 +191,82 @@ describe("royaltyReducer — lobby and Seats", () => {
     });
   });
 
-  it("refuses a fifth Player once all four Seats are human", () => {
-    let step: Step = { state: fresh(), events: [] };
+  it("queues a fifth Player behind a full table and tells them their place", () => {
+    const step = apply(fullTable(), claim, "e");
 
-    for (const id of ["a", "b", "c", "d"]) {
+    expect(step.events.at(-1)).toMatchObject({
+      kind: "royalty.seat_changed",
+      payload: { queue: ["e"] },
+    });
+    expect(tableFor(step.state, "e")).toMatchObject({
+      mySeat: null,
+      queued: true,
+      queuePosition: 1,
+    });
+    expect(tableFor(step.state, "a").queuePosition).toBeNull();
+    expect(tableFor(step.state, null).queuePosition).toBeNull();
+  });
+
+  it("refuses a claim once 8 Players are queued", () => {
+    let step = fullTable();
+
+    for (const id of ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8"]) {
       step = apply(step, claim, id);
     }
 
-    expect(attempt(step.state, claim, "e")).toEqual({ ok: false, reason: "room_full" });
+    expect(tableFor(step.state, "q8").queuePosition).toBe(8);
+    expect(attempt(step.state, claim, "z")).toEqual({ ok: false, reason: "queue_full" });
+  });
+
+  it("a Player who leaves the queue and claims again goes to the back", () => {
+    let step = fullTable();
+    step = apply(step, claim, "e");
+    step = apply(step, claim, "f");
+    step = apply(step, release, "e");
+    step = apply(step, claim, "e");
+
+    expect(step.state.queue).toEqual(["f", "e"]);
+  });
+
+  it("vacate takes a gone Player out of the queue", () => {
+    const step = apply(apply(fullTable(), claim, "e"), vacate("e"), "system");
+
+    expect(step.state.queue).toEqual([]);
+  });
+
+  it("when a seated Player leaves, the front of the queue takes that Seat at the next deal", () => {
+    let step = fullTable();
+    step = apply(step, claim, "e");
+    step = apply(step, release, "b");
+    step = apply(step, start, "a");
+    step = apply(step, deal(3), "system");
+
+    expect(step.state.occupancy[1]).toEqual({ kind: "human", userId: "e" });
+    expect(step.state.queue).toEqual([]);
+  });
+
+  it("rehydrating from the durable log reproduces the queue", () => {
+    let step = fullTable();
+    step = apply(step, claim, "e");
+    step = apply(step, claim, "f");
+
+    const rebuilt = royaltyReducer.rehydrate(fresh(), step.events);
+
+    expect(rebuilt.queue).toEqual(["e", "f"]);
+    expect(rebuilt.occupancy).toEqual(step.state.occupancy);
   });
 });
+
+// Four Players sit in the lobby: every Seat is human.
+function fullTable(): Step {
+  let step: Step = { state: fresh(), events: [] };
+
+  for (const id of ["a", "b", "c", "d"]) {
+    step = apply(step, claim, id);
+  }
+
+  return step;
+}
 
 describe("royaltyReducer — a Player's moves", () => {
   it("the driver waits on a human Seat: it's Alice's turn, not a bot's", () => {

@@ -136,13 +136,62 @@ test("a spectator with an open bot Seat can take it", async () => {
   expect(screen.getByText(/join from the next Game/)).toBeTruthy();
 });
 
-test("a queued Player can cancel, and can't claim twice", () => {
+test("a queued Player sees their place, can leave the queue, and can't claim twice", () => {
+  const actions = noActions();
+
   render(
-    <RoyaltyRoom table={table({ queued: true, waiting: 1 })} connection="open" {...noActions()} />,
+    <RoyaltyRoom
+      table={table({ queued: true, waiting: 3, queuePosition: 2 })}
+      connection="open"
+      {...actions}
+    />,
   );
 
+  expect(screen.getByText(/You're #2 in the queue/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Take a seat" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Cancel joining" })).toBeTruthy();
+
+  screen.getByRole("button", { name: "Leave queue" }).click();
+
+  expect(actions.onRelease).toHaveBeenCalledOnce();
+});
+
+// Every Seat held by a human Player, none of them the viewer.
+function humans(): StateSnapshotPayload["seats"] {
+  return ([0, 1, 2, 3] as const).map((seat) => ({
+    seat,
+    occupant: { kind: "human", userId: `g-${seat}` },
+    cardCount: 13,
+    finished: false,
+    passed: false,
+  }));
+}
+
+test("a watcher at a table of four Players can join the queue", () => {
+  const actions = noActions();
+
+  render(
+    <RoyaltyRoom table={table({ seats: humans(), waiting: 2 })} connection="open" {...actions} />,
+  );
+
+  expect(screen.getByText(/Every Seat is taken/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Take a seat" })).toBeNull();
+
+  screen.getByRole("button", { name: "Join queue" }).click();
+
+  expect(actions.onClaim).toHaveBeenCalledOnce();
+});
+
+test("a watcher is told when the queue is full, and can only watch", () => {
+  render(
+    <RoyaltyRoom
+      table={table({ seats: humans(), waiting: 8 })}
+      connection="open"
+      {...noActions()}
+    />,
+  );
+
+  expect(screen.getByText(/The queue is full/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Join queue" })).toBeNull();
 });
 
 test("anyone in the lobby can deal the first Game", () => {

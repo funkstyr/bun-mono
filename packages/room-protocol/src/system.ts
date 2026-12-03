@@ -4,7 +4,8 @@ import { eventEnvelope } from "./envelope";
 
 export const roomMember = type({
   userId: "string >= 1",
-  slot: "0 | 1 | 2 | 3",
+  // Slots run 0 to the Room kind's Member cap; Royalty's is the largest (12).
+  slot: "0 <= number.integer < 12",
   displayName: "string",
   online: "boolean",
   lastSeenAt: "number.integer | null",
@@ -21,7 +22,7 @@ export const roomSnapshotPayload = type({
   recentEvents: eventEnvelope.array().atMostLength(100),
   spectatorCount: "number.integer >= 0",
   yourRole: "'member' | 'spectator'",
-  yourSlot: "0 | 1 | 2 | 3 | null",
+  yourSlot: "(0 <= number.integer < 12) | null",
   yourUserId: "string | null",
   "reason?": "'membership_cap'",
 });
