@@ -70,7 +70,7 @@ All run from the repo root. They fan out via Turbo.
 | `bun db:check`                                                          | Fail if the schema has changes with no committed migration                                         |
 | `bun up-deps`                                                           | `taze` minor upgrades across workspaces                                                            |
 | `bun obs:up` / `obs:down`                                               | Local observability stack (Grafana on :3002); see `infra/observability/CLAUDE.md`                  |
-| `bun load`                                                              | Load-test tic-tac-toe Rooms on a running server (`--help`); see `apps/server/CLAUDE.md`            |
+| `bun load`                                                              | Load-test tic-tac-toe or Royalty Rooms on a running server (`--help`); see `apps/server/CLAUDE.md` |
 | `bun analytics:royalty`                                                 | Royalty play KPIs from Workers Analytics Engine; see `apps/rooms-worker/CLAUDE.md`                 |
 | `bun analytics:royalty-games`                                           | Summarize Royalty Game archives (every move, bots included) by who played                          |
 

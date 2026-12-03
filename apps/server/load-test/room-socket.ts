@@ -109,6 +109,25 @@ export class RoomSocket<T> {
     return reply;
   }
 
+  // For kinds whose accepted intents carry no reply (Royalty): accepted once a
+  // later snapshot shows `applied`, refused on the server's rejection.
+  sendUntil(intent: Intent, applied: (snap: T) => boolean): Promise<Reply> {
+    const intentId = crypto.randomUUID();
+    const rejected = this.wait(this.replyWaiters, intentId, () => true, "reply");
+
+    const accepted = this.wait(this.snapshotWaiters, null, applied, "snapshot").then((): Reply => ({
+      ok: true,
+    }));
+
+    // The loser of the race times out on its own; it must not surface.
+    rejected.catch(ignore);
+    accepted.catch(ignore);
+
+    this.ws.send(JSON.stringify({ ...intent, intentId }));
+
+    return Promise.race([rejected, accepted]);
+  }
+
   // Resolves with the first snapshot (the current one included) that matches.
   snapshot(accept: (snap: T) => boolean, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
     if (this.latest !== null && accept(this.latest)) {
@@ -236,4 +255,8 @@ export class RoomSocket<T> {
       waiter.reject(error);
     }
   }
+}
+
+function ignore(): void {
+  // A settled race's other side.
 }

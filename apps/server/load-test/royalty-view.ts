@@ -16,7 +16,7 @@ export type RoyaltyIntent =
   | { kind: "royalty.play_hand"; payload: { cards: Array<Card> } }
   | { kind: "royalty.pass"; payload: Record<string, never> };
 
-export type ExpectedRejection = "cannot_pass_lead" | "illegal_move" | "illegal_hand";
+type ExpectedRejection = "cannot_pass_lead" | "illegal_move" | "illegal_hand";
 
 // A move the server must refuse, and every reason it may give.
 export type IllegalIntent = { intent: RoyaltyIntent; expected: ReadonlyArray<ExpectedRejection> };
