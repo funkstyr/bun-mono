@@ -55,8 +55,8 @@
   },
   "dependencies": {
     "@projects/core-ui": "workspace:*",
-    "@projects/room-protocol": "workspace:*",
-    "partysocket": "^1.3.0"
+    "@projects/room-client": "workspace:*",
+    "@projects/room-protocol": "workspace:*"
   },
   "devDependencies": {
     "@projects/config": "workspace:*",

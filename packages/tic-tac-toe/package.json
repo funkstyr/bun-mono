@@ -28,10 +28,6 @@
       "types": "./dist/room-turn.d.ts",
       "import": "./dist/room-turn.js"
     },
-    "./room-endpoint": {
-      "types": "./dist/room-endpoint.d.ts",
-      "import": "./dist/room-endpoint.js"
-    },
     "./use-tictactoe-socket": {
       "types": "./dist/use-tictactoe-socket.d.ts",
       "import": "./dist/use-tictactoe-socket.js"
@@ -47,8 +43,8 @@
   },
   "dependencies": {
     "@projects/core-ui": "workspace:*",
-    "@projects/room-protocol": "workspace:*",
-    "partysocket": "^1.3.0"
+    "@projects/room-client": "workspace:*",
+    "@projects/room-protocol": "workspace:*"
   },
   "devDependencies": {
     "@projects/config": "workspace:*",

@@ -14,8 +14,7 @@ src/
 ├── cell-keys.ts                     # Stable React keys for the nine cells
 ├── tic-tac-toe-room.tsx             # Multiplayer board, rendered from a Room snapshot (subpath-exported)
 ├── room-turn.ts                     # Pure prompt / can-move / can-rematch rules for the Room view
-├── room-endpoint.ts                 # Room socket target (Bun server or rooms-worker guest), guest secret, guest slugs
-├── use-tictactoe-socket.ts          # PartySocket hook playing a Room; the app passes its host via `socketOptionsFor`
+├── use-tictactoe-socket.ts          # Room socket hook (on `@projects/room-client`): board + move/rematch; the app passes its host
 ├── tic-tac-toe-app.tsx              # App shell (subpath-exported)
 ├── tic-tac-toe-agent.test.tsx       # ui-sdk agent picks options and plays (jsdom)
 ├── side-selector.tsx                # ui-sdk SegmentedControl
@@ -25,7 +24,7 @@ src/
 
 ## Subpath exports
 
-`./engine`, `./use-game`, `./tic-tac-toe-app`, `./tic-tac-toe-room`, `./room-turn`, `./room-endpoint`, `./use-tictactoe-socket`, `./styles.css`.
+`./engine`, `./use-game`, `./tic-tac-toe-app`, `./tic-tac-toe-room`, `./room-turn`, `./use-tictactoe-socket`, `./styles.css`.
 
 ## Commands
 

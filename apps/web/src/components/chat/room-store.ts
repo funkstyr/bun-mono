@@ -18,12 +18,9 @@ import type { MemberView, RoomTimelineEntry } from "./room-events";
 
 export type { SpectatorReason };
 
-export type ConnectionStatus = "connecting" | "open" | "closed";
-
 export type MyRole = "unknown" | "member" | "spectator";
 
 export type RoomState = {
-  status: ConnectionStatus;
   myUserId: string | null;
   myRole: MyRole;
   spectatorReason: SpectatorReason | null;
@@ -40,7 +37,6 @@ export type RoomState = {
 };
 
 const initial: RoomState = {
-  status: "connecting",
   myUserId: null,
   myRole: "unknown",
   spectatorReason: null,
@@ -58,20 +54,11 @@ export function createRoomStore(): RoomStore {
   return new Store<RoomState>(initial);
 }
 
-export function resetStore(store: RoomStore): void {
-  store.setState(() => initial);
-}
-
-export function setStatus(store: RoomStore, status: ConnectionStatus): void {
-  store.setState((s) => ({ ...s, status }));
-}
-
 export function applyEvent(store: RoomStore, event: EventEnvelope): void {
   if (isRoomSnapshot(event)) {
     const { payload } = event;
     const timeline = payload.recentEvents.filter(isTimelineEntry);
     store.setState(() => ({
-      status: "open",
       myUserId: payload.yourUserId,
       myRole: payload.yourRole,
       spectatorReason: payload.reason ?? null,

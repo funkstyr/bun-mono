@@ -5,15 +5,14 @@
   "scripts": {
     "build": "vite build",
     "check-types": "tsc --noEmit",
-    "coverage": "vitest run --coverage",
     "dev": "vite dev",
-    "serve": "vite preview",
-    "test": "vitest run"
+    "serve": "vite preview"
   },
   "dependencies": {
     "@projects/core-ui": "workspace:*",
     "@projects/env": "workspace:*",
     "@projects/idle-rpg": "workspace:*",
+    "@projects/room-client": "workspace:*",
     "@projects/royalty": "workspace:*",
     "@projects/tic-tac-toe": "workspace:*",
     "@projects/workout-timer": "workspace:*",
@@ -31,14 +30,10 @@
   },
   "devDependencies": {
     "@projects/config": "workspace:*",
-    "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "catalog:",
-    "jsdom": "catalog:",
     "typescript": "catalog:",
-    "vite": "^8.4.0",
-    "vitest": "catalog:"
+    "vite": "^8.4.0"
   }
 }

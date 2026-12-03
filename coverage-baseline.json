@@ -11,6 +11,12 @@
     "functions": 95.34,
     "statements": 96.26
   },
+  "@projects/room-client": {
+    "lines": 93.61,
+    "branches": 90.74,
+    "functions": 96.87,
+    "statements": 94.11
+  },
   "@projects/room-protocol": {
     "lines": 100,
     "branches": 100,
@@ -18,22 +24,22 @@
     "statements": 100
   },
   "@projects/room-server": {
-    "lines": 91.11,
-    "branches": 86.58,
-    "functions": 90.43,
-    "statements": 91.14
+    "lines": 91.81,
+    "branches": 87.74,
+    "functions": 91.45,
+    "statements": 91.88
   },
   "@projects/royalty": {
-    "lines": 76.2,
-    "branches": 69.2,
-    "functions": 74.08,
-    "statements": 76.37
+    "lines": 75.72,
+    "branches": 69,
+    "functions": 73.89,
+    "statements": 75.95
   },
   "@projects/tic-tac-toe": {
-    "lines": 90.25,
-    "branches": 83.91,
-    "functions": 97.33,
-    "statements": 90.78
+    "lines": 90.98,
+    "branches": 83.49,
+    "functions": 98.46,
+    "statements": 91.46
   },
   "@projects/workout-timer": {
     "lines": 76.08,
@@ -42,21 +48,15 @@
     "statements": 75.2
   },
   "rooms-worker": {
-    "lines": 17.87,
-    "branches": 22.56,
-    "functions": 31.19,
-    "statements": 19.26
-  },
-  "static": {
-    "lines": 16.59,
-    "branches": 20.3,
-    "functions": 14.11,
-    "statements": 17.07
+    "lines": 22.55,
+    "branches": 32.74,
+    "functions": 31.62,
+    "statements": 23.57
   },
   "web": {
-    "lines": 39.96,
-    "branches": 27.02,
-    "functions": 44.39,
-    "statements": 41.35
+    "lines": 37.88,
+    "branches": 25.13,
+    "functions": 44.49,
+    "statements": 39.27
   }
 }

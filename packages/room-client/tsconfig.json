@@ -1,0 +1,3 @@
+{
+  "extends": "@projects/config/tsconfig.react-lib.json"
+}

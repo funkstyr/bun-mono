@@ -13,7 +13,7 @@ import type {
   MemberView,
   RoomSnapshotEvent,
 } from "./room-events";
-import { applyEvent, createRoomStore, removeTypingUser, resetStore, setStatus } from "./room-store";
+import { applyEvent, createRoomStore, removeTypingUser } from "./room-store";
 
 type Slot = 0 | 1 | 2 | 3;
 
@@ -147,42 +147,9 @@ const alice = {
 const bob = { userId: "bob", slot: 1 as const, displayName: "Bob", online: true, lastSeenAt: null };
 
 describe("createRoomStore", () => {
-  it("starts with empty state and 'connecting' status", () => {
+  it("starts with empty state", () => {
     const store = createRoomStore();
     expect(store.state).toEqual({
-      status: "connecting",
-      myUserId: null,
-      myRole: "unknown",
-      spectatorReason: null,
-      spectatorCount: 0,
-      members: [],
-      displayNamesByUserId: {},
-      timeline: [],
-      typingUserIds: [],
-      sessionExpired: false,
-    });
-  });
-});
-
-describe("setStatus", () => {
-  it("updates only the status field", () => {
-    const store = createRoomStore();
-    setStatus(store, "open");
-    expect(store.state.status).toBe("open");
-    expect(store.state.members).toEqual([]);
-  });
-});
-
-describe("resetStore", () => {
-  it("clears all state back to initial", () => {
-    const store = createRoomStore();
-    applyEvent(store, snapshot([alice, bob], [], "alice"));
-    expect(store.state.members).toHaveLength(2);
-
-    resetStore(store);
-
-    expect(store.state).toEqual({
-      status: "connecting",
       myUserId: null,
       myRole: "unknown",
       spectatorReason: null,
@@ -197,10 +164,9 @@ describe("resetStore", () => {
 });
 
 describe("applyEvent — room.snapshot", () => {
-  it("replaces all state, sets myUserId, marks status open", () => {
+  it("replaces all state and sets myUserId", () => {
     const store = createRoomStore();
     applyEvent(store, snapshot([alice, bob], [], "bob"));
-    expect(store.state.status).toBe("open");
     expect(store.state.myUserId).toBe("bob");
     expect(store.state.members.map((m) => m.userId)).toEqual(["alice", "bob"]);
   });

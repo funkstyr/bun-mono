@@ -1,13 +1,13 @@
 import type { JSX } from "react";
 
 import { Button } from "@projects/core-ui/button";
+import { ConnectionBadge } from "@projects/room-client/connection-badge";
+import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { StateSnapshotPayload } from "@projects/room-protocol/tictactoe";
 
 import { BoardCell } from "./board-cell";
 import { CELL_KEYS } from "./cell-keys";
 import { canMove, canRematch, turnPrompt } from "./room-turn";
-
-export type RoomConnection = "connecting" | "open" | "closed";
 
 type TicTacToeRoomProps = {
   // The latest board the Room sent this viewer, or null before the first one.
@@ -15,12 +15,6 @@ type TicTacToeRoomProps = {
   connection: RoomConnection;
   onMove: (cell: number) => void;
   onRematch: () => void;
-};
-
-const CONNECTION_LABEL: Record<RoomConnection, string> = {
-  connecting: "Connecting…",
-  open: "Live",
-  closed: "Reconnecting…",
 };
 
 // Multiplayer tic-tac-toe, rendered from the server's snapshot. Dumb by
@@ -37,7 +31,7 @@ export function TicTacToeRoom({
       <header className="flex w-full items-center justify-between">
         <h1 className="text-2xl font-semibold">Tic-tac-toe — Room</h1>
 
-        <output className="text-muted-foreground text-xs">{CONNECTION_LABEL[connection]}</output>
+        <ConnectionBadge connection={connection} />
       </header>
 
       {snapshot === null ? (

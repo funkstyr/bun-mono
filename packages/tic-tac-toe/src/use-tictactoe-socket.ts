@@ -1,13 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { PartySocket } from "partysocket";
+import { useCallback } from "react";
 
-import { toast } from "@projects/core-ui/toast";
-import type { IntentEnvelope } from "@projects/room-protocol/envelope";
-import { decodeEvent } from "@projects/room-protocol/kinds";
+import type { RoomSocketOptions } from "@projects/room-client/room-endpoint";
+import { useRoomSocket } from "@projects/room-client/use-room-socket";
+import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { StateSnapshotPayload } from "@projects/room-protocol/tictactoe";
-
-import type { RoomSocketOptions } from "./room-endpoint";
-import type { RoomConnection } from "./tic-tac-toe-room";
 
 export type UseTicTacToeSocket = {
   connection: RoomConnection;
@@ -41,53 +37,12 @@ export function useTicTacToeSocket(
   slug: string,
   socketOptionsFor: (slug: string) => RoomSocketOptions,
 ): UseTicTacToeSocket {
-  const [connection, setConnection] = useState<RoomConnection>("connecting");
-
-  const [snapshot, setSnapshot] = useState<StateSnapshotPayload | null>(null);
-
-  const socketRef = useRef<PartySocket | null>(null);
-
-  useEffect(() => {
-    const socket = new PartySocket(socketOptionsFor(slug));
-
-    socketRef.current = socket;
-
-    const onOpen = (): void => setConnection("open");
-    const onClose = (): void => setConnection("closed");
-
-    const onMessage = (ev: MessageEvent): void => {
-      const parsed = decodeEvent(String(ev.data));
-
-      if (!parsed.ok) {
-        return;
-      }
-
-      if (parsed.value.kind === "tictactoe.state_snapshot") {
-        setSnapshot(parsed.value.payload);
-      }
-
-      if (parsed.value.kind === "room.intent_rejected") {
-        const { reason } = parsed.value.payload;
-        toast.error(rejectionCopy(reason));
-      }
-    };
-
-    socket.addEventListener("open", onOpen);
-    socket.addEventListener("close", onClose);
-    socket.addEventListener("message", onMessage);
-
-    return () => {
-      socket.removeEventListener("open", onOpen);
-      socket.removeEventListener("close", onClose);
-      socket.removeEventListener("message", onMessage);
-      socket.close();
-      socketRef.current = null;
-    };
-  }, [slug, socketOptionsFor]);
-
-  const send = useCallback((intent: Omit<IntentEnvelope, "intentId">) => {
-    socketRef.current?.send(JSON.stringify({ ...intent, intentId: crypto.randomUUID() }));
-  }, []);
+  const { connection, snapshot, send } = useRoomSocket({
+    slug,
+    socketOptionsFor,
+    snapshotKind: "tictactoe.state_snapshot",
+    rejectionCopy,
+  });
 
   const move = useCallback(
     (cell: number) => send({ kind: "tictactoe.move", payload: { cell } }),
