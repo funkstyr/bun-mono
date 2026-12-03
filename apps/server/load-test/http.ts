@@ -1,5 +1,7 @@
 import { type } from "arktype";
 
+import type { LoadKind } from "./options";
+
 const createdRoom = type({ json: { slug: "string" } });
 
 const signedUp = type({ user: { id: "string" } });
@@ -28,11 +30,11 @@ export async function signUp(base: string, origin: string, name: string): Promis
 }
 
 // Calls the oRPC `room.create` procedure over its plain-JSON RPC wire format.
-export async function createRoom(base: string, player: Player): Promise<string> {
+export async function createRoom(base: string, player: Player, kind: LoadKind): Promise<string> {
   const res = await fetch(`${base}/rpc/room/create`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Cookie: player.cookie },
-    body: JSON.stringify({ json: { kind: "tictactoe" } }),
+    body: JSON.stringify({ json: { kind } }),
   });
 
   if (!res.ok) {
