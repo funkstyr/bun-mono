@@ -1,0 +1,8 @@
+{
+  "kind": "royalty.bot_tick",
+  "payload": {
+    "action": "deal",
+    "seed": 42
+  },
+  "intentId": "i-7d2f"
+}

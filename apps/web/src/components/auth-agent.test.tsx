@@ -5,7 +5,7 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { createAgent } from "@projects/core-ui/ui-agent";
 
@@ -43,6 +43,18 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+
+// better-auth's session store (nanostores) unmounts 1s after its last
+// subscriber leaves, and only then removes its window listeners. Wait that
+// out so it happens while jsdom still exists; otherwise it throws from a
+// timer after the environment is torn down and fails the run.
+const STORE_UNMOUNT_DELAY_MS = 1000;
+
+afterAll(async () => {
+  await new Promise((resolve) => {
+    setTimeout(resolve, STORE_UNMOUNT_DELAY_MS + 100);
+  });
+});
 
 function noop() {}
 

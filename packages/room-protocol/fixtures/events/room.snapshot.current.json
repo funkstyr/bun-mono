@@ -1,0 +1,36 @@
+{
+  "kind": "room.snapshot",
+  "payload": {
+    "members": [
+      {
+        "userId": "u_alice",
+        "slot": 0,
+        "displayName": "Alice",
+        "online": true,
+        "lastSeenAt": null
+      }
+    ],
+    "recentEvents": [
+      {
+        "kind": "chat.message_sent",
+        "payload": {
+          "text": "hi"
+        },
+        "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+        "ts": 1796300000000,
+        "position": 3,
+        "from": "u_alice",
+        "durable": true
+      }
+    ],
+    "spectatorCount": 1,
+    "yourRole": "member",
+    "yourSlot": 0,
+    "yourUserId": "u_alice"
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": null,
+  "durable": false
+}
