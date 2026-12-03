@@ -106,7 +106,7 @@ _Avoid_: "exchange" (suggests symmetric trade — it is not), "tax" (different g
 **Rotation** (multiplayer Rooms):
 When every Seat holds a human Player and someone is waiting in the queue, the **Joker** of the Game that just ended gives up their Seat to the longest-waiting queued Player before the next deal. Rotation counts whole Games, never Tricks.
 
-- A Player who takes a Seat is **protected** for their first 2 Games in it and can't be rotated out. This also covers the opening: all four starting Players are protected for Games 1 and 2.
+- A Player who takes a Seat plays **at least 2 Games** in it. Their first Game is **protected**: finishing Joker in it doesn't rotate them out. Their second Game's result counts. For the four starting Players, Game 1's Joker stays and Game 2's Joker can rotate out, so the first Rotation happens at the deal of Game 3. The Table marks a protected Seat "Safe this Game".
 - If the Joker is still protected, **nobody rotates** that Game. The queue waits; no one else leaves in the Joker's place.
 - The rotated-out Player goes to the **back of the queue** automatically. From there they can leave the queue and keep watching, or leave the Room.
 - The queue holds at most **8** Players (so up to 12 people take turns at one table). Once it's full, newcomers can only watch.

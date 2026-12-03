@@ -15,7 +15,7 @@ import type {
   VacatePayload,
 } from "@projects/room-protocol/royalty";
 import type { GameState } from "@projects/royalty/engine";
-import type { Occupancy } from "@projects/royalty/seat-occupancy";
+import type { Occupancy, Rotation } from "@projects/royalty/seat-occupancy";
 
 import type { ReducerContext, ReducerResult } from "./types";
 
@@ -58,12 +58,14 @@ export type RoyaltyEvent =
 // until the next deal so the King can lead it). `gameNumber` counts deals.
 // A Room opens in a lobby (`started` false) so Players can sit before the
 // first deal; `queue` holds Players waiting for a Seat at the next deal.
+// `rotation` is the last Rotation and the Game it was dealt for.
 export type RoyaltyState = {
   occupancy: Occupancy;
   queue: ReadonlyArray<string>;
   started: boolean;
   gameNumber: number;
   game: GameState | null;
+  rotation: (Rotation & { gameNumber: number }) | null;
 };
 
 export type RoyaltyResult = ReducerResult<RoyaltyState, RoyaltyEvent>;

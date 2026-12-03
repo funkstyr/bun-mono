@@ -22,9 +22,12 @@ const title = type("'king' | 'queen' | 'third' | 'joker'");
 
 const titles = type({ "0": title, "1": title, "2": title, "3": title });
 
+// A human Seat carries the Game it was first dealt into; optional so a
+// seating from an older host still parses.
 const occupant = type({ kind: "'bot'", strategy: "'easy' | 'hard'" }).or({
   kind: "'human'",
   userId: "string >= 1",
+  "seatedAtGame?": "number.integer >= 1",
 });
 
 // Player intents. The sender's Seat is never on the wire: the Room looks it
@@ -101,9 +104,12 @@ export const startedPayload = type({});
 export type StartedPayload = typeof startedPayload.infer;
 
 // Durable: who holds each Seat, and who is queued for the next deal.
+// `rotation` is set when the deal rotated the last Game's Joker (`out`) to
+// the back of the queue and seated its front (`in`).
 export const seatChangedPayload = type({
   occupancy: occupant.array().exactlyLength(4),
   queue: "string[]",
+  "rotation?": { seat, out: "string >= 1", in: "string >= 1" },
 });
 
 export type SeatChangedPayload = typeof seatChangedPayload.infer;
@@ -114,6 +120,9 @@ const seatView = type({
   cardCount: "number.integer >= 0",
   finished: "boolean",
   passed: "boolean",
+  // Games, from the current one on, whose Joker finish can't rotate this
+  // Seat out (0 once it can). Optional for older hosts.
+  "protectedGames?": "number.integer >= 0",
 });
 
 const logEntry = type({
@@ -146,6 +155,9 @@ export const stateSnapshotPayload = type({
   "waiting?": "number.integer >= 0",
   // The recipient's place in the queue, 1 at the front; null when not queued.
   "queuePosition?": "number.integer >= 1 | null",
+  // The Rotation at this Game's deal, as this recipient sees it: whether they
+  // took the Seat (`in`), gave it up (`out`), or watched (`other`).
+  "rotation?": type({ seat, viewer: "'in' | 'out' | 'other'" }).or("null"),
 });
 
 export type StateSnapshotPayload = typeof stateSnapshotPayload.infer;

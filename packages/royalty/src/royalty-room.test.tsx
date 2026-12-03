@@ -249,3 +249,59 @@ test("a seated Player sees their hand and plays a Hand that beats the top", asyn
   expect(result.error?.message).toBeUndefined();
   expect(actions.onPlay).toHaveBeenCalledWith([{ rank: 9, suit: "S" }]);
 });
+
+// A table of four Players where only Seat 1 is in its Player's first Game.
+function oneNewcomer(): StateSnapshotPayload["seats"] {
+  return humans().map((seat) => Object.assign(seat, { protectedGames: seat.seat === 1 ? 1 : 0 }));
+}
+
+test("a Seat in its Player's first Game is marked safe from Rotation", () => {
+  render(
+    <RoyaltyRoom table={table({ seats: oneNewcomer() })} connection="open" {...noActions()} />,
+  );
+
+  expect(screen.getAllByText("Safe this Game")).toHaveLength(1);
+});
+
+test("the Player who rotated in is told they took the Joker's Seat", () => {
+  const rotation = { seat: 1, viewer: "in" } as const;
+
+  render(
+    <RoyaltyRoom
+      table={table({ seats: oneNewcomer(), mySeat: 1, rotation })}
+      connection="open"
+      {...noActions()}
+    />,
+  );
+
+  expect(screen.getByText(/You took Seat 1 from the last Game's Joker/)).toBeTruthy();
+});
+
+test("the Joker who rotated out is told they're back in the queue", () => {
+  const rotation = { seat: 1, viewer: "out" } as const;
+
+  render(
+    <RoyaltyRoom
+      table={table({ seats: oneNewcomer(), queued: true, queuePosition: 3, rotation })}
+      connection="open"
+      {...noActions()}
+    />,
+  );
+
+  expect(screen.getByText(/You finished Joker and gave up Seat 1/)).toBeTruthy();
+  expect(screen.getByText(/You're #3 in the queue/)).toBeTruthy();
+});
+
+test("everyone else sees which Seat changed hands", () => {
+  const rotation = { seat: 1, viewer: "other" } as const;
+
+  render(
+    <RoyaltyRoom
+      table={table({ seats: oneNewcomer(), rotation })}
+      connection="open"
+      {...noActions()}
+    />,
+  );
+
+  expect(screen.getByText(/Seat 1 rotated/)).toBeTruthy();
+});

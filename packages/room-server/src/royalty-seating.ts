@@ -1,6 +1,7 @@
-import { gameIsOver } from "@projects/royalty/engine";
-import { claimSeat, releaseSeat, seatQueued } from "@projects/royalty/seat-occupancy";
-import type { Seating, SeatingResult } from "@projects/royalty/seat-occupancy";
+import { ALL_SEATS, finalTitles, gameIsOver } from "@projects/royalty/engine";
+import type { GameState, Seat } from "@projects/royalty/engine";
+import { claimSeat, releaseSeat, seatAtDeal } from "@projects/royalty/seat-occupancy";
+import type { Rotation, Seating, SeatingResult } from "@projects/royalty/seat-occupancy";
 
 import { eventBase } from "./royalty-types";
 import type { RoyaltyResult, RoyaltySeatChangedEvent, RoyaltyState } from "./royalty-types";
@@ -12,7 +13,10 @@ import type { ReducerContext } from "./types";
 export function claim(state: RoyaltyState, ctx: ReducerContext): RoyaltyResult {
   const inProgress = state.game !== null && !gameIsOver(state.game);
 
-  const result = claimSeat(seatingOf(state), ctx.fromUserId, inProgress);
+  const result = claimSeat(seatingOf(state), ctx.fromUserId, {
+    gameInProgress: inProgress,
+    nextGame: state.gameNumber + 1,
+  });
 
   return seatingStep(state, result, ctx.fromUserId, ctx);
 }
@@ -41,20 +45,38 @@ export function start(state: RoyaltyState, ctx: ReducerContext): RoyaltyResult {
   };
 }
 
-// Queued Players take their Seats as a Game is dealt. Null when nobody was
-// waiting for a free Seat.
-export function seatQueuedAtDeal(
+// Who sits where as a Game is dealt: queued Players take bot Seats, or the
+// last Game's Joker rotates out for the front of the queue. Null when the
+// seating didn't change.
+export function seatAtNextDeal(
   state: RoyaltyState,
   ctx: ReducerContext,
 ): { state: RoyaltyState; event: RoyaltySeatChangedEvent } | null {
   const before = seatingOf(state);
-  const after = seatQueued(before);
 
-  if (after.queue.length === before.queue.length) {
+  const { seating, rotation } = seatAtDeal(before, {
+    gameNumber: state.gameNumber,
+    joker: state.game === null ? null : jokerOf(state.game),
+  });
+
+  if (seating === before) {
     return null;
   }
 
-  return { state: { ...state, ...after }, event: seatChanged(after, null, ctx) };
+  const next: RoyaltyState = {
+    ...state,
+    ...seating,
+    rotation:
+      rotation === null ? state.rotation : { ...rotation, gameNumber: state.gameNumber + 1 },
+  };
+
+  return { state: next, event: seatChanged(seating, null, ctx, rotation) };
+}
+
+function jokerOf(game: GameState): Seat | null {
+  const titles = finalTitles(game);
+
+  return ALL_SEATS.find((seat) => titles?.[seat] === "joker") ?? null;
 }
 
 function seatingStep(
@@ -78,11 +100,14 @@ function seatChanged(
   seating: Seating,
   from: string | null,
   ctx: ReducerContext,
+  rotation: Rotation | null = null,
 ): RoyaltySeatChangedEvent {
+  const payload = { occupancy: [...seating.occupancy], queue: [...seating.queue] };
+
   return {
     ...eventBase(ctx, from),
     kind: "royalty.seat_changed",
-    payload: { occupancy: [...seating.occupancy], queue: [...seating.queue] },
+    payload: rotation === null ? payload : { ...payload, rotation },
   };
 }
 

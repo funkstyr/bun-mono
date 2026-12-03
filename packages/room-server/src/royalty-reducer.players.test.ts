@@ -141,7 +141,7 @@ describe("royaltyReducer — lobby and Seats", () => {
         durable: true,
         payload: {
           occupancy: [
-            { kind: "human", userId: "alice" },
+            { kind: "human", userId: "alice", seatedAtGame: 1 },
             { kind: "bot", strategy: "hard" },
             { kind: "bot", strategy: "hard" },
             { kind: "bot", strategy: "hard" },
@@ -241,7 +241,7 @@ describe("royaltyReducer — lobby and Seats", () => {
     step = apply(step, start, "a");
     step = apply(step, deal(3), "system");
 
-    expect(step.state.occupancy[1]).toEqual({ kind: "human", userId: "e" });
+    expect(step.state.occupancy[1]).toEqual({ kind: "human", userId: "e", seatedAtGame: 1 });
     expect(step.state.queue).toEqual([]);
   });
 
