@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { abandonPoint, emptyCell, jitter, occupiedCell, outcomeOf, seededRng } from "./choices";
 import { parseOptions } from "./options";
-import { bump, failures, formatReport, newStats, percentile } from "./stats";
+import { bump, failures, formatProgress, formatReport, newStats, percentile } from "./stats";
 
 const board = ["X", null, "O", null, "X", null, null, null, "O"] as const;
 
@@ -103,7 +103,7 @@ describe("failures", () => {
     bump(stats.errors, "socket closed");
 
     expect(failures(stats)).toBe(3);
-    expect(formatReport(stats, 1000)).toContain("Errors              socket closed 2");
+    expect(formatReport(stats, 1000, "tictactoe")).toContain("Errors              socket closed 2");
   });
 });
 
@@ -126,5 +126,114 @@ describe("parseOptions", () => {
   it("refuses a remote server unless told to", () => {
     expect(parseOptions(["--url", "https://example.com"], 1).ok).toBe(false);
     expect(parseOptions(["--url", "https://example.com", "--allow-remote"], 1).ok).toBe(true);
+  });
+});
+
+const royalty = (...args: Array<string>) => parseOptions(["--kind", "royalty", ...args], 1);
+
+describe("parseOptions — royalty", () => {
+  it("defaults to tic-tac-toe with today's defaults", () => {
+    expect(parseOptions([], 1)).toMatchObject({
+      ok: true,
+      options: { kind: "tictactoe", tables: 10, thinkMs: 250 },
+    });
+  });
+
+  it("the stress profile sets its preset", () => {
+    expect(royalty("--profile", "stress")).toMatchObject({
+      ok: true,
+      options: {
+        tables: 50,
+        humans: { min: 4, max: 4 },
+        thinkMs: 50,
+        leave: 0.02,
+        illegal: 0.02,
+        spectate: 0.1,
+        durationMs: 60_000,
+      },
+    });
+  });
+
+  it("the realistic profile sets its preset", () => {
+    expect(royalty("--profile", "realistic")).toMatchObject({
+      ok: true,
+      options: {
+        tables: 10,
+        humans: { min: 1, max: 3 },
+        thinkMs: 4000,
+        leave: 0.1,
+        illegal: 0.02,
+        spectate: 0.2,
+        durationMs: 300_000,
+      },
+    });
+  });
+
+  it("an explicit flag beats the profile", () => {
+    expect(royalty("--profile", "stress", "--tables", "3")).toMatchObject({
+      ok: true,
+      options: { tables: 3, thinkMs: 50 },
+    });
+  });
+
+  it("royalty without a profile", () => {
+    expect(royalty()).toMatchObject({
+      ok: true,
+      options: { kind: "royalty", humans: { min: 1, max: 4 }, thinkMs: 1000, leave: 0.05 },
+    });
+  });
+
+  it("refuses a profile for tic-tac-toe", () => {
+    const parsed = parseOptions(["--profile", "stress"], 1);
+
+    expect(parsed.ok ? "" : parsed.message).toContain("--profile");
+  });
+
+  it("refuses an unknown kind", () => {
+    expect(parseOptions(["--kind", "chess"], 1).ok).toBe(false);
+  });
+
+  it("refuses --humans 0, 5 and 3-2", () => {
+    for (const humans of ["0", "5", "3-2"]) {
+      expect(royalty("--humans", humans).ok).toBe(false);
+    }
+  });
+
+  it("accepts --humans 2 as a fixed count", () => {
+    expect(royalty("--humans", "2")).toMatchObject({
+      ok: true,
+      options: { humans: { min: 2, max: 2 } },
+    });
+  });
+});
+
+describe("the royalty report", () => {
+  const stats = newStats(0);
+
+  stats.royalty.gamesFinished.set(1, 3);
+  stats.royalty.gamesFinished.set(4, 2);
+  stats.royalty.titles.king = 2;
+  stats.royalty.titles.joker = 1;
+  stats.royalty.seatsDealt = 11;
+  stats.royalty.leaves = 1;
+  stats.royalty.passes = 7;
+  stats.movesAccepted = 40;
+
+  it("shows Games by table size and human titles", () => {
+    const report = formatReport(stats, 10_000, "royalty");
+
+    expect(report).toContain("Games finished      5  (1 person 3 · 4 people 2)");
+    expect(report).toContain("Human titles        king 2 · queen 0 · third 0 · joker 1");
+    expect(report).toContain("Human Seats dealt   11");
+    expect(report).toContain("Left mid-Game       1");
+    expect(report).toContain("Human moves         40  (7 passes)");
+    expect(report).toContain(
+      "Compare in Grafana: human Seats dealt, left mid-Game and human moves",
+    );
+    expect(report).not.toContain("Rematches");
+  });
+
+  it("counts Royalty Games in the progress line", () => {
+    expect(formatProgress(stats, 10_000, "royalty")).toContain("games 5");
   });
 });

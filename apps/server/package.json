@@ -41,6 +41,7 @@
     "@orpc/client": "catalog:",
     "@projects/config": "workspace:*",
     "@projects/room-protocol": "workspace:*",
+    "@projects/royalty": "workspace:*",
     "@projects/tic-tac-toe": "workspace:*",
     "@types/bun": "catalog:",
     "@vitest/coverage-v8": "catalog:",
