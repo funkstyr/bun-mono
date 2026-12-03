@@ -1,10 +1,12 @@
+import type { SeatFill } from "@projects/room-protocol/room-kind";
+
 import { LISTING_REFRESH_MS } from "./lobby-directory";
 import { LOBBY_NAME } from "./lobby-object";
 import type { LobbyObject } from "./lobby-object";
 import { logEvent } from "./log";
 import type { WorkerRoomKind } from "./room-kinds";
 import { listingStatus, lobbyCall } from "./room-session";
-import type { ListingFacts, ListingState, SeatFill } from "./room-session";
+import type { ListingFacts, ListingState } from "./room-session";
 import type { RoomStore } from "./room-store";
 
 // The Room as the Lobby sees it. `slug` is null for Rooms founded before it
@@ -47,7 +49,8 @@ export class RoomListing {
     }
 
     const status = listingStatus({ ...room, connectedGuestIds });
-    const next: ListingState = { status, fill: status === "listed" ? room.fill : null };
+    const fill = status === "listed" ? (room.table?.fill ?? null) : null;
+    const next: ListingState = { status, fill };
     const call = lobbyCall(this.told, next);
 
     if (call === null) {

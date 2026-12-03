@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeTestMeter } from "./_metrics-test-utils";
 import { roomMetrics } from "./room-metrics";
+import { royaltyRoomKind } from "./royalty-kind";
 import type { RoyaltySignal } from "./royalty-signals";
 
 const ALLOWED_LABELS = new Set([
@@ -49,7 +50,7 @@ const RESULT: RoyaltySignal = {
 function setup() {
   const test = makeTestMeter();
 
-  return { ...test, metrics: roomMetrics(test.meter, "royalty") };
+  return { ...test, metrics: roomMetrics(test.meter, royaltyRoomKind) };
 }
 
 describe("Royalty instruments", () => {

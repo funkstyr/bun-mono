@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
+import type { ActorIntent, KindReducer, RoomRow } from "@projects/room-protocol/room-kind";
 
 import { rejectionEnvelope, replayLog, stepRoom, viewEnvelope } from "./room-step";
-import type { ActorIntent, KindReducer, RoomRow } from "./types";
 
 // A tiny kind: each chat message is counted (durable) and announced with a
 // typing blip (transient); "boom" is refused. Its view is the count.

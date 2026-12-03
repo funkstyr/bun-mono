@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import type { RoomSignal, ReducerContext } from "@projects/room-protocol/room-kind";
+
 import { makeIdCounter, makeRoom } from "./_room-actor-test-utils";
 import { tictactoeReducer } from "./tictactoe-reducer";
 import type { TicTacToeEvent, TicTacToeIntent, TicTacToeState } from "./tictactoe-reducer";
-import type { GameSignal, ReducerContext } from "./types";
 
 function ctx(fromUserId: string): ReducerContext {
   return { now: () => 100, nextEventId: makeIdCounter(), fromUserId };
@@ -166,9 +167,9 @@ describe("tictactoeReducer", () => {
 
 // Plays `[userId, intent, atMs]` steps and collects the game signals each
 // accepted step reports, so durations can be asserted against the clock.
-function signalsOf(steps: Array<[string, TicTacToeIntent, number]>): Array<GameSignal> {
+function signalsOf(steps: Array<[string, TicTacToeIntent, number]>): Array<RoomSignal> {
   let state = fresh();
-  const signals: Array<GameSignal> = [];
+  const signals: Array<RoomSignal> = [];
 
   for (const [userId, intent, at] of steps) {
     const result = tictactoeReducer.handle(state, intent, {

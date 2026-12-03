@@ -1,7 +1,6 @@
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
-
-import type { ActorIntent, GameSignal, KindReducer } from "./types";
+import type { ActorIntent, RoomSignal, KindReducer } from "@projects/room-protocol/room-kind";
 
 // The pure half of a Room step, shared by both hosts: the Bun RoomActor and
 // the rooms-worker's Durable Object. Hosts own sockets, storage and locks;
@@ -19,7 +18,7 @@ export type RoomStep<TState> =
       // carry the position the next durable event will take.
       events: Array<EventEnvelope>;
       nextPosition: number;
-      signals: Array<GameSignal>;
+      signals: Array<RoomSignal>;
     }
   | { ok: false; reason: string };
 

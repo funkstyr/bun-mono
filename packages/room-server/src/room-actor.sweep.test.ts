@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { roomEvent, roomMember } from "@projects/db/schema/room";
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 
 import {
   eventsOfKind,
@@ -12,10 +13,9 @@ import {
   userIdOf,
 } from "./_room-actor-test-utils";
 import type { TestDb } from "./_test-utils";
-import { chatReducer } from "./chat-reducer";
+import { chatRoomKind } from "./chat-kind";
 import { RoomActor } from "./room-actor";
 import { TTL_MS } from "./ttl";
-import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -35,7 +35,7 @@ describe("RoomActor.sweepStaleMembers — stale row past TTL", () => {
   it("deletes the row, writes a durable room.member_left{reason: ttl_expired}, and broadcasts to attached connections", async () => {
     let clock = 1000;
 
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
@@ -86,7 +86,7 @@ describe("RoomActor.sweepStaleMembers — stale row past TTL", () => {
   it("does not delete a row whose lastSeenAt is younger than TTL", async () => {
     let clock = 1000;
 
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
@@ -120,7 +120,7 @@ describe("RoomActor.attach — lazy sweep on connect", () => {
   it("sweeps a stale Member before computing the snapshot, so the snapshot has no ghost row", async () => {
     let clock = 1000;
 
-    const first = new RoomActor(room, chatReducer, {
+    const first = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
@@ -135,7 +135,7 @@ describe("RoomActor.attach — lazy sweep on connect", () => {
 
     clock = 10_000_000;
 
-    const second = new RoomActor(room, chatReducer, {
+    const second = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
@@ -157,7 +157,7 @@ describe("RoomActor.attach — lazy sweep on connect", () => {
   it("a returning User whose own row expired re-joins as a fresh Member (member_joined broadcast to others, slot may differ)", async () => {
     let clock = 1000;
 
-    const first = new RoomActor(room, chatReducer, {
+    const first = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
@@ -174,7 +174,7 @@ describe("RoomActor.attach — lazy sweep on connect", () => {
 
     clock = 10_000_000;
 
-    const second = new RoomActor(room, chatReducer, {
+    const second = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),
@@ -209,7 +209,7 @@ describe("RoomActor.attach — reconnect within TTL keeps the same slot", () => 
   it("re-attaches the same slot_index, clears lastSeenAt, and does not emit member_joined", async () => {
     let clock = 1000;
 
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),

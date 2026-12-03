@@ -2,23 +2,13 @@ import type { Meter } from "@opentelemetry/api";
 import { eq } from "drizzle-orm";
 
 import { room as roomTable } from "@projects/db/schema/room";
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 
-import { royaltyBotDriver } from "./bot-driver";
-import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
 import type { RoomActorDeps, SignalSink } from "./room-actor";
+import { roomKindModule } from "./room-kinds";
 import { defaultRoomMeter } from "./room-metrics";
-import { royaltyReducer } from "./royalty-reducer";
-import { tictactoeReducer } from "./tictactoe-reducer";
-import type { ActorDriver, ActorReducer, RoomKind, RoomServerDb, RoomRow } from "./types";
-
-// What runs a Room of each kind. Chat and tic-tac-toe are purely
-// Member-driven; Royalty has bots, driven while anyone is connected.
-const runtimes: Record<RoomKind, { reducer: ActorReducer; driver?: ActorDriver }> = {
-  chat: { reducer: chatReducer },
-  royalty: { reducer: royaltyReducer, driver: royaltyBotDriver },
-  tictactoe: { reducer: tictactoeReducer },
-};
+import type { RoomServerDb } from "./types";
 
 export type RegistryDeps = {
   db?: RoomServerDb;
@@ -68,12 +58,7 @@ export async function getOrCreateActorBySlug(
     return { actor: cached, row: roomRow };
   }
 
-  const runtime = runtimes[roomRow.kind];
   const actorDeps: RoomActorDeps = { db: dbInst };
-
-  if (runtime.driver !== undefined) {
-    actorDeps.driver = runtime.driver;
-  }
 
   if (signalSink !== undefined) {
     actorDeps.signalSink = signalSink;
@@ -87,7 +72,7 @@ export async function getOrCreateActorBySlug(
     actorDeps.nextEventId = deps.nextEventId;
   }
 
-  const actor = new RoomActor(roomRow, runtime.reducer, actorDeps);
+  const actor = new RoomActor(roomRow, roomKindModule(roomRow.kind), actorDeps);
   actors.set(roomRow.id, actor);
 
   return { actor, row: roomRow };

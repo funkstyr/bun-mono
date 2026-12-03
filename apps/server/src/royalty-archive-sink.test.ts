@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameArchive } from "@projects/room-server/royalty-archive";
+import type { RoyaltySignal } from "@projects/room-server/royalty-signals";
 
 import { royaltyArchiveSink } from "./royalty-archive-sink";
 
@@ -22,6 +23,8 @@ const ARCHIVE: GameArchive = {
   titles: { 0: "king", 1: "queen", 2: "third", 3: "joker" },
 };
 
+const ARCHIVED: RoyaltySignal = { kind: "royalty.game_archived", archive: ARCHIVE };
+
 function recordingSink(fail = false) {
   const writes: Array<{ path: string; body: string }> = [];
 
@@ -38,7 +41,7 @@ describe("royaltyArchiveSink", () => {
   it("writes an archived Game under its UTC end date with the Room slug", () => {
     const { sink, writes } = recordingSink();
 
-    sink({ kind: "royalty.game_archived", archive: ARCHIVE }, { slug: "abc" });
+    sink(ARCHIVED, { slug: "abc" });
 
     expect(writes).toHaveLength(1);
     expect(writes[0]?.path).toBe("/data/games/2026/12/03/abc-4.json");
@@ -56,9 +59,7 @@ describe("royaltyArchiveSink", () => {
   it("swallows a failed write", async () => {
     const { sink } = recordingSink(true);
 
-    expect(() =>
-      sink({ kind: "royalty.game_archived", archive: ARCHIVE }, { slug: "abc" }),
-    ).not.toThrow();
+    expect(() => sink(ARCHIVED, { slug: "abc" })).not.toThrow();
 
     await Promise.resolve();
   });

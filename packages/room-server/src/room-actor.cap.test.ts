@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 
 import {
   makeConnection,
@@ -13,10 +14,9 @@ import {
 } from "./_room-actor-test-utils";
 import { seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
-import { chatReducer } from "./chat-reducer";
+import { chatRoomKind } from "./chat-kind";
 import { countMembershipsForUser } from "./member-presence";
 import { RoomActor } from "./room-actor";
-import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -47,7 +47,7 @@ describe("RoomActor — 10-Membership soft cap on WS attach", () => {
   it("downgrades a User already at the cap to Spectator with reason='membership_cap' on a new Room", async () => {
     await fillCapForAlice();
 
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -85,7 +85,7 @@ describe("RoomActor — 10-Membership soft cap on WS attach", () => {
       `);
     }
 
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -104,7 +104,7 @@ describe("RoomActor — 10-Membership soft cap on WS attach", () => {
   it("rejects a chat.send_message from a cap-downgraded Spectator with reason='membership_cap'", async () => {
     await fillCapForAlice();
 
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),

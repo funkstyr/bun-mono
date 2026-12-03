@@ -36,7 +36,7 @@ const waiting: ListingFacts = {
   creatorId: "g-1",
   hasOpenSeat: true,
   connectedGuestIds: ["g-1"],
-  fill: null,
+  table: null,
 };
 
 // A public Royalty table with two Players, two bots, nobody queued.
@@ -44,7 +44,7 @@ const royaltyTable: ListingFacts = {
   ...waiting,
   hasOpenSeat: true,
   connectedGuestIds: ["g-1", "g-2"],
-  fill: { humanSeats: 2, queued: 0 },
+  table: { fill: { humanSeats: 2, queued: 0 }, queueCap: 8 },
 };
 
 describe("listingStatus", () => {
@@ -58,10 +58,16 @@ describe("listingStatus", () => {
   });
 
   it("keeps a full Royalty table listed while its queue has room", () => {
-    const full = { ...royaltyTable, hasOpenSeat: false, fill: { humanSeats: 4, queued: 7 } };
+    const full = {
+      ...royaltyTable,
+      hasOpenSeat: false,
+      table: { fill: { humanSeats: 4, queued: 7 }, queueCap: 8 },
+    };
 
     expect(listingStatus(full)).toBe("listed");
-    expect(listingStatus({ ...full, fill: { humanSeats: 4, queued: 8 } })).toBe("delisted");
+    expect(
+      listingStatus({ ...full, table: { fill: { humanSeats: 4, queued: 8 }, queueCap: 8 } }),
+    ).toBe("delisted");
   });
 
   it("never lists a private Royalty Room, or one nobody is connected to", () => {

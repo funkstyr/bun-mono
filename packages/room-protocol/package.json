@@ -40,6 +40,10 @@
       "types": "./dist/royalty.d.ts",
       "import": "./dist/royalty.js"
     },
+    "./room-kind": {
+      "types": "./dist/room-kind.d.ts",
+      "import": "./dist/room-kind.js"
+    },
     "./tictactoe": {
       "types": "./dist/tictactoe.d.ts",
       "import": "./dist/tictactoe.js"
@@ -53,6 +57,7 @@
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@opentelemetry/api": "catalog:",
     "arktype": "catalog:"
   },
   "devDependencies": {

@@ -9,8 +9,7 @@ import { join } from "node:path";
 import * as authSchema from "@projects/db/schema/auth";
 import * as roomSchema from "@projects/db/schema/room";
 import { applyMigrations } from "@projects/db/test-migrate";
-
-import type { RoomKind } from "./types";
+import type { RoomKind } from "@projects/room-protocol/room-kind";
 
 type TestSchema = typeof authSchema & typeof roomSchema;
 

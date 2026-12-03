@@ -254,6 +254,7 @@
       "dependencies": {
         "@libsql/client": "catalog:",
         "@projects/env": "workspace:*",
+        "@projects/room-protocol": "workspace:*",
         "dotenv": "catalog:",
         "drizzle-orm": "^0.45.2",
       },
@@ -337,6 +338,7 @@
       "name": "@projects/room-protocol",
       "version": "0.0.0",
       "dependencies": {
+        "@opentelemetry/api": "catalog:",
         "arktype": "catalog:",
       },
       "devDependencies": {

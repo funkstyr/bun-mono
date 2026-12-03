@@ -4,11 +4,12 @@ import { roomEvent } from "@projects/db/schema/room";
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { durable, parseKnownEvent } from "@projects/room-protocol/kinds";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 
 import { loadMembers } from "./member-presence";
 import type { MemberInfo } from "./member-presence";
 import type { LoggedEvent } from "./room-step";
-import type { RoomServerDb, RoomRow } from "./types";
+import type { RoomServerDb } from "./types";
 
 const EVENT_LOG_CAP = 500;
 

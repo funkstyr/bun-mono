@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import type { RoomSignal, RoomRow } from "@projects/room-protocol/room-kind";
+
 import {
   eventsOfKind,
   makeConnection,
@@ -8,10 +10,8 @@ import {
 } from "./_room-actor-test-utils";
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
-import { royaltyBotDriver } from "./bot-driver";
 import { RoomActor } from "./room-actor";
-import { royaltyReducer } from "./royalty-reducer";
-import type { GameSignal, RoomRow } from "./types";
+import { royaltyRoomKind } from "./royalty-kind";
 
 let testDb: TestDb;
 
@@ -35,14 +35,13 @@ describe("RoomActor — signal sink", () => {
     const seen: Array<{ kind: string; slug: string }> = [];
     const scheduler = makeManualScheduler();
 
-    const actor = new RoomActor(room, royaltyReducer, {
+    const actor = new RoomActor(room, royaltyRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
-      driver: royaltyBotDriver,
       schedule: scheduler.schedule,
       random: () => 0.25,
-      signalSink: (signal: GameSignal, at) => seen.push({ kind: signal.kind, slug: at.slug }),
+      signalSink: (signal: RoomSignal, at) => seen.push({ kind: signal.kind, slug: at.slug }),
     });
 
     const host = makeConnection("c-host", "alice");
@@ -57,11 +56,10 @@ describe("RoomActor — signal sink", () => {
   it("a throwing sink never stops play", async () => {
     const scheduler = makeManualScheduler();
 
-    const actor = new RoomActor(room, royaltyReducer, {
+    const actor = new RoomActor(room, royaltyRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
-      driver: royaltyBotDriver,
       schedule: scheduler.schedule,
       random: () => 0.25,
       signalSink: () => {

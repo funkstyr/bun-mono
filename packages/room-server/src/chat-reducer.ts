@@ -5,8 +5,7 @@ import type {
   TypingPingPayload,
 } from "@projects/room-protocol/chat";
 import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
-
-import type { ReducerContext, ReducerResult, RoomReducer } from "./types";
+import type { ReducerContext, ReducerResult, RoomReducer } from "@projects/room-protocol/room-kind";
 
 type ChatSendMessageIntent = IntentEnvelope & {
   kind: "chat.send_message";

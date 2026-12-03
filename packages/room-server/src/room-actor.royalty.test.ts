@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { roomEvent } from "@projects/db/schema/room";
 import { VACATE_GRACE_MS } from "@projects/room-protocol/limits";
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 import { BETWEEN_GAMES_MS, BOT_PASS_MS, BOT_PLAY_MS } from "@projects/royalty/engine";
@@ -18,10 +19,8 @@ import {
 import type { CapturedConnection, ManualScheduler } from "./_room-actor-test-utils";
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
-import { royaltyBotDriver } from "./bot-driver";
 import { RoomActor } from "./room-actor";
-import { royaltyReducer } from "./royalty-reducer";
-import type { RoomRow } from "./types";
+import { royaltyRoomKind } from "./royalty-kind";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -41,11 +40,10 @@ beforeEach(async () => {
 });
 
 function makeActor(scheduler: ManualScheduler): RoomActor {
-  return new RoomActor(room, royaltyReducer, {
+  return new RoomActor(room, royaltyRoomKind, {
     db: testDb,
     now: () => 1000,
     nextEventId: makeIdCounter(),
-    driver: royaltyBotDriver,
     schedule: scheduler.schedule,
     random: () => 0.25,
   });

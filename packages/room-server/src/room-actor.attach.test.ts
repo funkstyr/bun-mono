@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { roomEvent, roomMember } from "@projects/db/schema/room";
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 
 import {
   eventsOfKind,
@@ -13,10 +14,9 @@ import {
 } from "./_room-actor-test-utils";
 import type { TestDb } from "./_test-utils";
 import { seedUser } from "./_test-utils";
-import { chatReducer } from "./chat-reducer";
+import { chatRoomKind } from "./chat-kind";
 import { insertMemberRow } from "./member-presence";
 import { RoomActor } from "./room-actor";
-import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -27,7 +27,7 @@ beforeEach(async () => {
 
 describe("RoomActor.attach — first connection", () => {
   it("emits a durable room.member_joined and a transient room.member_online, then sends the snapshot to the joining conn", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -56,7 +56,7 @@ describe("RoomActor.attach — first connection", () => {
   });
 
   it("inserts a room_member row with slot 0 for the very first joiner", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -72,7 +72,7 @@ describe("RoomActor.attach — first connection", () => {
   });
 
   it("persists the room.member_joined as a durable event in room_event", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -99,7 +99,7 @@ describe("RoomActor.attach — first connection", () => {
 
 describe("RoomActor.attach — second User joining", () => {
   it("broadcasts member_joined + member_online to the already-attached connection and includes both in the joiner's snapshot", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -127,7 +127,7 @@ describe("RoomActor.attach — second User joining", () => {
   });
 
   it("allocates the lowest free slot when an earlier slot is vacated mid-session", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -148,7 +148,7 @@ describe("RoomActor.attach — second User joining", () => {
     await seedUser(testDb, "dave", "Dave");
     await seedUser(testDb, "eve", "Eve");
 
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -176,7 +176,7 @@ describe("RoomActor.attach — second User joining", () => {
 
 describe("RoomActor.attach — concurrent first-join", () => {
   it("a failed admission does not block the next one", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -201,7 +201,7 @@ describe("RoomActor.attach — concurrent first-join", () => {
   });
 
   it("admits only once across two concurrent first-attaches from the same user, no PK violation", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -230,7 +230,7 @@ describe("RoomActor.attach — concurrent first-join", () => {
   });
 
   it("admits two concurrent first-attaches from different users into different slots", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -253,7 +253,7 @@ describe("RoomActor.attach — concurrent first-join", () => {
 
 describe("RoomActor.attach — reconnect", () => {
   it("does not re-emit member_joined for a reconnect (existing room_member row)", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -286,7 +286,7 @@ describe("RoomActor.attach — reconnect", () => {
   });
 
   it("does not emit a second member_online when the same user opens a second concurrent connection", async () => {
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       nextEventId: makeIdCounter(),
@@ -310,7 +310,7 @@ describe("RoomActor.attach — reconnect", () => {
   it("clears lastSeenAt on the row and reports online: true in the snapshot after reconnect", async () => {
     let clock = 1000;
 
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),

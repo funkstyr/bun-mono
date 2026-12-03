@@ -1,10 +1,10 @@
+import type { RoomSignal, ReducerResult } from "@projects/room-protocol/room-kind";
 import { decide } from "@projects/royalty/bot";
 import { gameIsOver } from "@projects/royalty/engine";
 
 import { royaltyBotDriver } from "./bot-driver";
 import { royaltyReducer } from "./royalty-reducer";
 import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./royalty-reducer";
-import type { GameSignal, ReducerResult } from "./types";
 
 const STEP_MS = 1000;
 
@@ -30,7 +30,7 @@ export class RoyaltyTable {
   state: RoyaltyState;
   now = 0;
   readonly events: Array<RoyaltyEvent> = [];
-  readonly signals: Array<GameSignal> = [];
+  readonly signals: Array<RoomSignal> = [];
   private ids = 0;
 
   constructor(state?: RoyaltyState) {

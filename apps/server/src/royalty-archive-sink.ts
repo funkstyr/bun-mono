@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 
 import type { SignalSink } from "@projects/room-server/room-actor";
 import { archivePath } from "@projects/room-server/royalty-archive";
+import { isRoyaltySignal } from "@projects/room-server/royalty-signals";
 
 type Write = (path: string, body: string) => Promise<void>;
 
@@ -25,7 +26,7 @@ async function writeLogged(write: Write, path: string, body: string): Promise<vo
 // dropped: archiving never affects play.
 export function royaltyArchiveSink(dir: string, write: Write = writeCreatingDirs): SignalSink {
   return (signal, room) => {
-    if (signal.kind !== "royalty.game_archived") {
+    if (!isRoyaltySignal(signal) || signal.kind !== "royalty.game_archived") {
       return;
     }
 

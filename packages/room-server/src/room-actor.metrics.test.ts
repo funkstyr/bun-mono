@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import type { RoomRow } from "@projects/room-protocol/room-kind";
+
 import { makeTestMeter } from "./_metrics-test-utils";
 import type { TestMeter } from "./_metrics-test-utils";
 import { makeConnection, makeIdCounter } from "./_room-actor-test-utils";
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
 import { RoomActor } from "./room-actor";
-import { tictactoeReducer } from "./tictactoe-reducer";
+import { tictactoeRoomKind } from "./tictactoe-kind";
 import type { TicTacToeIntent } from "./tictactoe-reducer";
-import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let telemetry: TestMeter;
@@ -31,7 +32,7 @@ beforeEach(async () => {
 });
 
 function makeActor(): RoomActor {
-  return new RoomActor(room, tictactoeReducer, {
+  return new RoomActor(room, tictactoeRoomKind, {
     db: testDb,
     now: () => 1000,
     nextEventId: makeIdCounter(),
@@ -145,7 +146,7 @@ describe("active Rooms gauge", () => {
     const { observeActiveRooms } = await import("./room-registry");
     const busy = makeActor();
 
-    const idle = new RoomActor({ ...room, id: "room-idle" }, tictactoeReducer, {
+    const idle = new RoomActor({ ...room, id: "room-idle" }, tictactoeRoomKind, {
       db: testDb,
       meter: telemetry.meter,
     });
@@ -163,7 +164,7 @@ describe("game metrics", () => {
   it("counts games started and finished, with outcome, moves and duration", async () => {
     let clock = 0;
 
-    const actor = new RoomActor(room, tictactoeReducer, {
+    const actor = new RoomActor(room, tictactoeRoomKind, {
       db: testDb,
       now: () => clock,
       nextEventId: makeIdCounter(),

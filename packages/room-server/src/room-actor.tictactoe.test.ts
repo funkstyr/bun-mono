@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 import { stateSnapshotPayload } from "@projects/room-protocol/tictactoe";
 import type { StateSnapshotPayload } from "@projects/room-protocol/tictactoe";
 
@@ -13,9 +14,8 @@ import type { CapturedConnection } from "./_room-actor-test-utils";
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
 import { RoomActor } from "./room-actor";
-import { tictactoeReducer } from "./tictactoe-reducer";
+import { tictactoeRoomKind } from "./tictactoe-kind";
 import type { TicTacToeIntent } from "./tictactoe-reducer";
-import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -36,7 +36,7 @@ beforeEach(async () => {
 });
 
 function makeActor(): RoomActor {
-  return new RoomActor(room, tictactoeReducer, {
+  return new RoomActor(room, tictactoeRoomKind, {
     db: testDb,
     now: () => 1000,
     nextEventId: makeIdCounter(),

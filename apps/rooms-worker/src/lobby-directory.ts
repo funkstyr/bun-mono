@@ -1,5 +1,6 @@
+import type { SeatFill } from "@projects/room-protocol/room-kind";
+
 import type { WorkerRoomKind } from "./room-kinds";
-import type { SeatFill } from "./room-session";
 
 // The pure half of the Lobby: the directory of public Rooms waiting for a
 // player. The Lobby Durable Object stores Listings; the rules live here.

@@ -1,6 +1,8 @@
+import type { RoomSignal } from "@projects/room-protocol/room-kind";
 import { archivePath } from "@projects/room-server/royalty-archive";
 import type { GameArchive } from "@projects/room-server/royalty-archive";
-import type { GameSignal } from "@projects/room-server/types";
+import { isRoyaltySignal } from "@projects/room-server/royalty-signals";
+import type { RoyaltySignal } from "@projects/room-server/royalty-signals";
 
 import type { LogFields } from "./log";
 
@@ -56,7 +58,7 @@ type Row = {
   durationMs?: number;
 };
 
-function rowFor(signal: GameSignal): Row | null {
+function rowFor(signal: RoyaltySignal): Row | null {
   switch (signal.kind) {
     case "royalty.move":
       return {
@@ -113,8 +115,8 @@ function rowFor(signal: GameSignal): Row | null {
   }
 }
 
-export function dataPointFor(signal: GameSignal, slug: string): AnalyticsEngineDataPoint | null {
-  const row = rowFor(signal);
+export function dataPointFor(signal: RoomSignal, slug: string): AnalyticsEngineDataPoint | null {
+  const row = isRoyaltySignal(signal) ? rowFor(signal) : null;
 
   if (row === null) {
     return null;
@@ -156,12 +158,12 @@ export function archiveKeyFor(slug: string, archive: GameArchive): string {
 }
 
 export async function writeSignals(
-  signals: ReadonlyArray<GameSignal>,
+  signals: ReadonlyArray<RoomSignal>,
   slug: string,
   sinks: AnalyticsSinks,
 ): Promise<void> {
   for (const signal of signals) {
-    if (signal.kind === "royalty.game_archived") {
+    if (isRoyaltySignal(signal) && signal.kind === "royalty.game_archived") {
       // eslint-disable-next-line no-await-in-loop -- at most one archive per step
       await putArchive(signal.archive, slug, sinks);
 
