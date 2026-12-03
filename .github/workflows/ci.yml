@@ -57,13 +57,22 @@ jobs:
       - name: Knip
         run: bun run knip
 
+      # Source-only: exports vs. what tsdown and tsc would emit, no build needed.
+      - name: Package exports
+        run: bun check:exports
+
+      # Layout listings in apps/*/CLAUDE.md and packages/*/CLAUDE.md vs. the files.
+      - name: CLAUDE.md listings
+        run: bun check:claude-md
+
       - name: DB schema drift
         run: bun db:check
 
       - name: Build
         run: bun run build
 
-      # Vitest in every workspace plus apps/server's bun:test integration suite.
+      # Vitest in every workspace, apps/server's bun:test integration suite, and
+      # the bun:test unit tests of the repo scripts in scripts/.
       - name: Test
         run: bun run test
 

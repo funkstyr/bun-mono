@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { expectNoSeriousA11yViolations } from "../a11y";
+
 test("deals a hand, plays a turn, sees a bot act", async ({ page }) => {
   await page.goto("royalty/");
 
@@ -22,6 +24,7 @@ test("deals a hand, plays a turn, sees a bot act", async ({ page }) => {
   // up. Use a generous auto-wait rather than the engine's pacing constants,
   // which live in the engine package and may change.
   await expect(page.getByText("Your turn", { exact: true })).toBeVisible({ timeout: 20_000 });
+  await expectNoSeriousA11yViolations(page, "royalty: table on the human's turn");
 
   // Cards outside any legal play render disabled, so the first enabled card
   // always forms a valid single. If nothing is playable (top hand unbeatable)

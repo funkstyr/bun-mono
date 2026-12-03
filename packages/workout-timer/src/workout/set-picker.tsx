@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 import { PlusIcon } from "lucide-react";
 
 import { Button } from "@projects/core-ui/button";
@@ -19,16 +19,25 @@ import { setSummary } from "./set-summary";
 function PickerRow({ set, onPick }: { set: SavedSet; onPick: (setId: string) => void }) {
   const handleClick = useCallback(() => onPick(set.id), [onPick, set.id]);
 
+  const summaryId = useId();
+
+  // Named "Add <set>" from its own text (no aria-label), so the visible name is
+  // part of the accessible name; the summary is the description, not the name.
   return (
     <Button
       variant="outline"
-      aria-label={`Add ${set.name}`}
+      aria-describedby={summaryId}
       onClick={handleClick}
       className="h-auto w-full flex-col items-start gap-0 px-3 py-2 text-left whitespace-normal"
     >
-      <span className="text-sm font-medium">{set.name}</span>
+      <span className="text-sm font-medium">
+        <span className="sr-only">Add </span>
+        {set.name}
+      </span>
 
-      <span className="text-muted-foreground text-xs font-normal">{setSummary(set)}</span>
+      <span id={summaryId} aria-hidden="true" className="text-muted-foreground text-xs font-normal">
+        {setSummary(set)}
+      </span>
     </Button>
   );
 }

@@ -22,6 +22,7 @@ src/
 ├── play-log.tsx, session-summary-modal.tsx,
 │   top-hand.tsx, rules-modal.tsx, end-game-overlay.tsx
 ├── royalty-agent.test.tsx                # ui-sdk agent plays a turn, reads the table
+├── styles.css                            # Tailwind @source for the package (exported as ./styles.css)
 ├── seat/                                 # human-seat, opponent-seat, seat-utils
 ├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history
 └── card/

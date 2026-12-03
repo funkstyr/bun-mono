@@ -250,19 +250,24 @@ type QuickPlayRowProps = {
 function QuickPlayRow({ play, onPick }: QuickPlayRowProps): JSX.Element {
   const handleClick = useCallback(() => onPick(play), [onPick, play]);
 
+  // Named from its own text ("Select Quads 4♣ 4♠ 4♦ 4♥"), not an aria-label, so the
+  // visible hand label stays part of the accessible name; card faces are visual only.
   return (
     <li>
       <Button
         variant="outline"
-        aria-label={`Select ${handLabel(play)} ${play.cards.map(cardText).join(" ")}`}
         onClick={handleClick}
         className="h-auto w-full justify-start gap-2 rounded px-2 py-0.5 font-normal"
       >
+        <span className="sr-only">Select </span>
+
         <span className="text-muted-foreground w-24 shrink-0 text-xs font-semibold uppercase">
           {handLabel(play)}
         </span>
 
-        <span className="flex flex-wrap gap-1">
+        <span className="sr-only"> {play.cards.map(cardText).join(" ")}</span>
+
+        <span aria-hidden="true" className="flex flex-wrap gap-1">
           {play.cards.map((c) => (
             <CardFace key={cardKey(c)} card={c} compact />
           ))}

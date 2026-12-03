@@ -73,5 +73,15 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:"
-  }
+  },
+  "unexported": [
+    "src/end-game-overlay.tsx",
+    "src/play-log.tsx",
+    "src/rules-modal.tsx",
+    "src/scoring.ts",
+    "src/session-summary-modal.tsx",
+    "src/storage.ts",
+    "src/top-hand.tsx",
+    "src/use-game-helpers.ts"
+  ]
 }

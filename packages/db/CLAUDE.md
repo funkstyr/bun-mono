@@ -7,8 +7,11 @@ Drizzle ORM schema + libsql client. Source of truth for all DB tables and migrat
 ```
 src/
 ├── index.ts          # Client + schema re-exports
+├── test-migrate.ts   # Applies the migration SQL to a fresh libsql client in tests
+├── migrations/       # drizzle-kit output (generated; never hand-edit)
 └── schema/
-    └── auth.ts       # better-auth tables
+    ├── auth.ts       # better-auth tables
+    └── room.ts       # Rooms, Room members, Room events
 drizzle.config.ts     # drizzle-kit config (driver, schema path, out dir)
 ```
 

@@ -5,6 +5,8 @@ node_modules
 
 # Build outputs
 dist
+# apps/static built against a local rooms-worker for the e2e `rooms` project
+dist-rooms
 build
 *.tsbuildinfo
 

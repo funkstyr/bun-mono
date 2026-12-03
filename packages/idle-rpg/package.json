@@ -45,5 +45,10 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:"
-  }
+  },
+  "unexported": [
+    "src/format.ts",
+    "src/use-idle-game.ts",
+    "src/use-now.ts"
+  ]
 }

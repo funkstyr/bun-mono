@@ -24,11 +24,13 @@ src/
 ├── room-metrics.ts            # OpenTelemetry instruments (connections, joins, intents, latency, events, games) labelled by Room kind
 ├── member-presence.ts         # Member rows, online/offline, slot allocation
 ├── auth-revalidate.ts         # Per-connection better-auth session re-check cache
+├── actor-clock.ts             # Bridges the actor's injected `now` into Effect's Clock
 ├── send-rate-limit.ts         # Per-Member rolling send budget
 ├── ttl.ts                     # 24h disconnect TTL + sweeper
 ├── slug.ts                    # Opaque 10-char Room slugs
 ├── types.ts                   # RoomServerDb, RoomReducer, Connection, etc.
-└── _test-utils.ts, _room-actor-test-utils.ts   # Temp-DB and actor harnesses for tests
+└── _test-utils.ts, _room-actor-test-utils.ts,
+    _metrics-test-utils.ts     # Temp-DB, actor and in-memory meter harnesses for tests
 ```
 
 Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.

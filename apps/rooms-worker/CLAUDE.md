@@ -24,7 +24,10 @@ src/
 
 test/
 ├── harness.ts       # Starts the Worker in workerd; guest sockets, Lobby reads, `eventually`
-└── *.runtime.test.ts # Rooms, the Lobby and Quick match through the real runtime
+├── tsconfig.json    # Node + Bun types for the tests (src/ has Workers types)
+├── lobby.runtime.test.ts       # Listings, seat fill, delisting, an older Lobby's columns
+├── quick-match.runtime.test.ts # Quick match stops at four human Seats
+└── room.runtime.test.ts        # A Room rebuilds from its event log after eviction
 ```
 
 ## Allowed origins

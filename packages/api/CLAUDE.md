@@ -10,7 +10,8 @@ src/
 ├── context.ts                # oRPC context (auth, db, request, …)
 ├── routers/
 │   ├── index.ts              # Root router composition
-│   └── account.ts            # Per-feature routers
+│   ├── account.ts            # Per-feature routers
+│   └── room.ts               # Rooms: create, list, leave
 └── lib/
     ├── validate-username.ts  # + .test.ts
     └── parse-user-agent.ts   # + .test.ts

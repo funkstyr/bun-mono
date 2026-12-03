@@ -53,12 +53,14 @@ All run from the repo root. They fan out via Turbo.
 | `bun dev:web` / `dev:server`                                            | Scope `dev` to one app                                                                             |
 | `bun build`                                                             | Build everything                                                                                   |
 | `bun build:packages`                                                    | Build only `packages/*` (needed before app dev)                                                    |
-| `bun check`                                                             | **Full gate**: check-types + lint + format + knip + sherif + test + build + doctor + db:check      |
+| `bun check`                                                             | **Full gate**: types, lint, format, knip, sherif, `check:*`, tests, build, doctor, `db:check`      |
 | `bun fix`                                                               | `oxlint --fix` + `oxfmt --write`                                                                   |
 | `bun lint` / `lint:fix`                                                 | oxlint                                                                                             |
 | `bun format` / `format:fix`                                             | oxfmt                                                                                              |
 | `bun check-types`                                                       | `turbo check-types` (tsc across all packages)                                                      |
-| `bun test`                                                              | `turbo test test:bun` (vitest + server `bun:test` integration)                                     |
+| `bun test`                                                              | `turbo test test:bun` (vitest + server `bun:test` + `scripts/` unit tests)                         |
+| `bun check:claude-md`                                                   | Fail if a workspace `CLAUDE.md` layout listing and the files disagree                              |
+| `bun check:exports`                                                     | Fail if a package's `exports` and its build disagree (`house-style`)                               |
 | `bun knip`                                                              | Unused files, exports, and dependencies (`knip.json`)                                              |
 | `bun run coverage`                                                      | Vitest v8 coverage; fails on a package drop or a changed file under `coverage-policy.json`'s floor |
 | `bun run coverage:update`                                               | Rewrite the baseline from the current run; commit it when coverage improves                        |
