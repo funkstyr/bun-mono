@@ -8,24 +8,24 @@ import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/enve
 
 import type { ReducerContext, ReducerResult, RoomReducer } from "./types";
 
-export type ChatSendMessageIntent = IntentEnvelope & {
+type ChatSendMessageIntent = IntentEnvelope & {
   kind: "chat.send_message";
   payload: SendMessagePayload;
 };
 
-export type ChatTypingPingIntent = IntentEnvelope & {
+type ChatTypingPingIntent = IntentEnvelope & {
   kind: "chat.typing_ping";
   payload: TypingPingPayload;
 };
 
 export type ChatIntent = ChatSendMessageIntent | ChatTypingPingIntent;
 
-export type ChatMessageSentEvent = EventEnvelope & {
+type ChatMessageSentEvent = EventEnvelope & {
   kind: "chat.message_sent";
   payload: MessageSentPayload;
 };
 
-export type ChatTypingEvent = EventEnvelope & {
+type ChatTypingEvent = EventEnvelope & {
   kind: "chat.typing";
   payload: TypingPayload;
 };
