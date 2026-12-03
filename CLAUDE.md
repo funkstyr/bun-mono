@@ -61,7 +61,7 @@ All run from the repo root. They fan out via Turbo.
 | `bun test`                                                              | `turbo test test:bun` (vitest + server `bun:test` + `scripts/` unit tests)                         |
 | `bun check:claude-md`                                                   | Fail if a workspace `CLAUDE.md` layout listing and the files disagree                              |
 | `bun check:exports`                                                     | Fail if a package's `exports` and its build disagree (`house-style`)                               |
-| `bun knip`                                                              | Unused files, exports, and dependencies (`knip.json`)                                              |
+| `bun knip`                                                              | Unused files, exports, and dependencies (`knip.jsonc`)                                             |
 | `bun run coverage`                                                      | Vitest v8 coverage; fails on a package drop or a changed file under `coverage-policy.json`'s floor |
 | `bun run coverage:update`                                               | Rewrite the baseline from the current run; commit it when coverage improves                        |
 | `bun sherif`                                                            | `package.json` hygiene: catalog drift, misplaced deps                                              |
@@ -83,7 +83,7 @@ Shared dep versions live in `package.json` → `workspaces.catalog`. Individual 
 ## Conventions
 
 - **House style** (`house-style` skill): duck/feature layout, file-size limits, blank-line groups, strict TS, fast tests. Loaded automatically when relevant; consult it before non-trivial code changes.
-- **Domain language**: see `CONTEXT-MAP.md` at the repo root, which points to per-context `CONTEXT.md` files (currently `packages/royalty/` and the forward-looking `apps/server/`).
+- **Domain language**: see `CONTEXT-MAP.md` at the repo root, which points to per-context `CONTEXT.md` files (currently `packages/royalty/` for the card game, `packages/idle-rpg/` for the idle game, and `apps/server/` for realtime Rooms).
 - **Architectural decisions**: see `docs/adr/`.
 - **Contributing / community files**: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/` issue + PR templates. `AGENTS.md` points non-Claude agents here.
 - **Claude Code settings**: shared team config (permissions, Stop hook, plugins) lives in `.claude/settings.json`; personal overrides go in the gitignored `.claude/settings.local.json`.

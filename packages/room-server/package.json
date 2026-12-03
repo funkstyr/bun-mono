@@ -32,10 +32,6 @@
       "types": "./dist/bot-driver.d.ts",
       "import": "./dist/bot-driver.js"
     },
-    "./chat-reducer": {
-      "types": "./dist/chat-reducer.d.ts",
-      "import": "./dist/chat-reducer.js"
-    },
     "./member-presence": {
       "types": "./dist/member-presence.d.ts",
       "import": "./dist/member-presence.js"
@@ -43,10 +39,6 @@
     "./room-actor": {
       "types": "./dist/room-actor.d.ts",
       "import": "./dist/room-actor.js"
-    },
-    "./room-actor-persistence": {
-      "types": "./dist/room-actor-persistence.d.ts",
-      "import": "./dist/room-actor-persistence.js"
     },
     "./room-registry": {
       "types": "./dist/room-registry.d.ts",
@@ -102,7 +94,9 @@
     "src/_test-utils.ts",
     "src/actor-clock.ts",
     "src/auth-revalidate.ts",
+    "src/chat-reducer.ts",
     "src/driver-loop.ts",
+    "src/room-actor-persistence.ts",
     "src/room-metrics.ts",
     "src/royalty-metrics.ts",
     "src/royalty-moves.ts",

@@ -31,7 +31,7 @@ src/
 ├── actor-clock.ts             # Bridges the actor's injected `now` into Effect's Clock
 ├── send-rate-limit.ts         # Per-Member rolling send budget
 ├── ttl.ts                     # 24h disconnect TTL + sweeper
-├── slug.ts                    # Opaque 10-char Room slugs
+├── slug.ts                    # Opaque 10-char Room slugs + one-retry insert (used by `@projects/api` room.create)
 ├── origin.ts                  # Pure: allowed-origin list parsing + exact-match WS handshake check (Bun server and rooms-worker)
 ├── types.ts                   # RoomServerDb, RoomReducer, Connection, etc.
 └── _test-utils.ts, _room-actor-test-utils.ts,
@@ -43,7 +43,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 ## Subpath exports
 
-`./types`, `./slug`, `./chat-reducer`, `./tictactoe-reducer`, `./royalty-reducer`, `./royalty-archive`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-actor-persistence`, `./room-registry`, `./ttl`, `./origin`, `./ws-upgrade`.
+`./types`, `./slug`, `./tictactoe-reducer`, `./royalty-reducer`, `./royalty-archive`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-registry`, `./ttl`, `./origin`, `./ws-upgrade`. `chat-reducer.ts` and `room-actor-persistence.ts` are internal (`unexported`): nothing outside the package imports them.
 
 ## Commands
 
@@ -56,7 +56,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 ## Conventions
 
-- **New Room kinds plug in as reducers** (`RoomReducer` in `types.ts`), following `chat-reducer.ts`, registered by kind in `room-registry.ts`. The actor stays kind-agnostic; redaction of private payloads (e.g. Royalty hands) is the reducer's job: `view` builds each recipient's state event (sent on attach and after every change), `redact` strips server-only fields (the Royalty deal seed) from events before any client sees them.
+- **New Room kinds plug in as reducers** (`RoomReducer` in `types.ts`), following `chat-reducer.ts`, registered by kind in `room-registry.ts`. A kind that guests can also play must be registered in `apps/rooms-worker/src/room-kinds.ts` too (its reducer, `hasOpenSeat` rule, and optional driver and `vacate` builder); otherwise it runs only on the Bun server. The actor stays kind-agnostic; redaction of private payloads (e.g. Royalty hands) is the reducer's job: `view` builds each recipient's state event (sent on attach and after every change), `redact` strips server-only fields (the Royalty deal seed) from events before any client sees them.
 - **Drivers feed a Room synthetic intents** (Royalty's bots) through the same reducer path, as `fromUserId: "system"`. They tick only while a connection is attached. Intents marked `systemOnlyIntent` in the protocol are rejected from connections (`system_only_intent`).
 - **Royalty Rooms open in a lobby.** Nothing is dealt until someone sends `royalty.start`, so friends can take Seats first. A claim between Games takes a free bot Seat at once; mid-Game, or when every Seat is human, it queues the Player (cap `ROYALTY_QUEUE_CAP`, then `queue_full`), and the queue takes bot Seats at the next deal (nobody inherits a bot's hand). **Rotation** (`seatAtDeal` in `@projects/royalty/seat-occupancy`): with every Seat human, the last Game's Joker gives their Seat to the queue's front and goes to its back, unless it was their first Game in the Seat (`seatedAtGame`). It's recorded on the deal's durable `seat_changed` (`rotation`), and each viewer's Table shows it (`rotation`, `protectedGames`). A reducer may set `memberCap` (default `ROOM_MEMBER_CAP`, 4); Royalty sets `ROYALTY_MEMBER_CAP` (12) so signed-in Players can fill the queue. Member slots run 0 to that cap. A release hands the Seat to a bot at once. **Disconnect grace:** when a Member's last connection closes, the actor waits `VACATE_GRACE_MS` (30s, shared with the rooms-worker) and then sends the reducer's `vacateIntent` as `system`, freeing their Seat or queue spot; reconnecting first cancels it. **Leaving the Room** (`room.leave`, WS or oRPC) frees it at once the same way and cancels any pending grace: a former Member never holds a Seat. The Game waits on an absent Player's turn during the grace. Kinds without `vacateIntent` start no grace. Tribute is skipped in Rooms for now (#55): the King simply leads the next Game.
 - Reducer steps run under the actor's dispatch lock, so a driver tick and a Member intent never interleave.

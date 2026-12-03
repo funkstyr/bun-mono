@@ -2,12 +2,15 @@
 
 A generic realtime **Room** primitive, seeded by a chat feature and now the foundation for Royalty multiplayer (PRD #50). Chat was the vehicle; the primitive is the goal.
 
-**Status: built.** The Room runtime is a server-authoritative actor on Bun WebSockets (ADR-0007), not PartyKit — only `partysocket` is used, on the web client, for reconnect/queue ergonomics. Code homes:
+**Status: built.** The Room runtime is a server-authoritative actor on Bun WebSockets (ADR-0007), not PartyKit — only `partysocket` is used, on the web client, for reconnect/queue ergonomics. Signed-out guests play `tictactoe` and `royalty` Rooms on a Cloudflare twin of the actor, with the same protocol and reducers (ADR-0010). Code homes:
 
 - `packages/room-protocol` — intent/event envelopes, per-kind payload schemas, limits
-- `packages/room-server` — the Room actor, registry, presence, persistence, WS upgrade, per-kind reducers (`chat` today)
-- `apps/server` — mounts `WS /ws/room/:slug`
-- `apps/web` — `use-room-socket` client hook and chat UI
+- `packages/room-server` — the Room actor, registry, presence, persistence, WS upgrade, per-kind reducers (`chat`, `tictactoe`, `royalty`)
+- `packages/api` — the oRPC `room` router (`src/routers/room.ts`): create, list and leave Rooms for signed-in Members
+- `apps/server` — mounts `WS /ws/room/:slug` and the oRPC routers
+- `apps/rooms-worker` — guest Rooms on Cloudflare Durable Objects (`WS /ws/room/:slug`), plus the Lobby and Quick match
+- `apps/web` — `use-room-socket` client hook, chat UI, and the tic-tac-toe and Royalty Room routes (Bun server, or the rooms-worker when `VITE_ROOM_HOST` is set)
+- `apps/static` — the GitHub Pages site's tic-tac-toe and Royalty guest-Room routes, on the rooms-worker
 
 ## Language
 

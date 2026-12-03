@@ -10,11 +10,11 @@ import type { RoomKind } from "@projects/db/schema/room";
 import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
 import { countMembershipsForUser } from "@projects/room-server/member-presence";
 import { getOrCreateActorBySlug } from "@projects/room-server/room-registry";
+import { generateSlugWithRetry } from "@projects/room-server/slug";
 
 import { protectedProcedure } from "../index";
 
 const idAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
-const slugAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // URL-safe, no lookalikes
 
 const generateRoomId = customAlphabet(idAlphabet, 21);
 
@@ -23,8 +23,6 @@ const roomsCreated = metrics.getMeter("@projects/api").createCounter("room.creat
   description: "Rooms opened, by kind",
   unit: "{room}",
 });
-
-const generateSlug = customAlphabet(slugAlphabet, 10);
 
 export const createInput = type({
   kind: '"chat" | "royalty" | "tictactoe"',
@@ -94,7 +92,7 @@ const create = protectedProcedure
       });
     }
 
-    const tryInsert = async (slug: string): Promise<{ collided: boolean; roomId?: string }> => {
+    const tryInsert = async (slug: string): Promise<{ collided: boolean }> => {
       try {
         const roomId = generateRoomId();
         await db.transaction(async (tx) => {
@@ -115,7 +113,7 @@ const create = protectedProcedure
           });
         });
 
-        return { collided: false, roomId };
+        return { collided: false };
       } catch (error) {
         const msg = error instanceof Error ? error.message.toLowerCase() : "";
 
@@ -127,16 +125,16 @@ const create = protectedProcedure
       }
     };
 
-    let slug = generateSlug();
-    let r = await tryInsert(slug);
+    let slug: string;
 
-    if (r.collided) {
-      slug = generateSlug();
-      r = await tryInsert(slug);
-
-      if (r.collided) {
+    try {
+      slug = await generateSlugWithRetry(tryInsert);
+    } catch (error) {
+      if (error instanceof Error && error.message === "slug_collision_after_retry") {
         throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "slug_collision_after_retry" });
       }
+
+      throw error;
     }
 
     roomsCreated.add(1, { "room.kind": input.kind });
