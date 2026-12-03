@@ -8,6 +8,7 @@ Primary product UI. **TanStack Start** SPA with TanStack Router (file-based), Vi
 src/
 ├── router.tsx              # TanStack Router setup
 ├── routeTree.gen.ts        # GENERATED — do not edit (TanStack Router plugin)
+├── index.css               # Tailwind entry: imports each package's styles.css
 ├── routes/                 # File-based routes (e.g. dashboard.tsx, royalty.tsx)
 ├── components/             # App-level components (header, user-menu, sign-in-form…)
 ├── middleware/auth.ts      # Route middleware

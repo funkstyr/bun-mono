@@ -11,6 +11,7 @@ src/
 ├── storage.ts                       # Persistence
 ├── game.tsx                         # Solo game vs the bot
 ├── board-cell.tsx                   # One board cell (shared by solo and Room)
+├── cell-keys.ts                     # Stable React keys for the nine cells
 ├── tic-tac-toe-room.tsx             # Multiplayer board, rendered from a Room snapshot (subpath-exported)
 ├── room-turn.ts                     # Pure prompt / can-move / can-rematch rules for the Room view
 ├── room-endpoint.ts                 # Room socket target (Bun server or rooms-worker guest), guest secret, guest slugs
@@ -18,7 +19,8 @@ src/
 ├── tic-tac-toe-app.tsx              # App shell (subpath-exported)
 ├── tic-tac-toe-agent.test.tsx       # ui-sdk agent picks options and plays (jsdom)
 ├── side-selector.tsx                # ui-sdk SegmentedControl
-└── difficulty-selector.tsx          # ui-sdk SegmentedControl
+├── difficulty-selector.tsx          # ui-sdk SegmentedControl
+└── styles.css                       # Tailwind @source for the package (exported as ./styles.css)
 ```
 
 ## Subpath exports

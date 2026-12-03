@@ -19,6 +19,8 @@ src/
 ├── store/snapshot.ts        # Whole-Save snapshot: toSnapshot, parseSnapshot (arktype), fromSnapshot
 ├── use-idle-game.ts         # Hook: live queries, schedules the next settle, catches up on load / tab visible
 ├── use-now.ts               # Ticking clock for progress display only
+├── format.ts                # formatSeconds, formatXp for display
+├── styles.css               # Tailwind @source for the package (exported as ./styles.css)
 ├── active-action/, actions/, skills/, inventory/, away/   # UI ducks
 ├── idle-rpg-app.tsx         # App shell (subpath-exported)
 └── idle-rpg-agent.test.tsx  # ui-sdk agent mines ore, reads inventory and Level
