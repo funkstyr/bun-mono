@@ -28,6 +28,9 @@ scripts/             # Local CLIs (Bun), unit-tested in the `unit` project
 ├── cloudflare-env.ts  # CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN for the analytics CLIs
 ├── royalty-queries.ts # Royalty play KPIs as Analytics Engine SQL over `royalty_play` (same set as Grafana's royalty.json)
 ├── royalty-analytics.ts # `bun analytics:royalty [--days 7] [--kpi name]`: runs the KPI queries, prints tables
+├── archive-days.ts    # Pure: the `YYYY/MM/DD` archive folders between two dates
+├── archive-summary.ts # Pure: summarizeArchives — moves, pass rate, Hand types and titles per occupant (human, bot:<strategy>)
+├── royalty-games.ts   # `bun analytics:royalty-games [--dir] [--from] [--to]`: summarizes Game archives in a folder
 └── tsconfig.json      # Bun types for scripts/
 
 test/
@@ -58,7 +61,7 @@ A Durable Object has one alarm, so it serves every timer. The bot driver's next 
 
 ## Play analytics
 
-After a step commits, `RoomObject` hands the reducer's game signals to `writeSignals` (`analytics-writer.ts`) inside `ctx.waitUntil`. Royalty's human moves and each Seat's deal, vacate and result become one Analytics Engine data point each (binding `ROYALTY_ANALYTICS`, dataset `royalty_play`); the column layout is documented at the top of `analytics-writer.ts` and queries depend on it, so change it only with a new schema version (`blob8`). Each finished Game's archive (every move, bots included; `@projects/room-server/royalty-archive`) is put in R2 (binding `GAME_ARCHIVE`, bucket `royalty-games`) at `royalty/v1/YYYY/MM/DD/<slug>-<gameNumber>.json`. A failed write is logged (`analytics_write_failed` / `archive_write_failed`) and never stops play. Under `wrangler dev` Analytics Engine writes go nowhere and R2 is local; local trends come from the Bun server's OTel metrics in Grafana. Before the first deploy: `wrangler r2 bucket create royalty-games`.
+After a step commits, `RoomObject` hands the reducer's game signals to `writeSignals` (`analytics-writer.ts`) inside `ctx.waitUntil`. Royalty's human moves and each Seat's deal, vacate and result become one Analytics Engine data point each (binding `ROYALTY_ANALYTICS`, dataset `royalty_play`); the column layout is documented at the top of `analytics-writer.ts` and queries depend on it, so change it only with a new schema version (`blob8`). Each finished Game's archive (every move, bots included; `@projects/room-server/royalty-archive`) is put in R2 (binding `GAME_ARCHIVE`, bucket `royalty-games`) at `royalty/v1/YYYY/MM/DD/<slug>-<gameNumber>.json`. A failed write is logged (`analytics_write_failed` / `archive_write_failed`) and never stops play. Under `wrangler dev` Analytics Engine writes go nowhere and R2 is local; local trends come from the Bun server's OTel metrics in Grafana. Before the first deploy: `wrangler r2 bucket create royalty-games`. To read production archives, sync the bucket down over the S3-compatible API (R2 access keys from the dashboard), e.g. `aws s3 sync s3://royalty-games/royalty/v1 ./r2-games --endpoint-url https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, then `bun analytics:royalty-games --dir "$PWD/r2-games" --from 2026-12-01`.
 
 Room lifecycle goes to **Workers Logs** (`observability.enabled`) through `logEvent` in `log.ts`: one object per line with an `event` field (`room_founded`, `guest_attached`, `guest_detached`, `seat_vacated`, `lobby_full`, `lobby_sync_failed`, `analytics_write_failed`, `archive_write_failed`), filterable in the dashboard. They're for debugging, not trends: no cards and no guest secrets.
 
@@ -70,6 +73,7 @@ Room lifecycle goes to **Workers Logs** (`observability.enabled`) through `logEv
 | `bun --filter rooms-worker deploy`      | `wrangler deploy` (needs CF login)                                                                                           |
 | `bun --filter rooms-worker test`        | vitest: `unit` (pure modules in `src/`) and `runtime` (`test/`, the Worker in workerd)                                       |
 | `bun --filter rooms-worker check-types` | tsc                                                                                                                          |
+| `bun analytics:royalty-games`           | Summarize Game archives (default `apps/server/.data/royalty-games`; `--dir` for an R2 copy)                                  |
 | `bun analytics:royalty`                 | Royalty play KPIs from Analytics Engine (needs `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` with Account Analytics: Read) |
 
 ## Deploying

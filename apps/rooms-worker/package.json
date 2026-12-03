@@ -8,7 +8,8 @@
     "check-types": "tsc --noEmit && tsc --noEmit -p test && tsc --noEmit -p scripts",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "analytics:royalty": "bun scripts/royalty-analytics.ts"
+    "analytics:royalty": "bun scripts/royalty-analytics.ts",
+    "analytics:royalty-games": "bun scripts/royalty-games.ts"
   },
   "dependencies": {
     "@projects/room-protocol": "workspace:*",
