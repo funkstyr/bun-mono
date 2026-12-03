@@ -25,6 +25,7 @@ src/
 ├── bot-driver.ts              # RoomDriver choosing Royalty bot ticks at solo pace
 ├── driver-loop.ts             # One pending driver tick per Room; ScheduleFn (setTimeout or a test's manual scheduler)
 ├── room-metrics.ts            # OpenTelemetry instruments (connections, joins, intents, latency, events, games) labelled by Room kind
+├── royalty-metrics.ts         # OTel instruments for Royalty play (moves, decision time, seat results, dealt/vacated Seats)
 ├── member-presence.ts         # Member rows, online/offline, slot allocation
 ├── auth-revalidate.ts         # Per-connection better-auth session re-check cache
 ├── actor-clock.ts             # Bridges the actor's injected `now` into Effect's Clock

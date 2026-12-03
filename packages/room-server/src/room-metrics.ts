@@ -1,6 +1,7 @@
 import { metrics } from "@opentelemetry/api";
 import type { Counter, Histogram, Meter, UpDownCounter } from "@opentelemetry/api";
 
+import { royaltyInstruments } from "./royalty-metrics";
 import type { GameSignal, RoomKind } from "./types";
 
 // OpenTelemetry instruments for one Room. The library only touches
@@ -95,6 +96,7 @@ export function defaultRoomMeter(): Meter {
 // The instruments, pre-labelled with one Room's kind.
 export function roomMetrics(meter: Meter, kind: RoomKind): RoomMetrics {
   const instruments = instrumentsFor(meter);
+  const royalty = royaltyInstruments(meter);
   const base = { "room.kind": kind };
 
   return {
@@ -126,8 +128,9 @@ export function roomMetrics(meter: Meter, kind: RoomKind): RoomMetrics {
         return;
       }
 
-      // Royalty's own signals have their own instruments.
       if (signal.kind !== "game_finished") {
+        royalty.record(signal, base);
+
         return;
       }
 

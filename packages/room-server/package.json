@@ -100,6 +100,7 @@
     "src/auth-revalidate.ts",
     "src/driver-loop.ts",
     "src/room-metrics.ts",
+    "src/royalty-metrics.ts",
     "src/royalty-moves.ts",
     "src/royalty-play-log.ts",
     "src/royalty-seating.ts",
