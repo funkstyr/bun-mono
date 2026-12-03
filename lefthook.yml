@@ -11,6 +11,14 @@ pre-commit:
       stage_fixed: true
 
 pre-push:
+  parallel: true
   commands:
     scratch-sync:
       run: bun run scratch:sync
+    # Type checks and tests for packages changed since origin/main, plus their
+    # dependents; turbo's cache makes the rest free. Skip with
+    # `LEFTHOOK_EXCLUDE=affected git push`.
+    affected:
+      env:
+        TURBO_SCM_BASE: origin/main
+      run: bunx turbo run check-types test test:bun --affected --ui=stream --output-logs=errors-only
