@@ -1,0 +1,28 @@
+{
+  "kind": "royalty.hand_played",
+  "payload": {
+    "seat": 1,
+    "hand": {
+      "type": "straight",
+      "cards": [
+        {
+          "rank": 3,
+          "suit": "C"
+        },
+        {
+          "rank": 4,
+          "suit": "D"
+        },
+        {
+          "rank": 5,
+          "suit": "S"
+        }
+      ]
+    }
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": "u_alice",
+  "durable": true
+}
