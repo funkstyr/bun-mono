@@ -18,6 +18,7 @@
  */
 import { z } from "zod";
 
+import { changedFiles } from "./changed-files";
 import { checkChangedFiles, repoPath, selectChangedSources } from "./coverage-floor";
 import type { FileCoverage, FileResult } from "./coverage-floor";
 import { checkRatchet, METRICS, toBaseline } from "./coverage-ratchet";
@@ -114,25 +115,6 @@ const readJson = async <T>(path: string, schema: z.ZodType<T>, fallback: T): Pro
   const file = Bun.file(path);
 
   return (await file.exists()) ? schema.parse(await file.json()) : fallback;
-};
-
-const changedFiles = (base: string): Array<string> => {
-  const diff = Bun.spawnSync([
-    "git",
-    "diff",
-    "--name-only",
-    "--diff-filter=ACMR",
-    `${base}...HEAD`,
-  ]);
-
-  if (diff.exitCode !== 0) {
-    throw new Error(`git diff against ${base} failed: ${diff.stderr.toString().trim()}`);
-  }
-
-  return diff.stdout
-    .toString()
-    .split("\n")
-    .filter((line) => line !== "");
 };
 
 const printTable = (current: CoverageByPackage): void => {

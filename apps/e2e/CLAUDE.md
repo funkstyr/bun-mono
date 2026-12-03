@@ -47,6 +47,6 @@ Each spec calls `expectNoSeriousA11yViolations(page, "<screen>")` at its key scr
 - `rooms` runs against a second static build (`apps/static/dist-rooms`, gitignored) on :4174, built with `VITE_ROOM_HOST=http://localhost:8788`, and `wrangler dev` on :8788 with `ALLOWED_ORIGINS` set to that site. Both servers are local: nothing reaches the deployed worker or its Lobby. Run one project with `bunx playwright test --project=rooms`.
 - The second static preview passes `--bypass-lock`: Vite 8 allows one `vite preview` per project otherwise.
 - Each `rooms` spec uses a fresh slug (`newRoomSlug()`) and one browser context per guest (each its own guest secret). `playUntilGameEnds` plays seated guests' turns (pass when allowed, else lead the first card) until "Next Game starting…".
-- Tests run **fully in parallel** locally; CI uses 1 worker with 2 retries.
+- Tests run **fully in parallel** locally; CI uses 2 workers with 2 retries, in the `mcr.microsoft.com/playwright` image (keep its tag on the catalog's `@playwright/test` version).
 - Time-driven flows (workout-timer phases) use `page.clock.install()` before `goto` and `page.clock.runFor(ms)` to advance — never wait on real wall-clock time.
-- Reports land in `playwright-report/` and traces in `test-results/` — both gitignored and in `permissions.deny`.
+- Reports land in `playwright-report/` and traces in `test-results/` — both gitignored and in `permissions.deny`. With `CI` set, Playwright also writes `playwright-results.json` (gitignored), which `scripts/e2e-report.ts` turns into the failed and flaky tests of the PR quality report.

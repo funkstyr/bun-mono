@@ -41,13 +41,24 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
 1. **No package drops below its baseline** in [`coverage-baseline.json`](coverage-baseline.json) (lines, branches, functions, statements).
 2. **Every source file your PR changes has at least 60% line coverage.** "Source file" means a non-test `src/**/*.{ts,tsx}` file in a workspace that reports coverage. 60% is meant to catch untested files, not to chase lines: if a file is tested, it usually clears it.
 
-**Reading the PR comment.** CI posts one comment titled "Coverage passed" or "Coverage failed" and edits it on every push, so it always reflects the latest commit. It still appears when the check fails. The first table lists each package's numbers now, with the change from the baseline in brackets, and a ✅ / ❌ per package. The second lists the files your PR changed with their line coverage and ✅ (at or above the floor), ❌ (below), or `exempt` with the reason. PRs from forks don't get the comment (their token is read-only); the same tables print in the CI log.
+**Reading the PR comment.** CI posts one "Quality report" comment and edits it on every push, so it always reflects the latest commit (see [The PR quality report](#the-pr-quality-report)). Its coverage section is headed "Coverage passed" or "Coverage failed", and it still appears when the check fails. The first table lists each package's numbers now, with the change from the baseline in brackets, and a ✅ / ❌ per package. The second lists the files your PR changed with their line coverage and ✅ (at or above the floor), ❌ (below), or `exempt` with the reason. PRs from forks don't get the comment (their token is read-only); the same tables print in the CI log.
 
 **Fixing a ❌ file.** Add tests for it. If it genuinely can't be unit-tested, exempt it: add an entry to `exempt` in [`coverage-policy.json`](coverage-policy.json) with a glob `pattern` (repo-relative, e.g. `apps/*/src/routes/**`) and a `reason`, in the same PR, so the reviewer sees why. Files with no executable code (types only) are exempt without an entry.
 
 **Raising the baseline.** When your change improves coverage, run `bun run coverage:update` and commit the rewritten `coverage-baseline.json`. It floors values to two decimals, so the run that wrote them passes. If a drop is intended (deleting code along with its tests), use the same command and say why in the PR.
 
 Run it locally the way CI does with `COVERAGE_REPORT=coverage-report.md bun run coverage`; it diffs against `origin/main` (override with `COVERAGE_BASE`), so `git fetch` first.
+
+## The PR quality report
+
+CI posts one comment on each PR, titled "Quality report", and edits it in place on every push. Each section appears only when it has something to say:
+
+- **Coverage**, always: see [Coverage](#coverage).
+- **Bundle size**, always: the gzipped JS and CSS of `apps/static` and `apps/web`'s client against the newest `main` run, plus every asset that changed by 1 kB or more. ⚠️ means total JS grew by more than 10 kB or 5%. It doesn't fail CI; check whether a new dependency should load lazily.
+- **Lint warnings in changed files**: warnings (they don't fail `bun lint`, such as the 400-line file limit) in files your PR touches.
+- **e2e**: tests that failed, and flaky ones that failed and then passed on a retry, each with the first line of its error and a link to the run's `playwright-report` artifact.
+
+Each section is written by a script you can run locally: `BUNDLE_REPORT=<path> bun scripts/bundle-report.ts` after `bun run build`, `LINT_REPORT=<path> bun scripts/lint-report.ts`, and `E2E_REPORT=<path> bun scripts/e2e-report.ts` after a `CI=1 bun e2e`. PRs from forks don't get the comment; the sections print in the CI log.
 
 ## Dependency advisories
 
