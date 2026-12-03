@@ -31,4 +31,11 @@ describe("ROYALTY_QUERIES", () => {
   it.each(entries)("%s weights rows by their sample interval", (_name, query) => {
     expect(query(7)).toContain("_sample_interval");
   });
+
+  it.each(entries)("%s uses the documented Analytics Engine function forms", (_name, query) => {
+    const sql = query(7);
+
+    expect(sql).not.toContain("quantileWeighted(");
+    expect(sql).not.toMatch(/\bIF\(/);
+  });
 });

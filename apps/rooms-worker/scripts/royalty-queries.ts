@@ -38,7 +38,7 @@ export const ROYALTY_QUERIES = {
   // Human passes per human move, leading vs beating.
   "pass-rate": (days) =>
     `SELECT blob5 AS phase,
-       SUM(IF(blob3 = 'pass', _sample_interval, 0)) / SUM(_sample_interval) AS pass_rate,
+       SUM(if(blob3 = 'pass', _sample_interval, 0)) / SUM(_sample_interval) AS pass_rate,
        SUM(_sample_interval) AS moves
      ${where(days, "blob1 = 'move'")}
      GROUP BY phase ORDER BY phase`,
@@ -52,24 +52,24 @@ export const ROYALTY_QUERIES = {
   // How long people take to move, in ms.
   "decision-time": (days) =>
     `SELECT blob5 AS phase,
-       quantileWeighted(0.5, double4, _sample_interval) AS p50_ms,
-       quantileWeighted(0.9, double4, _sample_interval) AS p90_ms
+       quantileExactWeighted(0.5)(double4, _sample_interval) AS p50_ms,
+       quantileExactWeighted(0.9)(double4, _sample_interval) AS p90_ms
      ${where(days, "blob1 = 'move'")}
      GROUP BY phase ORDER BY phase`,
 
   // Human Seats handed to a bot mid-Game, per human Seat dealt.
   "leave-rate": (days) =>
-    `SELECT SUM(IF(blob1 = 'seat_vacated', _sample_interval, 0)) AS left_mid_game,
-       SUM(IF(blob1 = 'seat_dealt', _sample_interval, 0)) AS dealt,
-       SUM(IF(blob1 = 'seat_vacated', _sample_interval, 0))
-         / SUM(IF(blob1 = 'seat_dealt', _sample_interval, 0)) AS leave_rate
+    `SELECT SUM(if(blob1 = 'seat_vacated', _sample_interval, 0)) AS left_mid_game,
+       SUM(if(blob1 = 'seat_dealt', _sample_interval, 0)) AS dealt,
+       SUM(if(blob1 = 'seat_vacated', _sample_interval, 0))
+         / SUM(if(blob1 = 'seat_dealt', _sample_interval, 0)) AS leave_rate
      ${where(days, "blob1 IN ('seat_vacated', 'seat_dealt')")}`,
 
   // Game length for Games with at least one person (one row per Game: Seat 0).
   "game-length": (days) =>
     `SELECT double7 AS human_seats,
-       quantileWeighted(0.5, double10, _sample_interval) / 1000 AS p50_s,
-       quantileWeighted(0.9, double10, _sample_interval) / 1000 AS p90_s,
+       quantileExactWeighted(0.5)(double10, _sample_interval) / 1000 AS p50_s,
+       quantileExactWeighted(0.9)(double10, _sample_interval) / 1000 AS p90_s,
        SUM(_sample_interval) AS games
      ${where(days, "blob1 = 'seat_result'", "double1 = 0", "double7 > 0")}
      GROUP BY human_seats ORDER BY human_seats`,
