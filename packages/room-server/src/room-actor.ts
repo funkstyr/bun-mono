@@ -47,6 +47,7 @@ import { TTL_MS } from "./ttl";
 import type {
   RoomServerDb,
   Connection,
+  GameSignal,
   ReducerContext,
   ReducerResult,
   RoomDriver,
@@ -89,7 +90,12 @@ export type RoomActorDeps = {
   random?: () => number;
   // Where the Room's OpenTelemetry metrics go; the global meter by default.
   meter?: Meter;
+  // Also receives every game signal (e.g. to archive finished Royalty Games).
+  // A throw is logged and ignored: analytics never affect play.
+  signalSink?: SignalSink;
 };
+
+export type SignalSink = (signal: GameSignal, room: { slug: string }) => void;
 
 type PromoteResult = { ok: true } | { ok: false; reason: "room_full" | SpectatorReason };
 
@@ -129,6 +135,7 @@ export class RoomActor {
   // Cancels for the grace of each Player whose last connection closed.
   private readonly vacateTimers = new Map<string, () => void>();
   private readonly metrics: RoomMetrics;
+  private readonly signalSink: SignalSink | undefined;
   private state: unknown;
   private recentDurableEvents: Array<EventEnvelope> = [];
   private nextPosition = 0;
@@ -144,6 +151,7 @@ export class RoomActor {
     this.state = reducer.initialState(room);
     this.clock = clockFromNow(this.now);
     this.metrics = roomMetrics(deps.meter ?? defaultRoomMeter(), room.kind);
+    this.signalSink = deps.signalSink;
     this.schedule = deps.schedule ?? scheduleWithTimeout;
     this.driverLoop =
       deps.driver === undefined
@@ -521,11 +529,20 @@ export class RoomActor {
 
     for (const signal of result.signals ?? []) {
       this.metrics.gameSignalled(signal);
+      this.sinkSignal(signal);
     }
 
     this.afterStateChange();
 
     return result;
+  }
+
+  private sinkSignal(signal: GameSignal): void {
+    try {
+      this.signalSink?.(signal, { slug: this.room.slug });
+    } catch (error) {
+      console.error("signal_sink_failed", { slug: this.room.slug, kind: signal.kind, error });
+    }
   }
 
   private afterStateChange(): void {

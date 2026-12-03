@@ -8,6 +8,7 @@ Hono + oRPC API server on Bun. Wires up `@projects/api` routers, `@projects/auth
 src/
 ├── index.ts            # Hono app entry — composes oRPC, auth, room WS upgrade
 ├── telemetry.ts        # OpenTelemetry SDK (OTLP/HTTP traces + metrics) when OTEL_EXPORTER_OTLP_ENDPOINT is set
+├── royalty-archive-sink.ts # Writes finished Royalty Game archives to ROYALTY_ARCHIVE_DIR (set via setSignalSink)
 └── __tests__/          # vitest setup
 test-bun/               # bun:test WS/room integration (run via `test:bun`)
 load-test/              # Load generator: simulated tic-tac-toe players (`bun load` from the root)
