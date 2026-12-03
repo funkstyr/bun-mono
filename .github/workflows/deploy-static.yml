@@ -20,8 +20,14 @@ jobs:
   build:
     # Only CI runs from a push to this repo's main: `branches: [main]` above
     # matches a branch *name*, which a fork's pull request can also have.
+    # A manual run must be on main and started (or re-run) by the repo owner,
+    # so a future collaborator can't deploy an unmerged branch or spam deploys.
     if: >-
-      ${{ github.event_name == 'workflow_dispatch' || (
+      ${{ (
+        github.event_name == 'workflow_dispatch' &&
+        github.ref == 'refs/heads/main' &&
+        github.triggering_actor == github.repository_owner
+      ) || (
         github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_repository.full_name == github.repository &&
