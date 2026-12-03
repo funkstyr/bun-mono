@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { abandonPoint, emptyCell, jitter, occupiedCell, outcomeOf, seededRng } from "./choices";
 import { parseOptions } from "./options";
-import { bump, failures, formatReport, newStats, percentile } from "./stats";
+import { bump, failures, formatProgress, formatReport, newStats, percentile } from "./stats";
 
 const board = ["X", null, "O", null, "X", null, null, null, "O"] as const;
 
@@ -103,7 +103,7 @@ describe("failures", () => {
     bump(stats.errors, "socket closed");
 
     expect(failures(stats)).toBe(3);
-    expect(formatReport(stats, 1000)).toContain("Errors              socket closed 2");
+    expect(formatReport(stats, 1000, "tictactoe")).toContain("Errors              socket closed 2");
   });
 });
 
@@ -204,5 +204,36 @@ describe("parseOptions — royalty", () => {
       ok: true,
       options: { humans: { min: 2, max: 2 } },
     });
+  });
+});
+
+describe("the royalty report", () => {
+  const stats = newStats(0);
+
+  stats.royalty.gamesFinished.set(1, 3);
+  stats.royalty.gamesFinished.set(4, 2);
+  stats.royalty.titles.king = 2;
+  stats.royalty.titles.joker = 1;
+  stats.royalty.seatsDealt = 11;
+  stats.royalty.leaves = 1;
+  stats.royalty.passes = 7;
+  stats.movesAccepted = 40;
+
+  it("shows Games by table size and human titles", () => {
+    const report = formatReport(stats, 10_000, "royalty");
+
+    expect(report).toContain("Games finished      5  (1 person 3 · 4 people 2)");
+    expect(report).toContain("Human titles        king 2 · queen 0 · third 0 · joker 1");
+    expect(report).toContain("Human Seats dealt   11");
+    expect(report).toContain("Left mid-Game       1");
+    expect(report).toContain("Human moves         40  (7 passes)");
+    expect(report).toContain(
+      "Compare in Grafana: human Seats dealt, left mid-Game and human moves",
+    );
+    expect(report).not.toContain("Rematches");
+  });
+
+  it("counts Royalty Games in the progress line", () => {
+    expect(formatProgress(stats, 10_000, "royalty")).toContain("games 5");
   });
 });

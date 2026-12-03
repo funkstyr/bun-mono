@@ -55,7 +55,7 @@ async function startTable(index: number): Promise<void> {
 }
 
 const progress = setInterval(() => {
-  console.log(formatProgress(run.stats, Date.now()));
+  console.log(formatProgress(run.stats, Date.now(), options.kind));
 }, PROGRESS_EVERY_MS);
 
 const results = await Promise.allSettled(
@@ -74,7 +74,7 @@ for (const result of results) {
 
 const endedAt = Date.now();
 
-console.log(`\n${formatReport(run.stats, endedAt)}`);
+console.log(`\n${formatReport(run.stats, endedAt, options.kind)}`);
 
 console.log(
   `\nGrafana (allow ~30s for the last export): ${GRAFANA}?from=${startedAt}&to=${endedAt + 60_000}`,

@@ -1,4 +1,7 @@
+import type { Title } from "@projects/royalty/engine";
+
 import type { Outcome } from "./choices";
+import type { LoadKind } from "./options";
 
 // Everything a load run counts, as seen from the clients. Compare it with the
 // server's own numbers in Grafana: they should agree.
@@ -19,7 +22,21 @@ export type LoadStats = {
   // Client-observed round trip, intent sent → reply received.
   acceptedLatencyMs: Array<number>;
   rejectedLatencyMs: Array<number>;
+  royalty: RoyaltyCounts;
 };
+
+// Royalty play as the run saw it; the same counts as the Royalty dashboard.
+export type RoyaltyCounts = {
+  // Finished Games by how many people held Seats at the end.
+  gamesFinished: Map<number, number>;
+  // Titles people finished with.
+  titles: Record<Title, number>;
+  seatsDealt: number;
+  leaves: number;
+  passes: number;
+};
+
+const TITLES: ReadonlyArray<Title> = ["king", "queen", "third", "joker"];
 
 export function newStats(now: number): LoadStats {
   return {
@@ -36,6 +53,13 @@ export function newStats(now: number): LoadStats {
     errors: new Map(),
     acceptedLatencyMs: [],
     rejectedLatencyMs: [],
+    royalty: {
+      gamesFinished: new Map(),
+      titles: { king: 0, queen: 0, third: 0, joker: 0 },
+      seatsDealt: 0,
+      leaves: 0,
+      passes: 0,
+    },
   };
 }
 
@@ -43,11 +67,15 @@ export function bump(counts: Map<string, number>, key: string): void {
   counts.set(key, (counts.get(key) ?? 0) + 1);
 }
 
-function total(counts: ReadonlyMap<string, number>): number {
+function total(counts: ReadonlyMap<string | number, number>): number {
   return [...counts.values()].reduce((sum, n) => sum + n, 0);
 }
 
-function gamesFinished(stats: LoadStats): number {
+function gamesFinished(stats: LoadStats, kind: LoadKind): number {
+  if (kind === "royalty") {
+    return total(stats.royalty.gamesFinished);
+  }
+
   return stats.outcomes.x_won + stats.outcomes.o_won + stats.outcomes.draw;
 }
 
@@ -88,31 +116,32 @@ function breakdown(counts: ReadonlyMap<string, number>): string {
     .join(", ");
 }
 
-export function formatProgress(stats: LoadStats, now: number): string {
+export function formatProgress(stats: LoadStats, now: number, kind: LoadKind): string {
   const elapsed = now - stats.startedAt;
+
+  const games =
+    kind === "royalty"
+      ? `games ${gamesFinished(stats, kind)} (${stats.royalty.leaves} left midway)`
+      : `games ${gamesFinished(stats, kind)} (+${stats.gamesAbandoned} abandoned)`;
 
   return [
     `${Math.round(elapsed / 1000)}s`,
-    `games ${gamesFinished(stats)} (+${stats.gamesAbandoned} abandoned)`,
+    games,
     `moves ${stats.movesAccepted} (${perSecond(stats.movesAccepted, elapsed)}/s)`,
     `p95 ${percentile(stats.acceptedLatencyMs, 95).toFixed(1)}ms`,
     `failures ${failures(stats)}`,
   ].join("  ·  ");
 }
 
-export function formatReport(stats: LoadStats, now: number): string {
+export function formatReport(stats: LoadStats, now: number, kind: LoadKind): string {
   const elapsed = now - stats.startedAt;
-  const { x_won, o_won, draw } = stats.outcomes;
 
   return [
     `Load run: ${(elapsed / 1000).toFixed(1)}s`,
     "",
     `Players signed up   ${stats.playersSignedUp}`,
     `Rooms opened        ${stats.roomsOpened}  (${stats.spectators} with a spectator)`,
-    `Games finished      ${gamesFinished(stats)}  (X ${x_won} · O ${o_won} · draw ${draw})`,
-    `Games abandoned     ${stats.gamesAbandoned}`,
-    `Rematches           ${stats.rematches}`,
-    `Moves accepted      ${stats.movesAccepted}  (${perSecond(stats.movesAccepted, elapsed)}/s)`,
+    ...(kind === "royalty" ? royaltyLines(stats, elapsed) : ticTacToeLines(stats, elapsed)),
     "",
     `Move round trip     ${latencyLine(stats.acceptedLatencyMs)}`,
     `Rejection trip      ${latencyLine(stats.rejectedLatencyMs)}`,
@@ -120,5 +149,38 @@ export function formatReport(stats: LoadStats, now: number): string {
     `Provoked rejections ${breakdown(stats.expectedRejections)}`,
     `Unexpected rejects  ${breakdown(stats.unexpectedRejections)}`,
     `Errors              ${breakdown(stats.errors)}`,
+    ...(kind === "royalty"
+      ? ["", "Compare in Grafana: human Seats dealt, left mid-Game and human moves"]
+      : []),
   ].join("\n");
+}
+
+function ticTacToeLines(stats: LoadStats, elapsed: number): Array<string> {
+  const { x_won, o_won, draw } = stats.outcomes;
+
+  return [
+    `Games finished      ${gamesFinished(stats, "tictactoe")}  (X ${x_won} · O ${o_won} · draw ${draw})`,
+    `Games abandoned     ${stats.gamesAbandoned}`,
+    `Rematches           ${stats.rematches}`,
+    `Moves accepted      ${stats.movesAccepted}  (${perSecond(stats.movesAccepted, elapsed)}/s)`,
+  ];
+}
+
+function royaltyLines(stats: LoadStats, elapsed: number): Array<string> {
+  const { royalty } = stats;
+
+  const bySize = [...royalty.gamesFinished.entries()]
+    .toSorted(([a], [b]) => a - b)
+    .map(([people, n]) => `${people} ${people === 1 ? "person" : "people"} ${n}`)
+    .join(" · ");
+
+  const titles = TITLES.map((title) => `${title} ${royalty.titles[title]}`).join(" · ");
+
+  return [
+    `Games finished      ${gamesFinished(stats, "royalty")}  (${bySize || "none"})`,
+    `Human titles        ${titles}`,
+    `Human Seats dealt   ${royalty.seatsDealt}`,
+    `Left mid-Game       ${royalty.leaves}`,
+    `Human moves         ${stats.movesAccepted}  (${royalty.passes} passes)  ${perSecond(stats.movesAccepted, elapsed)}/s`,
+  ];
 }
