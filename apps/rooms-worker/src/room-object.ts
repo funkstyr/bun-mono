@@ -6,6 +6,8 @@ import { decodeEvent, decodeIntent, systemOnlyIntent } from "@projects/room-prot
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 import type { RoomRow } from "@projects/room-server/types";
 
+import { LOBBY_NAME } from "./lobby-object";
+import type { LobbyObject } from "./lobby-object";
 import { roomKindOf, reducerFor } from "./room-kinds";
 import type { WorkerRoomKind } from "./room-kinds";
 import {
@@ -14,16 +16,29 @@ import {
   rejectionEnvelope,
   stepRoom,
   viewEnvelope,
+  visibilityOf,
 } from "./room-session";
-import type { Clock, RoomReducerAny } from "./room-session";
+import type { Clock, RoomReducerAny, Visibility } from "./room-session";
+import { roomSlugOf } from "./routes";
 
-export type Env = { ROOM: DurableObjectNamespace<RoomObject>; ALLOWED_ORIGINS?: string };
+export type Env = {
+  ROOM: DurableObjectNamespace<RoomObject>;
+  LOBBY: DurableObjectNamespace<LobbyObject>;
+  ALLOWED_ORIGINS?: string;
+};
 
 // What each hibernatable socket remembers about its viewer. Null is a
 // Spectator (no guest secret on the handshake).
 const attachment = type({ viewerId: "string | null" });
 
 type Attachment = typeof attachment.infer;
+
+type Founding = {
+  creatorId: string;
+  kind: WorkerRoomKind;
+  slug: string;
+  visibility: Visibility;
+};
 
 type Loaded = { reducer: RoomReducerAny; state: unknown; nextPosition: number };
 
@@ -56,9 +71,18 @@ export class RoomObject extends DurableObject<Env> {
     const viewerId = secret !== null && isGuestSecret(secret) ? await guestPlayerId(secret) : null;
 
     const kind = roomKindOf(url.searchParams.get("kind"));
+    const slug = roomSlugOf(url.pathname);
 
-    if (this.room === null && viewerId !== null && kind !== null) {
-      this.room = this.found(viewerId, kind);
+    // Only the founding handshake's `visibility` counts: once the Room
+    // exists, no later handshake can make a private Room public.
+    if (this.room === null && viewerId !== null && kind !== null && slug !== null) {
+      const visibility = visibilityOf(url.searchParams.get("visibility"));
+      this.room = this.found({ creatorId: viewerId, kind, slug, visibility });
+
+      // Not awaited: the handshake never waits on the Lobby.
+      if (visibility === "public") {
+        this.ctx.waitUntil(this.listInLobby(slug, kind));
+      }
     }
 
     const pair = new WebSocketPair();
@@ -168,11 +192,24 @@ export class RoomObject extends DurableObject<Env> {
     `);
   }
 
-  private found(creatorId: string, kind: WorkerRoomKind): Loaded {
+  // The Lobby is a convenience: a failed call is logged and play goes on.
+  private async listInLobby(slug: string, kind: WorkerRoomKind): Promise<void> {
+    try {
+      await this.env.LOBBY.getByName(LOBBY_NAME).list(slug, kind);
+    } catch (error) {
+      console.error("lobby_list_failed", { slug, error });
+    }
+  }
+
+  private found(founding: Founding): Loaded {
+    const { creatorId, kind, slug, visibility } = founding;
+
     this.ctx.storage.sql.exec(
-      "INSERT INTO meta (key, value) VALUES ('creator', ?), ('kind', ?)",
+      "INSERT INTO meta (key, value) VALUES ('creator', ?), ('kind', ?), ('slug', ?), ('visibility', ?)",
       creatorId,
       kind,
+      slug,
+      visibility,
     );
 
     const reducer = reducerFor(kind);

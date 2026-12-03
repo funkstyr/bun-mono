@@ -34,9 +34,20 @@ _Avoid_: "command" (collides with CQRS conventions and is overloaded), "request"
 Something the Room _announces happened_. Emitted server → all attached connections (Members and Spectators). Carries server-assigned facts (`id`, `ts`, `from`) and is the authoritative record of what occurred. Every event in a Room has a monotonic position. Examples: `message_sent`, `seat_claimed`, `hand_played`.
 _Avoid_: "broadcast" (implies the mechanism, not the meaning), "message" (reserved — a `Message` is a specific chat-kind event).
 
+**Visibility**:
+Whether a Room can be discovered: `private` (reached only by its link) or `public` (listed in the **Lobby** while waiting for a player). Chosen by whoever founds the Room and fixed from then on. Absent means `private`. Guest Rooms on the Cloudflare rooms-worker only, for now.
+_Avoid_: "passcode" / "password" (a private Room's unguessable slug already keeps uninvited people out), "unlisted" (acceptable in UI copy; **private** is the code term).
+
+**Lobby**:
+The directory of public Rooms waiting for a player: one Durable Object on the rooms-worker, read with `GET /lobby?kind=`. UI copy calls it "Open games".
+_Avoid_: "matchmaker" (the Lobby only lists; picking a Room is the client's job), "room list".
+
+**Listing**:
+One public Room's entry in the Lobby: its slug, kind, when it was listed and when it was last confirmed. Carries nothing about who opened it: no player id, no guest secret, no free text.
+
 ## Rules locked in so far
 
-- **Join model (v1):** invite-link only. A Member creates a Room and receives a URL with an **opaque slug** (~10 URL-safe chars). No public listing, no matchmaking, no DM directory. Discovery features (public lists, "find me a game" matchmaking) are deferred to iteration 3 and will be scoped to Royalty Rooms specifically — chat itself never gets discovery.
+- **Join model:** a Room is reached by a URL with an **opaque slug** (~10 URL-safe chars), which is unguessable, so a link is all a private Room needs (no passcodes). Guest Rooms on the rooms-worker may instead be founded **public**, which lists them in the **Lobby** until another guest joins (PRD #88). Signed-in Rooms on the Bun server have no discovery yet, and chat Rooms never get discovery. No DM directory.
 - **Caps:** up to **4 Members per Room**. **Spectators are uncapped.**
 - **Identity for joining:** signed-in opens the URL → joins as a Member (if a slot is free; otherwise as a Spectator). Signed-out opens the URL → joins as a Spectator. The signed-out → signed-in upgrade path promotes a Spectator to a Member if a slot is free at upgrade time.
 - **Member slot persistence:** a Member's slot is held through disconnect. Slot auto-releases after **24 hours of inactivity** with no reconnect. While disconnected-but-held, the Member is still listed in the Room and shown to others with an **offline marker** — they do not vanish from the roster (this is required so that Royalty multiplayer can hold a seat through a tab-crash or overnight pause without leaking the existence of an absent player).

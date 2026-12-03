@@ -8,10 +8,13 @@ Today it hosts the `tictactoe` kind. The web app uses it when `VITE_ROOM_HOST` i
 
 ```
 src/
-├── worker.ts        # Entry: checks Origin, routes `WS /ws/room/:slug` to that slug's RoomObject
+├── worker.ts        # Entry: checks Origin, routes `WS /ws/room/:slug` to its RoomObject and `GET /lobby` to the Lobby
+├── routes.ts        # Pure: Room slug from a `/ws/room/:slug` path, the Lobby path
 ├── arktype-config.ts # Puts arktype in jitless mode; must stay worker.ts's first import
 ├── origin.ts        # Pure: ALLOWED_ORIGINS parsing + exact-match check (unit-tested)
-├── room-object.ts   # RoomObject Durable Object: sockets, SQLite event log, rehydrate on wake
+├── room-object.ts   # RoomObject Durable Object: sockets, SQLite event log, rehydrate on wake, lists public Rooms
+├── lobby-object.ts  # LobbyObject Durable Object (one, named "lobby"): Listings in SQLite, RPC list/delist/open
+├── lobby-directory.ts # Pure: the Lobby's rules — list, delist, open Rooms oldest first (unit-tested)
 ├── room-session.ts  # Pure: guest identity, one reducer step, view/rejection envelopes (unit-tested)
 └── room-kinds.ts    # Room kinds this Worker hosts → their reducers
 ```
@@ -20,18 +23,22 @@ src/
 
 `worker.ts` refuses (403) any handshake whose `Origin` isn't listed in the `ALLOWED_ORIGINS` var, before touching a Durable Object. Production's list is in `wrangler.jsonc` (`https://funkstyr.me` and `http://funkstyr.me`, since the Pages site doesn't enforce HTTPS); `bun --filter rooms-worker dev` overrides it with the local Vite origins (`:3001` web, `:5173` static dev, `:4173` static preview). Adding a site or port means adding its exact origin. It stops other websites using the Worker, not a determined non-browser client.
 
+## Lobby
+
+A guest founding a Room may send `?visibility=public`; it is read only on that founding handshake and stored in `meta` (with the slug). A public Room is listed in the `LobbyObject` over RPC; a failed Lobby call is logged and never stops play. `GET /lobby?kind=tictactoe` returns `{ rooms: [{ slug, kind, waitingSince }] }`, oldest first, behind the same Origin check plus CORS for the asking origin. Domain terms (Visibility, Lobby, Listing) are in `apps/server/CONTEXT.md`.
+
 ## Identity
 
 The browser sends `?guest=<secret>` (a UUID it keeps in localStorage) and `?kind=` on the WebSocket handshake. The Worker publishes only `g-` + a SHA-256 prefix of the secret as the player id, so another player who sees your id can't play as you. With no secret the connection is a Spectator. The first guest to connect founds the Room: the `kind` and the creator (X in tic-tac-toe) are stored in the object's `meta` table.
 
 ## Commands
 
-| Command                                 | Purpose                                |
-| --------------------------------------- | -------------------------------------- |
-| `bun --filter rooms-worker dev`         | `wrangler dev` on `:8787` (local DOs)  |
-| `bun --filter rooms-worker deploy`      | `wrangler deploy` (needs CF login)     |
-| `bun --filter rooms-worker test`        | vitest (pure `room-session`, `origin`) |
-| `bun --filter rooms-worker check-types` | tsc                                    |
+| Command                                 | Purpose                                                   |
+| --------------------------------------- | --------------------------------------------------------- |
+| `bun --filter rooms-worker dev`         | `wrangler dev` on `:8787` (local DOs)                     |
+| `bun --filter rooms-worker deploy`      | `wrangler deploy` (needs CF login)                        |
+| `bun --filter rooms-worker test`        | vitest (pure `room-session`, `origin`, `lobby-directory`) |
+| `bun --filter rooms-worker check-types` | tsc                                                       |
 
 ## Deploying
 
@@ -44,4 +51,4 @@ The browser sends `?guest=<secret>` (a UUID it keeps in localStorage) and `?kind
 - Adding a kind: register its reducer in `room-kinds.ts`. Royalty also needs its bot driver moved onto Durable Object alarms (`setTimeout` dies on hibernation).
 - **arktype runs jitless here.** Workers forbid `new Function` during a request, and `@projects/room-protocol` builds kind schemas on first decode (inside a request), so JIT arktype throws `EvalError: Code generation from strings disallowed`. `arktype-config.ts` must be imported before anything that loads arktype. Unit tests run in Node and can't catch this: check Room changes against `wrangler dev`, which runs the real runtime.
 - **Startup CPU is capped by Cloudflare** (deploy error `10021`). Startup is ~40ms locally, which is arktype's own fixed cost; `@projects/room-protocol` builds its kind schemas lazily so they add nothing. Measure with `bunx wrangler check startup` before adding module-level work. The deploy workflow retries `10021` up to 3 times because Cloudflare's check is noisy.
-- Only the pure modules (`room-session.ts`, `origin.ts`) have unit tests. `room-object.ts` was checked by hand against `wrangler dev`; `@cloudflare/vitest-pool-workers` is the route to automate that.
+- Only the pure modules (`room-session.ts`, `origin.ts`, `lobby-directory.ts`) have unit tests. `room-object.ts` and `lobby-object.ts` were checked by hand against `wrangler dev`; `@cloudflare/vitest-pool-workers` is the route to automate that.

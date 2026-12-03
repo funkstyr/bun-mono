@@ -1,12 +1,12 @@
 import { env } from "@projects/env/web";
 import { roomSocketOptions, storedGuestSecret } from "@projects/tic-tac-toe/room-endpoint";
-import type { RoomSocketOptions } from "@projects/tic-tac-toe/room-endpoint";
+import type { RoomSocketOptions, RoomVisibility } from "@projects/tic-tac-toe/room-endpoint";
 
 // The Cloudflare rooms-worker this build plays Rooms on. The static site has
 // no server of its own, so without `VITE_ROOM_HOST` there is no multiplayer.
 export const guestRoomHost: string | undefined = env.VITE_ROOM_HOST;
 
-export function guestRoomSocketOptions(slug: string): RoomSocketOptions {
+function socketOptions(slug: string, visibility: RoomVisibility): RoomSocketOptions {
   if (guestRoomHost === undefined) {
     throw new Error("VITE_ROOM_HOST is not set for this build");
   }
@@ -15,5 +15,17 @@ export function guestRoomSocketOptions(slug: string): RoomSocketOptions {
     serverUrl: guestRoomHost,
     roomHost: guestRoomHost,
     guestSecret: storedGuestSecret,
+    visibility,
   });
+}
+
+// Module-level, so the Room socket only reopens when the slug changes.
+export function guestRoomSocketOptions(slug: string): RoomSocketOptions {
+  return socketOptions(slug, "private");
+}
+
+// For the guest opening a public Room: the founding handshake asks the
+// rooms-worker to list it in the Lobby. Later handshakes can't change that.
+export function publicGuestRoomSocketOptions(slug: string): RoomSocketOptions {
+  return socketOptions(slug, "public");
 }

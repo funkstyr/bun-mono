@@ -18,7 +18,7 @@ describe("roomSocketOptions", () => {
     });
   });
 
-  it("targets the room host as a guest when one is set", () => {
+  it("targets the room host as a guest, asking for a private Room, when one is set", () => {
     const options = roomSocketOptions("abc123", {
       serverUrl: "http://localhost:3000",
       roomHost: "http://localhost:8787",
@@ -30,8 +30,19 @@ describe("roomSocketOptions", () => {
       room: "abc123",
       basePath: "ws/room/abc123",
       protocol: "ws",
-      query: { kind: "tictactoe", guest: "secret-1234567890abcdef" },
+      query: { kind: "tictactoe", guest: "secret-1234567890abcdef", visibility: "private" },
     });
+  });
+
+  it("asks the room host for a public Room when the guest opens one", () => {
+    const options = roomSocketOptions("abc123", {
+      serverUrl: "http://localhost:3000",
+      roomHost: "http://localhost:8787",
+      guestSecret: () => "secret-1234567890abcdef",
+      visibility: "public",
+    });
+
+    expect(options.query?.["visibility"]).toBe("public");
   });
 });
 
