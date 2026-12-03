@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// Multiplayer specs (tests/rooms) play guest Rooms against a local
+// rooms-worker. Both servers below are local-only: the worker runs in
+// wrangler's local runtime, and the static bundle for these specs is built
+// with VITE_ROOM_HOST pointing at it, never at the deployed worker.
+const ROOMS_WORKER_PORT = 8788;
+const ROOMS_SITE_PORT = 4174;
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
@@ -9,18 +16,45 @@ export default defineConfig({
   reporter: "html",
   testIsolation: true,
   use: {
-    baseURL: "http://localhost:4173/projects/",
     trace: "on-first-retry",
   },
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      testIgnore: "rooms/**",
+      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4173/projects/" },
+    },
+    {
+      name: "rooms",
+      testMatch: "rooms/**/*.spec.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: `http://localhost:${ROOMS_SITE_PORT}/projects/`,
+      },
     },
   ],
-  webServer: {
-    command: "bun --cwd=../static run serve",
-    url: "http://localhost:4173/projects/",
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: "bun --cwd=../static run serve",
+      url: "http://localhost:4173/projects/",
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `bun --cwd=../rooms-worker x wrangler dev --port ${ROOMS_WORKER_PORT} --var ALLOWED_ORIGINS:http://localhost:${ROOMS_SITE_PORT}`,
+      url: `http://localhost:${ROOMS_WORKER_PORT}/lobby?kind=royalty`,
+      // Without an allowed Origin the Lobby answers 403, which Playwright
+      // still counts as the server being up.
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    // A second preview of apps/static: Vite allows one per project unless
+    // its lock is bypassed.
+    {
+      command: `bun --cwd=../static x vite build --outDir dist-rooms && bun --cwd=../static x vite preview --outDir dist-rooms --port ${ROOMS_SITE_PORT} --strictPort --bypass-lock`,
+      env: { VITE_ROOM_HOST: `http://localhost:${ROOMS_WORKER_PORT}` },
+      url: `http://localhost:${ROOMS_SITE_PORT}/projects/`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+  ],
 });

@@ -29,7 +29,7 @@
       "dependsOn": ["^build"]
     },
     "test:e2e": {
-      "dependsOn": ["static#build"],
+      "dependsOn": ["static#build", "@projects/room-server#build", "@projects/room-protocol#build"],
       "cache": false,
       "outputs": ["playwright-report/**", "test-results/**"]
     },
