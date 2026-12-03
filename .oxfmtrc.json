@@ -36,6 +36,7 @@
   "sortTailwindcss": true,
   "ignorePatterns": [
     "**/routeTree.gen.ts",
+    "**/worker-configuration.d.ts",
     "turbo/generators/templates/**",
     ".agents/**",
     ".claude/skills/**",

@@ -3,12 +3,21 @@ import "./arktype-config";
 import { LOBBY_NAME } from "./lobby-object";
 import { isAllowedOrigin, parseAllowedOrigins } from "./origin";
 import { roomKindOf } from "./room-kinds";
-import type { Env } from "./room-object";
 import { LOBBY_PATH, LOBBY_QUICK_PATH, roomSlugOf } from "./routes";
 
 export { LobbyObject } from "./lobby-object";
 
 export { RoomObject } from "./room-object";
+
+// `env` vars are fixed for the life of an isolate, so the list is parsed on
+// the first request and reused.
+let cachedOrigins: ReadonlyArray<string> | undefined;
+
+function allowedOrigins(env: Env): ReadonlyArray<string> {
+  cachedOrigins ??= parseAllowedOrigins(env.ALLOWED_ORIGINS);
+
+  return cachedOrigins;
+}
 
 // Routes `/ws/room/:slug` to that Room's Durable Object, the same path the
 // Bun server serves, so a client only swaps the host to move between them.
@@ -28,7 +37,7 @@ export default {
     // request costs no DO request.
     const origin = request.headers.get("Origin");
 
-    if (origin === null || !isAllowedOrigin(origin, parseAllowedOrigins(env.ALLOWED_ORIGINS))) {
+    if (origin === null || !isAllowedOrigin(origin, allowedOrigins(env))) {
       return new Response("Forbidden origin", { status: 403 });
     }
 

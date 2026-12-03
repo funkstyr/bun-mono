@@ -4,7 +4,6 @@ import { delist, list, LISTING_TTL_MS, openListings, prune, quickMatch } from ".
 import type { Listing, OpenRoom } from "./lobby-directory";
 import { roomKindOf } from "./room-kinds";
 import type { WorkerRoomKind } from "./room-kinds";
-import type { Env } from "./room-object";
 import type { SeatFill } from "./room-session";
 
 // The one name every caller addresses the Lobby by.
