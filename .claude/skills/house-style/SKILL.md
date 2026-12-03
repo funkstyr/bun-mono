@@ -49,6 +49,10 @@ royalty/src/
 
 **Cohesion beats size.** A 629-line game engine with 30 small pure functions is fine; a 400-line component file that mixes 5 sub-components, 3 hooks, and 6 utils is not. The rule isn't line count — it's "if I rename this file, do all its contents move together?"
 
+**Enforced by oxlint.** `max-lines` (in `oxlint.config.ts`) warns on any file over 400 lines, not counting blank lines and comments. It's a warning, not an error: `bun lint` runs without `--deny-warnings`, so it flags a split candidate without failing `bun check`. Treat a new warning as "split it, or argue it's cohesive" — don't leave it standing.
+
+Exemptions live in one explicit `max-lines: "off"` override in `oxlint.config.ts`: test files by glob, plus named cohesive modules (`packages/royalty/src/engine.ts`, `packages/room-server/src/room-actor.ts`). To exempt another file, add its path to that list with a one-line comment saying why it's one concern. Don't use inline `oxlint-disable` comments for this rule — the list is the single place a reviewer checks.
+
 ## Style: blank-line groups
 
 Separate logical groups within a file with a single blank line. Read top-to-bottom, each chunk is a "paragraph":

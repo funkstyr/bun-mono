@@ -32,7 +32,7 @@
       "inputs": ["scripts/**"]
     },
     "test:e2e": {
-      "dependsOn": ["static#build"],
+      "dependsOn": ["static#build", "server#build", "web#build"],
       "cache": false,
       "outputs": ["playwright-report/**", "test-results/**"]
     },
