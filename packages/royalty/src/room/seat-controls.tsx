@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { Button } from "@projects/core-ui/button";
+import { ROYALTY_QUEUE_CAP } from "@projects/room-protocol/limits";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 type SeatControlsProps = {
@@ -10,30 +11,32 @@ type SeatControlsProps = {
   onStart: () => void;
 };
 
-// Where the viewer stands at the Table, and what they can do about it: take
-// a Seat (now in the lobby or between Games, else at the next deal), give it
-// back, or deal the first Game.
+// Where the viewer stands at the Table. Seated: playing, and can leave.
+// Queued: their place in line, and can leave it. Watching: take a free bot
+// Seat, join the queue when every Seat is taken, or just watch once the
+// queue is full.
+type Standing = "seated" | "queued" | "can_sit" | "can_queue" | "queue_full";
+
 export function SeatControls({
   table,
   onClaim,
   onRelease,
   onStart,
 }: SeatControlsProps): JSX.Element {
-  const seated = table.mySeat !== null;
-  const queued = table.queued === true;
-  const openSeats = table.seats.filter((s) => s.occupant.kind === "bot").length;
-  const canClaim = !seated && !queued && openSeats > (table.waiting ?? 0);
+  const standing = standingOf(table);
   const lobby = table.phase === "waiting";
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 text-sm">
-      <p className="text-muted-foreground">{statusLine(table, seated, queued, canClaim)}</p>
+      <p className="text-muted-foreground">{statusLine(table, standing)}</p>
 
-      {canClaim ? <Button onClick={onClaim}>Take a seat</Button> : null}
+      {standing === "can_sit" ? <Button onClick={onClaim}>Take a seat</Button> : null}
 
-      {seated || queued ? (
+      {standing === "can_queue" ? <Button onClick={onClaim}>Join queue</Button> : null}
+
+      {standing === "seated" || standing === "queued" ? (
         <Button variant="outline" onClick={onRelease}>
-          {queued ? "Cancel joining" : "Leave seat"}
+          {standing === "queued" ? "Leave queue" : "Leave seat"}
         </Button>
       ) : null}
 
@@ -42,27 +45,50 @@ export function SeatControls({
   );
 }
 
-function statusLine(
-  table: StateSnapshotPayload,
-  seated: boolean,
-  queued: boolean,
-  canClaim: boolean,
-): string {
-  if (seated) {
+function standingOf(table: StateSnapshotPayload): Standing {
+  if (table.mySeat !== null) {
+    return "seated";
+  }
+
+  if (table.queued === true) {
+    return "queued";
+  }
+
+  const waiting = table.waiting ?? 0;
+  const openSeats = table.seats.filter((s) => s.occupant.kind === "bot").length;
+
+  if (openSeats > waiting) {
+    return "can_sit";
+  }
+
+  return waiting >= ROYALTY_QUEUE_CAP ? "queue_full" : "can_queue";
+}
+
+function statusLine(table: StateSnapshotPayload, standing: Standing): string {
+  if (standing === "seated") {
     return table.phase === "waiting"
       ? `You're in Seat ${table.mySeat}. Deal when everyone's sitting.`
       : `You're playing Seat ${table.mySeat}.`;
   }
 
-  if (queued) {
-    return "You'll take a Seat when the next Game is dealt.";
+  if (standing === "queued") {
+    return queuedLine(table.queuePosition ?? null);
   }
 
-  if (canClaim) {
+  if (standing === "can_sit") {
     return table.phase === "playing"
       ? "Watching. Take a seat to join from the next Game."
       : "Watching. Take a seat to play.";
   }
 
-  return "Every Seat is taken: you're watching.";
+  return standing === "can_queue"
+    ? "Every Seat is taken. Join the queue to play when one frees up."
+    : "The queue is full, so you're watching.";
+}
+
+// A host too old to send a position still says the Player is queued.
+function queuedLine(position: number | null): string {
+  return position === null
+    ? "You're in the queue for a Seat."
+    : `You're #${position} in the queue for a Seat.`;
 }

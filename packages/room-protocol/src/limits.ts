@@ -8,3 +8,7 @@ export const MEMBERSHIP_CAP = 10;
 // the same numbers in its rate-limit toast copy.
 export const SEND_RATE_LIMIT_COUNT = 5;
 export const SEND_RATE_LIMIT_WINDOW_MS = 10_000;
+
+// Most Players a Royalty Room's queue holds: with 4 Seats, up to 12 people
+// take turns at one table. Past this, a claim is refused with `queue_full`.
+export const ROYALTY_QUEUE_CAP = 8;

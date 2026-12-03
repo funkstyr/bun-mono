@@ -16,6 +16,7 @@ export function royaltyTable(
 ): StateSnapshotPayload {
   const { game, occupancy, gameNumber } = state;
   const mySeat = viewerUserId === null ? null : findHumanSeat(occupancy, viewerUserId);
+  const queueIndex = viewerUserId === null ? -1 : state.queue.indexOf(viewerUserId);
 
   const seats = ALL_SEATS.map((seat) => ({
     seat,
@@ -36,8 +37,9 @@ export function royaltyTable(
     titles: game === null ? null : finalTitles(game),
     mySeat,
     myHand: game === null || mySeat === null ? null : copyCards(game.players[mySeat].hand),
-    queued: viewerUserId !== null && state.queue.includes(viewerUserId),
+    queued: queueIndex >= 0,
     waiting: state.queue.length,
+    queuePosition: queueIndex >= 0 ? queueIndex + 1 : null,
   };
 }
 
