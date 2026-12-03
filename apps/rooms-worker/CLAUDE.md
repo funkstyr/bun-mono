@@ -12,11 +12,11 @@ src/
 ├── routes.ts        # Pure: Room slug from a `/ws/room/:slug` path, the Lobby path
 ├── arktype-config.ts # Puts arktype in jitless mode; must stay worker.ts's first import
 ├── origin.ts        # Pure: ALLOWED_ORIGINS parsing + exact-match check (unit-tested)
-├── room-object.ts   # RoomObject Durable Object: sockets, SQLite event log, rehydrate on wake, lists public Rooms
+├── room-object.ts   # RoomObject Durable Object: sockets, SQLite event log, rehydrate on wake, keeps its Listing in step
 ├── lobby-object.ts  # LobbyObject Durable Object (one, named "lobby"): Listings in SQLite, RPC list/delist/open
 ├── lobby-directory.ts # Pure: the Lobby's rules — list, delist, open Rooms oldest first (unit-tested)
-├── room-session.ts  # Pure: guest identity, one reducer step, view/rejection envelopes (unit-tested)
-└── room-kinds.ts    # Room kinds this Worker hosts → their reducers
+├── room-session.ts  # Pure: guest identity, one reducer step, view/rejection envelopes, listing status (unit-tested)
+└── room-kinds.ts    # Room kinds this Worker hosts → their reducer and open-seat rule
 ```
 
 ## Allowed origins
@@ -25,7 +25,7 @@ src/
 
 ## Lobby
 
-A guest founding a Room may send `?visibility=public`; it is read only on that founding handshake and stored in `meta` (with the slug). A public Room is listed in the `LobbyObject` over RPC; a failed Lobby call is logged and never stops play. `GET /lobby?kind=tictactoe` returns `{ rooms: [{ slug, kind, waitingSince }] }`, oldest first, behind the same Origin check plus CORS for the asking origin. Domain terms (Visibility, Lobby, Listing) are in `apps/server/CONTEXT.md`.
+A guest founding a Room may send `?visibility=public`; it is read only on that founding handshake and stored in `meta` (with the slug). A public Room is listed in the `LobbyObject` over RPC only while it is waiting for a player: its creator is connected, no other guest is, and the kind's `hasOpenSeat` says the seat is free (`listingStatus` in `room-session.ts`; Spectators don't count). RoomObject recomputes this from `getWebSockets()` attachments on connect, on close/error and after every move, and calls `list` / `delist` only when it changes; the last status is stored in `meta` (`listing`) so a Room waking from hibernation doesn't repeat itself. A failed Lobby call is logged and never stops play. `GET /lobby?kind=tictactoe` returns `{ rooms: [{ slug, kind, waitingSince }] }`, oldest first, behind the same Origin check plus CORS for the asking origin. Domain terms (Visibility, Lobby, Listing) are in `apps/server/CONTEXT.md`.
 
 ## Identity
 
@@ -48,7 +48,7 @@ The browser sends `?guest=<secret>` (a UUID it keeps in localStorage) and `?kind
 
 - Durable events are written to SQLite **before** the in-memory state moves; the state is rebuilt from them in the constructor whenever the object wakes from hibernation.
 - Workspace packages are bundled from their `dist/`, so run `bun build:packages` before `dev`.
-- Adding a kind: register its reducer in `room-kinds.ts`. Royalty also needs its bot driver moved onto Durable Object alarms (`setTimeout` dies on hibernation).
+- Adding a kind: register its reducer and its `hasOpenSeat` rule in `room-kinds.ts`. Royalty also needs its bot driver moved onto Durable Object alarms (`setTimeout` dies on hibernation).
 - **arktype runs jitless here.** Workers forbid `new Function` during a request, and `@projects/room-protocol` builds kind schemas on first decode (inside a request), so JIT arktype throws `EvalError: Code generation from strings disallowed`. `arktype-config.ts` must be imported before anything that loads arktype. Unit tests run in Node and can't catch this: check Room changes against `wrangler dev`, which runs the real runtime.
 - **Startup CPU is capped by Cloudflare** (deploy error `10021`). Startup is ~40ms locally, which is arktype's own fixed cost; `@projects/room-protocol` builds its kind schemas lazily so they add nothing. Measure with `bunx wrangler check startup` before adding module-level work. The deploy workflow retries `10021` up to 3 times because Cloudflare's check is noisy.
 - Only the pure modules (`room-session.ts`, `origin.ts`, `lobby-directory.ts`) have unit tests. `room-object.ts` and `lobby-object.ts` were checked by hand against `wrangler dev`; `@cloudflare/vitest-pool-workers` is the route to automate that.
