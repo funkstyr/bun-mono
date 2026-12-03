@@ -1,7 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { webStack, WEB_URL } from "./web-stack";
+
 // Multiplayer specs (tests/rooms) play guest Rooms against a local
-// rooms-worker. Both servers below are local-only: the worker runs in
+// rooms-worker. Both servers for them are local-only: the worker runs in
 // wrangler's local runtime, and the static bundle for these specs is built
 // with VITE_ROOM_HOST pointing at it, never at the deployed worker.
 const ROOMS_WORKER_PORT = 8788;
@@ -16,13 +18,14 @@ export default defineConfig({
   reporter: "html",
   testIsolation: true,
   use: {
+    baseURL: "http://localhost:4173/projects/",
     trace: "on-first-retry",
   },
   projects: [
     {
       name: "chromium",
       testIgnore: "rooms/**",
-      use: { ...devices["Desktop Chrome"], baseURL: "http://localhost:4173/projects/" },
+      use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "rooms",
@@ -31,6 +34,11 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         baseURL: `http://localhost:${ROOMS_SITE_PORT}/projects/`,
       },
+    },
+    {
+      name: "web",
+      testDir: "./web-tests",
+      use: { ...devices["Desktop Chrome"], baseURL: WEB_URL },
     },
   ],
   webServer: [
@@ -56,5 +64,6 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
     },
+    ...webStack,
   ],
 });

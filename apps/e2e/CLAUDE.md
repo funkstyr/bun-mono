@@ -1,6 +1,10 @@
 # apps/e2e
 
-Playwright end-to-end suite. Targets the **`apps/static` preview server** (port 4173, base path `/projects/`); the `rooms` project plays guest Rooms against a local rooms-worker.
+Playwright end-to-end suite, three projects:
+
+- **`chromium`** — `tests/` except `tests/rooms`, against the **`apps/static` preview server** (port 4173, base path `/projects/`).
+- **`rooms`** — `tests/rooms/`, guest Rooms against a local rooms-worker (`wrangler dev` on 8788) and a second static build pointed at it (port 4174).
+- **`web`** — `web-tests/`, the signed-in app: `apps/server` (port 3100) + `apps/web` in `vite dev` (port 3101) against a throwaway SQLite file. Set up in `web-stack.ts`.
 
 ## Layout
 
@@ -11,6 +15,12 @@ tests/
 ├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts; guests.ts helpers
 ├── tic-tac-toe/    # happy-path.spec.ts
 └── workout-timer/  # happy-path.spec.ts
+web-tests/
+├── users.ts        # newUser (unique per call), open (waits for hydration), signUp, signIn
+├── auth.spec.ts    # sign up → sign out → sign in
+├── account.spec.ts # display name, password, revoke another session
+└── chat.spec.ts    # two signed-in users chat in a Room
+web-stack.ts        # webServer entries + env for the `web` project
 ```
 
 Specs find controls by role and name ("Create set", "Active Seconds", `radio` "Easy", the `listbox` "Your hand"): when a control is renamed for the ui-sdk agent bridge, update the spec in the same change.
@@ -25,9 +35,13 @@ Specs find controls by role and name ("Create set", "Active Seconds", `radio` "E
 
 ## Gotchas
 
-- `playwright.config.ts` starts the static app via `bun --cwd=../static run serve`; CI requires a built `static` bundle (`turbo` enforces `static#build` as a `test:e2e` dependency).
-- baseURL is `http://localhost:4173/projects/` — relative paths in specs are resolved against it.
-- Two projects, both Chromium. `chromium` runs everything except `tests/rooms` against the static preview on :4173. `rooms` runs `tests/rooms` against a second static build (`apps/static/dist-rooms`, gitignored) on :4174, built with `VITE_ROOM_HOST=http://localhost:8788`, and `wrangler dev` on :8788 with `ALLOWED_ORIGINS` set to that site. Both servers are local: nothing reaches the deployed worker or its Lobby. Run one project with `bunx playwright test --project=rooms`.
+- `playwright.config.ts` starts the static app via `bun --cwd=../static run serve`; CI requires a built `static` bundle, and `web` needs the server's and web app's workspace packages built (`turbo` makes `static#build`, `server#build`, `web#build`, and the room-server/room-protocol builds the worker bundles, `test:e2e` dependencies).
+- baseURL is `http://localhost:4173/projects/` (`chromium`), `http://localhost:4174/projects/` (`rooms`) or `http://localhost:3101` (`web`) — relative paths in specs are resolved against it.
+- `web` deletes and re-migrates `apps/e2e/tmp/web-e2e.db` (gitignored) on every run via `@projects/db`'s `db:migrate`, with a fresh random `BETTER_AUTH_SECRET`. Every var in `@projects/env/server` is set in `web-stack.ts` (dotenv never overrides a set var), so a developer's `apps/server/.env` can't redirect it. Its servers are never reused: stop anything on 3100/3101 first.
+- `web` specs make a new user per test (`newUser`) and use extra `browser.newContext()`s for second devices or second users.
+- After a full page load in `web`, go through `open(page, path)`: SSR paints controls before React hydrates them, and an early fill or click is lost.
+- Every project's servers start for any run (Playwright's `webServer` is global); `--project chromium` still boots the `rooms` and `web` servers.
+- `rooms` runs against a second static build (`apps/static/dist-rooms`, gitignored) on :4174, built with `VITE_ROOM_HOST=http://localhost:8788`, and `wrangler dev` on :8788 with `ALLOWED_ORIGINS` set to that site. Both servers are local: nothing reaches the deployed worker or its Lobby. Run one project with `bunx playwright test --project=rooms`.
 - The second static preview passes `--bypass-lock`: Vite 8 allows one `vite preview` per project otherwise.
 - Each `rooms` spec uses a fresh slug (`newRoomSlug()`) and one browser context per guest (each its own guest secret). `playUntilGameEnds` plays seated guests' turns (pass when allowed, else lead the first card) until "Next Game starting…".
 - Tests run **fully in parallel** locally; CI uses 1 worker with 2 retries.

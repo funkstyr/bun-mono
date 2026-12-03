@@ -30,6 +30,8 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
 
    This is the same command CI runs ([ADR-0001](docs/adr/0001-ci-cd-quality-gates.md)). `bun fix` applies the mechanical lint and format fixes.
 
+   `git push` also runs a fast pre-push check (lefthook): type checks and tests (`check-types`, `test`, `test:bun`) for the packages changed since `origin/main` and the packages that depend on them, via `turbo --affected`. Turbo's cache keeps a one-package change to a few seconds. To skip it for one push, run `LEFTHOOK_EXCLUDE=affected git push`. `LEFTHOOK=0` skips every git hook.
+
 5. **Open a PR** using the template. Link the issue with `Closes #N`. The `CI / check` job must be green before merge; PRs are squash-merged.
 
 ## Dependency advisories
@@ -49,7 +51,13 @@ An entry without a reason fails the check. Remove the entry once the fix lands.
 
 ## Commit messages
 
-[Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `test:`, `refactor:`, `chore:`, `docs:`. The PR title becomes the squash commit, so it should follow the same format.
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope)?: subject`, e.g. `feat(royalty): join the queue behind a full table`.
+
+- **Types:** `feat`, `fix`, `chore`, `refactor`, `test`, `ci`, `docs`, `perf`, `build`, `revert`.
+- **Scope** (optional): lowercase kebab-case, usually a workspace or domain area (`rooms`, `royalty`, `rooms-worker`).
+- **Breaking change:** `!` before the colon (`refactor(royalty)!: …`).
+
+PRs are squash-merged, so the PR title becomes the commit on `main`. The `PR title` workflow ([`scripts/check-pr-title.ts`](scripts/check-pr-title.ts)) fails any PR whose title doesn't match. Edit the title and the check re-runs.
 
 ## Code style
 
