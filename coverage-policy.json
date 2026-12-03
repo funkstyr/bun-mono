@@ -22,6 +22,10 @@
       "reason": "Worker and Durable Object shell: tested in workerd (test/*.runtime.test.ts), which v8 coverage can't see"
     },
     {
+      "pattern": "packages/api/src/routers/room.ts",
+      "reason": "oRPC handlers over the real DB and Room registry: covered by apps/server's bun:test integration suite (test-bun/), which v8 coverage can't see"
+    },
+    {
       "pattern": "**/*.css",
       "reason": "stylesheet, not code"
     }
