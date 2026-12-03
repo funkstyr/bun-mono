@@ -11,7 +11,14 @@
   // One SQLite-backed Durable Object per Room, addressed by slug. SQLite
   // classes are what the Workers Free plan allows.
   "durable_objects": {
-    "bindings": [{ "name": "ROOM", "class_name": "RoomObject" }],
+    "bindings": [
+      { "name": "ROOM", "class_name": "RoomObject" },
+      // The Lobby: one object (addressed by a fixed name) listing public Rooms.
+      { "name": "LOBBY", "class_name": "LobbyObject" },
+    ],
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RoomObject"] },
+    { "tag": "v2", "new_sqlite_classes": ["LobbyObject"] },
+  ],
 }

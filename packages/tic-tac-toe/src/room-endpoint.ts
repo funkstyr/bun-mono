@@ -6,10 +6,15 @@ export type RoomSocketOptions = {
   query?: Record<string, string>;
 };
 
+export type RoomVisibility = "public" | "private";
+
 export type RoomEndpointConfig = {
   serverUrl: string;
   roomHost: string | undefined;
   guestSecret: () => string;
+  // Asked for when the Room is opened; the rooms-worker honours it only on
+  // the handshake that founds the Room. Absent means private.
+  visibility?: RoomVisibility;
 };
 
 // Where a tic-tac-toe Room's socket goes. Both hosts serve `/ws/room/:slug`:
@@ -29,7 +34,13 @@ export function roomSocketOptions(slug: string, config: RoomEndpointConfig): Roo
     return options;
   }
 
-  return { ...options, query: { kind: "tictactoe", guest: config.guestSecret() } };
+  const query = {
+    kind: "tictactoe",
+    guest: config.guestSecret(),
+    visibility: config.visibility ?? "private",
+  };
+
+  return { ...options, query };
 }
 
 const GUEST_SECRET_KEY = "projects.room-guest-secret";

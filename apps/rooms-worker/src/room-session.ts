@@ -110,3 +110,11 @@ export function viewEnvelope<TState>(
     durable: false,
   };
 }
+
+export type Visibility = "public" | "private";
+
+// A Room is public only when its founder asked for it. Anything else, and
+// every Room founded before Visibility existed, is private: never listed.
+export function visibilityOf(value: string | null | undefined): Visibility {
+  return value === "public" ? "public" : "private";
+}

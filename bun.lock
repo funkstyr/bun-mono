@@ -97,6 +97,7 @@
         "@projects/tic-tac-toe": "workspace:*",
         "@projects/workout-timer": "workspace:*",
         "@tailwindcss/vite": "^4.3.5",
+        "@tanstack/react-query": "^5.108.4",
         "@tanstack/react-router": "^1.170.46",
         "@tanstack/router-plugin": "^1.170.0",
         "arktype": "catalog:",
