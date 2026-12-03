@@ -61,6 +61,8 @@
     "check-types": "turbo check-types",
     "test": "turbo test test:bun",
     "test:bun": "bun test ./scripts",
+    "coverage": "turbo run coverage --output-logs=errors-only && bun scripts/coverage.ts",
+    "coverage:update": "turbo run coverage --output-logs=errors-only && bun scripts/coverage.ts --update",
     "e2e": "turbo test:e2e --filter=e2e",
     "lint": "turbo run oxlint --output-logs=errors-only",
     "oxlint": "oxlint",

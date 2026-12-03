@@ -21,7 +21,8 @@
     "dev": "tsdown --watch",
     "build": "tsdown",
     "check-types": "tsc --build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@projects/core-ui": "workspace:*",
@@ -34,6 +35,7 @@
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "jsdom": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

@@ -17,6 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Full history, so the coverage floor can diff against the PR base.
+          fetch-depth: 0
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -73,8 +76,60 @@ jobs:
       - name: Test
         run: bun run test
 
+      # Vitest v8 coverage per workspace. Fails when a package drops below
+      # coverage-baseline.json, or a source file the PR changes is under the
+      # line floor in coverage-policy.json. The markdown report is written
+      # before the exit code, so it's uploaded (and posted) on failure too.
+      - name: Coverage
+        env:
+          COVERAGE_BASE: origin/${{ github.base_ref || 'main' }}
+          COVERAGE_REPORT: coverage-report.md
+        run: bun run coverage
+
+      - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-report
+          path: coverage-report.md
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: React Doctor
         run: bun run doctor
+
+  # Posts the coverage report as one PR comment, updated in place on every
+  # push. Runs no PR code: it only downloads the report `check` wrote, so the
+  # write token never meets untrusted code. Fork PRs get a read-only token,
+  # so they're skipped.
+  coverage-comment:
+    needs: check
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      # Absent when `check` failed before the Coverage step.
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        continue-on-error: true
+        with:
+          name: coverage-report
+
+      - name: Post or update the coverage comment
+        if: ${{ hashFiles('coverage-report.md') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- coverage-report -->"))) | .id' \
+            | head -n 1)
+
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@coverage-report.md > /dev/null
+          else
+            gh api --method POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@coverage-report.md > /dev/null
+          fi
 
   e2e:
     needs: check

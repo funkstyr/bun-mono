@@ -13,6 +13,27 @@ const browserSetupFile = fileURLToPath(new URL("./vitest-setup-browser.ts", impo
 const testTimeout = process.env.CI ? 20_000 : 5000;
 
 /**
+ * v8 coverage for `vitest run --coverage` (each workspace's `coverage`
+ * script). Every source file counts, tested or not, so an untested new file
+ * lowers the number. `json-summary` feeds the ratchet in scripts/coverage.ts.
+ *
+ * @type {TestConfig["coverage"]}
+ */
+const coverage = {
+  provider: "v8",
+  reporter: ["text-summary", "json-summary"],
+  include: ["src/**/*.{ts,tsx}"],
+  exclude: [
+    "**/*.test.{ts,tsx}",
+    "**/*.spec.{ts,tsx}",
+    "**/__tests__/**",
+    "**/_test-utils.ts",
+    "**/*.d.ts",
+    "**/*.gen.ts",
+  ],
+};
+
+/**
  * @param {TestConfig} [overrides]
  * @returns {ViteUserConfig}
  */
@@ -20,6 +41,7 @@ export function nodePreset(overrides = {}) {
   return defineConfig({
     test: {
       environment: "node",
+      coverage,
       testTimeout,
       ...overrides,
     },
@@ -35,6 +57,7 @@ export function browserPreset(overrides = {}) {
     test: {
       environment: "jsdom",
       setupFiles: [browserSetupFile],
+      coverage,
       testTimeout,
       ...overrides,
     },

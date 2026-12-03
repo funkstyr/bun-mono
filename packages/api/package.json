@@ -21,7 +21,8 @@
     "dev": "tsdown --watch",
     "build": "tsdown",
     "check-types": "tsc --build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@opentelemetry/api": "catalog:",

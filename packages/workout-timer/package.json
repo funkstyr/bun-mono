@@ -62,6 +62,7 @@
     "build": "tsdown",
     "check-types": "tsc --build",
     "test": "vitest run",
+    "coverage": "vitest run --coverage",
     "proto:db": "bun run prototype-tanstack-db/cli.ts"
   },
   "dependencies": {
@@ -79,6 +80,7 @@
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "jsdom": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",

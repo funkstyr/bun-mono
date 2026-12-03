@@ -43,6 +43,7 @@ lerna-debug.log*
 
 # Testing
 coverage
+coverage-report.md
 .nyc_output
 playwright-report
 test-results

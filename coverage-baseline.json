@@ -1,0 +1,56 @@
+{
+  "@projects/api": {
+    "lines": 19.07,
+    "branches": 31.57,
+    "functions": 12.5,
+    "statements": 19.23
+  },
+  "@projects/idle-rpg": {
+    "lines": 96,
+    "branches": 89.95,
+    "functions": 95.34,
+    "statements": 96.26
+  },
+  "@projects/room-protocol": {
+    "lines": 100,
+    "branches": 100,
+    "functions": 100,
+    "statements": 100
+  },
+  "@projects/room-server": {
+    "lines": 91.11,
+    "branches": 86.58,
+    "functions": 90.43,
+    "statements": 91.14
+  },
+  "@projects/royalty": {
+    "lines": 76.2,
+    "branches": 69.2,
+    "functions": 74.08,
+    "statements": 76.37
+  },
+  "@projects/tic-tac-toe": {
+    "lines": 90.25,
+    "branches": 83.91,
+    "functions": 97.33,
+    "statements": 90.78
+  },
+  "@projects/workout-timer": {
+    "lines": 76.08,
+    "branches": 56.45,
+    "functions": 75.17,
+    "statements": 75.2
+  },
+  "rooms-worker": {
+    "lines": 17.87,
+    "branches": 22.56,
+    "functions": 31.19,
+    "statements": 19.26
+  },
+  "web": {
+    "lines": 39.96,
+    "branches": 27.02,
+    "functions": 44.39,
+    "statements": 41.35
+  }
+}
