@@ -1,15 +1,8 @@
 {
-  "extends": "@projects/config/tsconfig.base.json",
-  "include": ["src/**/*.ts"],
-  "exclude": ["dist", "node_modules", "**/*.test.ts", "**/_*.ts"],
+  // isolatedDeclarations off: the public surface is inferred from schema or
+  // framework builders (house-style: "Schema builders and isolatedDeclarations").
+  "extends": "@projects/config/tsconfig.lib.json",
   "compilerOptions": {
-    "composite": true,
-    "declaration": true,
-    "declarationMap": true,
-    "isolatedDeclarations": false,
-    "emitDeclarationOnly": true,
-    "rootDir": "./src",
-    "outDir": "./dist",
-    "tsBuildInfoFile": "./dist/.tsbuildinfo"
+    "isolatedDeclarations": false
   }
 }
