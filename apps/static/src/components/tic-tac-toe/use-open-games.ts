@@ -19,6 +19,11 @@ export type OpenGames = {
   fetchedAt: number;
 };
 
+// Every read of one host's Lobby, so a Quick match can mark them stale.
+export function lobbyQueryKey(roomHost: string): ReadonlyArray<string> {
+  return ["lobby", roomHost];
+}
+
 async function readLobby(roomHost: string, signal: AbortSignal): Promise<ReadonlyArray<OpenGame>> {
   const response = await fetch(new URL("/lobby?kind=tictactoe", roomHost), { signal });
 
@@ -39,7 +44,7 @@ async function readLobby(roomHost: string, signal: AbortSignal): Promise<Readonl
 // rooms-worker's Lobby every few seconds while this tab is visible.
 export function useOpenGames(roomHost: string): OpenGames {
   const query = useQuery({
-    queryKey: ["lobby", roomHost, "tictactoe"],
+    queryKey: [...lobbyQueryKey(roomHost), "tictactoe"],
     queryFn: ({ signal }) => readLobby(roomHost, signal),
     refetchInterval: POLL_MS,
   });

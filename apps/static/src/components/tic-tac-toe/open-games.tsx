@@ -1,10 +1,12 @@
 import { useMemo } from "react";
 import { Link } from "@tanstack/react-router";
 
+import { Button } from "@projects/core-ui/button";
 import { buttonVariants } from "@projects/core-ui/button-variants";
 
 import { useOpenGames } from "./use-open-games";
 import type { OpenGame } from "./use-open-games";
+import type { QuickMatch } from "./use-quick-match";
 
 // "just now" / "2 min" — how long a Room has waited for an opponent.
 function waitedFor(since: number, now: number): string {
@@ -15,7 +17,9 @@ function waitedFor(since: number, now: number): string {
 
 // Public Rooms in the Lobby. Joining one is opening its page: the first
 // guest to move on O's turn plays O.
-export function OpenGames({ roomHost }: { roomHost: string }): React.ReactElement {
+type OpenGamesProps = { roomHost: string; quickMatch: QuickMatch };
+
+export function OpenGames({ roomHost, quickMatch }: OpenGamesProps): React.ReactElement {
   const { status, rooms, fetchedAt } = useOpenGames(roomHost);
 
   return (
@@ -29,9 +33,16 @@ export function OpenGames({ roomHost }: { roomHost: string }): React.ReactElemen
       )}
 
       {status === "ready" && rooms.length === 0 && (
-        <p className="text-muted-foreground text-sm">
-          No one is waiting right now. Open a public Room and it shows up here.
-        </p>
+        <div className="flex flex-col items-start gap-2 rounded-md border border-dashed p-4">
+          <p className="text-muted-foreground text-sm">
+            No one is waiting right now. Quick match opens a public Room, and the next player
+            looking joins you.
+          </p>
+
+          <Button size="sm" disabled={quickMatch.isPending} onClick={quickMatch.start}>
+            Quick match
+          </Button>
+        </div>
       )}
 
       {rooms.length > 0 && (
