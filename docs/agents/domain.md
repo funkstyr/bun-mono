@@ -7,7 +7,7 @@ This repo is **multi-context**: a `CONTEXT-MAP.md` at the root lists the context
 ## Before exploring, read these
 
 - **`CONTEXT-MAP.md`** at the repo root — lists the contexts.
-- The relevant **per-context `CONTEXT.md`** for the area you're touching (currently `packages/royalty/CONTEXT.md` for the card game, `apps/server/CONTEXT.md` for the forward-looking Room primitive).
+- The relevant **per-context `CONTEXT.md`** for the area you're touching (currently `packages/royalty/CONTEXT.md` for the card game, `packages/idle-rpg/CONTEXT.md` for the idle game, and `apps/server/CONTEXT.md` for the realtime Room primitive, which also covers `apps/rooms-worker`).
 - **`docs/adr/`** at the root — system-wide architectural decisions.
 - Any context-scoped `<context>/docs/adr/` directory (none yet, but the convention is supported).
 
@@ -21,8 +21,10 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 ├── docs/adr/                       ← system-wide decisions
 ├── apps/
 │   └── server/
-│       └── CONTEXT.md              ← realtime rooms (iteration 2)
+│       └── CONTEXT.md              ← realtime Rooms
 └── packages/
+    ├── idle-rpg/
+    │   └── CONTEXT.md              ← idle game
     └── royalty/
         └── CONTEXT.md              ← card game
 ```

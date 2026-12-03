@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: accepted; partially superseded by ADR-0010
 ---
 
 # Room primitive: server-authoritative, hono-hosted, with a per-kind reducer
+
+> **Partially superseded by [ADR-0010](./0010-guest-rooms-on-cloudflare-durable-objects.md).** Signed-out guests now play `tictactoe` and `royalty` Rooms on Cloudflare Workers + Durable Objects (`apps/rooms-worker`), the option rejected below. Everything here still holds for signed-in Rooms on the Bun server.
 
 We introduce a generic realtime **Room** primitive — built first for a chat feature (iteration 2) and reused for Royalty multiplayer (iteration 3) — as a server-authoritative actor that lives in `apps/server` (hono on Bun) and stores its state in the existing SQLite database. Clients submit **intents**, the server validates them and emits **events**, and each Room kind plugs in a small reducer that owns its domain-specific validation, state mutation, and payload redaction. The PartyKit standalone runtime is _not_ used; we keep only `partysocket` on the client for its reconnect/queue ergonomics. See `CONTEXT.md` § "Multiplayer & rooms" for the domain language and locked rules.
 
