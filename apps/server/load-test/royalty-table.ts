@@ -20,6 +20,9 @@ type TablePlayer = { socket: RoyaltySocket; strategy: Strategy };
 // Set when one player's loop fails, so the others stop before the Room is left.
 type Stop = { stopped: boolean };
 
+// The failure that stopped a table, kept apart from the stopped players' errors.
+type TableFailure = { cause: Error | null };
+
 // What leaving a table needs from a socket.
 export type LeavingSocket = Pick<RoyaltySocket, "latest" | "sendUntil" | "leave">;
 
@@ -105,26 +108,26 @@ export async function playTogether(
   interrupt: () => void,
 ): Promise<void> {
   const stop: Stop = { stopped: false };
+  // The failure that stopped the table; the stopped players' own errors
+  // ("table stopped") would hide it.
+  const failure: TableFailure = { cause: null };
 
-  const results = await Promise.allSettled(
+  await Promise.allSettled(
     loops.map(async (loop) => {
       try {
         await loop(stop);
       } catch (error) {
         if (!stop.stopped) {
+          failure.cause = error instanceof Error ? error : new Error(String(error));
           stop.stopped = true;
           interrupt();
         }
-
-        throw error;
       }
     }),
   );
 
-  const failed = results.find((result) => result.status === "rejected");
-
-  if (failed !== undefined) {
-    throw failed.reason instanceof Error ? failed.reason : new Error(String(failed.reason));
+  if (failure.cause !== null) {
+    throw failure.cause;
   }
 }
 

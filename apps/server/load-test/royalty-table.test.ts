@@ -108,6 +108,24 @@ describe("playTogether", () => {
     expect(finished).toEqual(["waiting", "waiting"]);
   });
 
+  it("reports the error that stopped the table, not a stopped player's", async () => {
+    // Real players woken by interrupt() fail too; the first of them is listed first.
+    const interrupts: Array<() => void> = [];
+
+    const interrupted = () =>
+      new Promise<void>((_, reject) => {
+        interrupts.push(() => reject(new Error("table stopped")));
+      });
+
+    await expect(
+      playTogether([interrupted, failing, interrupted], () => {
+        for (const wake of interrupts) {
+          wake();
+        }
+      }),
+    ).rejects.toThrow("boom");
+  });
+
   it("resolves when every loop ends on its own", async () => {
     await expect(playTogether([async () => {}, async () => {}], () => {})).resolves.toBeUndefined();
   });

@@ -1,4 +1,4 @@
-// Load generator for tic-tac-toe Rooms: `bun load --help` (from the repo root).
+// Load generator for tic-tac-toe or Royalty Rooms: `bun load --help` (from the repo root).
 import { seededRng } from "./choices";
 import { signUp } from "./http";
 import { parseOptions } from "./options";
