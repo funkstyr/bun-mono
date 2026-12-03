@@ -14,7 +14,7 @@ test-bun/               # bun:test WS/room integration (run via `test:bun`)
 load-test/              # Load generator: simulated tic-tac-toe or Royalty players (`bun load` from the root)
 ```
 
-The room WebSocket endpoint is mounted at `WS /ws/room/:slug`; lifecycle is delegated to `@projects/room-server/ws-upgrade`. The default export is `{ fetch, websocket }` — the contract `Bun.serve` expects when serving Hono + Bun WebSockets.
+The room WebSocket endpoint is mounted at `WS /ws/room/:slug`; lifecycle is delegated to `@projects/room-server/ws-upgrade`. Before any auth or Room lookup, the route refuses (403) a handshake whose `Origin` isn't `CORS_ORIGIN`'s origin (`cors()` doesn't cover WS upgrades, and the upgrade authenticates by cookie). Non-browser clients (tests, `bun load`) must send that `Origin` header. The default export is `{ fetch, websocket }` — the contract `Bun.serve` expects when serving Hono + Bun WebSockets.
 
 ## Commands
 

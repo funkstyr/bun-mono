@@ -56,6 +56,10 @@
       "types": "./dist/ttl.d.ts",
       "import": "./dist/ttl.js"
     },
+    "./origin": {
+      "types": "./dist/origin.d.ts",
+      "import": "./dist/origin.js"
+    },
     "./ws-upgrade": {
       "types": "./dist/ws-upgrade.d.ts",
       "import": "./dist/ws-upgrade.js"

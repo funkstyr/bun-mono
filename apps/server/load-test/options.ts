@@ -90,7 +90,7 @@ Royalty: each table is 1-4 signed-up players in one Room; bots fill the rest.
                          stress:    50 tables, 4 people, 50ms think, 60s
                          realistic: 10 tables, 1-3 people, 4s think, 300s
   --url <url>          Server base URL                     (http://localhost:3000)
-  --origin <url>       Origin header for sign-up           (http://localhost:3001)
+  --origin <url>       Origin header for sign-up, sockets  (http://localhost:3001)
   --tables <n>         Concurrent tables                   (10)
   --duration <s>       How long to run, in seconds         (60)
   --ramp <s>           Spread table starts over this long  (5)

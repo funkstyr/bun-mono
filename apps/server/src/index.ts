@@ -24,6 +24,7 @@ import { createContext } from "@projects/api/context";
 import { appRouter } from "@projects/api/routers/index";
 import { auth } from "@projects/auth";
 import { env } from "@projects/env/server";
+import { isAllowedOrigin } from "@projects/room-server/origin";
 import {
   iterateActors,
   observeActiveRooms,
@@ -162,8 +163,21 @@ app.post("/ai", async (c) => {
   return result.toUIMessageStreamResponse();
 });
 
+// `cors()` doesn't cover a WebSocket handshake, and the upgrade authenticates
+// by cookie, so a page on another origin (even a sibling subdomain the cookie
+// reaches) could open a Room as the signed-in User. Browsers always send
+// `Origin` and pages can't forge it: refuse anything but the web app's.
+const roomOrigins = [new URL(env.CORS_ORIGIN).origin];
+
 app.get(
   "/ws/room/:slug",
+  async (c, next) => {
+    if (!isAllowedOrigin(c.req.header("Origin") ?? null, roomOrigins)) {
+      return c.text("Forbidden origin", 403);
+    }
+
+    return next();
+  },
   upgradeWebSocket(async (c) => {
     const slug = c.req.param("slug") ?? "";
     const result = await authoriseRoomUpgrade(c.req.raw, slug);

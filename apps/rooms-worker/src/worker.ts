@@ -1,7 +1,8 @@
 import "./arktype-config";
 
+import { isAllowedOrigin, parseAllowedOrigins } from "@projects/room-server/origin";
+
 import { LOBBY_NAME } from "./lobby-object";
-import { isAllowedOrigin, parseAllowedOrigins } from "./origin";
 import { roomKindOf } from "./room-kinds";
 import type { Env } from "./room-object";
 import { LOBBY_PATH, LOBBY_QUICK_PATH, roomSlugOf } from "./routes";

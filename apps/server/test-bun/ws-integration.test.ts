@@ -41,7 +41,9 @@ process.env["BETTER_AUTH_SECRET"] = "test-secret-32-chars-long-1234567";
 
 process.env["BETTER_AUTH_URL"] = `http://localhost:${TEST_PORT}`;
 
-process.env["CORS_ORIGIN"] = `http://localhost:${TEST_PORT}`;
+const ALLOWED_ORIGIN = `http://localhost:${TEST_PORT}`;
+
+process.env["CORS_ORIGIN"] = ALLOWED_ORIGIN;
 
 process.env["NODE_ENV"] = "test";
 
@@ -145,7 +147,12 @@ function openWs(slug: string, cookie: string | null): Promise<Buffered> {
     const url = `ws://localhost:${TEST_PORT}/ws/room/${slug}`;
 
     // Bun's WebSocket accepts a 2nd-arg `headers` option (not in browser spec).
-    const ws = cookie ? new WebSocket(url, { headers: { Cookie: cookie } }) : new WebSocket(url);
+    // A browser always sends `Origin`; the route refuses a handshake without one.
+    const headers = cookie
+      ? { Origin: ALLOWED_ORIGIN, Cookie: cookie }
+      : { Origin: ALLOWED_ORIGIN };
+
+    const ws = new WebSocket(url, { headers });
 
     // Attach the message listener BEFORE `open` resolves so we don't miss the
     // first snapshot frame between the handshake and the listener.
@@ -207,6 +214,58 @@ const chatMessageSent = type({ payload: { text: "string" }, from: "string" });
 const roomSnapshot = type({ payload: { yourRole: "string", yourUserId: "string | null" } });
 
 const intentRejected = type({ payload: { intentId: "string" } });
+
+// A raw handshake request, so the test sees the HTTP status a refused upgrade
+// returns (a `WebSocket` only reports a generic error).
+function upgradeRequest(slug: string, headers: Record<string, string>): Promise<Response> {
+  return fetch(`http://localhost:${TEST_PORT}/ws/room/${slug}`, {
+    headers: {
+      Connection: "Upgrade",
+      Upgrade: "websocket",
+      "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+      "Sec-WebSocket-Version": "13",
+      ...headers,
+    },
+  });
+}
+
+describe("ws integration — Origin check", () => {
+  it("refuses a signed-in upgrade from another site with 403", async () => {
+    const o = await signup("olive");
+    const slug = await createRoom(o.cookie);
+
+    const res = await upgradeRequest(slug, { Cookie: o.cookie, Origin: "https://evil.example" });
+
+    expect(res.status).toBe(403);
+  });
+
+  it("refuses an upgrade with no Origin header with 403", async () => {
+    const p = await signup("pat");
+    const slug = await createRoom(p.cookie);
+
+    const res = await upgradeRequest(slug, { Cookie: p.cookie });
+
+    expect(res.status).toBe(403);
+  });
+
+  it("refuses a foreign Origin before looking up the Room", async () => {
+    const res = await upgradeRequest("no-such-room", { Origin: "https://evil.example" });
+
+    expect(res.status).toBe(403);
+  });
+
+  it("accepts an upgrade from the configured web origin", async () => {
+    const q = await signup("quinn");
+    const slug = await createRoom(q.cookie);
+
+    const buf = await openWs(slug, q.cookie);
+
+    const snap = roomSnapshot.assert(await nextMessage(buf, "room.snapshot"));
+
+    expect(snap.payload.yourUserId).toBe(q.userId);
+    buf.ws.close();
+  });
+});
 
 describe("ws integration", () => {
   it("two members exchange a chat message", async () => {

@@ -32,6 +32,7 @@ src/
 ├── send-rate-limit.ts         # Per-Member rolling send budget
 ├── ttl.ts                     # 24h disconnect TTL + sweeper
 ├── slug.ts                    # Opaque 10-char Room slugs
+├── origin.ts                  # Pure: allowed-origin list parsing + exact-match WS handshake check (Bun server and rooms-worker)
 ├── types.ts                   # RoomServerDb, RoomReducer, Connection, etc.
 └── _test-utils.ts, _room-actor-test-utils.ts,
     _metrics-test-utils.ts,
@@ -42,7 +43,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 ## Subpath exports
 
-`./types`, `./slug`, `./chat-reducer`, `./tictactoe-reducer`, `./royalty-reducer`, `./royalty-archive`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-actor-persistence`, `./room-registry`, `./ttl`, `./ws-upgrade`.
+`./types`, `./slug`, `./chat-reducer`, `./tictactoe-reducer`, `./royalty-reducer`, `./royalty-archive`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-actor-persistence`, `./room-registry`, `./ttl`, `./origin`, `./ws-upgrade`.
 
 ## Commands
 
