@@ -15,6 +15,11 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Downloads main's bundle sizes from its latest CI run.
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -38,7 +43,10 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .turbo
-          key: turbo-${{ runner.os }}-${{ hashFiles('bun.lock', 'turbo.json') }}
+          # One key per commit, so every run saves its cache; restore-keys picks
+          # the newest one (this branch's, else main's). A fixed key would be
+          # saved once and never refreshed.
+          key: turbo-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
             turbo-${{ runner.os }}-
 
@@ -50,6 +58,15 @@ jobs:
 
       - name: Lint
         run: bun run lint
+
+      # Each "report" step writes one section of the PR's quality report into
+      # quality-report/; the quality-report job posts them as one comment.
+      - name: Report lint warnings in changed files
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          LINT_BASE: origin/${{ github.base_ref }}
+          LINT_REPORT: quality-report/3-lint.md
+        run: bun scripts/lint-report.ts
 
       - name: Format
         run: bun run format
@@ -71,105 +88,189 @@ jobs:
       - name: Build
         run: bun run build
 
+      # The newest bundle sizes a main CI run recorded. Missing on the first
+      # run after this lands; the report then says there's nothing to compare.
+      - name: Download main's bundle sizes
+        if: ${{ github.event_name == 'pull_request' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --branch main --event push \
+            --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          gh run download "$id" --repo "$GITHUB_REPOSITORY" --name bundle-sizes --dir .bundle-main
+
+      # Gzipped JS and CSS of apps/static and apps/web's client. On main the
+      # sizes become an artifact; on a PR they're compared with main's.
+      - name: Report bundle size
+        env:
+          BUNDLE_SIZES: bundle-sizes.json
+          BUNDLE_BASE: .bundle-main/bundle-sizes.json
+          BUNDLE_REPORT: ${{ github.event_name == 'pull_request' && 'quality-report/2-bundle.md' || '' }}
+        run: bun scripts/bundle-report.ts
+
+      - if: ${{ github.event_name == 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: bundle-sizes
+          path: bundle-sizes.json
+          retention-days: 90
+
       # Vitest in every workspace, apps/server's bun:test integration suite, and
-      # the bun:test unit tests of the repo scripts in scripts/.
+      # the bun:test unit tests of the repo scripts in scripts/. With
+      # VITEST_COVERAGE=1 the vitest runs also write v8 coverage, so the suite
+      # runs once for both this step and the next.
       - name: Test
+        env:
+          VITEST_COVERAGE: "1"
         run: bun run test
 
-      # Vitest v8 coverage per workspace. Fails when a package drops below
+      # Reads the coverage the Test step wrote. Fails when a package drops below
       # coverage-baseline.json, or a source file the PR changes is under the
       # line floor in coverage-policy.json. The markdown report is written
       # before the exit code, so it's uploaded (and posted) on failure too.
       - name: Coverage
         env:
           COVERAGE_BASE: origin/${{ github.base_ref || 'main' }}
-          COVERAGE_REPORT: coverage-report.md
-        run: bun run coverage
+          COVERAGE_REPORT: quality-report/1-coverage.md
+        run: bun scripts/coverage.ts
 
       - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: coverage-report
-          path: coverage-report.md
+          name: quality-check
+          path: quality-report/
           retention-days: 7
           if-no-files-found: ignore
 
       - name: React Doctor
         run: bun run doctor
 
-  # Posts the coverage report as one PR comment, updated in place on every
-  # push. Runs no PR code: it only downloads the report `check` wrote, so the
-  # write token never meets untrusted code. Fork PRs get a read-only token,
-  # so they're skipped.
-  coverage-comment:
-    needs: check
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-    steps:
-      # Absent when `check` failed before the Coverage step.
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        continue-on-error: true
-        with:
-          name: coverage-report
-
-      - name: Post or update the coverage comment
-        if: ${{ hashFiles('coverage-report.md') != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- coverage-report -->"))) | .id' \
-            | head -n 1)
-
-          if [ -n "$id" ]; then
-            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@coverage-report.md > /dev/null
-          else
-            gh api --method POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@coverage-report.md > /dev/null
-          fi
-
+  # Runs beside `check`, not after it: it uses nothing `check` produces.
   e2e:
-    needs: check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Chromium and its system libraries come in the image, so there's no
+    # browser download or apt install (that apt step took 50s, and once 12
+    # minutes). Keep the tag on the @playwright/test version in the catalog.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version-file: package.json
+      # setup-bun needs `unzip`, which the image lacks; npm's bun package
+      # doesn't. Same version as `packageManager` in package.json.
+      # The checkout belongs to the runner's user, not the container's root,
+      # so git (lefthook's install hook among others) refuses it otherwise.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Install bun
+        run: npm install --global "bun@$(node -p "require('./package.json').packageManager.split('@')[1]")"
 
       - run: bun install --frozen-lockfile
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .turbo
-          key: turbo-${{ runner.os }}-${{ hashFiles('bun.lock', 'turbo.json') }}
+          # One key per commit, so every run saves its cache; restore-keys picks
+          # the newest one (this branch's, else main's). A fixed key would be
+          # saved once and never refreshed.
+          key: turbo-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
             turbo-${{ runner.os }}-
 
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
+      # A no-op while the image matches @playwright/test. After a Playwright
+      # bump without an image bump, downloads the browser (seconds) instead of
+      # failing every spec.
+      - name: Check chromium
+        run: bunx playwright install chromium
 
-      - name: Install chromium
-        run: bunx playwright install --with-deps chromium
-
-      # Both Playwright projects: `chromium` against the static site, and `web`
+      # All three Playwright projects: `chromium` and `rooms` against the static
+      # site (`rooms` with a local rooms-worker), and `web`
       # against apps/server + apps/web on a throwaway SQLite file the config
       # creates and migrates (no secrets or remote database needed).
       - name: Run e2e tests
         run: bun e2e
 
-      - if: failure()
+      # Failed and flaky tests, from Playwright's JSON report. Flaky ones pass
+      # on a retry, so the job is green and only this report shows them.
+      - name: Report e2e failures
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          E2E_RESULTS: apps/e2e/playwright-results.json
+          E2E_REPORT: quality-report/4-e2e.md
+        run: bun scripts/e2e-report.ts
+
+      - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: quality-e2e
+          path: quality-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Also when only a retry passed, so a flaky test's trace is there.
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: playwright-report
           path: apps/e2e/playwright-report/
           retention-days: 14
           if-no-files-found: ignore
+
+  # Posts the sections `check` and `e2e` wrote as one PR comment, updated in
+  # place on every push. Runs no PR code: it only downloads their markdown and
+  # joins it with shell, so the write token never meets untrusted code. Fork
+  # PRs get a read-only token, so they're skipped (the sections are in the
+  # artifacts and the job logs).
+  quality-report:
+    needs: [check, e2e]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      # A job that failed early uploads no sections.
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        continue-on-error: true
+        with:
+          pattern: quality-*
+          path: quality-report
+          merge-multiple: true
+
+      - name: Post or update the quality report comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          shopt -s nullglob
+          sections=(quality-report/*.md)
+
+          if [ ${#sections[@]} -eq 0 ]; then
+            echo "No report sections; nothing to post."
+            exit 0
+          fi
+
+          {
+            echo "<!-- quality-report -->"
+            echo "## Quality report"
+            echo
+            for f in "${sections[@]}"; do
+              if [ -s "$f" ]; then cat "$f"; echo; fi
+            done
+            echo "<sub>For ${HEAD_SHA:0:7}. Updated on every push.</sub>"
+          } > comment.md
+
+          # Also replaces the coverage-only comment this one grew out of.
+          id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and ((.body | contains("<!-- quality-report -->")) or (.body | contains("<!-- coverage-report -->")))) | .id' \
+            | head -n 1)
+
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md > /dev/null
+          else
+            gh api --method POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@comment.md > /dev/null
+          fi

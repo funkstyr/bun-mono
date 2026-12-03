@@ -14,8 +14,16 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
-  reporter: "html",
+  // Two in CI: specs use their own Rooms and users, so they run side by side.
+  workers: process.env.CI ? 2 : undefined,
+  // In CI also JSON, for the failed and flaky tests in the PR quality report
+  // (scripts/e2e-report.ts).
+  reporter: process.env.CI
+    ? [
+        ["html", { open: "never" }],
+        ["json", { outputFile: "playwright-results.json" }],
+      ]
+    : "html",
   testIsolation: true,
   use: {
     baseURL: "http://localhost:4173/projects/",

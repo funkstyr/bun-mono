@@ -129,6 +129,10 @@ test("an agent reads a validation error after a bad sign-up", async () => {
     ],
   });
 
-  expect(await screen.findByText("Invalid email address")).toBeTruthy();
+  // The field's own error. A live region (role="status") also announces it
+  // for a moment, so a bare text query can find two.
+  expect(
+    await screen.findByText("Invalid email address", { selector: '[data-slot="field-error"]' }),
+  ).toBeTruthy();
   expect(authCalls("/sign-up/email")).toEqual([]);
 });

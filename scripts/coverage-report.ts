@@ -1,12 +1,9 @@
-// Pure markdown rendering of the coverage report CI posts as a sticky PR
-// comment. scripts/coverage.ts writes it; the workflow finds the comment by
-// REPORT_MARKER and updates it in place.
+// Pure markdown rendering of the coverage section of the quality report CI
+// posts as one sticky PR comment. scripts/coverage.ts writes it.
 
 import type { FileResult } from "./coverage-floor";
 import { METRICS } from "./coverage-ratchet";
 import type { Coverage, CoverageByPackage, RatchetResult } from "./coverage-ratchet";
-
-export const REPORT_MARKER = "<!-- coverage-report -->";
 
 export type ReportInput = {
   baseline: CoverageByPackage;
@@ -87,14 +84,13 @@ export function renderReport(input: ReportInput): string {
       : ["| file | lines | |", "| --- | ---: | :---: |", ...files.map(fileRow)];
 
   return [
-    REPORT_MARKER,
-    `## ${headline}`,
+    `### ${headline}`,
     "",
-    "### Packages vs `coverage-baseline.json`",
+    "#### Packages vs `coverage-baseline.json`",
     "",
     ...packageTable,
     "",
-    `### Changed files vs \`${cell(base)}\` (each needs ≥ ${minLinePct}% lines)`,
+    `#### Changed files vs \`${cell(base)}\` (each needs ≥ ${minLinePct}% lines)`,
     "",
     ...fileSection,
     "",

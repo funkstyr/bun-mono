@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { checkRatchet } from "./coverage-ratchet";
 import type { CoverageByPackage } from "./coverage-ratchet";
-import { renderReport, REPORT_MARKER } from "./coverage-report";
+import { renderReport } from "./coverage-report";
 import type { ReportInput } from "./coverage-report";
 
 const cov = (lines: number, branches = lines, functions = lines, statements = lines) => ({
@@ -29,14 +29,14 @@ const rowFor = (markdown: string, start: string): string | undefined =>
   markdown.split("\n").find((line) => line.startsWith(start));
 
 describe("renderReport", () => {
-  test("starts with the marker the workflow finds the comment by", () => {
-    expect(renderReport(input({}, {})).startsWith(`${REPORT_MARKER}\n`)).toBe(true);
+  test("is a section of the quality report, headed by its verdict", () => {
+    expect(renderReport(input({}, {})).startsWith("### ✅ Coverage passed\n")).toBe(true);
   });
 
   test("shows each metric with its delta from the baseline and a pass mark", () => {
     const markdown = renderReport(input({ a: cov(80, 70, 60, 50) }, { a: cov(81.5, 70, 60, 50) }));
 
-    expect(markdown).toContain("## ✅ Coverage passed");
+    expect(markdown).toContain("### ✅ Coverage passed");
     expect(rowFor(markdown, "| a |")).toBe(
       "| a | 81.50% (+1.50) | 70.00% (+0.00) | 60.00% (+0.00) | 50.00% (+0.00) | ✅ |",
     );
@@ -45,7 +45,7 @@ describe("renderReport", () => {
   test("marks a package that dropped below its baseline as failed", () => {
     const markdown = renderReport(input({ a: cov(80) }, { a: cov(80, 69.5, 80, 80) }));
 
-    expect(markdown).toContain("## ❌ Coverage failed");
+    expect(markdown).toContain("### ❌ Coverage failed");
     expect(rowFor(markdown, "| a |")).toBe(
       "| a | 80.00% (+0.00) | 69.50% (-10.50) | 80.00% (+0.00) | 80.00% (+0.00) | ❌ |",
     );
@@ -71,7 +71,7 @@ describe("renderReport", () => {
       ]),
     );
 
-    expect(markdown).toContain("## ❌ Coverage failed");
+    expect(markdown).toContain("### ❌ Coverage failed");
     expect(markdown).toContain("(each needs ≥ 60% lines)");
     expect(markdown).toContain("| `a/src/ok.ts` | 75.00% | ✅ |");
     expect(markdown).toContain("| `a/src/low.ts` | 12.30% | ❌ |");
