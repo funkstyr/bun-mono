@@ -6,8 +6,9 @@ import { Button } from "@projects/core-ui/button";
 import { CardFace } from "../card/card-face";
 import { cardKey, cardText, handLabel } from "../card/card-labels";
 import { HandListbox } from "../card/hand-listbox";
-import { beats, classifyHand, enumerateLegalPlays, rankIndex } from "../engine";
-import type { Card, Hand, HandType, Seat } from "../engine";
+import { beats, classifyHand, enumerateLegalPlays } from "../engine";
+import type { Card, Hand, Seat } from "../engine";
+import { playKey, quickPlaysFrom } from "../strategy/quick-plays";
 
 type HumanSeatProps = {
   seat: Seat;
@@ -51,10 +52,7 @@ export function HumanSeat({
     [active, hand, top],
   );
 
-  const quickPlays = useMemo(
-    () => sortPlays(dedupePlays(legalPlays.filter((p) => p.type !== "single"))),
-    [legalPlays],
-  );
+  const quickPlays = useMemo(() => quickPlaysFrom(legalPlays), [legalPlays]);
 
   const playableKeys = useMemo(() => {
     const set = new Set<string>();
@@ -275,72 +273,4 @@ function QuickPlayRow({ play, onPick }: QuickPlayRowProps): JSX.Element {
       </Button>
     </li>
   );
-}
-
-function playKey(play: Hand): string {
-  return `${play.type}:${play.cards.map(cardKey).join(",")}`;
-}
-
-function playSignature(play: Hand): string {
-  const ranks = play.cards
-    .map((c) => rankIndex(c.rank))
-    .toSorted((a, b) => a - b)
-    .join(",");
-
-  return `${play.type}:${ranks}`;
-}
-
-function dedupePlays(plays: ReadonlyArray<Hand>): Array<Hand> {
-  const seen = new Map<string, Hand>();
-
-  for (const p of plays) {
-    const sig = playSignature(p);
-
-    if (!seen.has(sig)) {
-      seen.set(sig, p);
-    }
-  }
-
-  return Array.from(seen.values());
-}
-
-const TYPE_ORDER: Record<HandType, number> = {
-  single: 0,
-  pair: 1,
-  triple: 2,
-  bomb: 3,
-  straight: 4,
-  "doubles-straight": 5,
-};
-
-function lowestRankIndex(play: Hand): number {
-  let min = Infinity;
-
-  for (const c of play.cards) {
-    const idx = rankIndex(c.rank);
-
-    if (idx < min) {
-      min = idx;
-    }
-  }
-
-  return min;
-}
-
-function sortPlays(plays: ReadonlyArray<Hand>): Array<Hand> {
-  return plays.toSorted((a, b) => {
-    const typeDiff = TYPE_ORDER[a.type] - TYPE_ORDER[b.type];
-
-    if (typeDiff !== 0) {
-      return typeDiff;
-    }
-
-    const lenDiff = a.cards.length - b.cards.length;
-
-    if (lenDiff !== 0) {
-      return lenDiff;
-    }
-
-    return lowestRankIndex(a) - lowestRankIndex(b);
-  });
 }

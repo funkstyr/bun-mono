@@ -1,6 +1,4 @@
-import { reservedUsernames } from "@projects/auth/reserved-usernames";
-
-const reservedSet = new Set(reservedUsernames.map((w) => w.toLowerCase()));
+import { isReservedUsername } from "@projects/auth/reserved-usernames";
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
 const MIN_LENGTH = 3;
@@ -23,7 +21,7 @@ export function validateUsername(value: string): ValidateUsernameResult {
     return { ok: false, reason: "invalid_chars" };
   }
 
-  if (reservedSet.has(value.toLowerCase())) {
+  if (isReservedUsername(value)) {
     return { ok: false, reason: "reserved" };
   }
 

@@ -11,10 +11,13 @@ src/
 │   segmented-control.tsx, toggle.tsx, progress.tsx, meter.tsx,
 │   listbox.tsx, collapsible.tsx,
 │   theme-toggle.tsx, toaster.tsx, toast.ts                  # ui-sdk wrappers
+├── choice-control.tsx    # ChoiceControl<T>: a SegmentedControl over typed options
 ├── card.tsx, skeleton.tsx, confetti.tsx, theme-provider.tsx  # presentational / theming
 ├── button-variants.ts, input-variants.ts  # shared class strings (also for link-styled buttons)
 ├── ui-agent.ts           # ui-sdk agent bridge: startUiAgent(), createAgent
 ├── use-is-client.ts, utils.ts
+├── use-delayed-action.ts # Run an action once after a delay; re-arms when the action changes (bot pacing)
+├── *.test.ts(x)          # vitest + jsdom
 └── styles.css            # Tailwind layer + CSS vars (exported as ./styles.css)
 ```
 
@@ -27,6 +30,7 @@ Each primitive is its own subpath export (`@projects/core-ui/button`, `/card`, �
 | `bun --filter @projects/core-ui dev`         | tsdown --watch |
 | `bun --filter @projects/core-ui build`       | tsdown         |
 | `bun --filter @projects/core-ui check-types` | tsc --build    |
+| `bun --filter @projects/core-ui test`        | vitest run     |
 
 ## Conventions
 
@@ -45,7 +49,9 @@ Each primitive is its own subpath export (`@projects/core-ui/button`, `/card`, �
 - `toast` / `Toaster` are ui-sdk too, so agents can read results and press toast actions.
 - Toast options follow ui-sdk: `action: { label, onAction }`, one `onDismiss({ reason })` (no `onAutoClose`). The stack layout lives in `styles.css`.
 - Wrappers style ui-sdk parts from `data-*` state (`data-open`, `data-highlighted`, `data-starting-style`, …). Popups render in the top layer: no Portal or Positioner.
-- `listbox` re-exports ui-sdk's `Listbox` unwrapped (it's generic over its value; `ComponentProps` would erase its props) and styles only `ListboxItem`. `collapsible` likewise re-exports `Collapsible` / `CollapsiblePanel` and wraps the trigger with a chevron. `meter` is the root alone: wrap any drawing of a quantity to name and value it.
+- `listbox` re-exports ui-sdk's `Listbox` unwrapped (it's generic over its value; `ComponentProps` would erase its props) and styles only `ListboxItem`. `collapsible` likewise re-exports `Collapsible` / `CollapsiblePanel` and wraps the trigger with a chevron. `Meter` with no children draws a `MeterTrack` + `MeterIndicator` filled to its value; give it children to name and value any other drawing of a quantity (a card count). `MeterIndicator fraction={…}` fills to something finer than the value (a Level meter whose bar is XP into the Level).
+- `ChoiceControl<T>` is a `SegmentedControl` over typed `options`: `onChange` gets a `T` back, so call sites need no type guard; leaving out `onChange` makes it read-only.
+- `useDelayedAction(delayMs | null, action)` runs `action` once after the delay and re-arms whenever `action` changes. Games pace bot moves with it: memoize the move on the state it was decided for, so it never lands on another.
 - `DialogContent` takes `showClose={false}` for a dialog with one way out (pair with `dismissible={false}` on `Dialog`).
 - Wrapper props take `className` as a string only; parts that add icons (`SelectTrigger`, `SelectItem`) take plain `ReactNode` children, not render functions.
 - The agent bridge (`snapshot()` / `act()`) sees **only ui-sdk components**: a raw `<button>` or `<input>` is invisible to it.

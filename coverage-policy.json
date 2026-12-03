@@ -26,6 +26,10 @@
       "reason": "oRPC handlers over the real DB and Room registry: covered by apps/server's bun:test integration suite (test-bun/), which v8 coverage can't see"
     },
     {
+      "pattern": "packages/auth/src/index.ts",
+      "reason": "better-auth instance: config passed to the builder, needs a live db and server env; its one rule (isReservedUsername) is tested in reserved-usernames.test.ts"
+    },
+    {
       "pattern": "**/*.css",
       "reason": "stylesheet, not code"
     }

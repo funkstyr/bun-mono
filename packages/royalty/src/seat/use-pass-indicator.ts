@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import type { Seat } from "../engine";
-import type { PassEvent } from "../use-game";
+import type { PassEvent } from "../use-game-helpers";
 
 const PASS_INDICATOR_MS = 900;
 

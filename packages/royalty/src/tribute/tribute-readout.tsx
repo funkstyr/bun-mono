@@ -2,8 +2,8 @@ import type { JSX } from "react";
 
 import { CardGrid } from "../card/card-grid";
 import type { Card } from "../engine";
-import type { TributeView } from "../use-game";
 import { AskHistory } from "./ask-history";
+import type { TributeView } from "./tribute-moves";
 import { TributeStatus } from "./tribute-status";
 
 type TributeReadoutProps = {

@@ -3,7 +3,7 @@ import type { JSX } from "react";
 import { Meter } from "@projects/core-ui/meter";
 
 import type { Seat } from "../engine";
-import type { TributeView } from "../use-game";
+import type { TributeView } from "./tribute-moves";
 
 type TributeStatusProps = {
   tribute: TributeView;

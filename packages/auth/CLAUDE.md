@@ -7,7 +7,7 @@ better-auth configuration with the drizzle adapter. Consumed by `apps/server` (m
 ```
 src/
 ├── index.ts                  # better-auth instance + exports
-└── reserved-usernames.ts     # Reserved-name list used by sign-up validation
+└── reserved-usernames.ts     # Reserved-name list + isReservedUsername (sign-up validation; + .test.ts)
 ```
 
 ## Commands
@@ -17,6 +17,7 @@ src/
 | `bun --filter @projects/auth dev`         | tsdown --watch |
 | `bun --filter @projects/auth build`       | tsdown         |
 | `bun --filter @projects/auth check-types` | tsc --build    |
+| `bun --filter @projects/auth test`        | vitest run     |
 
 ## Gotchas
 
