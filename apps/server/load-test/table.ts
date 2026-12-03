@@ -1,4 +1,3 @@
-import type { StateSnapshotPayload } from "@projects/room-protocol/tictactoe";
 import { canMove, canRematch } from "@projects/tic-tac-toe/room-turn";
 
 import {
@@ -14,8 +13,8 @@ import type { Outcome, Rng } from "./choices";
 import { createRoom } from "./http";
 import type { Player } from "./http";
 import type { LoadOptions } from "./options";
-import { RoomSocket } from "./room-socket";
-import type { Reply } from "./room-socket";
+import { RoomSocket, TICTACTOE_SNAPSHOTS } from "./room-socket";
+import type { Reply, TicTacToeSnapshot } from "./room-socket";
 import { bump } from "./stats";
 import type { LoadStats } from "./stats";
 
@@ -28,6 +27,8 @@ export type Run = {
 };
 
 const ERROR_BACKOFF_MS = 500;
+
+type TicTacToeSocket = RoomSocket<TicTacToeSnapshot>;
 
 function roomUrl(base: string, slug: string): string {
   return `${base.replace(/^http/, "ws")}/ws/room/${slug}`;
@@ -49,18 +50,21 @@ export async function runTable(run: Run, players: readonly [Player, Player]): Pr
 
 async function playRoom(run: Run, [host, guest]: readonly [Player, Player]): Promise<void> {
   const { options, stats, rng } = run;
-  const slug = await createRoom(options.url, host);
+  const slug = await createRoom(options.url, host, "tictactoe");
   const url = roomUrl(options.url, slug);
 
   stats.roomsOpened += 1;
 
-  const sockets: Array<RoomSocket> = [];
+  const sockets: Array<TicTacToeSocket> = [];
 
   try {
-    sockets.push(await RoomSocket.open(url, host), await RoomSocket.open(url, guest));
+    sockets.push(
+      await RoomSocket.open(url, host, TICTACTOE_SNAPSHOTS),
+      await RoomSocket.open(url, guest, TICTACTOE_SNAPSHOTS),
+    );
 
     if (chance(rng, options.spectate)) {
-      sockets.push(await RoomSocket.open(url, null));
+      sockets.push(await RoomSocket.open(url, null, TICTACTOE_SNAPSHOTS));
       stats.spectators += 1;
     }
 
@@ -98,7 +102,7 @@ async function playRoom(run: Run, [host, guest]: readonly [Player, Player]): Pro
 
 // Players leave when done, as the UI's Leave does; without it every host hits
 // the Room membership cap after a handful of Rooms (sockets closing isn't leaving).
-async function leaveAll(run: Run, seats: ReadonlyArray<RoomSocket>): Promise<void> {
+async function leaveAll(run: Run, seats: ReadonlyArray<TicTacToeSocket>): Promise<void> {
   for (const seat of seats) {
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- one member_left at a time
@@ -114,7 +118,7 @@ async function leaveAll(run: Run, seats: ReadonlyArray<RoomSocket>): Promise<voi
 }
 
 // Plays the Room's current game to the end; null if it was abandoned.
-async function playGame(run: Run, seats: ReadonlyArray<RoomSocket>): Promise<Outcome | null> {
+async function playGame(run: Run, seats: ReadonlyArray<TicTacToeSocket>): Promise<Outcome | null> {
   const quitAt = abandonPoint(run.rng, run.options.abandon);
 
   for (;;) {
@@ -141,8 +145,8 @@ async function playGame(run: Run, seats: ReadonlyArray<RoomSocket>): Promise<Out
 
 async function playTurn(
   run: Run,
-  seats: ReadonlyArray<RoomSocket>,
-  snap: StateSnapshotPayload,
+  seats: ReadonlyArray<TicTacToeSocket>,
+  snap: TicTacToeSnapshot,
 ): Promise<void> {
   const { rng, stats, options } = run;
   const mover = seats.find((s) => s.latest !== null && canMove(s.latest));
@@ -181,8 +185,8 @@ async function playTurn(
 // or the mover playing onto a taken cell. `freeCell` is any empty cell.
 async function provokeRejection(
   run: Run,
-  turn: { mover: RoomSocket; waiting: RoomSocket; freeCell: number },
-  snap: StateSnapshotPayload,
+  turn: { mover: TicTacToeSocket; waiting: TicTacToeSocket; freeCell: number },
+  snap: TicTacToeSnapshot,
 ): Promise<void> {
   const taken = occupiedCell(run.rng, snap.board);
   const outOfTurn = taken === null || chance(run.rng, 0.5);
@@ -202,7 +206,7 @@ async function provokeRejection(
   bump(bucket, reply.reason);
 }
 
-async function rematch(run: Run, seats: ReadonlyArray<RoomSocket>): Promise<void> {
+async function rematch(run: Run, seats: ReadonlyArray<TicTacToeSocket>): Promise<void> {
   const asker = seats.find((s) => s.latest !== null && canRematch(s.latest));
   const gameNumber = seats[0]?.latest?.gameNumber;
 

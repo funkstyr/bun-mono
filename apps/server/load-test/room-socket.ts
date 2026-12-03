@@ -1,24 +1,38 @@
 import { type } from "arktype";
 
-import { stateSnapshotPayload } from "@projects/room-protocol/tictactoe";
-import type {
-  MovePayload,
-  RematchPayload,
-  StateSnapshotPayload,
-} from "@projects/room-protocol/tictactoe";
+import { stateSnapshotPayload as royaltySnapshot } from "@projects/room-protocol/royalty";
+import type { StateSnapshotPayload as RoyaltySnapshot } from "@projects/room-protocol/royalty";
+import { stateSnapshotPayload as ticTacToeSnapshot } from "@projects/room-protocol/tictactoe";
+import type { StateSnapshotPayload as TicTacToeSnapshot } from "@projects/room-protocol/tictactoe";
 
 import type { Player } from "./http";
 
 // Only the envelope fields the load test reads; the rest pass through.
 const frame = type({ kind: "string", payload: "unknown", "replyTo?": "string" });
 
+type Frame = typeof frame.infer;
+
 const rejectedPayload = type({ intentId: "string", reason: "string" });
 
 const leftPayload = type({ userId: "string" });
 
-export type TicTacToeIntent =
-  | { kind: "tictactoe.move"; payload: MovePayload }
-  | { kind: "tictactoe.rematch"; payload: RematchPayload };
+export type { RoyaltySnapshot, TicTacToeSnapshot };
+
+// A Room kind's state snapshot: its envelope kind and how to read its payload.
+export type SnapshotCodec<T> = { kind: string; read: (envelope: Frame) => T };
+
+export const TICTACTOE_SNAPSHOTS: SnapshotCodec<TicTacToeSnapshot> = {
+  kind: "tictactoe.state_snapshot",
+  read: (envelope) => ticTacToeSnapshot.assert(envelope.payload),
+};
+
+export const ROYALTY_SNAPSHOTS: SnapshotCodec<RoyaltySnapshot> = {
+  kind: "royalty.state_snapshot",
+  read: (envelope) => royaltySnapshot.assert(envelope.payload),
+};
+
+// Any intent; the server validates the payload for its kind.
+export type Intent = { kind: string; payload: object };
 
 export type Reply = { ok: true } | { ok: false; reason: string };
 
@@ -28,24 +42,27 @@ type Waiter<T> = {
   reject: (error: Error) => void;
 };
 
-const TIMEOUT_MS = 10_000;
+const DEFAULT_TIMEOUT_MS = 10_000;
 
-// One player's (or spectator's) WebSocket into a tic-tac-toe Room. Keeps the
+// One player's (or spectator's) WebSocket into a Room of one kind. Keeps the
 // latest state snapshot and lets the caller await a snapshot or a reply.
-export class RoomSocket {
-  latest: StateSnapshotPayload | null = null;
+export class RoomSocket<T> {
+  latest: T | null = null;
 
-  private readonly snapshotWaiters = new Set<Waiter<StateSnapshotPayload>>();
+  private readonly snapshotWaiters = new Set<Waiter<T>>();
+  private readonly listeners = new Set<(snap: T) => void>();
   private readonly replyWaiters = new Map<string, Waiter<Reply>>();
 
   private readonly ws: WebSocket;
   private readonly userId: string | null;
+  private readonly codec: SnapshotCodec<T>;
   // Set while this socket's own `room.leave` awaits its member_left.
   private leaveIntentId: string | null = null;
 
-  private constructor(ws: WebSocket, userId: string | null) {
+  private constructor(ws: WebSocket, userId: string | null, codec: SnapshotCodec<T>) {
     this.ws = ws;
     this.userId = userId;
+    this.codec = codec;
 
     ws.addEventListener("message", (event) => {
       this.receive(String(event.data));
@@ -57,14 +74,18 @@ export class RoomSocket {
   }
 
   // `viewer` null opens a Spectator connection.
-  static open(url: string, viewer: Player | null): Promise<RoomSocket> {
+  static open<T>(
+    url: string,
+    viewer: Player | null,
+    codec: SnapshotCodec<T>,
+  ): Promise<RoomSocket<T>> {
     const ws = new WebSocket(url, viewer === null ? {} : { headers: { Cookie: viewer.cookie } });
-    const socket = new RoomSocket(ws, viewer?.id ?? null);
+    const socket = new RoomSocket(ws, viewer?.id ?? null, codec);
 
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         reject(new Error("socket open timed out"));
-      }, TIMEOUT_MS);
+      }, DEFAULT_TIMEOUT_MS);
 
       ws.addEventListener("open", () => {
         clearTimeout(timer);
@@ -79,7 +100,7 @@ export class RoomSocket {
   }
 
   // Sends an intent and resolves with the server's verdict on it.
-  send(intent: TicTacToeIntent): Promise<Reply> {
+  send(intent: Intent): Promise<Reply> {
     const intentId = crypto.randomUUID();
     const reply = this.wait(this.replyWaiters, intentId, () => true, "reply");
 
@@ -89,12 +110,17 @@ export class RoomSocket {
   }
 
   // Resolves with the first snapshot (the current one included) that matches.
-  snapshot(accept: (snap: StateSnapshotPayload) => boolean): Promise<StateSnapshotPayload> {
+  snapshot(accept: (snap: T) => boolean, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
     if (this.latest !== null && accept(this.latest)) {
       return Promise.resolve(this.latest);
     }
 
-    return this.wait(this.snapshotWaiters, null, accept, "snapshot");
+    return this.wait(this.snapshotWaiters, null, accept, "snapshot", timeoutMs);
+  }
+
+  // Calls the listener with every snapshot from now on.
+  onSnapshot(listener: (snap: T) => void): void {
+    this.listeners.add(listener);
   }
 
   // Gives up membership, so the player stays under the Room membership cap.
@@ -113,19 +139,20 @@ export class RoomSocket {
     this.ws.close();
   }
 
-  private wait<T>(
-    waiters: Set<Waiter<T>> | Map<string, Waiter<T>>,
+  private wait<V>(
+    waiters: Set<Waiter<V>> | Map<string, Waiter<V>>,
     key: string | null,
-    accept: (value: T) => boolean,
+    accept: (value: V) => boolean,
     what: string,
-  ): Promise<T> {
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+  ): Promise<V> {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         remove();
         reject(new Error(`${what} timed out`));
-      }, TIMEOUT_MS);
+      }, timeoutMs);
 
-      const waiter: Waiter<T> = {
+      const waiter: Waiter<V> = {
         accept,
         resolve: (value) => {
           clearTimeout(timer);
@@ -162,10 +189,14 @@ export class RoomSocket {
       return;
     }
 
-    if (parsed.kind === "tictactoe.state_snapshot") {
-      const snap = stateSnapshotPayload.assert(parsed.payload);
+    if (parsed.kind === this.codec.kind) {
+      const snap = this.codec.read(parsed);
 
       this.latest = snap;
+
+      for (const listener of this.listeners) {
+        listener(snap);
+      }
 
       for (const waiter of this.snapshotWaiters) {
         if (waiter.accept(snap)) {
