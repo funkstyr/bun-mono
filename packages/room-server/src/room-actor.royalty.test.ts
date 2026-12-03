@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { roomEvent } from "@projects/db/schema/room";
+import { VACATE_GRACE_MS } from "@projects/room-protocol/limits";
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 import { BETWEEN_GAMES_MS, BOT_PASS_MS, BOT_PLAY_MS } from "@projects/royalty/engine";
@@ -208,12 +209,15 @@ describe("RoomActor — Royalty Room", () => {
     await actor.detach(anon);
     await actor.detach(host);
 
-    expect(scheduler.pendingDelays()).toEqual([]);
+    // The host's disconnect grace is pending too; only bot ticks pause.
+    const botTicks = () => scheduler.pendingDelays().filter((d) => d !== VACATE_GRACE_MS);
+
+    expect(botTicks()).toEqual([]);
 
     const back = makeConnection("c-back", null);
     await actor.attach(back);
 
-    expect(scheduler.pendingDelays()).toHaveLength(1);
+    expect(botTicks()).toHaveLength(1);
     expect(latestTable(back).log).toHaveLength(2);
   });
 

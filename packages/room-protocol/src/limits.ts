@@ -19,3 +19,8 @@ export const ROYALTY_QUEUE_CAP = 8;
 // A Royalty Room admits a Member for every Seat and every queue spot, so a
 // full table can still fill its queue with signed-in Players.
 export const ROYALTY_MEMBER_CAP = 4 + ROYALTY_QUEUE_CAP;
+
+// How long a Player who holds a Seat or a queue spot may be gone (every
+// connection closed) before the Room frees it, so one closed tab can't stall
+// a Game or hold up the queue. Both hosts use it.
+export const VACATE_GRACE_MS = 30_000;
