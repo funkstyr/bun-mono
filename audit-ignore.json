@@ -1,0 +1,6 @@
+[
+  {
+    "id": "GHSA-37g9-w4hg-h9qr",
+    "reason": "ws pong-flood DoS. The only vulnerable copy is ws@8.21.0, pinned exactly by miniflare (wrangler 4.170.0, the latest) and used only by the local `wrangler dev` simulator; deployed Workers use the runtime's WebSocket. apps/server's ws is already 8.23.0. Drop this entry once miniflare moves to ws >= 8.23.0."
+  }
+]

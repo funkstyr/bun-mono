@@ -47,9 +47,30 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
 
 Run it locally the way CI does with `COVERAGE_REPORT=coverage-report.md bun run coverage`; it diffs against `origin/main` (override with `COVERAGE_BASE`), so `git fetch` first.
 
+## Dependency advisories
+
+CI runs `bun deps:audit` (`bun audit` at `--audit-level=high`) and fails on any high or critical advisory. To resolve one, upgrade: bump the version in the root `package.json` → `workspaces.catalog` and run `bun install`, or run `bun audit fix` for a transitive dependency. When no fixed version can be reached (say a dependency pins the vulnerable one), accept the advisory in [`audit-ignore.json`](audit-ignore.json) with its id and why it is safe:
+
+```json
+[
+  {
+    "id": "GHSA-xxxx-xxxx-xxxx",
+    "reason": "Only reachable from the local dev server; drop once <dep> upgrades."
+  }
+]
+```
+
+An entry without a reason fails the check. Remove the entry once the fix lands.
+
 ## Commit messages
 
-[Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `test:`, `refactor:`, `chore:`, `docs:`. The PR title becomes the squash commit, so it should follow the same format.
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope)?: subject`, e.g. `feat(royalty): join the queue behind a full table`.
+
+- **Types:** `feat`, `fix`, `chore`, `refactor`, `test`, `ci`, `docs`, `perf`, `build`, `revert`.
+- **Scope** (optional): lowercase kebab-case, usually a workspace or domain area (`rooms`, `royalty`, `rooms-worker`).
+- **Breaking change:** `!` before the colon (`refactor(royalty)!: …`).
+
+PRs are squash-merged, so the PR title becomes the commit on `main`. The `PR title` workflow ([`scripts/check-pr-title.ts`](scripts/check-pr-title.ts)) fails any PR whose title doesn't match. Edit the title and the check re-runs.
 
 ## Code style
 

@@ -50,6 +50,11 @@ export default defineConfig({
     "unicorn/filename-case": "off",
     "react/react-in-jsx-scope": "off",
 
+    // House style's file-size rule (.claude/skills/house-style/SKILL.md).
+    // A warning, not an error: it flags a split candidate, and `bun lint`
+    // doesn't pass --deny-warnings. Cohesive modules are exempt below.
+    "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }],
+
     // Preset rules adjusted for this repo:
     // - arktype's documented narrowing is `result instanceof type.errors`, and
     //   anti-slop/no-runtime-typeof steers runtime checks toward `instanceof`.
@@ -82,6 +87,20 @@ export default defineConfig({
         // `@effect/vitest` registers Effect-returning tests via `it.effect`.
         "vitest/no-standalone-expect": ["error", { additionalTestBlockFunctions: ["it.effect"] }],
       },
+    },
+    {
+      // max-lines exemptions: cohesion beats size (house-style skill). Each
+      // entry is one concern whose contents would all move together.
+      files: [
+        // Tests: one behaviour per case; long suites are data, not tangles.
+        "**/*.test.{ts,tsx}",
+        "**/*.spec.{ts,tsx}",
+        // Pure card-game engine: ~30 small related functions, no I/O.
+        "packages/royalty/src/engine.ts",
+        // One Room actor class: attach/submit/detach plus its private helpers.
+        "packages/room-server/src/room-actor.ts",
+      ],
+      rules: { "max-lines": "off" },
     },
     {
       files: ["apps/e2e/**"],

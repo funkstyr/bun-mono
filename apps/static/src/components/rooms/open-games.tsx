@@ -6,6 +6,7 @@ import { buttonVariants } from "@projects/core-ui/button-variants";
 import { Toggle } from "@projects/core-ui/toggle";
 import { TableFill } from "@projects/royalty/table-fill";
 
+import { isFullTable, tablesToShow } from "./open-game-tables";
 import { useOpenGames } from "./use-open-games";
 import type { LobbyKind, OpenGame } from "./use-open-games";
 import type { QuickMatch } from "./use-quick-match";
@@ -15,11 +16,6 @@ function waitedFor(since: number, now: number): string {
   const minutes = Math.floor((now - since) / 60_000);
 
   return minutes < 1 ? "just now" : `${minutes} min`;
-}
-
-// A Royalty table with every Seat human: newcomers can only queue.
-function isFullTable(room: OpenGame): boolean {
-  return (room.humanSeats ?? 0) >= 4;
 }
 
 // Public Rooms in the Lobby. Joining one is opening its page: in
@@ -32,7 +28,7 @@ export function OpenGames({ roomHost, quickMatch, kind }: OpenGamesProps): React
 
   const [hideFull, setHideFull] = useState(false);
 
-  const shown = hideFull ? rooms.filter((room) => !isFullTable(room)) : rooms;
+  const shown = tablesToShow(rooms, hideFull);
 
   return (
     <section aria-labelledby="open-games-heading" className="flex w-full flex-col gap-3 text-left">
