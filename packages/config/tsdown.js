@@ -23,7 +23,7 @@ export function nodePreset(overrides = {}) {
       {
         ...base,
         platform: "neutral",
-        entry: ["src/**/*.ts", "!src/**/*.test.ts"],
+        entry: ["src/**/*.ts", "!src/**/*.test.ts", "!src/**/_*.ts"],
       },
       overrides,
     ),
