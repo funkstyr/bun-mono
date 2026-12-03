@@ -30,7 +30,7 @@ src/
 
 ## Conventions
 
-- **No game packages.** Depends on `room-protocol`, `core-ui` and `partysocket` only; games depend on this, never the reverse. Game-specific intents, copy and state live in thin wrappers (`useTicTacToeSocket`, `useRoyaltySocket`, the web app's `useChatSocket`).
+- **No game packages.** Depends on `room-protocol`, `core-ui` and `partysocket` only; games depend on this, never the reverse. Game-specific intents, copy and state live in thin wrappers (`useTicTacToeSocket`, `useRoyaltySocket`, the web chat hook `apps/web/src/components/chat/use-room-socket.ts`).
 - **Never reads env or routes.** Apps pass the host as `socketOptionsFor` (a stable, module-level function) and navigate in `useQuickMatch`'s `goToRoom`.
 - `useRoomSocket` callbacks (`onEvent`, `rejectionCopy`) are read through `useEffectEvent`, so they needn't be stable; only `slug` and `socketOptionsFor` reopen the socket.
 - `react`, `react-dom`, `tailwindcss`, `@tanstack/react-query` are peerDependencies.

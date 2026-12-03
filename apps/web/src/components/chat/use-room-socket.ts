@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "@tanstack/react-store";
 
-import { useRoomSocket } from "@projects/room-client/use-room-socket";
+import { useRoomSocket as useSharedRoomSocket } from "@projects/room-client/use-room-socket";
 import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 import { SEND_RATE_LIMIT_COUNT, SEND_RATE_LIMIT_WINDOW_MS } from "@projects/room-protocol/limits";
@@ -36,7 +36,7 @@ function rejectionCopy(reason: string): string | null {
   return `Slow down a bit — you can send ${SEND_RATE_LIMIT_COUNT} messages per ${seconds}s.`;
 }
 
-type UseChatSocket = {
+type UseChatRoomSocket = {
   status: RoomConnection;
   myUserId: string | null;
   myRole: MyRole;
@@ -54,7 +54,7 @@ type UseChatSocket = {
 // A chat Room on the Bun server: the shared Room socket, with every event
 // folded into the chat store, and typing indicators that expire. The store
 // is per mount: callers key the component by `slug`.
-export function useChatSocket(slug: string): UseChatSocket {
+export function useRoomSocket(slug: string): UseChatRoomSocket {
   const [store] = useState(() => createRoomStore());
 
   const [typingTimers] = useState(() => createKeyedTimers());
@@ -78,7 +78,7 @@ export function useChatSocket(slug: string): UseChatSocket {
     [store, typingTimers],
   );
 
-  const room = useRoomSocket({
+  const room = useSharedRoomSocket({
     slug,
     socketOptionsFor: serverRoomSocketOptions,
     rejectionCopy,

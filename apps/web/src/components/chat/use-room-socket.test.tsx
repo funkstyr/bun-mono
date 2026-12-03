@@ -12,7 +12,7 @@ import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { decodeIntent } from "@projects/room-protocol/kinds";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 
-import { useChatSocket } from "./use-chat-socket";
+import { useRoomSocket } from "./use-room-socket";
 
 // A frame's payload, typed by the protocol for its kind.
 type PayloadOf<K extends KnownEvent["kind"]> = Extract<KnownEvent, { kind: K }>["payload"];
@@ -58,7 +58,7 @@ async function socketNumber(count: number): Promise<void> {
 }
 
 async function connect() {
-  const hook = renderHook(() => useChatSocket("chat1"));
+  const hook = renderHook(() => useRoomSocket("chat1"));
 
   await socketNumber(1);
 
@@ -79,7 +79,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("useChatSocket", () => {
+describe("useRoomSocket", () => {
   it("shows the Room from its snapshot, then each new message", async () => {
     const { result } = await connect();
 
