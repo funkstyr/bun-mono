@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8787 --var ALLOWED_ORIGINS:http://localhost:3001,http://localhost:5173,http://localhost:4173",
     "deploy": "wrangler deploy",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc --noEmit && tsc --noEmit -p test",
     "test": "vitest run"
   },
   "dependencies": {
@@ -16,6 +16,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261201.1",
     "@projects/config": "workspace:*",
+    "@types/bun": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "wrangler": "^4.170.0"
