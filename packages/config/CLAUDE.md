@@ -4,16 +4,16 @@ Shared build/test/typecheck config. **No runtime code.** Every other workspace d
 
 ## Exports
 
-| Export                                     | Purpose                                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `@projects/config/tsconfig.base.json`      | Base tsconfig — strict flags; every preset below extends it                                 |
-| `@projects/config/tsconfig.lib.json`       | Library package preset: composite `.d.ts` emit to `dist/`, tests and `_*` utils excluded    |
-| `@projects/config/tsconfig.react-lib.json` | The lib preset plus JSX, DOM `lib`, React `types`, `.tsx` sources                           |
-| `@projects/config/tsconfig.vite-app.json`  | Vite SPA preset (`apps/web`, `apps/static`): `noEmit`, DOM, `vite/client`, `@/*` alias      |
-| `@projects/config/tsdown`                  | Shared tsdown bundler config                                                                |
-| `@projects/config/vitest`                  | Shared vitest config                                                                        |
-| `@projects/config/vitest-setup-browser`    | Browser-mode vitest setup (jsdom + RTL)                                                     |
-| `@projects/config/vitest-setup-ui-sdk`     | Opt-in jsdom stubs (popover, layout, matchMedia with reduced motion) for ui-sdk agent tests |
+| Export                                     | Purpose                                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `@projects/config/tsconfig.base.json`      | Base tsconfig — strict flags; every preset below extends it                                               |
+| `@projects/config/tsconfig.lib.json`       | Library package preset: composite `.d.ts` emit to `dist/`, tests and `_*` utils excluded                  |
+| `@projects/config/tsconfig.react-lib.json` | The lib preset plus JSX, DOM `lib`, React `types`, `.tsx` sources                                         |
+| `@projects/config/tsconfig.vite-app.json`  | Vite SPA preset (`apps/web`, `apps/static`): `noEmit`, DOM, `vite/client`, `@/*` alias                    |
+| `@projects/config/tsdown`                  | Shared tsdown bundler config                                                                              |
+| `@projects/config/vitest`                  | Vitest presets: `nodePreset`, `browserPreset`, `uiPreset` (+ ui-sdk stubs), `uiAppPreset` (+ `@/*` alias) |
+| `@projects/config/vitest-setup-browser`    | Browser-mode vitest setup (jsdom + RTL)                                                                   |
+| `@projects/config/vitest-setup-ui-sdk`     | Opt-in jsdom stubs (popover, layout, matchMedia with reduced motion) for ui-sdk agent tests               |
 
 ## Gotchas
 
