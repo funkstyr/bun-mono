@@ -1,11 +1,11 @@
 import type { ReducerContext } from "@projects/room-protocol/room-kind";
 import type { BotTickPayload, PlayHandPayload } from "@projects/room-protocol/royalty";
-import { applyPlay, classifyHand, finalTitles, gameIsOver } from "@projects/royalty/engine";
-import type { Action, Card, Seat } from "@projects/royalty/engine";
-import { findHumanSeat } from "@projects/royalty/seat-occupancy";
 
-import { eventBase } from "./royalty-types";
-import type { RoyaltyEvent, RoyaltyResult, RoyaltyState } from "./royalty-types";
+import { applyPlay, classifyHand, finalTitles, gameIsOver } from "../engine";
+import type { Action, Card, Seat } from "../engine";
+import { findHumanSeat } from "../seat-occupancy";
+import { eventBase } from "./types";
+import type { RoyaltyEvent, RoyaltyResult, RoyaltyState } from "./types";
 
 type BotMove = Exclude<BotTickPayload, { action: "deal" }>;
 

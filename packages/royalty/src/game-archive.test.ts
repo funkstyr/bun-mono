@@ -1,17 +1,11 @@
 import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 
-import { applyPlay, classifyHand, dealGame, finalTitles } from "@projects/royalty/engine";
-import type { GameState } from "@projects/royalty/engine";
-
-import { RoyaltyTable } from "./_royalty-test-utils";
-import {
-  archivePath,
-  buildGameArchive,
-  gameArchive,
-  GAME_ARCHIVE_VERSION,
-} from "./royalty-archive";
-import type { GameArchive } from "./royalty-archive";
+import { applyPlay, classifyHand, dealGame, finalTitles } from "./engine";
+import type { GameState } from "./engine";
+import { archivePath, buildGameArchive, gameArchive, GAME_ARCHIVE_VERSION } from "./game-archive";
+import type { GameArchive } from "./game-archive";
+import { RoyaltyTable } from "./room-kind/_table-harness";
 
 function finishedArchive(leave = false): GameArchive {
   const table = new RoyaltyTable();

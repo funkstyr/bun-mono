@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
-import { enumerateLegalPlays, finalTitles, gameIsOver } from "@projects/royalty/engine";
-import type { Seat } from "@projects/royalty/engine";
-import type { Occupancy } from "@projects/royalty/seat-occupancy";
 
-import { makeIdCounter, makeRoom } from "./_room-actor-test-utils";
-import { royaltyReducer } from "./royalty-reducer";
-import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./royalty-reducer";
+import { enumerateLegalPlays, finalTitles, gameIsOver } from "../engine";
+import type { Seat } from "../engine";
+import type { Occupancy } from "../seat-occupancy";
+import { makeIdCounter, makeRoom } from "./_room-test-utils";
+import { royaltyReducer } from "./reducer";
+import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./reducer";
 
 // Rotation: once every Seat is human, the last Game's Joker gives their Seat
 // to the front of the queue at the deal, unless it's their first Game in it.

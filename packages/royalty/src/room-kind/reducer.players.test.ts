@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { ReducerContext } from "@projects/room-protocol/room-kind";
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
-import { dealGame, enumerateLegalPlays, gameIsOver } from "@projects/royalty/engine";
-import type { Card } from "@projects/royalty/engine";
 
-import { makeIdCounter, makeRoom } from "./_room-actor-test-utils";
+import { dealGame, enumerateLegalPlays, gameIsOver } from "../engine";
+import type { Card } from "../engine";
+import { makeIdCounter, makeRoom } from "./_room-test-utils";
 import { royaltyBotDriver } from "./bot-driver";
-import { royaltyReducer } from "./royalty-reducer";
-import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./royalty-reducer";
+import { royaltyReducer } from "./reducer";
+import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./reducer";
 
 // Human Players in a Royalty Room: the lobby, Seat claims and the queue,
 // and every move a Player sends going through the same rules as a bot's.

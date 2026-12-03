@@ -23,6 +23,12 @@ src/
 │   top-hand.tsx, rules-modal.tsx, end-game-overlay.tsx
 ├── royalty-agent.test.tsx                # ui-sdk agent plays a turn, reads the table
 ├── styles.css                            # Tailwind @source for the package (exported as ./styles.css)
+├── room.ts                               # royaltyRoomKind: the Royalty Room kind's RoomKindModule (server-safe, exported as ./room)
+├── room-signals.ts                       # RoyaltySignal + royaltySignals(before, after) + isRoyaltySignal: play analytics signals
+├── game-archive.ts                       # GameArchive: one finished Game + its arktype validator + archivePath (YYYY/MM/DD/<slug>-<game>.json)
+├── room-kind/                            # Server-side Room kind: reducer (intent dispatch, deal, replay, seed redaction), types,
+│                                         #   play-log, moves, seating, table (per-recipient snapshot), bot-driver, metrics (OTel),
+│                                         #   plus test harnesses (_table-harness, _room-test-utils, _metrics-test-utils)
 ├── seat/                                 # human-seat, opponent-seat, seat-utils
 ├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history
 └── card/
@@ -31,7 +37,7 @@ src/
 
 ## Subpath exports
 
-`./engine`, `./bot`, `./seat-occupancy`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./royalty-room`, `./table-fill`, `./use-royalty-socket`, `./styles.css`. `./engine`, `./bot` and `./seat-occupancy` are pure and also run on the server (`@projects/room-server`). Consumers import via the subpath, not the package root.
+`./engine`, `./bot`, `./seat-occupancy`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./royalty-room`, `./table-fill`, `./use-royalty-socket`, `./room`, `./room-signals`, `./game-archive`, `./styles.css`. `./engine`, `./bot` and `./seat-occupancy` are pure. `./room`, `./room-signals` and `./game-archive` are the Royalty Room kind and run on the server (registered by `apps/server` and `apps/rooms-worker`): nothing reachable from them may import React, the DOM or `src/` UI files, and `src/room-kind/` stays I/O-free (the rooms-worker bundles it into workerd). Consumers import via the subpath, not the package root.
 
 ## Commands
 

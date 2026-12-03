@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { makeRoom } from "./_room-actor-test-utils";
-import { RoyaltyTable } from "./_royalty-test-utils";
-import { royaltyReducer } from "./royalty-reducer";
+import { makeRoom } from "./_room-test-utils";
+import { RoyaltyTable } from "./_table-harness";
+import { royaltyReducer } from "./reducer";
 
 const SEED = 7;
 

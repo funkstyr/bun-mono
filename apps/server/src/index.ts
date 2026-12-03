@@ -25,6 +25,7 @@ import { appRouter } from "@projects/api/routers/index";
 import { auth } from "@projects/auth";
 import { env } from "@projects/env/server";
 import { isAllowedOrigin } from "@projects/room-server/origin";
+import { registerRoomKinds } from "@projects/room-server/room-kinds";
 import {
   iterateActors,
   observeActiveRooms,
@@ -39,9 +40,14 @@ import {
   onRoomOpen,
 } from "@projects/room-server/ws-upgrade";
 import type { RoomUpgradeContext, WsClose, WsSend } from "@projects/room-server/ws-upgrade";
+import { royaltyRoomKind } from "@projects/royalty/room";
+import { tictactoeRoomKind } from "@projects/tic-tac-toe/room";
 
 import { royaltyArchiveSink } from "./royalty-archive-sink";
 import { shutdownTelemetry, telemetryEnabled } from "./telemetry";
+
+// The game kinds this server hosts besides chat (room-server's own).
+registerRoomKinds([royaltyRoomKind, tictactoeRoomKind]);
 
 const { upgradeWebSocket, websocket } = createBunWebSocket<ServerWebSocket<RoomUpgradeContext>>();
 

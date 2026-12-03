@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { RoomRow } from "@projects/room-protocol/room-kind";
+import type { ActorIntent } from "@projects/room-protocol/room-kind";
+import { tictactoeRoomKind } from "@projects/tic-tac-toe/room";
 
 import { makeTestMeter } from "./_metrics-test-utils";
 import type { TestMeter } from "./_metrics-test-utils";
@@ -8,8 +10,6 @@ import { makeConnection, makeIdCounter } from "./_room-actor-test-utils";
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
 import { RoomActor } from "./room-actor";
-import { tictactoeRoomKind } from "./tictactoe-kind";
-import type { TicTacToeIntent } from "./tictactoe-reducer";
 
 let testDb: TestDb;
 let telemetry: TestMeter;
@@ -40,7 +40,7 @@ function makeActor(): RoomActor {
   });
 }
 
-function move(cell: number): TicTacToeIntent {
+function move(cell: number): ActorIntent {
   return { kind: "tictactoe.move", payload: { cell }, intentId: `m-${cell}` };
 }
 

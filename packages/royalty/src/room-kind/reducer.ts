@@ -4,37 +4,25 @@ import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 import type { ReducerContext, RoomReducer } from "@projects/room-protocol/room-kind";
 import { gameStartedPayload } from "@projects/room-protocol/royalty";
-import {
-  ALL_SEATS,
-  applyPlay,
-  classifyHand,
-  dealGame,
-  finalTitles,
-  gameIsOver,
-} from "@projects/royalty/engine";
-import type { GameState, Seat } from "@projects/royalty/engine";
-import { allBotOccupancy } from "@projects/royalty/seat-occupancy";
 
-import { botMove, humanMove } from "./royalty-moves";
-import { emptyPlayLog, foldPlayLog } from "./royalty-play-log";
-import { claim, release, seatAtNextDeal, start } from "./royalty-seating";
-import { royaltySignals } from "./royalty-signals";
-import { royaltyTable } from "./royalty-table";
-import { eventBase } from "./royalty-types";
+import { ALL_SEATS, applyPlay, classifyHand, dealGame, finalTitles, gameIsOver } from "../engine";
+import type { GameState, Seat } from "../engine";
+import { royaltySignals } from "../room-signals";
+import { allBotOccupancy } from "../seat-occupancy";
+import { botMove, humanMove } from "./moves";
+import { emptyPlayLog, foldPlayLog } from "./play-log";
+import { claim, release, seatAtNextDeal, start } from "./seating";
+import { royaltyTable } from "./table";
+import { eventBase } from "./types";
 import type {
   RoyaltyEvent,
   RoyaltyGameStartedEvent,
   RoyaltyIntent,
   RoyaltyResult,
   RoyaltyState,
-} from "./royalty-types";
+} from "./types";
 
-export type {
-  RoyaltyBotTickIntent,
-  RoyaltyEvent,
-  RoyaltyIntent,
-  RoyaltyState,
-} from "./royalty-types";
+export type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./types";
 
 export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltyState> = {
   kind: "royalty",

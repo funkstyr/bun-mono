@@ -1,7 +1,8 @@
 import type { KnownEvent } from "@projects/room-protocol/kinds";
-import { ALL_SEATS, gameIsOver } from "@projects/royalty/engine";
-import type { Card, GameState, HandType, Seat } from "@projects/royalty/engine";
-import type { Occupancy, Slot } from "@projects/royalty/seat-occupancy";
+
+import { ALL_SEATS, gameIsOver } from "../engine";
+import type { Card, GameState, HandType, Seat } from "../engine";
+import type { Occupancy, Slot } from "../seat-occupancy";
 
 // What happened in the current Game, for analytics and the Game archive. One
 // fold builds it from events, used both by live handling and by rehydrate,

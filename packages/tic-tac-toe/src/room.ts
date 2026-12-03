@@ -1,7 +1,7 @@
 import type { RoomKindModule } from "@projects/room-protocol/room-kind";
 
-import { tictactoeReducer } from "./tictactoe-reducer";
-import type { TicTacToeState } from "./tictactoe-reducer";
+import { tictactoeReducer } from "./room-kind/reducer";
+import type { TicTacToeState } from "./room-kind/reducer";
 
 // Tic-tac-toe: two Members, no bots, no Seats to free.
 export const tictactoeRoomKind: RoomKindModule<TicTacToeState> = {

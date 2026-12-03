@@ -1,7 +1,7 @@
 import { type } from "arktype";
 
-import { gameArchive } from "@projects/room-server/royalty-archive";
-import type { ArchivedMove, GameArchive } from "@projects/room-server/royalty-archive";
+import { gameArchive } from "@projects/royalty/game-archive";
+import type { ArchivedMove, GameArchive } from "@projects/royalty/game-archive";
 
 // One archive file's text: a half-written or foreign file is null, never a throw.
 const archiveFile = type("string.json.parse").pipe(gameArchive);

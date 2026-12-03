@@ -1,8 +1,8 @@
 import type { RoomSignal } from "@projects/room-protocol/room-kind";
-import { archivePath } from "@projects/room-server/royalty-archive";
-import type { GameArchive } from "@projects/room-server/royalty-archive";
-import { isRoyaltySignal } from "@projects/room-server/royalty-signals";
-import type { RoyaltySignal } from "@projects/room-server/royalty-signals";
+import { archivePath } from "@projects/royalty/game-archive";
+import type { GameArchive } from "@projects/royalty/game-archive";
+import { isRoyaltySignal } from "@projects/royalty/room-signals";
+import type { RoyaltySignal } from "@projects/royalty/room-signals";
 
 import type { LogFields } from "./log";
 

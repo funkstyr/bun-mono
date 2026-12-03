@@ -7,6 +7,7 @@ import type { RoomRow } from "@projects/room-protocol/room-kind";
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 import { BETWEEN_GAMES_MS, BOT_PASS_MS, BOT_PLAY_MS } from "@projects/royalty/engine";
+import { royaltyRoomKind } from "@projects/royalty/room";
 
 import {
   eventsOfKind,
@@ -20,7 +21,6 @@ import type { CapturedConnection, ManualScheduler } from "./_room-actor-test-uti
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
 import { RoomActor } from "./room-actor";
-import { royaltyRoomKind } from "./royalty-kind";
 
 let testDb: TestDb;
 let room: RoomRow;

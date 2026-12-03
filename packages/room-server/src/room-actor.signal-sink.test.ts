@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import type { RoomSignal, RoomRow } from "@projects/room-protocol/room-kind";
+import { royaltyRoomKind } from "@projects/royalty/room";
 
 import {
   eventsOfKind,
@@ -11,7 +12,6 @@ import {
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
 import { RoomActor } from "./room-actor";
-import { royaltyRoomKind } from "./royalty-kind";
 
 let testDb: TestDb;
 

@@ -15,6 +15,8 @@ src/
 ├── tic-tac-toe-room.tsx             # Multiplayer board, rendered from a Room snapshot (subpath-exported)
 ├── room-turn.ts                     # Pure prompt / can-move / can-rematch rules for the Room view
 ├── use-tictactoe-socket.ts          # Room socket hook (on `@projects/room-client`): board + move/rematch; the app passes its host
+├── room.ts                          # tictactoeRoomKind: the tic-tac-toe Room kind's RoomKindModule (server-safe, exported as ./room)
+├── room-kind/reducer.ts             # Room reducer: wraps the engine; X = creator, first other mover claims O; rematch swaps sides
 ├── tic-tac-toe-app.tsx              # App shell (subpath-exported)
 ├── tic-tac-toe-agent.test.tsx       # ui-sdk agent picks options and plays (jsdom)
 ├── side-selector.tsx                # ui-sdk SegmentedControl
@@ -24,7 +26,7 @@ src/
 
 ## Subpath exports
 
-`./engine`, `./use-game`, `./tic-tac-toe-app`, `./tic-tac-toe-room`, `./room-turn`, `./use-tictactoe-socket`, `./styles.css`.
+`./engine`, `./use-game`, `./tic-tac-toe-app`, `./tic-tac-toe-room`, `./room-turn`, `./use-tictactoe-socket`, `./room`, `./styles.css`. `./room` runs on the server (registered by `apps/server` and `apps/rooms-worker`): nothing reachable from it may import React or the DOM.
 
 ## Commands
 

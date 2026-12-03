@@ -1,11 +1,11 @@
 import { ROYALTY_MEMBER_CAP, ROYALTY_QUEUE_CAP } from "@projects/room-protocol/limits";
 import type { ActorIntent, RoomKindModule } from "@projects/room-protocol/room-kind";
 
-import { royaltyBotDriver } from "./bot-driver";
-import { royaltyInstruments } from "./royalty-metrics";
-import { royaltyReducer } from "./royalty-reducer";
-import type { RoyaltyState } from "./royalty-reducer";
-import { isRoyaltySignal } from "./royalty-signals";
+import { royaltyBotDriver } from "./room-kind/bot-driver";
+import { royaltyInstruments } from "./room-kind/metrics";
+import { royaltyReducer } from "./room-kind/reducer";
+import type { RoyaltyState } from "./room-kind/reducer";
+import { isRoyaltySignal } from "./room-signals";
 
 // Royalty: four Seats, bots in any Seat no Player holds, and a queue.
 export const royaltyRoomKind: RoomKindModule<RoyaltyState> = {

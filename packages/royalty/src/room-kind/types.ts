@@ -15,10 +15,10 @@ import type {
   StartPayload,
   VacatePayload,
 } from "@projects/room-protocol/royalty";
-import type { GameState } from "@projects/royalty/engine";
-import type { Occupancy, Rotation } from "@projects/royalty/seat-occupancy";
 
-import type { PlayLog } from "./royalty-play-log";
+import type { GameState } from "../engine";
+import type { Occupancy, Rotation } from "../seat-occupancy";
+import type { PlayLog } from "./play-log";
 
 type Intent<K extends string, P> = IntentEnvelope & { kind: K; payload: P };
 

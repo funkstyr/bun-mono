@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ArchivedMove, GameArchive } from "@projects/room-server/royalty-archive";
+import type { ArchivedMove, GameArchive } from "@projects/royalty/game-archive";
 
 import { readArchive, summarizeArchives } from "./archive-summary";
 

@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import type { ReducerContext } from "@projects/room-protocol/room-kind";
 import { gameEndedPayload } from "@projects/room-protocol/royalty";
-import { ALL_SEATS, dealGame } from "@projects/royalty/engine";
-import type { Card } from "@projects/royalty/engine";
 
-import { makeIdCounter, makeRoom } from "./_room-actor-test-utils";
+import { ALL_SEATS, dealGame } from "../engine";
+import type { Card } from "../engine";
+import { makeIdCounter, makeRoom } from "./_room-test-utils";
 import { royaltyBotDriver } from "./bot-driver";
-import { royaltyReducer } from "./royalty-reducer";
-import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./royalty-reducer";
+import { royaltyReducer } from "./reducer";
+import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./reducer";
 
 const SEED = 1234;
 

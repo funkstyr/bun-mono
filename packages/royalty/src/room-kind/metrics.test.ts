@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { royaltyRoomKind } from "../room";
+import type { RoyaltySignal } from "../room-signals";
 import { makeTestMeter } from "./_metrics-test-utils";
-import { roomMetrics } from "./room-metrics";
-import { royaltyRoomKind } from "./royalty-kind";
-import type { RoyaltySignal } from "./royalty-signals";
 
 const ALLOWED_LABELS = new Set([
   "room.kind",
@@ -47,10 +46,21 @@ const RESULT: RoyaltySignal = {
   humanSeats: 2,
 };
 
+const LABELS = { "room.kind": "royalty" };
+
+// The kind's metrics hook as the host calls it: once per meter, then once
+// per signal with the Room's base labels.
 function setup() {
   const test = makeTestMeter();
+  const record = royaltyRoomKind.metrics?.(test.meter);
 
-  return { ...test, metrics: roomMetrics(test.meter, royaltyRoomKind) };
+  if (record === undefined) {
+    throw new Error("Royalty reports metrics");
+  }
+
+  const metrics = { gameSignalled: (signal: RoyaltySignal) => record(signal, LABELS) };
+
+  return { ...test, metrics };
 }
 
 describe("Royalty instruments", () => {

@@ -44,6 +44,18 @@
       "types": "./dist/use-royalty-socket.d.ts",
       "import": "./dist/use-royalty-socket.js"
     },
+    "./room": {
+      "types": "./dist/room.d.ts",
+      "import": "./dist/room.js"
+    },
+    "./room-signals": {
+      "types": "./dist/room-signals.d.ts",
+      "import": "./dist/room-signals.js"
+    },
+    "./game-archive": {
+      "types": "./dist/game-archive.d.ts",
+      "import": "./dist/game-archive.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
@@ -54,11 +66,14 @@
     "coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@opentelemetry/api": "catalog:",
     "@projects/core-ui": "workspace:*",
     "@projects/room-client": "workspace:*",
-    "@projects/room-protocol": "workspace:*"
+    "@projects/room-protocol": "workspace:*",
+    "arktype": "catalog:"
   },
   "devDependencies": {
+    "@opentelemetry/sdk-metrics": "catalog:",
     "@projects/config": "workspace:*",
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",

@@ -5,7 +5,7 @@ A generic realtime **Room** primitive, seeded by a chat feature and now the foun
 **Status: built.** The Room runtime is a server-authoritative actor on Bun WebSockets (ADR-0007), not PartyKit — only `partysocket` is used, on the web client, for reconnect/queue ergonomics. Signed-out guests play `tictactoe` and `royalty` Rooms on a Cloudflare twin of the actor, with the same protocol and reducers (ADR-0010). Code homes:
 
 - `packages/room-protocol` — intent/event envelopes, per-kind payload schemas, limits
-- `packages/room-server` — the Room actor, registry, presence, persistence, WS upgrade, per-kind reducers (`chat`, `tictactoe`, `royalty`)
+- `packages/room-server` — the Room actor, registry, presence, persistence, WS upgrade, the `chat` kind; game kinds (`RoomKindModule`s) live in their game packages (`@projects/royalty/room`, `@projects/tic-tac-toe/room`) and the hosts register them
 - `packages/room-client` — the shared browser client: `useRoomSocket`, `ConnectionBadge`, socket options and guest helpers, Lobby and Quick match hooks
 - `packages/api` — the oRPC `room` router (`src/routers/room.ts`): create, list and leave Rooms for signed-in Members
 - `apps/server` — mounts `WS /ws/room/:slug` and the oRPC routers

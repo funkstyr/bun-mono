@@ -7,7 +7,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import type { GameArchive } from "@projects/room-server/royalty-archive";
+import type { GameArchive } from "@projects/royalty/game-archive";
 
 import { archiveDays } from "./archive-days";
 import { readArchive, summarizeArchives } from "./archive-summary";

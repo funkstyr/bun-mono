@@ -32,6 +32,10 @@
       "types": "./dist/use-tictactoe-socket.d.ts",
       "import": "./dist/use-tictactoe-socket.js"
     },
+    "./room": {
+      "types": "./dist/room.d.ts",
+      "import": "./dist/room.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

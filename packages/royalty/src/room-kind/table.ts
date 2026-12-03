@@ -1,9 +1,9 @@
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
-import { ALL_SEATS, finalTitles, gameIsOver } from "@projects/royalty/engine";
-import type { Card, GameState, Hand, LogEntry } from "@projects/royalty/engine";
-import { findHumanSeat, protectedGames } from "@projects/royalty/seat-occupancy";
 
-import type { RoyaltyState } from "./royalty-types";
+import { ALL_SEATS, finalTitles, gameIsOver } from "../engine";
+import type { Card, GameState, Hand, LogEntry } from "../engine";
+import { findHumanSeat, protectedGames } from "../seat-occupancy";
+import type { RoyaltyState } from "./types";
 
 type WireHand = NonNullable<StateSnapshotPayload["top"]>;
 

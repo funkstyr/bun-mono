@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { RoomSignal } from "@projects/room-protocol/room-kind";
 
-import { RoyaltyTable } from "./_royalty-test-utils";
-import { royaltyReducer } from "./royalty-reducer";
-import { isRoyaltySignal, royaltySignals } from "./royalty-signals";
+import { RoyaltyTable } from "./room-kind/_table-harness";
+import { royaltyReducer } from "./room-kind/reducer";
+import { isRoyaltySignal, royaltySignals } from "./room-signals";
 
 function seatedTable(): RoyaltyTable {
   const table = new RoyaltyTable();
