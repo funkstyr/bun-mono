@@ -23,14 +23,12 @@
     },
     "test": {
       "dependsOn": ["^build"],
+      "env": ["VITEST_COVERAGE"],
       "outputs": ["coverage/**"]
     },
     "coverage": {
       "dependsOn": ["^build"],
       "outputs": ["coverage/**"]
-    },
-    "//#test:bun": {
-      "cache": false
     },
     "test:bun": {
       "dependsOn": ["^build"]
@@ -47,6 +45,7 @@
         "@projects/room-protocol#build"
       ],
       "cache": false,
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
       "outputs": ["playwright-report/**", "test-results/**"]
     },
     "dev": {

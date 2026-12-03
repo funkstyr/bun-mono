@@ -14,12 +14,15 @@ const testTimeout = process.env.CI ? 20_000 : 5000;
 
 /**
  * v8 coverage for `vitest run --coverage` (each workspace's `coverage`
- * script). Every source file counts, tested or not, so an untested new file
- * lowers the number. `json-summary` feeds the ratchet in scripts/coverage.ts.
+ * script), or for every test run when `VITEST_COVERAGE=1`: CI sets that so
+ * the suite runs once and still reports coverage. Every source file counts,
+ * tested or not, so an untested new file lowers the number. `json-summary`
+ * feeds the ratchet in scripts/coverage.ts.
  *
  * @type {TestConfig["coverage"]}
  */
 const coverage = {
+  enabled: process.env.VITEST_COVERAGE === "1",
   provider: "v8",
   reporter: ["text-summary", "json-summary"],
   include: ["src/**/*.{ts,tsx}"],
