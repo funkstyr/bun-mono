@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { expectNoSeriousA11yViolations } from "../a11y";
+
 test("watch view boots and the bot dispatcher advances the game", async ({ page }) => {
   await page.goto("royalty/watch");
 
@@ -10,4 +12,5 @@ test("watch view boots and the bot dispatcher advances the game", async ({ page 
   // — don't pin to engine pacing constants.
   const logEntries = page.locator("ol[reversed] > li");
   await expect(logEntries.first()).toBeVisible({ timeout: 10_000 });
+  await expectNoSeriousA11yViolations(page, "royalty: watch table");
 });

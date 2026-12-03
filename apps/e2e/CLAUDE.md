@@ -9,10 +9,13 @@ tests/
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock)
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
 ├── tic-tac-toe/    # happy-path.spec.ts
-└── workout-timer/  # happy-path.spec.ts
+├── workout-timer/  # happy-path.spec.ts
+└── a11y.ts         # expectNoSeriousA11yViolations: axe scan helper
 ```
 
 Specs find controls by role and name ("Create set", "Active Seconds", `radio` "Easy", the `listbox` "Your hand"): when a control is renamed for the ui-sdk agent bridge, update the spec in the same change.
+
+Each spec calls `expectNoSeriousA11yViolations(page, "<screen>")` at its key screens (after content renders; dialogs while open). It fails on serious/critical axe violations. Fix the UI; if a fix is out of scope, pass `exclude: [{ rule, selector, reason }]` for that one node with a follow-up issue in the reason, never a whole rule.
 
 ## Commands
 
