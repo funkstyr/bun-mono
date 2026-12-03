@@ -118,3 +118,28 @@ export type Visibility = "public" | "private";
 export function visibilityOf(value: string | null | undefined): Visibility {
   return value === "public" ? "public" : "private";
 }
+
+export type ListingStatus = "listed" | "delisted";
+
+export type ListingFacts = {
+  visibility: Visibility;
+  creatorId: string;
+  hasOpenSeat: boolean;
+  // Player ids of every guest connected now, one per socket; Spectators
+  // aren't guests and are left out.
+  connectedGuestIds: ReadonlyArray<string>;
+};
+
+// A public Room is listed only while it is waiting for a player: its
+// creator is connected, no other guest has arrived and the seat is free.
+// One other guest connecting is enough to delist it, even before they move.
+export function listingStatus(facts: ListingFacts): ListingStatus {
+  const { visibility, creatorId, hasOpenSeat, connectedGuestIds } = facts;
+
+  const creatorHere = connectedGuestIds.includes(creatorId);
+  const onlyCreator = connectedGuestIds.every((id) => id === creatorId);
+
+  return visibility === "public" && hasOpenSeat && creatorHere && onlyCreator
+    ? "listed"
+    : "delisted";
+}

@@ -8,17 +8,18 @@ import type { RoomRow } from "@projects/room-server/types";
 
 import { LOBBY_NAME } from "./lobby-object";
 import type { LobbyObject } from "./lobby-object";
-import { roomKindOf, reducerFor } from "./room-kinds";
+import { roomKindOf, runtimeFor } from "./room-kinds";
 import type { WorkerRoomKind } from "./room-kinds";
 import {
   guestPlayerId,
   isGuestSecret,
+  listingStatus,
   rejectionEnvelope,
   stepRoom,
   viewEnvelope,
   visibilityOf,
 } from "./room-session";
-import type { Clock, RoomReducerAny, Visibility } from "./room-session";
+import type { Clock, ListingStatus, RoomReducerAny, Visibility } from "./room-session";
 import { roomSlugOf } from "./routes";
 
 export type Env = {
@@ -40,7 +41,16 @@ type Founding = {
   visibility: Visibility;
 };
 
-type Loaded = { reducer: RoomReducerAny; state: unknown; nextPosition: number };
+// `slug` is null for Rooms founded before it was stored; they are private.
+type Loaded = {
+  reducer: RoomReducerAny;
+  state: unknown;
+  nextPosition: number;
+  kind: WorkerRoomKind;
+  creatorId: string;
+  slug: string | null;
+  visibility: Visibility;
+};
 
 const clock: Clock = { now: () => Date.now(), nextEventId: () => crypto.randomUUID() };
 
@@ -52,12 +62,19 @@ const clock: Clock = { now: () => Date.now(), nextEventId: () => crypto.randomUU
 export class RoomObject extends DurableObject<Env> {
   private room: Loaded | null = null;
 
+  // What the Lobby was last told about this Room, kept in `meta` so that a
+  // Room waking from hibernation doesn't repeat itself.
+  private listing: ListingStatus = "delisted";
+
+  private lobby: DurableObjectStub<LobbyObject> | null = null;
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
 
     void ctx.blockConcurrencyWhile(async () => {
       this.migrate();
       this.room = this.load();
+      this.listing = this.loadListing();
     });
   }
 
@@ -78,11 +95,6 @@ export class RoomObject extends DurableObject<Env> {
     if (this.room === null && viewerId !== null && kind !== null && slug !== null) {
       const visibility = visibilityOf(url.searchParams.get("visibility"));
       this.room = this.found({ creatorId: viewerId, kind, slug, visibility });
-
-      // Not awaited: the handshake never waits on the Lobby.
-      if (visibility === "public") {
-        this.ctx.waitUntil(this.listInLobby(slug, kind));
-      }
     }
 
     const pair = new WebSocketPair();
@@ -91,6 +103,7 @@ export class RoomObject extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ viewerId } satisfies Attachment);
     this.sendView(server, viewerId);
+    this.syncListing(null);
 
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -149,6 +162,53 @@ export class RoomObject extends DurableObject<Env> {
 
     this.room = { ...room, state: step.state, nextPosition: step.nextPosition };
     this.broadcast(step.events);
+    this.syncListing(null);
+  }
+
+  override webSocketClose(ws: WebSocket): void {
+    this.syncListing(ws);
+  }
+
+  override webSocketError(ws: WebSocket): void {
+    this.syncListing(ws);
+  }
+
+  // Works out whether the Lobby should list this Room from the sockets open
+  // right now (never from counts in memory, which hibernation forgets) and
+  // tells the Lobby only when that changes. `closing` is a socket on its
+  // way out that may still be reported as open.
+  private syncListing(closing: WebSocket | null): void {
+    const room = this.room;
+
+    if (room === null || room.slug === null) {
+      return;
+    }
+
+    const connectedGuestIds = this.ctx.getWebSockets().flatMap((socket) => {
+      const { viewerId } = attachmentOf(socket);
+
+      return socket === closing || viewerId === null ? [] : [viewerId];
+    });
+
+    const next = listingStatus({
+      visibility: room.visibility,
+      creatorId: room.creatorId,
+      hasOpenSeat: runtimeFor(room.kind).hasOpenSeat(room.state),
+      connectedGuestIds,
+    });
+
+    if (next === this.listing) {
+      return;
+    }
+
+    this.ctx.storage.sql.exec(
+      "INSERT OR REPLACE INTO meta (key, value) VALUES ('listing', ?)",
+      next,
+    );
+    this.listing = next;
+
+    // Not awaited: neither a handshake nor a move waits on the Lobby.
+    this.ctx.waitUntil(this.tellLobby(room.slug, room.kind, next));
   }
 
   private broadcast(events: ReadonlyArray<EventEnvelope>): void {
@@ -193,11 +253,21 @@ export class RoomObject extends DurableObject<Env> {
   }
 
   // The Lobby is a convenience: a failed call is logged and play goes on.
-  private async listInLobby(slug: string, kind: WorkerRoomKind): Promise<void> {
+  // Calls share one stub, so a quick list → delist arrives in that order; a
+  // stub that has thrown may be broken, so the next call gets a fresh one.
+  private async tellLobby(
+    slug: string,
+    kind: WorkerRoomKind,
+    status: ListingStatus,
+  ): Promise<void> {
+    this.lobby ??= this.env.LOBBY.getByName(LOBBY_NAME);
+    const lobby = this.lobby;
+
     try {
-      await this.env.LOBBY.getByName(LOBBY_NAME).list(slug, kind);
+      await (status === "listed" ? lobby.list(slug, kind) : lobby.delist(slug));
     } catch (error) {
-      console.error("lobby_list_failed", { slug, error });
+      this.lobby = null;
+      console.error("lobby_sync_failed", { slug, status, error });
     }
   }
 
@@ -212,9 +282,10 @@ export class RoomObject extends DurableObject<Env> {
       visibility,
     );
 
-    const reducer = reducerFor(kind);
+    const { reducer } = runtimeFor(kind);
+    const state = reducer.initialState(this.roomRow(creatorId, kind));
 
-    return { reducer, state: reducer.initialState(this.roomRow(creatorId, kind)), nextPosition: 0 };
+    return { reducer, state, nextPosition: 0, kind, creatorId, slug, visibility };
   }
 
   private load(): Loaded | null {
@@ -248,10 +319,20 @@ export class RoomObject extends DurableObject<Env> {
       nextPosition = row.position + 1;
     }
 
-    const reducer = reducerFor(kind);
+    const { reducer } = runtimeFor(kind);
     const state = reducer.rehydrate(reducer.initialState(this.roomRow(creatorId, kind)), events);
+    const slug = meta.get("slug") ?? null;
+    const visibility = visibilityOf(meta.get("visibility"));
 
-    return { reducer, state, nextPosition };
+    return { reducer, state, nextPosition, kind, creatorId, slug, visibility };
+  }
+
+  private loadListing(): ListingStatus {
+    const rows = this.ctx.storage.sql.exec<{ value: string }>(
+      "SELECT value FROM meta WHERE key = 'listing'",
+    );
+
+    return rows.toArray()[0]?.value === "listed" ? "listed" : "delisted";
   }
 
   private roomRow(creatorId: string, kind: WorkerRoomKind): RoomRow {
