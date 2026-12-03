@@ -3,8 +3,15 @@ import { describe, expect, it } from "vitest";
 import { tictactoeReducer } from "@projects/room-server/tictactoe-reducer";
 import type { RoomRow } from "@projects/room-server/types";
 
-import { guestPlayerId, isGuestSecret, stepRoom, viewEnvelope } from "./room-session";
-import type { RoomReducerAny } from "./room-session";
+import {
+  guestPlayerId,
+  isGuestSecret,
+  listingStatus,
+  lobbyCall,
+  stepRoom,
+  viewEnvelope,
+} from "./room-session";
+import type { ListingFacts, RoomReducerAny } from "./room-session";
 
 const reducer: RoomReducerAny = tictactoeReducer;
 
@@ -77,5 +84,67 @@ describe("viewEnvelope", () => {
       durable: false,
       payload: { mySide: "X" },
     });
+  });
+});
+
+// A public tic-tac-toe Room whose creator `g-1` is the only guest here.
+const waiting: ListingFacts = {
+  visibility: "public",
+  creatorId: "g-1",
+  hasOpenSeat: true,
+  connectedGuestIds: ["g-1"],
+  fill: null,
+};
+
+// A public Royalty table with two Players, two bots, nobody queued.
+const royaltyTable: ListingFacts = {
+  ...waiting,
+  hasOpenSeat: true,
+  connectedGuestIds: ["g-1", "g-2"],
+  fill: { humanSeats: 2, queued: 0 },
+};
+
+describe("listingStatus", () => {
+  it("lists a tic-tac-toe Room only while its creator waits alone", () => {
+    expect(listingStatus(waiting)).toBe("listed");
+    expect(listingStatus({ ...waiting, connectedGuestIds: ["g-1", "g-2"] })).toBe("delisted");
+  });
+
+  it("keeps a Royalty table listed after a second guest sits down", () => {
+    expect(listingStatus(royaltyTable)).toBe("listed");
+  });
+
+  it("keeps a full Royalty table listed while its queue has room", () => {
+    const full = { ...royaltyTable, hasOpenSeat: false, fill: { humanSeats: 4, queued: 7 } };
+
+    expect(listingStatus(full)).toBe("listed");
+    expect(listingStatus({ ...full, fill: { humanSeats: 4, queued: 8 } })).toBe("delisted");
+  });
+
+  it("never lists a private Royalty Room, or one nobody is connected to", () => {
+    expect(listingStatus({ ...royaltyTable, visibility: "private" })).toBe("delisted");
+    expect(listingStatus({ ...royaltyTable, connectedGuestIds: [] })).toBe("delisted");
+  });
+});
+
+describe("lobbyCall", () => {
+  const listed = { status: "listed", fill: { humanSeats: 2, queued: 0 } } as const;
+
+  it("tells the Lobby when a Room is listed or delisted", () => {
+    expect(lobbyCall({ status: "delisted", fill: null }, listed)).toBe("list");
+    expect(lobbyCall(listed, { status: "delisted", fill: null })).toBe("delist");
+  });
+
+  it("re-tells the Lobby when a listed table's seat fill changes", () => {
+    expect(lobbyCall(listed, { status: "listed", fill: { humanSeats: 3, queued: 0 } })).toBe(
+      "list",
+    );
+  });
+
+  it("stays quiet when nothing the Lobby shows has changed", () => {
+    expect(lobbyCall(listed, { status: "listed", fill: { humanSeats: 2, queued: 0 } })).toBeNull();
+    expect(
+      lobbyCall({ status: "delisted", fill: null }, { status: "delisted", fill: null }),
+    ).toBeNull();
   });
 });

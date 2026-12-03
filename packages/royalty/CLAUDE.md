@@ -15,6 +15,7 @@ src/
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
 ├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand
 ├── use-royalty-socket.ts                 # Room socket hook: latest Table + claim/release/start/play/pass; the app picks the host
+├── table-fill.tsx                        # Open games: four seat icons shaded per human Player + "N waiting"
 ├── room/seat-controls.tsx                # Take a seat / join or leave the queue / leave seat / deal the first Game
 ├── seat-occupancy.ts                     # Pure Seats + queue (cap 8) + Rotation: claimSeat, releaseSeat, seatAtDeal, protectedGames
 ├── engine.invariants.test.ts             # Whole Games (bots, random players, garbage input): every accepted move is legal
@@ -29,7 +30,7 @@ src/
 
 ## Subpath exports
 
-`./engine`, `./bot`, `./seat-occupancy`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./royalty-room`, `./use-royalty-socket`, `./styles.css`. `./engine`, `./bot` and `./seat-occupancy` are pure and also run on the server (`@projects/room-server`). Consumers import via the subpath, not the package root.
+`./engine`, `./bot`, `./seat-occupancy`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./royalty-room`, `./table-fill`, `./use-royalty-socket`, `./styles.css`. `./engine`, `./bot` and `./seat-occupancy` are pure and also run on the server (`@projects/room-server`). Consumers import via the subpath, not the package root.
 
 ## Commands
 

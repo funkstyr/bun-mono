@@ -345,7 +345,14 @@ function driverContext(): DriverContext {
 function listedRoom(room: LoadedRoom): ListedRoom {
   const { slug, kind, visibility, creatorId } = room;
 
-  return { slug, kind, visibility, creatorId, hasOpenSeat: room.runtime.hasOpenSeat(room.state) };
+  return {
+    slug,
+    kind,
+    visibility,
+    creatorId,
+    hasOpenSeat: room.runtime.hasOpenSeat(room.state),
+    fill: room.runtime.fill?.(room.state) ?? null,
+  };
 }
 
 function redactFor(room: LoadedRoom | null, event: EventEnvelope): EventEnvelope {

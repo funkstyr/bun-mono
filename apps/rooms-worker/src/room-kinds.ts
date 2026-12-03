@@ -6,7 +6,7 @@ import { tictactoeReducer } from "@projects/room-server/tictactoe-reducer";
 import type { TicTacToeState } from "@projects/room-server/tictactoe-reducer";
 import type { RoomDriver } from "@projects/room-server/types";
 
-import type { KindReducer } from "./room-session";
+import type { KindReducer, SeatFill } from "./room-session";
 
 // What the Worker needs to host one Room kind: its reducer; whether a game
 // still has a Seat for a newcomer (which keeps a public Room listed); the
@@ -18,6 +18,8 @@ type Runtime<TState> = {
   hasOpenSeat(state: TState): boolean;
   driver?: RoomDriver<TState, ActorIntent>;
   vacate?: (userId: string, intentId: string) => ActorIntent;
+  // For kinds with Seats and a queue: how full the table is, for the Lobby.
+  fill?(state: TState): SeatFill;
 };
 
 export type KindRuntime = Runtime<unknown>;
@@ -37,6 +39,11 @@ const kinds = {
       const botSeats = state.occupancy.filter((slot) => slot.kind === "bot").length;
 
       return botSeats > state.queue.length;
+    },
+    fill(state: RoyaltyState): SeatFill {
+      const humanSeats = state.occupancy.filter((slot) => slot.kind === "human").length;
+
+      return { humanSeats, queued: state.queue.length };
     },
     driver: royaltyBotDriver,
     vacate: (userId: string, intentId: string): ActorIntent => ({
