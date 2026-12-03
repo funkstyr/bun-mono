@@ -137,6 +137,14 @@ export class RoomSocket<T> {
     return this.wait(this.snapshotWaiters, null, accept, "snapshot", timeoutMs);
   }
 
+  // Fails every pending snapshot wait now (the table is stopping); the socket
+  // stays open so its player can still leave.
+  interrupt(): void {
+    for (const waiter of this.snapshotWaiters) {
+      waiter.reject(new Error("table stopped"));
+    }
+  }
+
   // Calls the listener with every snapshot from now on.
   onSnapshot(listener: (snap: T) => void): void {
     this.listeners.add(listener);
