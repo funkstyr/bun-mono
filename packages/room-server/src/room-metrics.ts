@@ -12,7 +12,7 @@ const METER_NAME = "@projects/room-server";
 
 export type IntentOutcome = { outcome: "accepted" } | { outcome: "rejected"; reason: string };
 
-export type RoomRole = "member" | "spectator";
+type RoomRole = "member" | "spectator";
 
 type Instruments = {
   connections: UpDownCounter;

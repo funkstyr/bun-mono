@@ -7,7 +7,7 @@ import type { AuthRevalidator } from "./types";
 // chatter would otherwise hammer the auth layer; one validate every ~60s
 // is good enough to demote a revoked session before the User does any
 // observable damage (their next-but-one send fails).
-export const AUTH_REVALIDATE_TTL_MS = 60_000;
+const AUTH_REVALIDATE_TTL_MS = 60_000;
 
 // Upper bound on cached connections per actor. Eviction only costs an extra
 // session lookup, never correctness.

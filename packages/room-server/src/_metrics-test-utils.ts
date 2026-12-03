@@ -12,7 +12,7 @@ class ManualReader extends MetricReader {
   }
 }
 
-export type DataPointView = { attributes: Attributes; value: unknown };
+type DataPointView = { attributes: Attributes; value: unknown };
 
 export type TestMeter = {
   meter: Meter;

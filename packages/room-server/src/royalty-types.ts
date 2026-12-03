@@ -37,13 +37,13 @@ export type RoyaltyIntent =
 
 export type RoyaltyGameStartedEvent = Event<"royalty.game_started", GameStartedPayload>;
 
-export type RoyaltyHandPlayedEvent = Event<"royalty.hand_played", HandPlayedPayload>;
+type RoyaltyHandPlayedEvent = Event<"royalty.hand_played", HandPlayedPayload>;
 
-export type RoyaltyPassedEvent = Event<"royalty.passed", PassedPayload>;
+type RoyaltyPassedEvent = Event<"royalty.passed", PassedPayload>;
 
-export type RoyaltyGameEndedEvent = Event<"royalty.game_ended", GameEndedPayload>;
+type RoyaltyGameEndedEvent = Event<"royalty.game_ended", GameEndedPayload>;
 
-export type RoyaltyStartedEvent = Event<"royalty.started", StartedPayload>;
+type RoyaltyStartedEvent = Event<"royalty.started", StartedPayload>;
 
 export type RoyaltySeatChangedEvent = Event<"royalty.seat_changed", SeatChangedPayload>;
 

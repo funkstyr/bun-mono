@@ -25,7 +25,7 @@ export type LoggedMove = {
   cardsLeftAfter: number;
 };
 
-export type LoggedVacate = {
+type LoggedVacate = {
   seat: Seat;
   playerId: string;
   moveIndex: number;
