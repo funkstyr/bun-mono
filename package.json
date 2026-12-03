@@ -85,6 +85,7 @@
     "scratch:sync": "bun scripts/sync-scratch.ts",
     "issue:next": "bun scripts/next-issue.ts",
     "check:claude-md": "bun scripts/check-claude-md.ts",
+    "deps:audit": "bun scripts/audit.ts",
     "doctor": "react-doctor -y --no-supply-chain --no-score --blocking warning",
     "knip": "knip",
     "sherif": "sherif"
