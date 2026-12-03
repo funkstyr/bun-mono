@@ -51,7 +51,15 @@ export function TimerPage({ search }: { search: TimerSearch }): React.ReactEleme
     : null;
 
   useEffect(() => {
-    if (!isClient || search.kind !== undefined || resolvedKind === null) {
+    if (!isClient) {
+      return;
+    }
+
+    if (search.kind !== undefined) {
+      return;
+    }
+
+    if (resolvedKind === null) {
       return;
     }
 

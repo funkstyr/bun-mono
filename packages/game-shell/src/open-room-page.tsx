@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@projects/core-ui/button";
 import { toast } from "@projects/core-ui/toast";
 import type { RoomVisibility } from "@projects/room-client/room-endpoint";
+import { lobbyQueryKey } from "@projects/room-client/use-open-games";
 import { useQuickMatch } from "@projects/room-client/use-quick-match";
 import type { QuickMatchRoom } from "@projects/room-client/use-quick-match";
 
@@ -146,12 +147,19 @@ function useOpenRoom(
   backend: RoomBackend,
   goToRoom: (room: QuickMatchRoom) => void,
 ): OpenRoom {
+  const queryClient = useQueryClient();
+
   const { mutate, isPending } = useMutation({
     mutationFn: async (visibility: RoomVisibility) => ({
       slug: await backend.openRoom(kind),
       visibility,
     }),
     onSuccess: ({ slug, visibility }) => {
+      // A public Room joins Open games once its page founds it.
+      if (backend.lobby !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: lobbyQueryKey(backend.lobby.roomHost) });
+      }
+
       goToRoom({ slug, search: visibility === "public" ? { visibility } : {} });
     },
     onError: (error) => {

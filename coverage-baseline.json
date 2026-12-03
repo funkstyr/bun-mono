@@ -5,6 +5,12 @@
     "functions": 12.5,
     "statements": 19.23
   },
+  "@projects/game-shell": {
+    "lines": 94.52,
+    "branches": 79.06,
+    "functions": 98.18,
+    "statements": 94.8
+  },
   "@projects/idle-rpg": {
     "lines": 96,
     "branches": 89.95,
@@ -54,9 +60,9 @@
     "statements": 23.57
   },
   "web": {
-    "lines": 37.88,
-    "branches": 25.13,
-    "functions": 44.49,
-    "statements": 39.27
+    "lines": 42.39,
+    "branches": 28.61,
+    "functions": 47.66,
+    "statements": 43.72
   }
 }

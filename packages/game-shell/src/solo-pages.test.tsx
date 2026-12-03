@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { IdlePage } from "./idle-page";
 import { guestRoomBackend } from "./room-backend";
 import { RoyaltyPage } from "./royalty-page";
 import { renderInRouter } from "./testing/render-in-router";
@@ -56,6 +57,14 @@ describe("RoyaltyPage", () => {
     await renderInRouter(() => <RoyaltyPage backend={undefined} />);
 
     expect(screen.queryByRole("link", { name: "Play with friends online" })).toBeNull();
+  });
+});
+
+describe("IdlePage", () => {
+  it("titles the tab for the idle RPG", async () => {
+    await renderInRouter(IdlePage);
+
+    expect(document.title).toBe("Idle RPG");
   });
 });
 
