@@ -73,13 +73,18 @@ export class RoomSocket<T> {
     });
   }
 
-  // `viewer` null opens a Spectator connection.
+  // `viewer` null opens a Spectator connection. `origin` must be the server's
+  // CORS_ORIGIN: the Room route refuses any other handshake.
   static open<T>(
     url: string,
+    origin: string,
     viewer: Player | null,
     codec: SnapshotCodec<T>,
   ): Promise<RoomSocket<T>> {
-    const ws = new WebSocket(url, viewer === null ? {} : { headers: { Cookie: viewer.cookie } });
+    const headers =
+      viewer === null ? { Origin: origin } : { Origin: origin, Cookie: viewer.cookie };
+
+    const ws = new WebSocket(url, { headers });
     const socket = new RoomSocket(ws, viewer?.id ?? null, codec);
 
     return new Promise((resolve, reject) => {

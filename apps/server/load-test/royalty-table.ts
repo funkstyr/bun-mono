@@ -63,13 +63,13 @@ async function playRoom(run: Run, players: ReadonlyArray<Player>): Promise<void>
   try {
     for (const player of players) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- Members join in order, host first
-      sockets.push(await RoomSocket.open(url, player, ROYALTY_SNAPSHOTS));
+      sockets.push(await RoomSocket.open(url, options.origin, player, ROYALTY_SNAPSHOTS));
     }
 
     const seated = sockets.map((socket) => ({ socket, strategy: pickStrategy(rng) }));
 
     if (chance(rng, options.spectate)) {
-      sockets.push(await RoomSocket.open(url, null, ROYALTY_SNAPSHOTS));
+      sockets.push(await RoomSocket.open(url, options.origin, null, ROYALTY_SNAPSHOTS));
       stats.spectators += 1;
     }
 

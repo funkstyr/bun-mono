@@ -11,7 +11,6 @@ src/
 ├── worker.ts        # Entry: checks Origin, routes `WS /ws/room/:slug` to its RoomObject and `GET /lobby[/quick]` to the Lobby
 ├── routes.ts        # Pure: Room slug from a `/ws/room/:slug` path, the Lobby path
 ├── arktype-config.ts # Puts arktype in jitless mode; must stay worker.ts's first import
-├── origin.ts        # Pure: ALLOWED_ORIGINS parsing + exact-match check (unit-tested)
 ├── room-object.ts   # RoomObject Durable Object: sockets, reducer steps, the one alarm (driver ticks, vacates, Listing refresh)
 ├── room-store.ts    # The object's SQLite tables: meta (founding facts, listing, driver_at, refresh_at), event log, vacate
 ├── room-loader.ts   # Founds a Room, or rebuilds it from its stored events on wake
@@ -43,7 +42,7 @@ test/
 
 ## Allowed origins
 
-`worker.ts` refuses (403) any handshake whose `Origin` isn't listed in the `ALLOWED_ORIGINS` var, before touching a Durable Object. Production's list is in `wrangler.jsonc` (`https://funkstyr.me` and `http://funkstyr.me`, since the Pages site doesn't enforce HTTPS); `bun --filter rooms-worker dev` overrides it with the local Vite origins (`:3001` web, `:5173` static dev, `:4173` static preview). Adding a site or port means adding its exact origin. It stops other websites using the Worker, not a determined non-browser client.
+`worker.ts` refuses (403) any handshake whose `Origin` isn't listed in the `ALLOWED_ORIGINS` var (parsed and matched by `@projects/room-server/origin`, shared with the Bun server), before touching a Durable Object. Production's list is in `wrangler.jsonc` (`https://funkstyr.me` and `http://funkstyr.me`, since the Pages site doesn't enforce HTTPS); `bun --filter rooms-worker dev` overrides it with the local Vite origins (`:3001` web, `:5173` static dev, `:4173` static preview). Adding a site or port means adding its exact origin. It stops other websites using the Worker, not a determined non-browser client.
 
 ## Lobby
 

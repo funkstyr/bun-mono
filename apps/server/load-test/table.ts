@@ -59,12 +59,12 @@ async function playRoom(run: Run, [host, guest]: readonly [Player, Player]): Pro
 
   try {
     sockets.push(
-      await RoomSocket.open(url, host, TICTACTOE_SNAPSHOTS),
-      await RoomSocket.open(url, guest, TICTACTOE_SNAPSHOTS),
+      await RoomSocket.open(url, options.origin, host, TICTACTOE_SNAPSHOTS),
+      await RoomSocket.open(url, options.origin, guest, TICTACTOE_SNAPSHOTS),
     );
 
     if (chance(rng, options.spectate)) {
-      sockets.push(await RoomSocket.open(url, null, TICTACTOE_SNAPSHOTS));
+      sockets.push(await RoomSocket.open(url, options.origin, null, TICTACTOE_SNAPSHOTS));
       stats.spectators += 1;
     }
 
