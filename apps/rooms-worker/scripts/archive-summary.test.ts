@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ArchivedMove, GameArchive } from "@projects/room-server/royalty-archive";
 
-import { summarizeArchives } from "./archive-summary";
+import { readArchive, summarizeArchives } from "./archive-summary";
 
 const THREE = { rank: 3, suit: "C" } as const;
 
@@ -71,5 +71,23 @@ describe("summarizeArchives", () => {
       king: 1,
       third: 1,
     });
+  });
+});
+
+describe("readArchive", () => {
+  it("reads a valid v1 archive", () => {
+    const game = archive({});
+
+    expect(readArchive(JSON.stringify({ slug: "abcd1234", ...game }))).toMatchObject({
+      gameNumber: game.gameNumber,
+    });
+  });
+
+  it("returns null for a half-written file instead of throwing", () => {
+    expect(readArchive('{"version":1,"gameNumber":')).toBeNull();
+  });
+
+  it("returns null for JSON that isn't an archive", () => {
+    expect(readArchive('{"hello":"world"}')).toBeNull();
   });
 });

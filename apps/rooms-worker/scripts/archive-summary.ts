@@ -1,4 +1,16 @@
+import { type } from "arktype";
+
+import { gameArchive } from "@projects/room-server/royalty-archive";
 import type { ArchivedMove, GameArchive } from "@projects/room-server/royalty-archive";
+
+// One archive file's text: a half-written or foreign file is null, never a throw.
+const archiveFile = type("string.json.parse").pipe(gameArchive);
+
+export function readArchive(text: string): GameArchive | null {
+  const parsed = archiveFile(text);
+
+  return parsed instanceof type.errors ? null : parsed;
+}
 
 // Who played and how, across a set of Game archives: per occupant ("human",
 // or "bot:<strategy>"), moves, pass rate, Hand types and titles.

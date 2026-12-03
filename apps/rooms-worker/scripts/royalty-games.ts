@@ -1,4 +1,3 @@
-import { type } from "arktype";
 // `bun analytics:royalty-games --dir <folder> --from YYYY-MM-DD [--to YYYY-MM-DD]`:
 // summarizes finished Royalty Game archives (every move, bots included) by
 // who played. The folder uses the archive layout `YYYY/MM/DD/<slug>-<game>.json`:
@@ -8,11 +7,10 @@ import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { gameArchive } from "@projects/room-server/royalty-archive";
 import type { GameArchive } from "@projects/room-server/royalty-archive";
 
 import { archiveDays } from "./archive-days";
-import { summarizeArchives } from "./archive-summary";
+import { readArchive, summarizeArchives } from "./archive-summary";
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -39,9 +37,9 @@ for (const day of days) {
   // eslint-disable-next-line no-await-in-loop -- one day's folder at a time
   for (const file of await filesIn(join(values.dir, day))) {
     // eslint-disable-next-line no-await-in-loop -- archives are small; order doesn't matter
-    const parsed = gameArchive(JSON.parse(await readFile(file, "utf8")));
+    const parsed = readArchive(await readFile(file, "utf8"));
 
-    if (parsed instanceof type.errors) {
+    if (parsed === null) {
       invalid += 1;
     } else {
       archives.push(parsed);
@@ -54,7 +52,7 @@ const summary = summarizeArchives(archives);
 console.log(`${summary.games} Games from ${values.from} to ${values.to} in ${values.dir}`);
 
 if (invalid > 0) {
-  console.warn(`${invalid} file(s) were not valid v1 archives and were skipped.`);
+  console.warn(`${invalid} file(s) were unreadable or not v1 archives and were skipped.`);
 }
 
 console.log(

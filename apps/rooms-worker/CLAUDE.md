@@ -78,7 +78,7 @@ Room lifecycle goes to **Workers Logs** (`observability.enabled`) through `logEv
 
 ## Deploying
 
-`.github/workflows/deploy-rooms-worker.yml` runs `wrangler deploy` after CI passes on `main`, using repo secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit) and `CLOUDFLARE_ACCOUNT_ID`; it skips when they're unset. The GitHub Pages site (`apps/static`) finds it through the `VITE_ROOM_HOST` repo variable, e.g. `https://projects-rooms.<subdomain>.workers.dev`.
+`.github/workflows/deploy-rooms-worker.yml` runs `wrangler deploy` after CI passes on `main`, using repo secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, plus Workers R2 Storage: Edit for the `GAME_ARCHIVE` binding) and `CLOUDFLARE_ACCOUNT_ID`; it skips when they're unset. The R2 bucket `royalty-games` must exist before a deploy that carries its binding, or the deploy fails. The GitHub Pages site (`apps/static`) finds it through the `VITE_ROOM_HOST` repo variable, e.g. `https://projects-rooms.<subdomain>.workers.dev`.
 
 ## Gotchas
 
