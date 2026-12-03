@@ -19,7 +19,14 @@ const lobbyResponse = type({
   }).array(),
 });
 
-export type OpenGame = (typeof lobbyResponse.infer)["rooms"][number];
+// One listed Room. A Royalty table also says how full it is.
+export type OpenGame = {
+  slug: string;
+  kind: string;
+  waitingSince: number;
+  humanSeats?: number;
+  queued?: number;
+};
 
 // `fetchedAt` is when `rooms` was read, so waiting times are measured
 // against the same moment the Lobby answered.

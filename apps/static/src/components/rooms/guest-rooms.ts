@@ -1,6 +1,6 @@
 import { env } from "@projects/env/web";
-import { roomSocketOptions, storedGuestSecret } from "@projects/tic-tac-toe/room-endpoint";
-import type { RoomSocketOptions, RoomVisibility } from "@projects/tic-tac-toe/room-endpoint";
+import { roomSocketOptions, storedGuestSecret } from "@projects/room-client/room-endpoint";
+import type { RoomSocketOptions, RoomVisibility } from "@projects/room-client/room-endpoint";
 
 // The Cloudflare rooms-worker this build plays Rooms on. The static site has
 // no server of its own, so without `VITE_ROOM_HOST` there is no multiplayer.

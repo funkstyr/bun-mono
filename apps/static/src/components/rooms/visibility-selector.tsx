@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 
 import { SegmentedControl, SegmentedControlItem } from "@projects/core-ui/segmented-control";
-import type { RoomVisibility } from "@projects/tic-tac-toe/room-endpoint";
+import type { RoomVisibility } from "@projects/room-client/room-endpoint";
 
 const isRoomVisibility = (value: string): value is RoomVisibility =>
   value === "public" || value === "private";

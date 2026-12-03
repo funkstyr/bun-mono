@@ -6,10 +6,11 @@ A generic realtime **Room** primitive, seeded by a chat feature and now the foun
 
 - `packages/room-protocol` — intent/event envelopes, per-kind payload schemas, limits
 - `packages/room-server` — the Room actor, registry, presence, persistence, WS upgrade, per-kind reducers (`chat`, `tictactoe`, `royalty`)
+- `packages/room-client` — the shared browser client: `useRoomSocket`, `ConnectionBadge`, socket options and guest helpers, Lobby and Quick match hooks
 - `packages/api` — the oRPC `room` router (`src/routers/room.ts`): create, list and leave Rooms for signed-in Members
 - `apps/server` — mounts `WS /ws/room/:slug` and the oRPC routers
 - `apps/rooms-worker` — guest Rooms on Cloudflare Durable Objects (`WS /ws/room/:slug`), plus the Lobby and Quick match
-- `apps/web` — `use-room-socket` client hook, chat UI, and the tic-tac-toe and Royalty Room routes (Bun server, or the rooms-worker when `VITE_ROOM_HOST` is set)
+- `apps/web` — the chat `use-room-socket` hook (on `@projects/room-client`), chat UI, and the tic-tac-toe and Royalty Room routes (Bun server, or the rooms-worker when `VITE_ROOM_HOST` is set)
 - `apps/static` — the GitHub Pages site's tic-tac-toe and Royalty guest-Room routes, on the rooms-worker
 
 ## Language

@@ -1,17 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { PartySocket } from "partysocket";
+import { useCallback } from "react";
 
-import { toast } from "@projects/core-ui/toast";
-import type { IntentEnvelope } from "@projects/room-protocol/envelope";
-import { decodeEvent } from "@projects/room-protocol/kinds";
+import type { RoomSocketOptions } from "@projects/room-client/room-endpoint";
+import { useRoomSocket } from "@projects/room-client/use-room-socket";
+import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import type { Card } from "./engine";
-import type { RoomConnection } from "./royalty-room";
-
-// Where the Room's socket goes. The app decides (Bun server or the
-// Cloudflare rooms-worker), so the package doesn't read env.
-export type RoyaltySocketOptions = ConstructorParameters<typeof PartySocket>[0];
 
 export type RoyaltyActions = {
   claim: () => void;
@@ -41,7 +35,7 @@ const REJECTION_COPY = new Map([
   ["no_game_in_progress", "No Game is being played right now."],
 ]);
 
-export function rejectionCopy(reason: string): string {
+function rejectionCopy(reason: string): string {
   return REJECTION_COPY.get(reason) ?? `Move rejected (${reason}).`;
 }
 
@@ -53,56 +47,23 @@ export function rejectionCopy(reason: string): string {
 // reopens when the slug changes; callers key the component by `slug`.
 export function useRoyaltySocket(
   slug: string,
-  socketOptionsFor: (slug: string) => RoyaltySocketOptions,
+  socketOptionsFor: (slug: string) => RoomSocketOptions,
 ): UseRoyaltySocket {
-  const [connection, setConnection] = useState<RoomConnection>("connecting");
-  const [table, setTable] = useState<StateSnapshotPayload | null>(null);
-  const socketRef = useRef<PartySocket | null>(null);
+  const room = useRoomSocket({
+    slug,
+    socketOptionsFor,
+    snapshotKind: "royalty.state_snapshot",
+    rejectionCopy,
+  });
 
-  useEffect(() => {
-    const socket = new PartySocket(socketOptionsFor(slug));
-
-    socketRef.current = socket;
-
-    const onOpen = (): void => setConnection("open");
-    const onClose = (): void => setConnection("closed");
-
-    const onMessage = (ev: MessageEvent): void => {
-      const parsed = decodeEvent(String(ev.data));
-
-      if (!parsed.ok) {
-        return;
-      }
-
-      if (parsed.value.kind === "royalty.state_snapshot") {
-        setTable(parsed.value.payload);
-      }
-
-      if (parsed.value.kind === "room.intent_rejected") {
-        toast.error(rejectionCopy(parsed.value.payload.reason));
-      }
-    };
-
-    socket.addEventListener("open", onOpen);
-    socket.addEventListener("close", onClose);
-    socket.addEventListener("message", onMessage);
-
-    return () => {
-      socket.removeEventListener("open", onOpen);
-      socket.removeEventListener("close", onClose);
-      socket.removeEventListener("message", onMessage);
-      socket.close();
-      socketRef.current = null;
-    };
-  }, [slug, socketOptionsFor]);
-
-  const send = useCallback((intent: Omit<IntentEnvelope, "intentId">) => {
-    socketRef.current?.send(JSON.stringify({ ...intent, intentId: crypto.randomUUID() }));
-  }, []);
+  const { send } = room;
 
   const claim = useCallback(() => send({ kind: "royalty.claim_seat", payload: {} }), [send]);
+
   const release = useCallback(() => send({ kind: "royalty.release_seat", payload: {} }), [send]);
+
   const start = useCallback(() => send({ kind: "royalty.start", payload: {} }), [send]);
+
   const pass = useCallback(() => send({ kind: "royalty.pass", payload: {} }), [send]);
 
   const play = useCallback(
@@ -110,5 +71,5 @@ export function useRoyaltySocket(
     [send],
   );
 
-  return { connection, table, claim, release, start, play, pass };
+  return { connection: room.connection, table: room.snapshot, claim, release, start, play, pass };
 }

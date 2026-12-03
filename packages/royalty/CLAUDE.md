@@ -14,7 +14,7 @@ src/
 ├── storage.ts, storage.test.ts           # Persistence
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
 ├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand
-├── use-royalty-socket.ts                 # Room socket hook: latest Table + claim/release/start/play/pass; the app picks the host
+├── use-royalty-socket.ts                 # Room socket hook (on `@projects/room-client`): latest Table + claim/release/start/play/pass
 ├── table-fill.tsx                        # Open games: four seat icons shaded per human Player + "N waiting"
 ├── room/seat-controls.tsx                # Take a seat / join or leave the queue / leave seat / deal the first Game
 ├── seat-occupancy.ts                     # Pure Seats + queue (cap 8) + Rotation: claimSeat, releaseSeat, seatAtDeal, protectedGames

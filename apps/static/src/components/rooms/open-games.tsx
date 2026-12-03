@@ -4,12 +4,11 @@ import { Link } from "@tanstack/react-router";
 import { Button } from "@projects/core-ui/button";
 import { buttonVariants } from "@projects/core-ui/button-variants";
 import { Toggle } from "@projects/core-ui/toggle";
+import { isFullTable, tablesToShow } from "@projects/room-client/open-game-tables";
+import { useOpenGames } from "@projects/room-client/use-open-games";
+import type { LobbyKind, OpenGame } from "@projects/room-client/use-open-games";
+import type { QuickMatch } from "@projects/room-client/use-quick-match";
 import { TableFill } from "@projects/royalty/table-fill";
-
-import { isFullTable, tablesToShow } from "./open-game-tables";
-import { useOpenGames } from "./use-open-games";
-import type { LobbyKind, OpenGame } from "./use-open-games";
-import type { QuickMatch } from "./use-quick-match";
 
 // "just now" / "2 min" — how long a Room has been listed.
 function waitedFor(since: number, now: number): string {

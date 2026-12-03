@@ -14,5 +14,6 @@ export const Route = createFileRoute("/chat/r/$slug")({
 function RouteComponent(): React.ReactElement {
   const { slug } = Route.useParams();
 
-  return <ChatRoom slug={slug} />;
+  // Keyed so moving to another Room starts its socket and store fresh.
+  return <ChatRoom key={slug} slug={slug} />;
 }

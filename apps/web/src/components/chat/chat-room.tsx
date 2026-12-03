@@ -12,7 +12,7 @@ import { MessageInput } from "./message-input";
 import { MessageList } from "./message-list";
 import type { MemberView } from "./room-events";
 import { TypingIndicator } from "./typing-indicator";
-import { useRoomSocket } from "./use-room-socket";
+import { useChatSocket } from "./use-chat-socket";
 
 type Props = { slug: string };
 
@@ -30,7 +30,7 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
     typingUserIds,
     send,
     sendTypingPing,
-  } = useRoomSocket(slug);
+  } = useChatSocket(slug);
 
   const navigate = useNavigate();
 

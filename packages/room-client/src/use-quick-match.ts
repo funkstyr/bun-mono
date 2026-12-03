@@ -1,10 +1,8 @@
 import { useCallback } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
 import { type } from "arktype";
 
-import { newGuestRoomSlug } from "@projects/tic-tac-toe/room-endpoint";
-
+import { newGuestRoomSlug } from "./room-endpoint";
 import { lobbyQueryKey } from "./use-open-games";
 import type { LobbyKind } from "./use-open-games";
 
@@ -30,14 +28,21 @@ async function readQuickMatch(roomHost: string, kind: LobbyKind): Promise<string
   return parsed.room?.slug ?? null;
 }
 
+// Where a Quick match lands: an existing Room, or a fresh one the guest
+// opens as public (so its Room page asks the rooms-worker to list it).
+export type QuickMatchRoom = { slug: string; search: { visibility?: "public" } };
+
 export type QuickMatch = { start: () => void; isPending: boolean };
 
 // One click to a game: join the Room that has waited longest, or, when no
 // one is waiting (or the Lobby can't be read), open a public Room so the
-// next guest looking finds this one.
-export function useQuickMatch(roomHost: string, kind: LobbyKind): QuickMatch {
-  const navigate = useNavigate();
-
+// next guest looking finds this one. The app navigates in `goToRoom`, since
+// only it knows its routes.
+export function useQuickMatch(
+  roomHost: string,
+  kind: LobbyKind,
+  goToRoom: (room: QuickMatchRoom) => void,
+): QuickMatch {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
@@ -48,16 +53,12 @@ export function useQuickMatch(roomHost: string, kind: LobbyKind): QuickMatch {
       void queryClient.invalidateQueries({ queryKey: lobbyQueryKey(roomHost) });
 
       const found = slug !== undefined && slug !== null;
-      const params = { slug: found ? slug : newGuestRoomSlug() };
-      const search = found ? {} : { visibility: "public" as const };
 
-      if (kind === "royalty") {
-        void navigate({ to: "/royalty/m/$slug", params, search });
-
-        return;
-      }
-
-      void navigate({ to: "/tic-tac-toe/m/$slug", params, search });
+      goToRoom(
+        found
+          ? { slug, search: {} }
+          : { slug: newGuestRoomSlug(), search: { visibility: "public" } },
+      );
     },
   });
 

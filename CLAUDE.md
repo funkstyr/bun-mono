@@ -22,6 +22,7 @@ projects/
     ├── db/              # drizzle schema + libsql client + db:* scripts
     ├── env/             # @t3-oss/env-core schemas (./server, ./web, ./native)
     ├── idle-rpg/        # Idle skilling game: pure engine + TanStack DB save + React UI
+    ├── room-client/     # Browser Room client: socket hook, endpoint, connection badge, Lobby hooks
     ├── room-protocol/   # arktype schemas for Room intents/events + limits
     ├── room-server/     # Room actor, registry, presence, WS upgrade
     ├── royalty/         # Card-game engine + React UI

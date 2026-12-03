@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
 import { Button } from "@projects/core-ui/button";
-import { newGuestRoomSlug } from "@projects/tic-tac-toe/room-endpoint";
-import type { RoomVisibility } from "@projects/tic-tac-toe/room-endpoint";
+import { newGuestRoomSlug } from "@projects/room-client/room-endpoint";
+import type { RoomVisibility } from "@projects/room-client/room-endpoint";
+import { useQuickMatch } from "@projects/room-client/use-quick-match";
+import type { QuickMatchRoom } from "@projects/room-client/use-quick-match";
 import { guestRoomHost } from "@/components/rooms/guest-rooms";
 import { OpenGames } from "@/components/rooms/open-games";
 import { RoomsUnavailable } from "@/components/rooms/rooms-unavailable";
-import { useQuickMatch } from "@/components/rooms/use-quick-match";
 import { VisibilitySelector } from "@/components/rooms/visibility-selector";
 
 // Guest Rooms live in the Cloudflare rooms-worker: there is no row to create,
@@ -27,7 +28,14 @@ function RouteComponent(): React.ReactElement {
 function PlayOnline({ roomHost }: { roomHost: string }): React.ReactElement {
   const navigate = useNavigate();
 
-  const quickMatch = useQuickMatch(roomHost, "tictactoe");
+  const goToRoom = useCallback(
+    ({ slug, search }: QuickMatchRoom) => {
+      void navigate({ to: "/tic-tac-toe/m/$slug", params: { slug }, search });
+    },
+    [navigate],
+  );
+
+  const quickMatch = useQuickMatch(roomHost, "tictactoe", goToRoom);
 
   const [visibility, setVisibility] = useState<RoomVisibility>("private");
 
@@ -36,12 +44,8 @@ function PlayOnline({ roomHost }: { roomHost: string }): React.ReactElement {
   }, []);
 
   const handleOpen = useCallback(() => {
-    void navigate({
-      to: "/tic-tac-toe/m/$slug",
-      params: { slug: newGuestRoomSlug() },
-      search: visibility === "public" ? { visibility } : {},
-    });
-  }, [navigate, visibility]);
+    goToRoom({ slug: newGuestRoomSlug(), search: visibility === "public" ? { visibility } : {} });
+  }, [goToRoom, visibility]);
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">

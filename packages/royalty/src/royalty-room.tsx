@@ -1,5 +1,7 @@
 import type { JSX } from "react";
 
+import { ConnectionBadge } from "@projects/room-client/connection-badge";
+import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import type { Card } from "./engine";
@@ -9,8 +11,6 @@ import { SeatControls } from "./room/seat-controls";
 import { HumanSeat } from "./seat/human-seat";
 import { OpponentSeat } from "./seat/opponent-seat";
 import { TopHand } from "./top-hand";
-
-export type RoomConnection = "connecting" | "open" | "closed";
 
 type RoyaltyRoomProps = {
   // The latest Table the Room sent this viewer, or null before the first one.
@@ -38,7 +38,7 @@ export function RoyaltyRoom({ table, connection, ...actions }: RoyaltyRoomProps)
           {table !== null && table.gameNumber > 0 ? (
             <span className="text-muted-foreground">Game {table.gameNumber}</span>
           ) : null}
-          <output className="text-muted-foreground">{CONNECTION_LABEL[connection]}</output>
+          <ConnectionBadge connection={connection} />
         </div>
       </header>
 
@@ -50,12 +50,6 @@ export function RoyaltyRoom({ table, connection, ...actions }: RoyaltyRoomProps)
     </div>
   );
 }
-
-const CONNECTION_LABEL: Record<RoomConnection, string> = {
-  connecting: "Connecting…",
-  open: "Live",
-  closed: "Reconnecting…",
-};
 
 function TableBody({ table, ...actions }: Actions & { table: StateSnapshotPayload }): JSX.Element {
   const { mySeat, myHand } = table;

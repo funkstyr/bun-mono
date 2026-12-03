@@ -87,6 +87,7 @@ afterEach(() => {
   cleanup();
   forgetSockets();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -120,6 +121,8 @@ describe("useTicTacToeSocket", () => {
   });
 
   it("ignores a frame it can't decode", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+
     const { result } = await connect();
 
     act(() => latestSocket().deliver(frame("tictactoe.state_snapshot", board(EMPTY))));
