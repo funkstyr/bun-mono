@@ -66,6 +66,8 @@ export class RoomObject extends DurableObject<Env> {
   // Room waking from hibernation doesn't repeat itself.
   private listing: ListingStatus = "delisted";
 
+  private lobby: DurableObjectStub<LobbyObject> | null = null;
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
 
@@ -251,16 +253,20 @@ export class RoomObject extends DurableObject<Env> {
   }
 
   // The Lobby is a convenience: a failed call is logged and play goes on.
+  // Calls share one stub, so a quick list → delist arrives in that order; a
+  // stub that has thrown may be broken, so the next call gets a fresh one.
   private async tellLobby(
     slug: string,
     kind: WorkerRoomKind,
     status: ListingStatus,
   ): Promise<void> {
-    const lobby = this.env.LOBBY.getByName(LOBBY_NAME);
+    this.lobby ??= this.env.LOBBY.getByName(LOBBY_NAME);
+    const lobby = this.lobby;
 
     try {
       await (status === "listed" ? lobby.list(slug, kind) : lobby.delist(slug));
     } catch (error) {
+      this.lobby = null;
       console.error("lobby_sync_failed", { slug, status, error });
     }
   }
