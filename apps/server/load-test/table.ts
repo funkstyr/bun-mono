@@ -102,7 +102,10 @@ async function playRoom(run: Run, [host, guest]: readonly [Player, Player]): Pro
 
 // Players leave when done, as the UI's Leave does; without it every host hits
 // the Room membership cap after a handful of Rooms (sockets closing isn't leaving).
-export async function leaveAll<T>(run: Run, seats: ReadonlyArray<RoomSocket<T>>): Promise<void> {
+export async function leaveAll<T>(
+  run: Run,
+  seats: ReadonlyArray<Pick<RoomSocket<T>, "leave">>,
+): Promise<void> {
   for (const seat of seats) {
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- one member_left at a time
