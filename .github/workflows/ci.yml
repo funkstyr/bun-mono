@@ -28,6 +28,10 @@ jobs:
       - name: Sherif
         run: bun run sherif
 
+      # Fails on a high or critical advisory not accepted in audit-ignore.json.
+      - name: Audit dependencies
+        run: bun run deps:audit
+
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .turbo
@@ -92,6 +96,9 @@ jobs:
       - name: Install chromium
         run: bunx playwright install --with-deps chromium
 
+      # Both Playwright projects: `chromium` against the static site, and `web`
+      # against apps/server + apps/web on a throwaway SQLite file the config
+      # creates and migrates (no secrets or remote database needed).
       - name: Run e2e tests
         run: bun e2e
 
