@@ -84,5 +84,19 @@
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  }
+  },
+  "unexported": [
+    "src/_metrics-test-utils.ts",
+    "src/_room-actor-test-utils.ts",
+    "src/_test-utils.ts",
+    "src/actor-clock.ts",
+    "src/auth-revalidate.ts",
+    "src/driver-loop.ts",
+    "src/room-metrics.ts",
+    "src/royalty-moves.ts",
+    "src/royalty-seating.ts",
+    "src/royalty-table.ts",
+    "src/royalty-types.ts",
+    "src/send-rate-limit.ts"
+  ]
 }

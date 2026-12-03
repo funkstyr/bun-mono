@@ -28,6 +28,9 @@
     "test:bun": {
       "dependsOn": ["^build"]
     },
+    "//#test:bun": {
+      "inputs": ["scripts/**"]
+    },
     "test:e2e": {
       "dependsOn": ["static#build", "server#build", "web#build"],
       "cache": false,
