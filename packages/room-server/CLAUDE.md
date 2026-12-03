@@ -17,6 +17,7 @@ src/
 ├── royalty-types.ts           # Royalty intents/events/state + eventBase
 ├── royalty-play-log.ts        # The current Game as it happened (dealt seating, moves, vacates): one fold for live steps and rehydrate
 ├── royalty-archive.ts         # GameArchive: one finished Game (seed, seating, every move, vacates, titles) + its arktype validator
+├── royalty-signals.ts         # RoyaltySignal + royaltySignals(before, after): seat dealt, human moves, vacates, seat results, Game archive
 ├── royalty-moves.ts           # Bot and Player moves through the engine (Seat from the sender, never the wire)
 ├── royalty-seating.ts         # Lobby start, Seat claim/release/vacate, queued Players seated at the deal
 ├── royalty-table.ts           # Per-recipient Royalty Table (royalty.state_snapshot payload)
@@ -60,6 +61,6 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 - Time is injected (`now: () => number`) everywhere; tests drive clocks, never sleep.
 - Tests run against real temp libsql databases built from the `@projects/db` schema, not mocks.
 - **Telemetry uses only `@opentelemetry/api`** (no-op until an app registers an SDK). The actor takes an optional `meter` dep; tests pass one from `_metrics-test-utils.ts` and read data points back. `observeActiveRooms()` registers the active-Rooms gauge; the app calls it once.
-- **Game kinds report `signals`** (`GameSignal`: `game_started`, `game_finished` with outcome, moves, duration) in their reducer result; the actor turns them into the shared `room.games.*` metrics. Keep `outcome` a small fixed set: it is a metric label. Signals come from live intents only, never from `rehydrate`.
+- **Game kinds report `signals`** (`GameSignal`: `game_started`, `game_finished` with outcome, moves, duration) in their reducer result; the actor turns them into the shared `room.games.*` metrics. Keep `outcome` a small fixed set: it is a metric label. Signals come from live intents only, never from `rehydrate`. Royalty also reports `royalty.*` signals (`RoyaltySignal`) for play analytics, diffed from its play log; hosts turn them into OTel metrics (Bun) or Analytics Engine points and an R2 Game archive (rooms-worker).
 - Tuning constants (`TTL_MS`, rate limits) are code constants, not runtime config.
 - Effect v4 is used internally (sweeper, auth cache, actor locks). Exports stay Promise-based — run effects at the module edge. The actor's injected `now` is bridged into Effect as a `Clock`; Effect-level unit tests use `@effect/vitest` + `TestClock`.

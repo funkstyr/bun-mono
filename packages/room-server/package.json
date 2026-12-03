@@ -103,6 +103,7 @@
     "src/royalty-moves.ts",
     "src/royalty-play-log.ts",
     "src/royalty-seating.ts",
+    "src/royalty-signals.ts",
     "src/royalty-table.ts",
     "src/royalty-types.ts",
     "src/send-rate-limit.ts"

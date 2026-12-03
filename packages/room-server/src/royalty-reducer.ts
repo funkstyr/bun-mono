@@ -18,6 +18,7 @@ import { allBotOccupancy } from "@projects/royalty/seat-occupancy";
 import { botMove, humanMove } from "./royalty-moves";
 import { emptyPlayLog, foldPlayLog } from "./royalty-play-log";
 import { claim, release, seatAtNextDeal, start } from "./royalty-seating";
+import { royaltySignals } from "./royalty-signals";
 import { royaltyTable } from "./royalty-table";
 import { eventBase } from "./royalty-types";
 import type {
@@ -67,7 +68,13 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
   handle(state, intent, ctx): RoyaltyResult {
     const result = dispatch(state, intent, ctx);
 
-    return result.ok ? { ...result, state: logged(state, result.state, result.emit) } : result;
+    if (!result.ok) {
+      return result;
+    }
+
+    const next = logged(state, result.state, result.emit);
+
+    return { ...result, state: next, signals: royaltySignals(state, next) };
   },
 
   vacateIntent: (userId, intentId): RoyaltyIntent => ({

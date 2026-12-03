@@ -126,6 +126,11 @@ export function roomMetrics(meter: Meter, kind: RoomKind): RoomMetrics {
         return;
       }
 
+      // Royalty's own signals have their own instruments.
+      if (signal.kind !== "game_finished") {
+        return;
+      }
+
       const labels = { ...base, "room.game.outcome": signal.outcome };
 
       instruments.gamesFinished.add(1, labels);
