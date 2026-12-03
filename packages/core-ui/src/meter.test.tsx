@@ -3,9 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { Meter, MeterIndicator, MeterTrack } from "./meter";
 
-function indicatorIn(meter: HTMLElement): HTMLElement | null {
-  return meter.querySelector('[data-slot="meter-indicator"]');
-}
+const INDICATOR = '[data-slot="meter-indicator"]';
 
 describe("Meter", () => {
   afterEach(() => {
@@ -18,7 +16,7 @@ describe("Meter", () => {
     const meter = screen.getByRole("meter", { name: "Cards left" });
 
     expect(meter.getAttribute("aria-valuenow")).toBe("3");
-    expect(indicatorIn(meter)?.style.width).toBe("25%");
+    expect(meter.querySelector<HTMLElement>(INDICATOR)?.style.width).toBe("25%");
   });
 
   it("fills to a given fraction instead of the value", () => {
@@ -33,6 +31,6 @@ describe("Meter", () => {
     const meter = screen.getByRole("meter", { name: "Mining level" });
 
     expect(meter.getAttribute("aria-valuenow")).toBe("2");
-    expect(indicatorIn(meter)?.style.width).toBe("43%");
+    expect(meter.querySelector<HTMLElement>(INDICATOR)?.style.width).toBe("43%");
   });
 });

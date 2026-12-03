@@ -4,13 +4,12 @@ import { useDelayedAction } from "@projects/core-ui/use-delayed-action";
 
 import { nextBotStep } from "./bot-pacing";
 import { applyPlay, classifyHand, finalTitles, gameIsOver } from "./engine";
-import type { Card, GameState, Seat, Title } from "./engine";
+import type { Card, GameState, Seat, Title, TributeState } from "./engine";
 import { endSession, restartSession } from "./session-moves";
 import { emptyLifetime, save } from "./storage";
 import type { LifetimeBlob, RoleCounts, SessionSummary } from "./storage";
 import type { StrategyName } from "./strategy";
 import { humanAsk, humanReturn, tributeViewOf } from "./tribute/tribute-moves";
-import type { TributeView } from "./tribute/tribute-moves";
 import {
   initialHookState,
   newPlaySession,
@@ -22,6 +21,15 @@ import type { HookState, PassEvent } from "./use-game-helpers";
 
 export type UseRoyaltyGameOptions = {
   mode: "play" | "watch";
+};
+
+export type TributeView = {
+  king: TributeState;
+  queen: TributeState;
+  current: TributeState;
+  role: "king" | "queen";
+  askerHand: ReadonlyArray<Card>;
+  targetHand: ReadonlyArray<Card>;
 };
 
 export type ActiveSession = {

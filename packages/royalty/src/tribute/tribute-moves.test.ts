@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+
+import { nextBotStep } from "../bot-pacing";
+import { emptyLifetime } from "../storage";
+import { newWatchSession } from "../use-game-helpers";
+import type { HookState } from "../use-game-helpers";
+import { humanAsk, humanReturn, tributeViewOf } from "./tribute-moves";
+
+const MAX_STEPS = 2000;
+
+// Four bots play a whole Game; returns the table as tribute opens, with the
+// King's seat handed to a human.
+function atTributeWithHumanKing(): HookState {
+  let s: HookState = {
+    session: newWatchSession(),
+    lifetime: emptyLifetime(),
+    lastPassEvent: null,
+    sessionSummary: null,
+  };
+
+  for (let i = 0; i < MAX_STEPS && s.session?.tribute === null; i++) {
+    const step = nextBotStep(s.session);
+
+    if (step === null) {
+      break;
+    }
+
+    s = step.advance(s, 7);
+  }
+
+  const session = s.session;
+
+  if (session === null || session.tribute === null) {
+    throw new Error("the Game never reached tribute");
+  }
+
+  const king = session.tribute.king.asker;
+
+  return {
+    ...s,
+    session: { ...session, humanSeat: king, strategies: { ...session.strategies, [king]: null } },
+  };
+}
+
+describe("tributeViewOf", () => {
+  it("shows the King's tribute first, with the asker's and target's hands", () => {
+    const s = atTributeWithHumanKing();
+    const view = tributeViewOf(s.session!.tribute!);
+
+    expect(view?.role).toBe("king");
+    expect(view?.current).toBe(s.session!.tribute!.king);
+    expect(view?.askerHand.length).toBeGreaterThan(0);
+    expect(view?.targetHand.length).toBeGreaterThan(0);
+  });
+});
+
+describe("humanAsk", () => {
+  it("records the human King's ask", () => {
+    const s = atTributeWithHumanKing();
+    const card = tributeViewOf(s.session!.tribute!)!.targetHand[0]!;
+
+    const next = humanAsk(s, card);
+    const king = next.session!.tribute!.king;
+
+    expect(king.received).toContainEqual(card);
+  });
+
+  it("ignores an ask when the human isn't the one asking", () => {
+    const s = atTributeWithHumanKing();
+    const card = tributeViewOf(s.session!.tribute!)!.targetHand[0]!;
+
+    const notAsking = {
+      ...s,
+      session: { ...s.session!, humanSeat: s.session!.tribute!.king.target },
+    };
+
+    expect(humanAsk(notAsking, card)).toBe(notAsking);
+  });
+});
+
+describe("humanReturn", () => {
+  it("ignores a return while the King is still asking", () => {
+    const s = atTributeWithHumanKing();
+    const card = tributeViewOf(s.session!.tribute!)!.askerHand[0]!;
+
+    expect(humanReturn(s, [card])).toBe(s);
+  });
+});

@@ -17,7 +17,6 @@ src/
 ├── ui-agent.ts           # ui-sdk agent bridge: startUiAgent(), createAgent
 ├── use-is-client.ts, utils.ts
 ├── use-delayed-action.ts # Run an action once after a delay; re-arms when the action changes (bot pacing)
-├── *.test.ts(x)          # vitest + jsdom
 └── styles.css            # Tailwind layer + CSS vars (exported as ./styles.css)
 ```
 

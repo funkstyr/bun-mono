@@ -1,5 +1,6 @@
 import { askCard, returnCards } from "../engine";
 import type { Card, TributeState } from "../engine";
+import type { TributeView } from "../use-game";
 import {
   currentRoleAndTribute,
   effectiveAskerHand,
@@ -7,15 +8,6 @@ import {
   withTributeUpdated,
 } from "../use-game-helpers";
 import type { HookState, TributeBundle } from "../use-game-helpers";
-
-export type TributeView = {
-  king: TributeState;
-  queen: TributeState;
-  current: TributeState;
-  role: "king" | "queen";
-  askerHand: ReadonlyArray<Card>;
-  targetHand: ReadonlyArray<Card>;
-};
 
 // The tribute in progress as the table shows it, or null once both are done.
 export function tributeViewOf(bundle: TributeBundle): TributeView | null {
