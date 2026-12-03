@@ -4,6 +4,7 @@ import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import type { Card } from "./engine";
 import { PlayLog } from "./play-log";
+import { RotationNotice } from "./room/rotation-notice";
 import { SeatControls } from "./room/seat-controls";
 import { HumanSeat } from "./seat/human-seat";
 import { OpponentSeat } from "./seat/opponent-seat";
@@ -63,6 +64,8 @@ function TableBody({ table, ...actions }: Actions & { table: StateSnapshotPayloa
   return (
     <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col items-center gap-6">
+        {table.rotation ? <RotationNotice rotation={table.rotation} /> : null}
+
         <SeatControls
           table={table}
           onClaim={actions.onClaim}
@@ -84,6 +87,10 @@ function TableBody({ table, ...actions }: Actions & { table: StateSnapshotPayloa
               <span className="text-muted-foreground text-center text-xs">
                 {occupantLabel(seat.occupant, seat.seat === mySeat)}
               </span>
+
+              {(seat.protectedGames ?? 0) > 0 ? (
+                <span className="text-center text-xs font-medium">Safe this Game</span>
+              ) : null}
             </div>
           ))}
         </div>

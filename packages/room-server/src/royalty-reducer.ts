@@ -16,7 +16,7 @@ import type { GameState, Seat } from "@projects/royalty/engine";
 import { allBotOccupancy } from "@projects/royalty/seat-occupancy";
 
 import { botMove, humanMove } from "./royalty-moves";
-import { claim, release, seatQueuedAtDeal, start } from "./royalty-seating";
+import { claim, release, seatAtNextDeal, start } from "./royalty-seating";
 import { royaltyTable } from "./royalty-table";
 import { eventBase } from "./royalty-types";
 import type {
@@ -42,7 +42,14 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
   memberCap: ROYALTY_MEMBER_CAP,
 
   initialState(): RoyaltyState {
-    return { occupancy: allBotOccupancy(), queue: [], started: false, gameNumber: 0, game: null };
+    return {
+      occupancy: allBotOccupancy(),
+      queue: [],
+      started: false,
+      gameNumber: 0,
+      game: null,
+      rotation: null,
+    };
   },
 
   rehydrate(state, durableEvents): RoyaltyState {
@@ -112,7 +119,7 @@ function deal(state: RoyaltyState, seed: number, ctx: ReducerContext): RoyaltyRe
     return { ok: false, reason: "game_in_progress" };
   }
 
-  const seated = seatQueuedAtDeal(state, ctx);
+  const seated = seatAtNextDeal(state, ctx);
   const before = seated?.state ?? state;
 
   const opener = before.game === null ? "three-of-clubs-holder" : kingOf(before.game);
@@ -139,9 +146,22 @@ function replay(state: RoyaltyState, event: KnownEvent): RoyaltyState {
     case "royalty.seat_changed": {
       const [a, b, c, d] = event.payload.occupancy;
 
-      return a === undefined || b === undefined || c === undefined || d === undefined
-        ? state
-        : { ...state, occupancy: [a, b, c, d], queue: event.payload.queue };
+      if (a === undefined || b === undefined || c === undefined || d === undefined) {
+        return state;
+      }
+
+      // A Rotation is only ever made at a deal, for the Game about to start.
+      const { rotation } = event.payload;
+
+      return {
+        ...state,
+        occupancy: [a, b, c, d],
+        queue: event.payload.queue,
+        rotation:
+          rotation === undefined
+            ? state.rotation
+            : { ...rotation, gameNumber: state.gameNumber + 1 },
+      };
     }
 
     case "royalty.game_started": {

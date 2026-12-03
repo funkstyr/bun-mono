@@ -123,11 +123,42 @@ describe("royalty Player intents", () => {
     );
   });
 
+  it("seat_changed may record a Rotation and when each human was seated", () => {
+    const occupancy = [
+      { kind: "human", userId: "g-1", seatedAtGame: 1 },
+      { kind: "human", userId: "g-5", seatedAtGame: 3 },
+      { kind: "human", userId: "g-3", seatedAtGame: 1 },
+      { kind: "human", userId: "g-4", seatedAtGame: 1 },
+    ];
+
+    const rotation = { seat: 1, out: "g-2", in: "g-5" };
+
+    expect(seatChangedPayload({ occupancy, queue: ["g-2"], rotation })).not.toBeInstanceOf(
+      type.errors,
+    );
+    expect(
+      seatChangedPayload({ occupancy, queue: [], rotation: { ...rotation, seat: 4 } }),
+    ).toBeInstanceOf(type.errors);
+  });
+
   it("a Table may carry the queue, and still parses without one", () => {
     expect(stateSnapshotPayload({ ...validTable(), queued: true, waiting: 1 })).not.toBeInstanceOf(
       type.errors,
     );
     expect(stateSnapshotPayload(validTable())).not.toBeInstanceOf(type.errors);
+  });
+
+  it("a Table may say how each Seat is protected and what Rotation this deal made", () => {
+    const table = validTable();
+    const seats = table.seats.map((seat) => ({ ...seat, protectedGames: 1 }));
+
+    expect(
+      stateSnapshotPayload({ ...table, seats, rotation: { seat: 2, viewer: "out" } }),
+    ).not.toBeInstanceOf(type.errors);
+    expect(stateSnapshotPayload({ ...table, rotation: null })).not.toBeInstanceOf(type.errors);
+    expect(
+      stateSnapshotPayload({ ...table, rotation: { seat: 2, viewer: "nobody" } }),
+    ).toBeInstanceOf(type.errors);
   });
 
   it("a queue position starts at 1, or is null for a viewer who isn't queued", () => {

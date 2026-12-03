@@ -4,8 +4,9 @@ import {
   allBotOccupancy,
   claimSeat,
   findHumanSeat,
+  protectedGames,
   releaseSeat,
-  seatQueued,
+  seatAtDeal,
 } from "./seat-occupancy";
 import type { Occupancy, Seating, SeatingResult } from "./seat-occupancy";
 
@@ -38,9 +39,14 @@ describe("seat occupancy", () => {
 
 const bot = { kind: "bot", strategy: "hard" } as const;
 
-function human(userId: string) {
-  return { kind: "human", userId } as const;
+// A human Seat first dealt into Game `seatedAtGame` (1 = an opener).
+function human(userId: string, seatedAtGame = 1) {
+  return { kind: "human", userId, seatedAtGame } as const;
 }
+
+// The next Game to be dealt is Game 1 (lobby) / Game 2 is being played.
+const lobby = { gameInProgress: false, nextGame: 1 } as const;
+const midGame = { gameInProgress: true, nextGame: 2 } as const;
 
 function seating(occupancy: Occupancy, queue: Array<string> = []): Seating {
   return { occupancy, queue };
@@ -55,26 +61,34 @@ function expectOk(result: SeatingResult): Seating {
 }
 
 describe("claimSeat", () => {
+  it("a Player who sits between Games is first dealt into the next Game", () => {
+    const next = expectOk(
+      claimSeat(seating([human("a"), bot, bot, bot]), "b", { gameInProgress: false, nextGame: 4 }),
+    );
+
+    expect(next.occupancy[1]).toEqual(human("b", 4));
+  });
+
   it("between Games, takes the lowest bot Seat at once", () => {
-    const next = expectOk(claimSeat(seating([human("alice"), bot, bot, bot]), "bob", false));
+    const next = expectOk(claimSeat(seating([human("alice"), bot, bot, bot]), "bob", lobby));
 
     expect(next.occupancy).toEqual([human("alice"), human("bob"), bot, bot]);
     expect(next.queue).toEqual([]);
   });
 
   it("mid-Game, queues the Player instead of handing them a bot's cards", () => {
-    const next = expectOk(claimSeat(seating(allBotOccupancy()), "bob", true));
+    const next = expectOk(claimSeat(seating(allBotOccupancy()), "bob", midGame));
 
     expect(next.occupancy).toEqual(allBotOccupancy());
     expect(next.queue).toEqual(["bob"]);
   });
 
   it("refuses a second claim from a seated or queued Player", () => {
-    expect(claimSeat(seating([human("alice"), bot, bot, bot]), "alice", false)).toEqual({
+    expect(claimSeat(seating([human("alice"), bot, bot, bot]), "alice", lobby)).toEqual({
       ok: false,
       reason: "already_seated",
     });
-    expect(claimSeat(seating(allBotOccupancy(), ["bob"]), "bob", true)).toEqual({
+    expect(claimSeat(seating(allBotOccupancy(), ["bob"]), "bob", midGame)).toEqual({
       ok: false,
       reason: "already_queued",
     });
@@ -83,21 +97,21 @@ describe("claimSeat", () => {
   it("queues a Player behind a table where every Seat is human", () => {
     const full = seating([human("a"), human("b"), human("c"), human("d")]);
 
-    expect(expectOk(claimSeat(full, "z", false))).toEqual({ ...full, queue: ["z"] });
-    expect(expectOk(claimSeat(full, "z", true))).toEqual({ ...full, queue: ["z"] });
+    expect(expectOk(claimSeat(full, "z", lobby))).toEqual({ ...full, queue: ["z"] });
+    expect(expectOk(claimSeat(full, "z", midGame))).toEqual({ ...full, queue: ["z"] });
   });
 
   it("between Games, queues a Player whose only bot Seat is already spoken for", () => {
     const spoken = seating([human("a"), human("b"), human("c"), bot], ["e"]);
 
-    expect(expectOk(claimSeat(spoken, "z", false))).toEqual({ ...spoken, queue: ["e", "z"] });
+    expect(expectOk(claimSeat(spoken, "z", lobby))).toEqual({ ...spoken, queue: ["e", "z"] });
   });
 
   it("refuses a claim once the queue holds its cap of 8", () => {
     const eight = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8"];
     const full = seating([human("a"), human("b"), human("c"), human("d")], eight);
 
-    expect(claimSeat(full, "z", false)).toEqual({ ok: false, reason: "queue_full" });
+    expect(claimSeat(full, "z", lobby)).toEqual({ ok: false, reason: "queue_full" });
   });
 });
 
@@ -120,17 +134,84 @@ describe("releaseSeat", () => {
   });
 });
 
-describe("seatQueued", () => {
-  it("seats queued Players in bot Seats, oldest claim first", () => {
-    const next = seatQueued(seating([human("a"), bot, bot, bot], ["b", "c"]));
+// The table after Game `gameNumber`, whose Joker sat in `joker`.
+function after(gameNumber: number, joker: 0 | 1 | 2 | 3 | null = 3) {
+  return { gameNumber, joker };
+}
 
-    expect(next.occupancy).toEqual([human("a"), human("b"), human("c"), bot]);
+const fourHumans = [human("a"), human("b"), human("c"), human("d")] as const;
+
+describe("seatAtDeal", () => {
+  it("seats queued Players in bot Seats, oldest claim first, dealt into the next Game", () => {
+    const { seating: next, rotation } = seatAtDeal(
+      seating([human("a"), bot, bot, bot], ["b", "c"]),
+      after(2),
+    );
+
+    expect(next.occupancy).toEqual([human("a"), human("b", 3), human("c", 3), bot]);
     expect(next.queue).toEqual([]);
+    expect(rotation).toBeNull();
   });
 
-  it("leaves a table with an empty queue as it was", () => {
-    const start = seating([human("a"), bot, bot, bot]);
+  it("leaves a table with an empty queue untouched", () => {
+    const start = seating([...fourHumans]);
 
-    expect(seatQueued(start)).toEqual(start);
+    expect(seatAtDeal(start, after(5)).seating).toBe(start);
+  });
+
+  it("rotates the last Game's Joker out for the longest-waiting Player", () => {
+    const start = seating([...fourHumans], ["e", "f"]);
+    const { seating: next, rotation } = seatAtDeal(start, after(2, 1));
+
+    expect(next.occupancy).toEqual([human("a"), human("e", 3), human("c"), human("d")]);
+    expect(next.queue).toEqual(["f", "b"]);
+    expect(rotation).toEqual({ seat: 1, out: "b", in: "e" });
+  });
+
+  it("keeps the openers through Game 1: its Joker isn't rotated out", () => {
+    const start = seating([...fourHumans], ["e"]);
+
+    expect(seatAtDeal(start, after(1)).seating).toBe(start);
+    expect(seatAtDeal(start, after(2)).rotation).toEqual({ seat: 3, out: "d", in: "e" });
+  });
+
+  it("a Joker in their first Game in the Seat keeps it, and nobody else leaves", () => {
+    const start = seating([human("a"), human("b"), human("c"), human("e", 5)], ["f"]);
+
+    expect(seatAtDeal(start, after(5)).seating).toBe(start);
+    expect(seatAtDeal(start, after(6)).rotation).toEqual({ seat: 3, out: "e", in: "f" });
+  });
+
+  it("fills a bot Seat from the queue instead of rotating anyone", () => {
+    const start = seating([human("a"), human("b"), human("c"), bot], ["e", "f"]);
+    const { seating: next, rotation } = seatAtDeal(start, after(4, 0));
+
+    expect(next.occupancy).toEqual([human("a"), human("b"), human("c"), human("e", 5)]);
+    expect(next.queue).toEqual(["f"]);
+    expect(rotation).toBeNull();
+  });
+
+  it("rotates at most one Seat per deal and never grows the queue", () => {
+    const eight = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8"];
+    const { seating: next } = seatAtDeal(seating([...fourHumans], eight), after(3, 2));
+
+    expect(next.queue).toHaveLength(8);
+    expect(next.occupancy.filter((slot, n) => slot !== fourHumans[n])).toHaveLength(1);
+  });
+
+  it("before the first deal there's no Joker, so nobody rotates", () => {
+    const start = seating([...fourHumans], ["e"]);
+
+    expect(seatAtDeal(start, after(0, null)).seating).toBe(start);
+  });
+});
+
+describe("protectedGames", () => {
+  it("counts the Games, from this one on, whose Joker finish can't rotate the Seat out", () => {
+    expect(protectedGames(human("a", 1), 1)).toBe(1);
+    expect(protectedGames(human("a", 1), 2)).toBe(0);
+    expect(protectedGames(human("e", 5), 5)).toBe(1);
+    expect(protectedGames(human("e", 5), 9)).toBe(0);
+    expect(protectedGames(bot, 1)).toBe(0);
   });
 });
