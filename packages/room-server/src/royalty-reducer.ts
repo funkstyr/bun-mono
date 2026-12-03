@@ -80,6 +80,12 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
     }
   },
 
+  vacateIntent: (userId, intentId): RoyaltyIntent => ({
+    kind: "royalty.vacate",
+    payload: { userId },
+    intentId,
+  }),
+
   view(state, viewerUserId) {
     return { kind: "royalty.state_snapshot", payload: royaltyTable(state, viewerUserId) };
   },

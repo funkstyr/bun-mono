@@ -10,7 +10,7 @@ import {
   systemOnlyIntent,
 } from "@projects/room-protocol/kinds";
 import type { KnownIntent } from "@projects/room-protocol/kinds";
-import { MEMBERSHIP_CAP, ROOM_MEMBER_CAP } from "@projects/room-protocol/limits";
+import { MEMBERSHIP_CAP, ROOM_MEMBER_CAP, VACATE_GRACE_MS } from "@projects/room-protocol/limits";
 import type {
   MemberJoinedPayload,
   MemberLeftPayload,
@@ -125,6 +125,9 @@ export class RoomActor {
   // interleave across the awaits between `handle` and committing its state.
   private readonly dispatchLock = Semaphore.makeUnsafe(1);
   private readonly driverLoop: DriverLoop<unknown, ActorIntent> | null;
+  private readonly schedule: ScheduleFn;
+  // Cancels for the grace of each Player whose last connection closed.
+  private readonly vacateTimers = new Map<string, () => void>();
   private readonly metrics: RoomMetrics;
   private state: unknown;
   private recentDurableEvents: Array<EventEnvelope> = [];
@@ -141,12 +144,13 @@ export class RoomActor {
     this.state = reducer.initialState(room);
     this.clock = clockFromNow(this.now);
     this.metrics = roomMetrics(deps.meter ?? defaultRoomMeter(), room.kind);
+    this.schedule = deps.schedule ?? scheduleWithTimeout;
     this.driverLoop =
       deps.driver === undefined
         ? null
         : new DriverLoop({
             driver: deps.driver,
-            schedule: deps.schedule ?? scheduleWithTimeout,
+            schedule: this.schedule,
             random: deps.random ?? Math.random,
             nextIntentId: this.nextEventId,
             dispatch: async (intent) => (await this.dispatch(intent, SYSTEM_USER_ID)).ok,
@@ -291,6 +295,33 @@ export class RoomActor {
       userId,
       slot: info.slot,
     });
+
+    this.startVacateGrace(userId);
+  }
+
+  // A Player gone past the grace has their Seat or queue spot freed, through
+  // the reducer like any other intent. Reconnecting first cancels it. A
+  // Player with neither is refused (`not_seated`) and nothing happens.
+  private startVacateGrace(userId: string): void {
+    const vacateIntent = this.reducer.vacateIntent;
+
+    if (vacateIntent === undefined) {
+      return;
+    }
+
+    this.vacateTimers.get(userId)?.();
+
+    const cancel = this.schedule(async () => {
+      this.vacateTimers.delete(userId);
+
+      if (this.isUserOnline(userId)) {
+        return;
+      }
+
+      await this.dispatch(vacateIntent(userId, this.nextEventId()), SYSTEM_USER_ID);
+    }, VACATE_GRACE_MS);
+
+    this.vacateTimers.set(userId, cancel);
   }
 
   // Periodic sweeper entrypoint. Also runs lazily on attach. Queries the DB
@@ -693,6 +724,9 @@ export class RoomActor {
   }
 
   private trackConnectionForUser(conn: Connection, userId: string): void {
+    this.vacateTimers.get(userId)?.();
+    this.vacateTimers.delete(userId);
+
     let set = this.connectionsByUser.get(userId);
 
     if (set === undefined) {

@@ -77,6 +77,9 @@ export interface RoomReducer<TIntent extends IntentEnvelope, TEvent extends Even
   // How many Members the Room admits; past it, signed-in Users attach as
   // Spectators. Defaults to `ROOM_MEMBER_CAP` (4).
   readonly memberCap?: number;
+  // For kinds with Seats: the system intent that frees a Player gone past
+  // `VACATE_GRACE_MS`. Kinds without it start no grace.
+  readonly vacateIntent?: (userId: string, intentId: string) => TIntent;
 }
 
 export type DriverContext = { random: () => number; nextIntentId: () => string };

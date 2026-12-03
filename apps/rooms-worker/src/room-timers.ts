@@ -3,9 +3,9 @@
 // refresh share it: the alarm is set for whichever comes first, and on waking
 // the Room runs everything now due.
 
-// How long a guest who holds a Seat may be gone (every socket closed) before
-// a bot takes the Seat back, so one closed tab can't stall a Game.
-export const VACATE_GRACE_MS = 30_000;
+// The grace before a gone guest's Seat or queue spot is freed. Shared with
+// the Bun server's actor, so both hosts follow one rule.
+export { VACATE_GRACE_MS } from "@projects/room-protocol/limits";
 
 export type PendingVacate = { userId: string; at: number };
 
