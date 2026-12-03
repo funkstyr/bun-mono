@@ -1,4 +1,4 @@
-import type { ListingStatus, Visibility } from "./room-session";
+import type { ListingState, Visibility } from "./room-session";
 import type { PendingVacate } from "./room-timers";
 
 export type Founding = {
@@ -12,7 +12,7 @@ type TimerKey = "driver_at" | "refresh_at";
 
 // The SQLite tables behind one RoomObject. `meta` holds the founding facts
 // (`creator`, `kind`, `slug`, `visibility`), what the Lobby was last told
-// (`listing`) and two timers: the driver's next tick (`driver_at`) and the
+// (`listing`, and a table's `listing_seats` / `listing_queued`) and two timers: the driver's next tick (`driver_at`) and the
 // Listing's next refresh (`refresh_at`). `event` is the durable log;
 // `vacate` lists Seats to free once their grace runs out.
 export class RoomStore {
@@ -58,12 +58,34 @@ export class RoomStore {
     this.sql.exec("INSERT INTO event (position, body) VALUES (?, ?)", position, body);
   }
 
-  listing(): ListingStatus {
-    return this.meta().get("listing") === "listed" ? "listed" : "delisted";
+  listing(): ListingState {
+    const meta = this.meta();
+    const status = meta.get("listing") === "listed" ? "listed" : "delisted";
+    const seats = meta.get("listing_seats");
+    const queued = meta.get("listing_queued");
+
+    const fill =
+      seats === undefined || queued === undefined
+        ? null
+        : { humanSeats: Number(seats), queued: Number(queued) };
+
+    return { status, fill };
   }
 
-  setListing(status: ListingStatus): void {
+  setListing({ status, fill }: ListingState): void {
     this.sql.exec("INSERT OR REPLACE INTO meta (key, value) VALUES ('listing', ?)", status);
+
+    if (fill === null) {
+      this.sql.exec("DELETE FROM meta WHERE key IN ('listing_seats', 'listing_queued')");
+
+      return;
+    }
+
+    this.sql.exec(
+      "INSERT OR REPLACE INTO meta (key, value) VALUES ('listing_seats', ?), ('listing_queued', ?)",
+      String(fill.humanSeats),
+      String(fill.queued),
+    );
   }
 
   timer(key: TimerKey): number | null {

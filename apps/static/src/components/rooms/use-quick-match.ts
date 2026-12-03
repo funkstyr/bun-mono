@@ -6,14 +6,16 @@ import { type } from "arktype";
 import { newGuestRoomSlug } from "@projects/tic-tac-toe/room-endpoint";
 
 import { lobbyQueryKey } from "./use-open-games";
+import type { LobbyKind } from "./use-open-games";
 
 const quickMatchResponse = type({
   room: type({ slug: "string" }).or("null"),
 });
 
-// The slug of the public Room that has waited longest, or null if none is.
-async function readQuickMatch(roomHost: string): Promise<string | null> {
-  const response = await fetch(new URL("/lobby/quick?kind=tictactoe", roomHost));
+// The slug of the public Room that has waited longest (for Royalty, among
+// tables with a free Seat), or null if none is.
+async function readQuickMatch(roomHost: string, kind: LobbyKind): Promise<string | null> {
+  const response = await fetch(new URL(`/lobby/quick?kind=${kind}`, roomHost));
 
   if (!response.ok) {
     throw new Error(`lobby_quick_${response.status}`);
@@ -33,29 +35,29 @@ export type QuickMatch = { start: () => void; isPending: boolean };
 // One click to a game: join the Room that has waited longest, or, when no
 // one is waiting (or the Lobby can't be read), open a public Room so the
 // next guest looking finds this one.
-export function useQuickMatch(roomHost: string): QuickMatch {
+export function useQuickMatch(roomHost: string, kind: LobbyKind): QuickMatch {
   const navigate = useNavigate();
 
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationFn: () => readQuickMatch(roomHost),
+    mutationFn: () => readQuickMatch(roomHost, kind),
     onSettled: (slug) => {
       // Joining fills a Room and opening one adds a Room: either way the
       // Open games list is out of date.
       void queryClient.invalidateQueries({ queryKey: lobbyQueryKey(roomHost) });
 
-      if (slug !== undefined && slug !== null) {
-        void navigate({ to: "/tic-tac-toe/m/$slug", params: { slug } });
+      const found = slug !== undefined && slug !== null;
+      const params = { slug: found ? slug : newGuestRoomSlug() };
+      const search = found ? {} : { visibility: "public" as const };
+
+      if (kind === "royalty") {
+        void navigate({ to: "/royalty/m/$slug", params, search });
 
         return;
       }
 
-      void navigate({
-        to: "/tic-tac-toe/m/$slug",
-        params: { slug: newGuestRoomSlug() },
-        search: { visibility: "public" },
-      });
+      void navigate({ to: "/tic-tac-toe/m/$slug", params, search });
     },
   });
 

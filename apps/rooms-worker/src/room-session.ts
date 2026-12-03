@@ -1,4 +1,5 @@
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
+import { ROYALTY_QUEUE_CAP } from "@projects/room-protocol/limits";
 import type { ActorIntent } from "@projects/room-server/room-actor";
 import type { RoomReducer } from "@projects/room-server/types";
 
@@ -121,6 +122,10 @@ export function visibilityOf(value: string | null | undefined): Visibility {
 
 export type ListingStatus = "listed" | "delisted";
 
+// How full a table with Seats is, as the Lobby shows it: human Seats out of
+// four, and Players queued behind them. Counts only, never who.
+export type SeatFill = { humanSeats: number; queued: number };
+
 export type ListingFacts = {
   visibility: Visibility;
   creatorId: string;
@@ -128,18 +133,44 @@ export type ListingFacts = {
   // Player ids of every guest connected now, one per socket; Spectators
   // aren't guests and are left out.
   connectedGuestIds: ReadonlyArray<string>;
+  // Null for kinds without Seats and a queue (tic-tac-toe).
+  fill: SeatFill | null;
 };
 
-// A public Room is listed only while it is waiting for a player: its
-// creator is connected, no other guest has arrived and the seat is free.
-// One other guest connecting is enough to delist it, even before they move.
+// A public Room is listed only while someone can still join it. A table
+// with Seats (Royalty) stays listed while anyone is connected and its queue
+// has room: newcomers take a free bot Seat or queue. Any other Room is
+// listed only while waiting for a player: its creator is connected, no
+// other guest has arrived and the seat is free.
 export function listingStatus(facts: ListingFacts): ListingStatus {
-  const { visibility, creatorId, hasOpenSeat, connectedGuestIds } = facts;
+  const { visibility, creatorId, hasOpenSeat, connectedGuestIds, fill } = facts;
+
+  if (visibility !== "public") {
+    return "delisted";
+  }
+
+  if (fill !== null) {
+    return connectedGuestIds.length > 0 && fill.queued < ROYALTY_QUEUE_CAP ? "listed" : "delisted";
+  }
 
   const creatorHere = connectedGuestIds.includes(creatorId);
   const onlyCreator = connectedGuestIds.every((id) => id === creatorId);
 
-  return visibility === "public" && hasOpenSeat && creatorHere && onlyCreator
-    ? "listed"
-    : "delisted";
+  return hasOpenSeat && creatorHere && onlyCreator ? "listed" : "delisted";
+}
+
+// What the Lobby was last told about a Room, or should be now.
+export type ListingState = { status: ListingStatus; fill: SeatFill | null };
+
+// The Lobby call that brings it up to date: list (also to refresh a listed
+// table's seat fill), delist, or nothing when it already shows this.
+export function lobbyCall(told: ListingState, next: ListingState): "list" | "delist" | null {
+  if (next.status === "delisted") {
+    return told.status === "delisted" ? null : "delist";
+  }
+
+  const sameFill =
+    told.fill?.humanSeats === next.fill?.humanSeats && told.fill?.queued === next.fill?.queued;
+
+  return told.status === "listed" && sameFill ? null : "list";
 }

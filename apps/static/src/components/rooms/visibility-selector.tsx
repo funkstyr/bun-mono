@@ -12,7 +12,7 @@ type VisibilitySelectorProps = {
 };
 
 // Private Rooms are reached only by their link; public ones are listed in
-// Open games until someone joins.
+// Open games while someone can still join them.
 export function VisibilitySelector({
   value,
   onChange,

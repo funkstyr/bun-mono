@@ -5,6 +5,7 @@ import type { Listing, OpenRoom } from "./lobby-directory";
 import { roomKindOf } from "./room-kinds";
 import type { WorkerRoomKind } from "./room-kinds";
 import type { Env } from "./room-object";
+import type { SeatFill } from "./room-session";
 
 // The one name every caller addresses the Lobby by.
 export const LOBBY_NAME = "lobby";
@@ -29,14 +30,17 @@ export class LobbyObject extends DurableObject<Env> {
         );
       `);
 
+      this.addFillColumns();
+
       this.listings = this.load();
     });
   }
 
-  // False when the Lobby is full and refused a new Room.
-  async list(slug: string, kind: WorkerRoomKind): Promise<boolean> {
+  // False when the Lobby is full and refused a new Room. `fill` is a
+  // table's seat fill (Royalty), null for kinds without Seats.
+  async list(slug: string, kind: WorkerRoomKind, fill: SeatFill | null = null): Promise<boolean> {
     const now = Date.now();
-    const next = list(this.listings, { slug, kind }, now);
+    const next = list(this.listings, { slug, kind, fill }, now);
     const listing = next.find((l) => l.slug === slug);
 
     if (listing === undefined) {
@@ -44,11 +48,13 @@ export class LobbyObject extends DurableObject<Env> {
     }
 
     this.ctx.storage.sql.exec(
-      "INSERT OR REPLACE INTO listing (slug, kind, listed_at, confirmed_at) VALUES (?, ?, ?, ?)",
+      "INSERT OR REPLACE INTO listing (slug, kind, listed_at, confirmed_at, human_seats, queued) VALUES (?, ?, ?, ?, ?, ?)",
       listing.slug,
       listing.kind,
       listing.listedAt,
       listing.confirmedAt,
+      listing.fill?.humanSeats ?? null,
+      listing.fill?.queued ?? null,
     );
 
     this.listings = next;
@@ -90,13 +96,34 @@ export class LobbyObject extends DurableObject<Env> {
     }
   }
 
+  // A Lobby stored before seat fill existed gets the columns once; old
+  // Listings read back with no fill until their Room re-tells them.
+  private addFillColumns(): void {
+    const columns = new Set(
+      this.ctx.storage.sql
+        .exec<{ name: string }>("SELECT name FROM pragma_table_info('listing')")
+        .toArray()
+        .map((row) => row.name),
+    );
+
+    if (!columns.has("human_seats")) {
+      this.ctx.storage.sql.exec("ALTER TABLE listing ADD COLUMN human_seats INTEGER");
+    }
+
+    if (!columns.has("queued")) {
+      this.ctx.storage.sql.exec("ALTER TABLE listing ADD COLUMN queued INTEGER");
+    }
+  }
+
   private load(): ReadonlyArray<Listing> {
     const rows = this.ctx.storage.sql.exec<{
       slug: string;
       kind: string;
       listed_at: number;
       confirmed_at: number;
-    }>("SELECT slug, kind, listed_at, confirmed_at FROM listing");
+      human_seats: number | null;
+      queued: number | null;
+    }>("SELECT slug, kind, listed_at, confirmed_at, human_seats, queued FROM listing");
 
     const listings: Array<Listing> = [];
 
@@ -113,6 +140,10 @@ export class LobbyObject extends DurableObject<Env> {
         kind,
         listedAt: row.listed_at,
         confirmedAt: row.confirmed_at,
+        fill:
+          row.human_seats === null || row.queued === null
+            ? null
+            : { humanSeats: row.human_seats, queued: row.queued },
       });
     }
 

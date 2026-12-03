@@ -36,6 +36,10 @@
       "types": "./dist/royalty-room.d.ts",
       "import": "./dist/royalty-room.js"
     },
+    "./table-fill": {
+      "types": "./dist/table-fill.d.ts",
+      "import": "./dist/table-fill.js"
+    },
     "./use-royalty-socket": {
       "types": "./dist/use-royalty-socket.d.ts",
       "import": "./dist/use-royalty-socket.js"

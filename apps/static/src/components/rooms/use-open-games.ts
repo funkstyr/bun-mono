@@ -5,8 +5,18 @@ import { type } from "arktype";
 // when it is shown, so a background tab costs the Lobby nothing.
 const POLL_MS = 5000;
 
+// The games with a Lobby: their Open games lists and Quick match.
+export type LobbyKind = "tictactoe" | "royalty";
+
+// A Royalty table also says how full it is: human Seats and queued Players.
 const lobbyResponse = type({
-  rooms: type({ slug: "string", kind: "string", waitingSince: "number" }).array(),
+  rooms: type({
+    slug: "string",
+    kind: "string",
+    waitingSince: "number",
+    "humanSeats?": "number",
+    "queued?": "number",
+  }).array(),
 });
 
 export type OpenGame = (typeof lobbyResponse.infer)["rooms"][number];
@@ -24,8 +34,12 @@ export function lobbyQueryKey(roomHost: string): ReadonlyArray<string> {
   return ["lobby", roomHost];
 }
 
-async function readLobby(roomHost: string, signal: AbortSignal): Promise<ReadonlyArray<OpenGame>> {
-  const response = await fetch(new URL("/lobby?kind=tictactoe", roomHost), { signal });
+async function readLobby(
+  roomHost: string,
+  kind: LobbyKind,
+  signal: AbortSignal,
+): Promise<ReadonlyArray<OpenGame>> {
+  const response = await fetch(new URL(`/lobby?kind=${kind}`, roomHost), { signal });
 
   if (!response.ok) {
     throw new Error(`lobby_${response.status}`);
@@ -40,12 +54,12 @@ async function readLobby(roomHost: string, signal: AbortSignal): Promise<Readonl
   return parsed.rooms;
 }
 
-// The public tic-tac-toe Rooms waiting for a player, read from the
+// The public Rooms of one kind that someone can still join, read from the
 // rooms-worker's Lobby every few seconds while this tab is visible.
-export function useOpenGames(roomHost: string): OpenGames {
+export function useOpenGames(roomHost: string, kind: LobbyKind): OpenGames {
   const query = useQuery({
-    queryKey: [...lobbyQueryKey(roomHost), "tictactoe"],
-    queryFn: ({ signal }) => readLobby(roomHost, signal),
+    queryKey: [...lobbyQueryKey(roomHost), kind],
+    queryFn: ({ signal }) => readLobby(roomHost, kind, signal),
     refetchInterval: POLL_MS,
   });
 

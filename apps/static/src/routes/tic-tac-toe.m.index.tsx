@@ -27,7 +27,7 @@ function RouteComponent(): React.ReactElement {
 function PlayOnline({ roomHost }: { roomHost: string }): React.ReactElement {
   const navigate = useNavigate();
 
-  const quickMatch = useQuickMatch(roomHost);
+  const quickMatch = useQuickMatch(roomHost, "tictactoe");
 
   const [visibility, setVisibility] = useState<RoomVisibility>("private");
 
@@ -64,7 +64,7 @@ function PlayOnline({ roomHost }: { roomHost: string }): React.ReactElement {
         </Button>
       </div>
 
-      <OpenGames roomHost={roomHost} quickMatch={quickMatch} />
+      <OpenGames roomHost={roomHost} quickMatch={quickMatch} kind="tictactoe" />
     </div>
   );
 }

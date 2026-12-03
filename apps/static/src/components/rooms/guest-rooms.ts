@@ -38,3 +38,9 @@ export function publicGuestRoomSocketOptions(slug: string): RoomSocketOptions {
 export function guestRoyaltySocketOptions(slug: string): RoomSocketOptions {
   return socketOptions(slug, "royalty", "private");
 }
+
+// For the guest opening a public Royalty Room: listed in Open games while
+// anyone can still sit or queue.
+export function publicGuestRoyaltySocketOptions(slug: string): RoomSocketOptions {
+  return socketOptions(slug, "royalty", "public");
+}
