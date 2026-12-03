@@ -162,6 +162,19 @@ function endSignals(log: GameLog, titles: Record<Seat, Title>): Array<GameSignal
   const endedAt = log.moves.at(-1)?.ts ?? log.startedAt;
   const durationMs = endedAt - log.startedAt;
 
+  const finished: GameSignal = {
+    kind: "game_finished",
+    outcome: "decided",
+    moves: log.moves.length,
+    durationMs,
+  };
+
+  // A Game nobody was dealt into (bots playing on for a Spectator) says
+  // nothing about how people play: count it, but record no Seats or archive.
+  if (humanSeats(log) === 0) {
+    return [finished];
+  }
+
   const results: Array<GameSignal> = ALL_SEATS.map((seat) => {
     const slot = log.dealt[seat];
     const by = slot.kind;
@@ -186,7 +199,7 @@ function endSignals(log: GameLog, titles: Record<Seat, Title>): Array<GameSignal
 
   return [
     ...results,
-    { kind: "game_finished", outcome: "decided", moves: log.moves.length, durationMs },
+    finished,
     { kind: "royalty.game_archived", archive: buildGameArchive(log, titles, endedAt) },
   ];
 }

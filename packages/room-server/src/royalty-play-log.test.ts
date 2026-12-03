@@ -83,4 +83,28 @@ describe("play log", () => {
 
     expect(rebuilt.playLog).toEqual(table.state.playLog);
   });
+
+  it("rehydrate rebuilds the play log across Games and a Player seated at the deal", () => {
+    const table = seatedTable();
+
+    table.playOut();
+    table.claim("u2");
+    table.deal(SEED + 1);
+    table.step();
+    table.step();
+
+    const initial = royaltyReducer.initialState({ ...makeRoom(), kind: "royalty" });
+    const rebuilt = royaltyReducer.rehydrate(initial, table.durableEvents());
+
+    expect(rebuilt.playLog).toEqual(table.state.playLog);
+    expect(rebuilt.playLog.game?.gameNumber).toBe(2);
+    expect(rebuilt.playLog.game?.dealt.filter((slot) => slot.kind === "human")).toHaveLength(2);
+
+    const woken = new RoyaltyTable(rebuilt);
+
+    woken.now = table.now;
+    woken.step();
+
+    expect(woken.signals.some((signal) => signal.kind === "royalty.seat_dealt")).toBe(false);
+  });
 });

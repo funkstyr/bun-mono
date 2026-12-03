@@ -133,6 +133,17 @@ describe("royaltySignals", () => {
     expect(signals).toEqual([expect.objectContaining({ kind: "royalty.move", decisionMs: 3000 })]);
   });
 
+  it("a Game nobody was dealt into reports only game_finished at its end", () => {
+    const table = new RoyaltyTable();
+
+    table.deal(42);
+    table.playOut();
+
+    const kinds = table.signals.map((signal) => signal.kind);
+
+    expect(kinds).toEqual(["game_started", "game_finished"]);
+  });
+
   it("an unchanged state signals nothing", () => {
     const table = seatedTable();
 

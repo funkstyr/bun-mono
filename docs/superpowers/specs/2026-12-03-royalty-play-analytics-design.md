@@ -158,6 +158,7 @@ The same set on both sides:
 - Royalty also emits the generic `game_started`/`game_finished` signals.
 - Leave rate uses a per-deal `seat_dealt` record as its denominator instead of synthesising an "abandoned" outcome for games nobody finished.
 - `seat_result` reports the occupant **as dealt**, plus `finishedBy`, so a human who left isn't counted as a bot (or credited with the bot's finish).
+- A Game nobody was dealt into (bots playing on for a Spectator after every person left) records only the generic `game_finished`: no seat results and no archive, so idle tabs don't fill Analytics Engine and R2 with Games no person played.
 - Title KPIs are shown both ways: humans split by how many humans were at the table, and humans vs the bots at the same tables.
 
 ## Left to the builder
