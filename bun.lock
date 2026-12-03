@@ -41,6 +41,7 @@
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20261201.1",
         "@projects/config": "workspace:*",
+        "@types/bun": "catalog:",
         "typescript": "catalog:",
         "vitest": "catalog:",
         "wrangler": "^4.170.0",
@@ -110,11 +111,14 @@
       },
       "devDependencies": {
         "@projects/config": "workspace:*",
+        "@testing-library/react": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
         "@vitejs/plugin-react": "^6.3.0",
+        "jsdom": "catalog:",
         "typescript": "catalog:",
         "vite": "^8.4.0",
+        "vitest": "catalog:",
       },
     },
     "apps/web": {
