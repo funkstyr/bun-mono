@@ -43,7 +43,9 @@ The directory of public Rooms waiting for a player: one Durable Object on the ro
 _Avoid_: "matchmaker" (the Lobby only lists; picking a Room is the client's job), "room list".
 
 **Listing**:
-One public Room's entry in the Lobby: its slug, kind, when it was listed and when it was last confirmed. Carries nothing about who opened it: no player id, no guest secret, no free text.
+One public Room's entry in the Lobby: its slug, kind, when it was listed and when it was last confirmed. For a Royalty Room it also carries how many Seats hold humans and how many Players are queued, so Open games can show the table's fill (four seat icons, shaded per Player) and a waiting count, and people can filter out full tables. Carries nothing about who opened it: no player id, no guest secret, no free text.
+
+A Royalty Room stays listed while it has a free bot Seat **or** room in its queue (see [[royalty]] **Rotation**). **Quick match** only places people in Rooms with a free bot Seat; it never puts anyone in a queue.
 
 ## Rules locked in so far
 
