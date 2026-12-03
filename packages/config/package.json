@@ -8,7 +8,8 @@
     "./tsdown": "./tsdown.js",
     "./vitest": "./vitest.js",
     "./vitest-setup-browser": "./vitest-setup-browser.ts",
-    "./vitest-setup-ui-sdk": "./vitest-setup-ui-sdk.ts"
+    "./vitest-setup-ui-sdk": "./vitest-setup-ui-sdk.ts",
+    "./fake-websocket": "./fake-websocket.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit"
