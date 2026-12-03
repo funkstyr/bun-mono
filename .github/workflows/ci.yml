@@ -54,6 +54,10 @@ jobs:
       - name: Knip
         run: bun run knip
 
+      # Source-only: exports vs. what tsdown and tsc would emit, no build needed.
+      - name: Package exports
+        run: bun check:exports
+
       # Layout listings in apps/*/CLAUDE.md and packages/*/CLAUDE.md vs. the files.
       - name: CLAUDE.md listings
         run: bun check:claude-md

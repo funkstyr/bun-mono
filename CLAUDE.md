@@ -60,6 +60,7 @@ All run from the repo root. They fan out via Turbo.
 | `bun check-types`                                                       | `turbo check-types` (tsc across all packages)                                                 |
 | `bun test`                                                              | `turbo test test:bun` (vitest + server `bun:test` + `scripts/` unit tests)                    |
 | `bun check:claude-md`                                                   | Fail if a workspace `CLAUDE.md` layout listing and the files disagree                         |
+| `bun check:exports`                                                     | Fail if a package's `exports` and its build disagree (`house-style`)                          |
 | `bun knip`                                                              | Unused files, exports, and dependencies (`knip.json`)                                         |
 | `bun sherif`                                                            | `package.json` hygiene: catalog drift, misplaced deps                                         |
 | `bun e2e`                                                               | Playwright suite (`apps/e2e`)                                                                 |

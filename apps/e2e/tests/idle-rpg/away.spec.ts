@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { expectNoSeriousA11yViolations } from "../a11y";
+
 // Mine copper ore takes 3 s per Completion (packages/idle-rpg/src/content/mining.ts).
 const COPPER_MS = 3000;
 const HOUR = 60 * 60 * 1000;
@@ -45,6 +47,7 @@ test("an hour away credits an hour of mining and shows the Away Summary", async 
 
   await expect(summary).toBeVisible();
   await expect(summary).toContainText(`+${mined} Copper ore`);
+  await expectNoSeriousA11yViolations(page, "idle: Away Summary dialog");
 
   await summary.getByRole("button", { name: "Continue" }).click();
 

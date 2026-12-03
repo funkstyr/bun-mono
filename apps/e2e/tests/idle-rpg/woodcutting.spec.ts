@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { expectNoSeriousA11yViolations } from "../a11y";
+
 // Chop oak takes 3 s per Completion (packages/idle-rpg/src/content/woodcutting.ts).
 const OAK_MS = 3000;
 
@@ -18,6 +20,7 @@ test("chopping oak fills the inventory with oak logs and raises Woodcutting", as
   await page.getByRole("button", { name: "Start Chop oak" }).click();
 
   await expect(page.getByRole("progressbar", { name: "Active Action: Chop oak" })).toBeVisible();
+  await expectNoSeriousA11yViolations(page, "idle: Woodcutting with an Active Action");
 
   await page.clock.runFor(3 * OAK_MS);
 

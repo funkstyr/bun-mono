@@ -7,6 +7,7 @@
       "packages/*"
     ],
     "catalog": {
+      "@axe-core/playwright": "^4.14.1",
       "@effect/vitest": "^4.1.7",
       "@libsql/client": "^0.18.0",
       "@opentelemetry/api": "^1.10.0",
@@ -67,7 +68,7 @@
     "oxlint:fix": "oxlint --fix",
     "format": "oxfmt --check",
     "format:fix": "oxfmt --write",
-    "check": "bun check-types && bun lint && bun format && bun run knip && bun run sherif && bun check:claude-md && bun run test && bun run build && bun run doctor && bun db:check",
+    "check": "bun check-types && bun lint && bun format && bun run knip && bun run sherif && bun check:exports && bun check:claude-md && bun run test && bun run build && bun run doctor && bun db:check",
     "fix": "bun lint:fix && bun format:fix",
     "db:push": "turbo -F @projects/db db:push",
     "db:studio": "turbo -F @projects/db db:studio",
@@ -84,6 +85,7 @@
     "up-deps:major": "bunx taze -r -w major",
     "scratch:sync": "bun scripts/sync-scratch.ts",
     "issue:next": "bun scripts/next-issue.ts",
+    "check:exports": "bun scripts/check-exports.ts",
     "check:claude-md": "bun scripts/check-claude-md.ts",
     "deps:audit": "bun scripts/audit.ts",
     "doctor": "react-doctor -y --no-supply-chain --no-score --blocking warning",

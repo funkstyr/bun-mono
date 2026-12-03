@@ -311,7 +311,7 @@ bun turbo gen export
 
 Prompts for the package directory (e.g. `royalty`) and the duck filename without extension (e.g. `use-game`). It appends `"./<duck>": { "types": "./dist/<duck>.d.ts", "import": "./dist/<duck>.js" }` to the exports map.
 
-If a package's exports map drifts from `src/`, the build will silently skip the missing entry — there's no whole-repo check yet.
+`bun check:exports` (part of `bun check` and CI) fails when the exports map and the build disagree: an export pointing at a `dist` file the package's tsdown entries don't produce (e.g. a component in a subfolder under the browser preset, which only builds top-level `src/*.ts(x)`), or a top-level `src` file (not a test) with no export. A top-level file that is deliberately internal goes in the package's `package.json#unexported` list (`"unexported": ["src/scoring.ts"]`). The check reads sources and each `tsdown.config.ts`, so it needs no build.
 
 ## Automation
 
