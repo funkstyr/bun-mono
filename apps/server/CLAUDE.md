@@ -11,7 +11,7 @@ src/
 ├── royalty-archive-sink.ts # Writes finished Royalty Game archives to ROYALTY_ARCHIVE_DIR (set via setSignalSink)
 └── __tests__/          # vitest setup
 test-bun/               # bun:test WS/room integration (run via `test:bun`)
-load-test/              # Load generator: simulated tic-tac-toe players (`bun load` from the root)
+load-test/              # Load generator: simulated tic-tac-toe or Royalty players (`bun load` from the root)
 ```
 
 The room WebSocket endpoint is mounted at `WS /ws/room/:slug`; lifecycle is delegated to `@projects/room-server/ws-upgrade`. The default export is `{ fetch, websocket }` — the contract `Bun.serve` expects when serving Hono + Bun WebSockets.
@@ -30,16 +30,19 @@ The room WebSocket endpoint is mounted at `WS /ws/room/:slug`; lifecycle is dele
 
 ## Load testing
 
-`bun load --help` (from the repo root) lists the options. Each table is two signed-up players who open a Room, play to the end (turns from `@projects/tic-tac-toe/room-turn`), and sometimes rematch, abandon, add a spectator, or send a move the server must refuse. They leave each Room when done. The report gives client-side round-trip latency and counts that should match the server's metrics in Grafana. The run exits 1 on any error or unexpected rejection.
+`bun load --help` (from the repo root) lists the options. `--kind tictactoe` (the default): each table is two signed-up players who open a Room, play to the end (turns from `@projects/tic-tac-toe/room-turn`), and sometimes rematch, abandon, add a spectator, or send a move the server must refuse. They leave each Room when done. The report gives client-side round-trip latency and counts that should match the server's metrics in Grafana. The run exits 1 on any error or unexpected rejection.
+
+`--kind royalty`: each table is 1-4 signed-up players (`--humans`) in one Royalty Room, with bots in the other Seats, playing Game after Game. Each person plays easy or hard bot logic from only their own Table snapshot (`royalty-view.ts`), so nobody sees another hand. They sometimes leave a Game midway and queue for the next (`--leave`), send a move the server must refuse (`--illegal`), or get a spectator. Royalty doesn't reply to accepted intents, so an intent counts as accepted when the sender's next Table shows it. Two presets: `--profile stress` (50 four-person tables, 50ms think: capacity and latency) and `--profile realistic` (10 tables of 1-3 people, 4s think, 300s: believable trends for the Royalty dashboard). Any flag overrides a preset. Set `ROYALTY_ARCHIVE_DIR` on the server to also collect Game archives for `bun analytics:royalty-games`.
 
 ```sh
 bun obs:up
 DATABASE_URL=file:/tmp/load.db bun --filter @projects/db db:init     # scratch DB with the schema
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 DATABASE_URL=file:/tmp/load.db bun --filter server dev
 bun load --tables 50 --duration 60
+bun load --kind royalty --profile realistic
 ```
 
-- It signs up 2 real users per table, so point the server at a scratch database, not `local.db`.
+- It signs up real users (2 per tic-tac-toe table, 1-4 per Royalty table), so point the server at a scratch database, not `local.db`.
 - It refuses a non-localhost `--url` unless you pass `--allow-remote`.
 - `--seed` repeats the same sequence of choices; timing still varies.
 

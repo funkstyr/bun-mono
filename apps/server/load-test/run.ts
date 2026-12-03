@@ -2,12 +2,18 @@
 import { seededRng } from "./choices";
 import { signUp } from "./http";
 import { parseOptions } from "./options";
+import { runRoyaltyTable } from "./royalty-table";
+import { pickHumans } from "./royalty-view";
 import { bump, failures, formatProgress, formatReport, newStats } from "./stats";
 import { runTable } from "./table";
 import type { Run } from "./table";
 
 const PROGRESS_EVERY_MS = 5000;
-const GRAFANA = "http://localhost:3002/d/projects-tictactoe/tic-tac-toe";
+
+const DASHBOARDS = {
+  tictactoe: "http://localhost:3002/d/projects-tictactoe/tic-tac-toe",
+  royalty: "http://localhost:3002/d/projects-royalty/royalty",
+} as const;
 
 const parsed = parseOptions(Bun.argv.slice(2), Date.now() % 1_000_000);
 
@@ -38,20 +44,33 @@ process.on("SIGINT", () => {
 });
 
 console.log(
-  `${options.tables} tables against ${options.url} for ${options.durationMs / 1000}s (seed ${options.seed})`,
+  `${options.tables} ${options.kind} tables against ${options.url} for ${options.durationMs / 1000}s (seed ${options.seed})`,
 );
 
 async function startTable(index: number): Promise<void> {
   await Bun.sleep((options.rampMs * index) / options.tables);
 
-  const players = await Promise.all([
-    signUp(options.url, options.origin, `load-${runId}-${index}-a`),
-    signUp(options.url, options.origin, `load-${runId}-${index}-b`),
-  ]);
+  const count = options.kind === "royalty" ? pickHumans(run.rng, options.humans) : 2;
 
-  run.stats.playersSignedUp += 2;
+  const players = await Promise.all(
+    Array.from({ length: count }, (_, n) =>
+      signUp(options.url, options.origin, `load-${runId}-${index}-${n}`),
+    ),
+  );
 
-  await runTable(run, players);
+  run.stats.playersSignedUp += count;
+
+  if (options.kind === "royalty") {
+    await runRoyaltyTable(run, players);
+  } else {
+    const [a, b] = players;
+
+    if (a === undefined || b === undefined) {
+      throw new Error("a tic-tac-toe table needs two players");
+    }
+
+    await runTable(run, [a, b]);
+  }
 }
 
 const progress = setInterval(() => {
@@ -77,7 +96,7 @@ const endedAt = Date.now();
 console.log(`\n${formatReport(run.stats, endedAt, options.kind)}`);
 
 console.log(
-  `\nGrafana (allow ~30s for the last export): ${GRAFANA}?from=${startedAt}&to=${endedAt + 60_000}`,
+  `\nGrafana (allow ~30s for the last export): ${DASHBOARDS[options.kind]}?from=${startedAt}&to=${endedAt + 60_000}`,
 );
 
 process.exit(failures(run.stats) > 0 ? 1 : 0);

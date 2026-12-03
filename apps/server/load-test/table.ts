@@ -26,11 +26,11 @@ export type Run = {
   deadline: { at: number };
 };
 
-const ERROR_BACKOFF_MS = 500;
+export const ERROR_BACKOFF_MS = 500;
 
 type TicTacToeSocket = RoomSocket<TicTacToeSnapshot>;
 
-function roomUrl(base: string, slug: string): string {
+export function roomUrl(base: string, slug: string): string {
   return `${base.replace(/^http/, "ws")}/ws/room/${slug}`;
 }
 
@@ -102,7 +102,7 @@ async function playRoom(run: Run, [host, guest]: readonly [Player, Player]): Pro
 
 // Players leave when done, as the UI's Leave does; without it every host hits
 // the Room membership cap after a handful of Rooms (sockets closing isn't leaving).
-async function leaveAll(run: Run, seats: ReadonlyArray<TicTacToeSocket>): Promise<void> {
+export async function leaveAll<T>(run: Run, seats: ReadonlyArray<RoomSocket<T>>): Promise<void> {
   for (const seat of seats) {
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- one member_left at a time
@@ -227,7 +227,7 @@ async function rematch(run: Run, seats: ReadonlyArray<TicTacToeSocket>): Promise
 }
 
 // Sends an intent and records its round trip under accepted or rejected.
-async function timed(run: Run, send: () => Promise<Reply>): Promise<Reply> {
+export async function timed(run: Run, send: () => Promise<Reply>): Promise<Reply> {
   const start = performance.now();
   const reply = await send();
   const elapsed = performance.now() - start;
