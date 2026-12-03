@@ -32,6 +32,21 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
 
 5. **Open a PR** using the template. Link the issue with `Closes #N`. The `CI / check` job must be green before merge; PRs are squash-merged.
 
+## Coverage
+
+`bun run coverage` (also a CI step) runs vitest v8 coverage in every workspace with a `coverage` script and enforces two rules:
+
+1. **No package drops below its baseline** in [`coverage-baseline.json`](coverage-baseline.json) (lines, branches, functions, statements).
+2. **Every source file your PR changes has at least 60% line coverage.** "Source file" means a non-test `src/**/*.{ts,tsx}` file in a workspace that reports coverage. 60% is meant to catch untested files, not to chase lines: if a file is tested, it usually clears it.
+
+**Reading the PR comment.** CI posts one comment titled "Coverage passed" or "Coverage failed" and edits it on every push, so it always reflects the latest commit. It still appears when the check fails. The first table lists each package's numbers now, with the change from the baseline in brackets, and a ✅ / ❌ per package. The second lists the files your PR changed with their line coverage and ✅ (at or above the floor), ❌ (below), or `exempt` with the reason. PRs from forks don't get the comment (their token is read-only); the same tables print in the CI log.
+
+**Fixing a ❌ file.** Add tests for it. If it genuinely can't be unit-tested, exempt it: add an entry to `exempt` in [`coverage-policy.json`](coverage-policy.json) with a glob `pattern` (repo-relative, e.g. `apps/*/src/routes/**`) and a `reason`, in the same PR, so the reviewer sees why. Files with no executable code (types only) are exempt without an entry.
+
+**Raising the baseline.** When your change improves coverage, run `bun run coverage:update` and commit the rewritten `coverage-baseline.json`. It floors values to two decimals, so the run that wrote them passes. If a drop is intended (deleting code along with its tests), use the same command and say why in the PR.
+
+Run it locally the way CI does with `COVERAGE_REPORT=coverage-report.md bun run coverage`; it diffs against `origin/main` (override with `COVERAGE_BASE`), so `git fetch` first.
+
 ## Commit messages
 
 [Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `test:`, `refactor:`, `chore:`, `docs:`. The PR title becomes the squash commit, so it should follow the same format.

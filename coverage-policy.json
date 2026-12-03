@@ -1,0 +1,29 @@
+{
+  "minLinePct": 60,
+  "exempt": [
+    {
+      "pattern": "apps/*/src/routes/**",
+      "reason": "route files: TanStack Router wiring and page composition, covered by e2e"
+    },
+    {
+      "pattern": "**/src/main.tsx",
+      "reason": "app entry: mounts the React root, covered by e2e"
+    },
+    {
+      "pattern": "**/*.gen.ts",
+      "reason": "generated code"
+    },
+    {
+      "pattern": "**/*{.,-}config.{ts,tsx}",
+      "reason": "config: declarative setup with no logic to test"
+    },
+    {
+      "pattern": "apps/rooms-worker/src/{lobby-object,room-object,room-store,room-listing,room-loader,routes,worker}.ts",
+      "reason": "Worker and Durable Object shell: tested in workerd (test/*.runtime.test.ts), which v8 coverage can't see"
+    },
+    {
+      "pattern": "**/*.css",
+      "reason": "stylesheet, not code"
+    }
+  ]
+}

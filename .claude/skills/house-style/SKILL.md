@@ -278,9 +278,14 @@ Forcing it anyway means duplicating the schema in a type annotation — defeats 
 
 See `packages/royalty/src/engine.test.ts` for the target shape: data in, behavior out, no fixtures, no setup.
 
-### Coverage ratchet
+### Coverage ratchet and changed-file floor
 
-Every vitest workspace has a `coverage` script (`vitest run --coverage`; v8 provider, configured in the shared presets in `packages/config/vitest.js`). Every file under `src/` counts, tested or not. `bun run coverage` runs them all, prints lines / branches / functions / statements per package, and fails when any package drops below its numbers in `coverage-baseline.json` (CI runs it). When coverage goes up, run `bun run coverage:update` and commit the rewritten baseline with the change. A drop that's intended (deleting dead tests with their code) uses the same command, and the PR says why.
+Every vitest workspace has a `coverage` script (`vitest run --coverage`; v8 provider, configured in the shared presets in `packages/config/vitest.js`). Every file under `src/` counts, tested or not. `bun run coverage` runs them all and checks two things (CI runs it):
+
+- **Package ratchet.** Lines / branches / functions / statements per package must not drop below `coverage-baseline.json`. When coverage goes up, run `bun run coverage:update` and commit the rewritten baseline with the change. A drop that's intended (deleting dead tests with their code) uses the same command, and the PR says why.
+- **Changed-file floor.** Each non-test `src/**/*.{ts,tsx}` file the branch changes (vs the merge base with `COVERAGE_BASE`, default `origin/main`) needs `minLinePct` (60%) line coverage, from `coverage-policy.json`. The bar is "this file has tests", not "every line is tested": don't write tests just to move the number. A file with no statements (types only) or absent from the coverage output is exempt automatically. Anything else that legitimately can't be unit-tested (route files, `main.tsx`, generated code, config, code that only runs in workerd) gets an entry in `coverage-policy.json`'s `exempt` list: a glob `pattern` and a `reason`. Add a pattern with a reason in the same PR rather than lowering the floor.
+
+On pull requests CI posts one sticky comment (marker `<!-- coverage-report -->`, updated in place on every push) with the package table and the changed-files table, and still posts it when the step fails. The logic lives in pure, `bun:test`-tested modules: `scripts/coverage-ratchet.ts`, `scripts/coverage-floor.ts`, `scripts/coverage-report.ts` (markdown); `scripts/coverage.ts` does the I/O (`COVERAGE_REPORT=<path>` writes the markdown locally).
 
 Not covered: `apps/server`'s `bun:test` integration suite (`test:bun`; bun's runner, not vitest), and code that runs inside workerd in `apps/rooms-worker`'s runtime tests (v8 coverage only sees the Node process). A new workspace with a `coverage` script shows as untracked until `coverage:update` adds it.
 
