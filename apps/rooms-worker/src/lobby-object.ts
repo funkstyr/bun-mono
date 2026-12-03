@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-import { delist, list, openListings } from "./lobby-directory";
+import { delist, list, LISTING_TTL_MS, openListings, prune } from "./lobby-directory";
 import type { Listing, OpenRoom } from "./lobby-directory";
 import { roomKindOf } from "./room-kinds";
 import type { WorkerRoomKind } from "./room-kinds";
@@ -33,12 +33,14 @@ export class LobbyObject extends DurableObject<Env> {
     });
   }
 
-  list(slug: string, kind: WorkerRoomKind): void {
-    const next = list(this.listings, { slug, kind }, Date.now());
+  // False when the Lobby is full and refused a new Room.
+  async list(slug: string, kind: WorkerRoomKind): Promise<boolean> {
+    const now = Date.now();
+    const next = list(this.listings, { slug, kind }, now);
     const listing = next.find((l) => l.slug === slug);
 
     if (listing === undefined) {
-      return;
+      return false;
     }
 
     this.ctx.storage.sql.exec(
@@ -50,6 +52,13 @@ export class LobbyObject extends DurableObject<Env> {
     );
 
     this.listings = next;
+
+    // An empty Lobby has no alarm; the first Listing starts the clean-up.
+    if ((await this.ctx.storage.getAlarm()) === null) {
+      await this.ctx.storage.setAlarm(now + LISTING_TTL_MS);
+    }
+
+    return true;
   }
 
   delist(slug: string): void {
@@ -58,7 +67,23 @@ export class LobbyObject extends DurableObject<Env> {
   }
 
   open(kind: WorkerRoomKind): ReadonlyArray<OpenRoom> {
-    return openListings(this.listings, kind);
+    return openListings(this.listings, kind, Date.now());
+  }
+
+  // Removes Listings past their TTL, and rearms only while some remain.
+  override async alarm(): Promise<void> {
+    const now = Date.now();
+    const live = prune(this.listings, now);
+
+    for (const expired of this.listings.filter((l) => !live.includes(l))) {
+      this.ctx.storage.sql.exec("DELETE FROM listing WHERE slug = ?", expired.slug);
+    }
+
+    this.listings = live;
+
+    if (live.length > 0) {
+      await this.ctx.storage.setAlarm(now + LISTING_TTL_MS);
+    }
   }
 
   private load(): ReadonlyArray<Listing> {

@@ -13,8 +13,8 @@ src/
 ├── arktype-config.ts # Puts arktype in jitless mode; must stay worker.ts's first import
 ├── origin.ts        # Pure: ALLOWED_ORIGINS parsing + exact-match check (unit-tested)
 ├── room-object.ts   # RoomObject Durable Object: sockets, SQLite event log, rehydrate on wake, keeps its Listing in step
-├── lobby-object.ts  # LobbyObject Durable Object (one, named "lobby"): Listings in SQLite, RPC list/delist/open
-├── lobby-directory.ts # Pure: the Lobby's rules — list, delist, open Rooms oldest first (unit-tested)
+├── lobby-object.ts  # LobbyObject Durable Object (one, named "lobby"): Listings in SQLite, RPC list/delist/open, prune alarm
+├── lobby-directory.ts # Pure: the Lobby's rules — list, delist, open oldest first, TTL, prune, cap (unit-tested)
 ├── room-session.ts  # Pure: guest identity, one reducer step, view/rejection envelopes, listing status (unit-tested)
 └── room-kinds.ts    # Room kinds this Worker hosts → their reducer and open-seat rule
 ```
@@ -25,7 +25,9 @@ src/
 
 ## Lobby
 
-A guest founding a Room may send `?visibility=public`; it is read only on that founding handshake and stored in `meta` (with the slug). A public Room is listed in the `LobbyObject` over RPC only while it is waiting for a player: its creator is connected, no other guest is, and the kind's `hasOpenSeat` says the seat is free (`listingStatus` in `room-session.ts`; Spectators don't count). RoomObject recomputes this from `getWebSockets()` attachments on connect, on close/error and after every move, and calls `list` / `delist` only when it changes; the last status is stored in `meta` (`listing`) so a Room waking from hibernation doesn't repeat itself. A failed Lobby call is logged and never stops play. `GET /lobby?kind=tictactoe` returns `{ rooms: [{ slug, kind, waitingSince }] }`, oldest first, behind the same Origin check plus CORS for the asking origin. Domain terms (Visibility, Lobby, Listing) are in `apps/server/CONTEXT.md`.
+A guest founding a Room may send `?visibility=public`; it is read only on that founding handshake and stored in `meta` (with the slug). A public Room is listed in the `LobbyObject` over RPC only while it is waiting for a player: its creator is connected, no other guest is, and the kind's `hasOpenSeat` says the seat is free (`listingStatus` in `room-session.ts`; Spectators don't count). RoomObject recomputes this from `getWebSockets()` attachments on connect, on close/error and after every move, and calls `list` / `delist` only when it changes; the last status is stored in `meta` (`listing`) so a Room waking from hibernation doesn't repeat itself. A failed Lobby call is logged and never stops play.
+
+Listings expire: one not confirmed within `LISTING_TTL_MS` (10 min) is hidden from `GET /lobby`, and the Lobby's alarm deletes it (the alarm rearms only while Listings exist). A listed Room keeps its Listing alive with its own alarm every `LISTING_REFRESH_MS` (1 min), re-checking that it is still waiting first, so a Room that crashes or loses a Lobby call drops off within the TTL. The Lobby holds at most `MAX_LISTINGS` (500) live Listings; past that, new Rooms are refused (logged as `lobby_full`, retried on the next refresh) and existing ones stay. The rules and constants are in `lobby-directory.ts`. `GET /lobby?kind=tictactoe` returns `{ rooms: [{ slug, kind, waitingSince }] }`, oldest first, behind the same Origin check plus CORS for the asking origin. Domain terms (Visibility, Lobby, Listing) are in `apps/server/CONTEXT.md`.
 
 ## Identity
 
