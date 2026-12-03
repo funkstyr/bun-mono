@@ -49,7 +49,13 @@ An entry without a reason fails the check. Remove the entry once the fix lands.
 
 ## Commit messages
 
-[Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `test:`, `refactor:`, `chore:`, `docs:`. The PR title becomes the squash commit, so it should follow the same format.
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope)?: subject`, e.g. `feat(royalty): join the queue behind a full table`.
+
+- **Types:** `feat`, `fix`, `chore`, `refactor`, `test`, `ci`, `docs`, `perf`, `build`, `revert`.
+- **Scope** (optional): lowercase kebab-case, usually a workspace or domain area (`rooms`, `royalty`, `rooms-worker`).
+- **Breaking change:** `!` before the colon (`refactor(royalty)!: …`).
+
+PRs are squash-merged, so the PR title becomes the commit on `main`. The `PR title` workflow ([`scripts/check-pr-title.ts`](scripts/check-pr-title.ts)) fails any PR whose title doesn't match. Edit the title and the check re-runs.
 
 ## Code style
 
