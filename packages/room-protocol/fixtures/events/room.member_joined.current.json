@@ -1,0 +1,13 @@
+{
+  "kind": "room.member_joined",
+  "payload": {
+    "userId": "u_bob",
+    "slot": 1,
+    "displayName": "Bob"
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": "u_alice",
+  "durable": true
+}

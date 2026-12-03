@@ -1,0 +1,13 @@
+{
+  "kind": "room.intent_rejected",
+  "payload": {
+    "intentId": "i-7d2f",
+    "reason": "not_your_turn"
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": "u_alice",
+  "durable": false,
+  "replyTo": "i-7d2f"
+}

@@ -1,0 +1,36 @@
+{
+  "kind": "royalty.seat_changed",
+  "payload": {
+    "occupancy": [
+      {
+        "kind": "human",
+        "userId": "u_alice",
+        "seatedAtGame": 1
+      },
+      {
+        "kind": "human",
+        "userId": "u_carol",
+        "seatedAtGame": 3
+      },
+      {
+        "kind": "bot",
+        "strategy": "hard"
+      },
+      {
+        "kind": "bot",
+        "strategy": "hard"
+      }
+    ],
+    "queue": ["u_bob"],
+    "rotation": {
+      "seat": 1,
+      "out": "u_bob",
+      "in": "u_carol"
+    }
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": "u_alice",
+  "durable": true
+}

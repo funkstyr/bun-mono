@@ -1,0 +1,22 @@
+{
+  "kind": "tictactoe.state_snapshot",
+  "payload": {
+    "gameNumber": 2,
+    "board": ["X", "X", "X", "O", "O", null, null, null, null],
+    "status": {
+      "kind": "won",
+      "winner": "X",
+      "line": [0, 1, 2]
+    },
+    "players": {
+      "X": "u_alice",
+      "O": null
+    },
+    "mySide": null
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": "u_alice",
+  "durable": false
+}
