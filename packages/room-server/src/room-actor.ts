@@ -410,7 +410,23 @@ export class RoomActor {
       reason: "left",
     });
 
+    await this.vacateNow(userId);
+
     return true;
+  }
+
+  // A Member who left holds no Seat or queue spot: free it now, through the
+  // reducer, and drop any pending grace (it would never run once they're no
+  // longer a Member, so the Game would wait on their Seat for good).
+  private async vacateNow(userId: string): Promise<void> {
+    this.vacateTimers.get(userId)?.();
+    this.vacateTimers.delete(userId);
+
+    const vacateIntent = this.reducer.vacateIntent;
+
+    if (vacateIntent !== undefined) {
+      await this.dispatch(vacateIntent(userId, this.nextEventId()), SYSTEM_USER_ID);
+    }
   }
 
   submit(conn: Connection, intent: ActorIntent): Promise<void> {
