@@ -60,6 +60,11 @@ jobs:
       - name: Test
         run: bun run test
 
+      # Vitest v8 coverage per workspace, checked against coverage-baseline.json.
+      # Fails when any package drops below its stored numbers.
+      - name: Coverage ratchet
+        run: bun run coverage
+
       - name: React Doctor
         run: bun run doctor
 

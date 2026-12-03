@@ -25,6 +25,13 @@
       "dependsOn": ["^build"],
       "outputs": ["coverage/**"]
     },
+    "coverage": {
+      "dependsOn": ["^build"],
+      "outputs": ["coverage/**"]
+    },
+    "//#test:bun": {
+      "cache": false
+    },
     "test:bun": {
       "dependsOn": ["^build"]
     },

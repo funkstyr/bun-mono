@@ -278,6 +278,12 @@ Forcing it anyway means duplicating the schema in a type annotation — defeats 
 
 See `packages/royalty/src/engine.test.ts` for the target shape: data in, behavior out, no fixtures, no setup.
 
+### Coverage ratchet
+
+Every vitest workspace has a `coverage` script (`vitest run --coverage`; v8 provider, configured in the shared presets in `packages/config/vitest.js`). Every file under `src/` counts, tested or not. `bun run coverage` runs them all, prints lines / branches / functions / statements per package, and fails when any package drops below its numbers in `coverage-baseline.json` (CI runs it). When coverage goes up, run `bun run coverage:update` and commit the rewritten baseline with the change. A drop that's intended (deleting dead tests with their code) uses the same command, and the PR says why.
+
+Not covered: `apps/server`'s `bun:test` integration suite (`test:bun`; bun's runner, not vitest), and code that runs inside workerd in `apps/rooms-worker`'s runtime tests (v8 coverage only sees the Node process). A new workspace with a `coverage` script shows as untracked until `coverage:update` adds it.
+
 ## Creating a new package
 
 **Use the generator. Don't hand-write boilerplate.**

@@ -60,6 +60,8 @@ All run from the repo root. They fan out via Turbo.
 | `bun check-types`                                                       | `turbo check-types` (tsc across all packages)                                                 |
 | `bun test`                                                              | `turbo test test:bun` (vitest + server `bun:test` integration)                                |
 | `bun knip`                                                              | Unused files, exports, and dependencies (`knip.json`)                                         |
+| `bun run coverage`                                                      | Vitest v8 coverage per package; fails if any drops below `coverage-baseline.json`             |
+| `bun run coverage:update`                                               | Rewrite the baseline from the current run; commit it when coverage improves                   |
 | `bun sherif`                                                            | `package.json` hygiene: catalog drift, misplaced deps                                         |
 | `bun e2e`                                                               | Playwright suite (`apps/e2e`)                                                                 |
 | `bun db:push` / `db:studio` / `db:generate` / `db:migrate` / `db:local` | Drizzle / Turso, scoped to `@projects/db`                                                     |
