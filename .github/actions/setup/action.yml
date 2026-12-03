@@ -1,0 +1,42 @@
+name: Setup
+description: >-
+  Install bun (the version in package.json), install dependencies from the
+  lockfile, and restore the turbo cache. Check the repo out first: a composite
+  action can't do that for its caller.
+
+inputs:
+  bun-from-npm:
+    description: >-
+      "true" installs bun from npm instead of oven-sh/setup-bun, which needs
+      `unzip` (the Playwright image lacks it).
+    default: "false"
+  cache-sha:
+    description: The commit the turbo cache entry is saved under.
+    default: ${{ github.sha }}
+
+runs:
+  using: composite
+  steps:
+    - if: ${{ inputs.bun-from-npm != 'true' }}
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      with:
+        bun-version-file: package.json
+
+    # Same version as `packageManager` in package.json.
+    - if: ${{ inputs.bun-from-npm == 'true' }}
+      name: Install bun from npm
+      shell: bash
+      run: npm install --global "bun@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+
+    - shell: bash
+      run: bun install --frozen-lockfile
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: .turbo
+        # One key per commit, so every run saves its cache; restore-keys picks
+        # the newest one (this branch's, else main's). A fixed key would be
+        # saved once and never refreshed.
+        key: turbo-${{ runner.os }}-${{ inputs.cache-sha }}
+        restore-keys: |
+          turbo-${{ runner.os }}-

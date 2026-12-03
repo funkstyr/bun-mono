@@ -118,6 +118,6 @@ function moveEvent(
   };
 }
 
-export function copyCards(cards: ReadonlyArray<Card>): Array<Card> {
+function copyCards(cards: ReadonlyArray<Card>): Array<Card> {
   return cards.map((card) => ({ ...card }));
 }

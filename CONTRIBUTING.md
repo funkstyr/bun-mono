@@ -28,7 +28,7 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
    bun check   # check-types → lint → format → test → build → doctor
    ```
 
-   This is the same command CI runs ([ADR-0001](docs/adr/0001-ci-cd-quality-gates.md)). `bun fix` applies the mechanical lint and format fixes.
+   CI runs the same checks ([ADR-0001](docs/adr/0001-ci-cd-quality-gates.md)), except React Doctor: in CI it is the advisory `react-doctor.yml` workflow, which comments on the PR but never fails it. `bun fix` applies the mechanical lint and format fixes.
 
    `git push` also runs a fast pre-push check (lefthook): type checks and tests (`check-types`, `test`, `test:bun`) for the packages changed since `origin/main` and the packages that depend on them, via `turbo --affected`. Turbo's cache keeps a one-package change to a few seconds. To skip it for one push, run `LEFTHOOK_EXCLUDE=affected git push`. `LEFTHOOK=0` skips every git hook.
 

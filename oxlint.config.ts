@@ -13,6 +13,8 @@ export default defineConfig({
   ignorePatterns: [
     ...cloudflare.ignorePatterns,
     "**/routeTree.gen.ts",
+    // `wrangler types` output (apps/rooms-worker).
+    "**/worker-configuration.d.ts",
     "**/drizzle/migrations/**",
     "**/.turbo/**",
     "**/dist/**",

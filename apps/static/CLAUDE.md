@@ -15,12 +15,13 @@ src/
 
 ## Commands
 
-| Command                     | Purpose                                                   |
-| --------------------------- | --------------------------------------------------------- |
-| `bun --filter static dev`   | Vite dev server                                           |
-| `bun --filter static build` | Production build                                          |
-| `bun --filter static serve` | Preview built bundle (port 4173)                          |
-| `bun --filter static test`  | vitest (jsdom): hooks and pure helpers beside their files |
+| Command                        | Purpose                                                   |
+| ------------------------------ | --------------------------------------------------------- |
+| `bun --filter static dev`      | Vite dev server                                           |
+| `bun --filter static build`    | Production build                                          |
+| `bun --filter static serve`    | Preview built bundle (port 4173)                          |
+| `bun --filter static test`     | vitest (jsdom): hooks and pure helpers beside their files |
+| `bun --filter static coverage` | vitest with v8 coverage (feeds `bun run coverage`)        |
 
 ## Gotchas
 

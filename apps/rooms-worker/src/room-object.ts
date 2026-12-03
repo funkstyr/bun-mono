@@ -8,7 +8,6 @@ import type { DriverContext } from "@projects/room-server/types";
 
 import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
-import type { LobbyObject } from "./lobby-object";
 import { logEvent } from "./log";
 import { roomKindOf } from "./room-kinds";
 import { RoomListing } from "./room-listing";
@@ -28,15 +27,6 @@ import type { Clock, RoomStep } from "./room-session";
 import { RoomStore } from "./room-store";
 import { dueVacates, nextAlarmAt, timerDue, VACATE_GRACE_MS } from "./room-timers";
 import { roomSlugOf } from "./routes";
-
-export type Env = {
-  ROOM: DurableObjectNamespace<RoomObject>;
-  LOBBY: DurableObjectNamespace<LobbyObject>;
-  ALLOWED_ORIGINS?: string;
-  // Royalty play analytics (dataset `royalty_play`) and Game archives (bucket `royalty-games`).
-  ROYALTY_ANALYTICS: AnalyticsEngineDataset;
-  GAME_ARCHIVE: R2Bucket;
-};
 
 function roleOf(viewerId: string | null): "guest" | "spectator" {
   return viewerId === null ? "spectator" : "guest";

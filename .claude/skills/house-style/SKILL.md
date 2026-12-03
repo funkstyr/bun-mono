@@ -200,7 +200,17 @@ Base config is `packages/config/tsconfig.base.json`. All strict flags are on:
 - `noUncheckedSideEffectImports`, `erasableSyntaxOnly`, `verbatimModuleSyntax`
 - `allowUnreachableCode: false`, `allowUnusedLabels: false`
 
-`isolatedDeclarations` is enabled **per library package**, not on the base config (apps `noEmit` and can't use it). It's also not enabled everywhere — see [the schema-builder caveat](#schema-builders-and-isolateddeclarations). Currently on in `packages/royalty` and `packages/tic-tac-toe`. See [the recipe](#enabling-isolateddeclarations-on-a-library-package).
+Workspaces extend a preset rather than the base directly, so a package `tsconfig.json` restates nothing:
+
+| Preset                       | For                                                 | Adds to the base                                                                                                                                             |
+| ---------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tsconfig.lib.json`          | Library packages (`tsc --build` emits `dist/*.d.ts`) | `composite`, declaration-only emit `src/` → `dist/`, `isolatedDeclarations: true`; excludes `*.test.*`, `*.spec.*` and `_*` files (test utils) from the project |
+| `tsconfig.react-lib.json`    | React library packages                              | The lib preset plus `jsx`, DOM `lib`, React `types`, and `.tsx` sources                                                                                      |
+| `tsconfig.vite-app.json`     | Vite SPAs (`apps/web`, `apps/static`)               | `noEmit`, DOM `lib`, `vite/client` types, the `@/*` → `src/*` path alias                                                                                     |
+
+The presets use `${configDir}` so `src`, `dist` and the path alias resolve against the extending workspace, not `packages/config`.
+
+`isolatedDeclarations` is on in the lib presets (apps `noEmit` and can't use it). Packages built around schema/framework builders turn it off explicitly in their own `tsconfig.json`, with a comment — see [the schema-builder caveat](#schema-builders-and-isolateddeclarations). Currently on in `royalty`, `tic-tac-toe` and `idle-rpg`. See [the recipe](#enabling-isolateddeclarations-on-a-library-package).
 
 ### Conventions
 
@@ -217,22 +227,10 @@ Base config is `packages/config/tsconfig.base.json`. All strict flags are on:
 
 Apps (`web`, `server`) `noEmit` and can't use the flag. Don't try.
 
-New packages get the flag automatically from `turbo gen package`. The recipe below is for **retrofitting** an existing package (see `packages/royalty/tsconfig.json` for the working example):
+New packages get the flag automatically: `turbo gen package` writes a `tsconfig.json` that only extends the lib preset. The recipe below is for **retrofitting** an existing package that has it off:
 
-1. In the package `tsconfig.json`, add `"isolatedDeclarations": true` and extend the exclude list to skip test files:
-   ```jsonc
-   {
-     "include": ["src/**/*.ts", "src/**/*.tsx"],
-     "exclude": ["dist", "node_modules", "**/*.test.ts", "**/*.test.tsx"],
-     "compilerOptions": {
-       "composite": true,
-       "declaration": true,
-       "isolatedDeclarations": true,
-       // ...
-     },
-   }
-   ```
-   Excluding tests is required: the native compiler (`tsc` 7, formerly `tsgo`) has failed to resolve `vitest` imports when `isolatedDeclarations` is on. Tests get type-checked by vitest at runtime — no coverage lost. Bonus: no useless `*.test.d.ts` files emitted to `dist/`.
+1. In the package `tsconfig.json`, delete the `"isolatedDeclarations": false` override (and its comment), leaving `{ "extends": "@projects/config/tsconfig.lib.json" }` (or `tsconfig.react-lib.json`).
+   The preset already excludes test files from the project: the native compiler (`tsc` 7, formerly `tsgo`) has failed to resolve `vitest` imports when `isolatedDeclarations` is on, and it keeps `*.test.d.ts` out of `dist/`. The trade-off: `tsc` doesn't type-check library test files.
 2. Run `bun tsc --build --force` from the package directory. The remaining errors are missing return types on **exported** declarations only. Internal helpers and unexported sub-components are unaffected.
 3. Fix each export. For React components, the idiom is:
 
@@ -265,6 +263,8 @@ Builders in this codebase that block `isolatedDeclarations`:
 | `env`           | `@t3-oss/env-core` `createEnv({...})` with zod schemas             | Same                                                                                                         |
 | `core-ui`       | `class-variance-authority` `cva(...)` + Radix/Base-UI `forwardRef` | Same — variant configs and ref-forwarding generics                                                           |
 | `workout-timer` | `arktype` `type({...})` schemas                                    | Same                                                                                                         |
+| `room-protocol` | `arktype` `type({...})` schemas                                    | Same                                                                                                         |
+| `room-server`   | `arktype` schemas + Effect `Data.TaggedError(...)` / `Context.Service` classes | Same, plus class `extends` clauses that are call expressions                                     |
 
 **Rule of thumb**: if the package's public surface is "hand-written types and functions" → enable `isolatedDeclarations`. If it's "a config object passed to a framework builder, with the return value re-exported" → don't.
 
@@ -291,7 +291,7 @@ Every vitest workspace has a `coverage` script (`vitest run --coverage`; v8 prov
 
 On pull requests CI posts one sticky "Quality report" comment (marker `<!-- quality-report -->`, updated in place on every push). Its coverage section has the package table and the changed-files table, and still appears when the step fails; bundle size, lint warnings in changed files, and e2e failures are the other sections (CONTRIBUTING.md → The PR quality report). The logic lives in pure, `bun:test`-tested modules: `scripts/coverage-ratchet.ts`, `scripts/coverage-floor.ts`, `scripts/coverage-report.ts` (markdown); `scripts/coverage.ts` does the I/O (`COVERAGE_REPORT=<path>` writes the markdown locally).
 
-Not covered: `apps/server`'s `bun:test` integration suite (`test:bun`; bun's runner, not vitest), and code that runs inside workerd in `apps/rooms-worker`'s runtime tests (v8 coverage only sees the Node process). A new workspace with a `coverage` script shows as untracked until `coverage:update` adds it.
+Not covered: `apps/server`'s `bun:test` integration suite (`test:bun`; bun's runner, not vitest), so `apps/server` has no `coverage` script: its few vitest tests would report ~11% and fail the changed-file floor on files `test:bun` does test; and code that runs inside workerd in `apps/rooms-worker`'s runtime tests (v8 coverage only sees the Node process). A new workspace with a `coverage` script shows as untracked until `coverage:update` adds it.
 
 ## Creating a new package
 
@@ -303,7 +303,7 @@ bun turbo gen package
 
 Prompts: kebab-case name, flavor (`lib` or `ui`), and (for `ui`) whether to depend on `@projects/core-ui`. Non-interactive: `bun turbo gen package --args my-pkg ui true`.
 
-The generator scaffolds `packages/<name>/` with `package.json`, `tsconfig.json` (already `isolatedDeclarations: true`), `tsdown.config.ts` and `vitest.config.ts` (both two-line files that delegate to a preset from `@projects/config`), a starter duck source + test file, and (for `ui`) `styles.css`. The `ui` flavor's jsdom + localStorage shim is wired in by the shared vitest preset, not a per-package `vitest.setup.ts`. Run `bun install` after.
+The generator scaffolds `packages/<name>/` with `package.json`, `tsconfig.json` (extends the lib preset, so `isolatedDeclarations` is on), `tsdown.config.ts` and `vitest.config.ts` (both two-line files that delegate to a preset from `@projects/config`), a starter duck source + test file, and (for `ui`) `styles.css`. The `ui` flavor's jsdom + localStorage shim is wired in by the shared vitest preset, not a per-package `vitest.setup.ts`. Run `bun install` after.
 
 **Flavors:**
 

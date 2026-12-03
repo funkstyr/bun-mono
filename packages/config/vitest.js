@@ -1,10 +1,12 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vitest/config";
+import { defineConfig, mergeConfig } from "vitest/config";
 
 /** @typedef {import("vitest/config").ViteUserConfig} ViteUserConfig */
 /** @typedef {NonNullable<ViteUserConfig["test"]>} TestConfig */
 
 const browserSetupFile = fileURLToPath(new URL("./vitest-setup-browser.ts", import.meta.url));
+
+const uiSdkSetupFile = fileURLToPath(new URL("./vitest-setup-ui-sdk.ts", import.meta.url));
 
 // CI's 2-core runner runs every package's tests at once under turbo, so
 // CPU-heavy tests (minimax search, agent-driven UI flows) can take several
@@ -65,4 +67,26 @@ export function browserPreset(overrides = {}) {
       ...overrides,
     },
   });
+}
+
+/**
+ * The browser preset plus the ui-sdk jsdom stubs (popover, layout,
+ * matchMedia): for packages whose tests drive ui-sdk components.
+ *
+ * @param {TestConfig} [overrides]
+ * @returns {ViteUserConfig}
+ */
+export function uiPreset(overrides = {}) {
+  return browserPreset({ setupFiles: [browserSetupFile, uiSdkSetupFile], ...overrides });
+}
+
+/**
+ * The ui preset for a Vite app: also resolves the app's tsconfig `paths`
+ * (the `@/*` alias).
+ *
+ * @param {TestConfig} [overrides]
+ * @returns {ViteUserConfig}
+ */
+export function uiAppPreset(overrides = {}) {
+  return mergeConfig(uiPreset(overrides), { resolve: { tsconfigPaths: true } });
 }

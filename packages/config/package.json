@@ -5,6 +5,9 @@
   "type": "module",
   "exports": {
     "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tsconfig.lib.json": "./tsconfig.lib.json",
+    "./tsconfig.react-lib.json": "./tsconfig.react-lib.json",
+    "./tsconfig.vite-app.json": "./tsconfig.vite-app.json",
     "./tsdown": "./tsdown.js",
     "./vitest": "./vitest.js",
     "./vitest-setup-browser": "./vitest-setup-browser.ts",
