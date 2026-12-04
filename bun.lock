@@ -29,6 +29,7 @@
         "@axe-core/playwright": "catalog:",
         "@playwright/test": "catalog:",
         "@projects/config": "workspace:*",
+        "@types/bun": "catalog:",
         "playwright": "catalog:",
       },
     },
