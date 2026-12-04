@@ -12,9 +12,9 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function played(name: string): Save {
+function played(name: string, items: Save["items"] = {}): Save {
   const store = createSaveStore(name);
-  const started = startAction(emptySave(), "mine-copper-ore", T0);
+  const started = startAction({ ...emptySave(), items }, "mine-copper-ore", T0);
   const { save } = settle(started, T0 + 9000);
 
   writeSave(store, emptySave(), started);
@@ -105,8 +105,8 @@ function storedEntries(): Record<string, string | null> {
 
 // A Save written and sealed before Woodcutting existed: neither its rows nor its
 // sealed copy have a Woodcutting row.
-function sealedBeforeWoodcutting(name: string): Save {
-  const save = played(name);
+function sealedBeforeWoodcutting(name: string, items: Save["items"] = {}): Save {
+  const save = played(name, items);
   const store = createSaveStore(name);
   const current = snapshotOf(save, readMeta(store));
   const old = { ...current, skills: current.skills.filter((row) => row.id !== "woodcutting") };
@@ -153,4 +153,15 @@ test("the next change to a pre-Woodcutting Save writes the Woodcutting row and r
     xp: 0,
   });
   expect(readSave(createSaveStore("pre-woodcutting-written"))).toEqual(stopped);
+});
+
+test("axes smithed before Woodcutting speed it up as soon as the Save loads", () => {
+  sealedBeforeWoodcutting("pre-woodcutting-axe", { "iron-axe": 1 });
+
+  const loaded = readSave(createSaveStore("pre-woodcutting-axe"));
+  const chopping = startAction(loaded, "chop-oak", T0 + 10_000);
+  const { completions } = settle(chopping, T0 + 10_000 + 24_000);
+
+  expect(loaded.items["iron-axe"]).toBe(1);
+  expect(completions).toBe(10);
 });

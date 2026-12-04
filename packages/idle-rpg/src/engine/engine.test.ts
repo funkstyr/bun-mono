@@ -325,6 +325,16 @@ test("the mithril harpoon shortens Fishing by 40%", () => {
   expect(effectiveIntervalMs(lobster, { "mithril-harpoon": 1 })).toBe(lobster.intervalMs * 0.6);
 });
 
+test("settling a Woodcutting Action with an axe credits Completions at the shortened interval", () => {
+  const away = 27 * OAK.intervalMs;
+  const bare = startAction(emptySave(), "chop-oak", T0);
+  const axed = startAction(holding({ "bronze-axe": 1, "iron-axe": 1 }), "chop-oak", T0);
+
+  expect(effectiveIntervalMs(OAK, { "iron-axe": 1 })).toBe(OAK.intervalMs * 0.8);
+  expect(settle(bare, T0 + away).completions).toBe(27);
+  expect(settle(axed, T0 + away).completions).toBe(33);
+});
+
 function miningAt(level: number): Save {
   return { ...emptySave(), xp: { ...emptySave().xp, mining: xpForLevel(level) } };
 }

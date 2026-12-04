@@ -140,8 +140,8 @@ const BAR_METALS: ReadonlyArray<BarMetal> = [
 ];
 
 // Grouped for the Smithing sub-tabs: every bar first, then each metal's gear.
-// Gear other than pickaxes and harpoons (Tools) waits on later sinks — combat
-// for arms and armour, woodcutting for axes — like cooked fish.
+// Pickaxes, harpoons and axes are Tools (Mining, Fishing, Woodcutting); the other
+// gear waits on a later sink — combat for arms and armour — like cooked fish.
 export const SMITHING_ACTIONS: ReadonlyArray<Action> = [
   ...BAR_METALS.map(smelt),
   ...METALS.flatMap(smithAll),

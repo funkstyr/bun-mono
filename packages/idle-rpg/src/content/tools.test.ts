@@ -4,7 +4,7 @@ import { ACTIONS } from "./catalog";
 import { TOOLS, bestTool } from "./tools";
 import type { Tool } from "./tools";
 
-const GATHERING = ["mining", "fishing"] as const;
+const GATHERING = ["mining", "fishing", "woodcutting"] as const;
 
 test("each gathering Skill's Tools form a strict Tier order", () => {
   for (const skill of GATHERING) {
@@ -47,4 +47,22 @@ test("the Best Tool is the highest Tier held", () => {
     higher,
   );
   expect(bestTool("mining", { "bronze-pickaxe": 1 }, [higher, bronze])).toBe(bronze);
+});
+
+test("with several axes held, Woodcutting's Best Tool is the highest-Tier axe", () => {
+  const items = { "bronze-axe": 1, "steel-axe": 2, "iron-axe": 1 };
+
+  expect(bestTool("woodcutting", items)?.item).toBe("steel-axe");
+  expect(bestTool("woodcutting", { ...items, "starmetal-axe": 1 })?.item).toBe("starmetal-axe");
+});
+
+test("an axe never speeds up Mining or Fishing, and no pickaxe or harpoon speeds up Woodcutting", () => {
+  const axes = { "bronze-axe": 1, "starmetal-axe": 1 };
+  const others = { "starmetal-pickaxe": 1, "starmetal-harpoon": 1 };
+
+  expect(bestTool("mining", axes)).toBeNull();
+  expect(bestTool("fishing", axes)).toBeNull();
+  expect(bestTool("woodcutting", others)).toBeNull();
+  expect(bestTool("mining", { ...axes, ...others })?.item).toBe("starmetal-pickaxe");
+  expect(bestTool("fishing", { ...axes, ...others })?.item).toBe("starmetal-harpoon");
 });
