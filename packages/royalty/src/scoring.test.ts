@@ -17,6 +17,19 @@ describe("scoreGameOver", () => {
     expect(r.sessionRoleCounts).toEqual({ king: 1, queen: 0, third: 0, joker: 0 });
   });
 
+  it("counts a Queen or a Third finish under its own title", () => {
+    const titles: Record<Seat, Title> = { 0: "king", 1: "queen", 2: "third", 3: "joker" };
+
+    const queen = scoreGameOver(emptyLifetime(), emptyRoleCounts(), 1, titles);
+    const third = scoreGameOver(emptyLifetime(), emptyRoleCounts(), 2, titles);
+
+    expect(queen.lifetime.queens).toBe(1);
+    expect(queen.sessionRoleCounts).toEqual({ king: 0, queen: 1, third: 0, joker: 0 });
+    expect(third.lifetime.thirds).toBe(1);
+    expect(third.lifetime.kings + third.lifetime.queens + third.lifetime.jokers).toBe(0);
+    expect(third.sessionRoleCounts).toEqual({ king: 0, queen: 0, third: 1, joker: 0 });
+  });
+
   it("tracks streaks across King → King → Joker", () => {
     const titles1: Record<Seat, Title> = { 0: "king", 1: "queen", 2: "third", 3: "joker" };
     const titles2: Record<Seat, Title> = { 0: "king", 1: "queen", 2: "third", 3: "joker" };
