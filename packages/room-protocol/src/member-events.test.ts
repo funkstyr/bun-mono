@@ -91,9 +91,10 @@ describe("durable map", () => {
     expect(durable["room.member_left"]).toBe(true);
   });
 
-  it("marks member_online / member_offline as transient", () => {
+  it("marks member_online / member_offline / member_renamed as transient", () => {
     expect(durable["room.member_online"]).toBe(false);
     expect(durable["room.member_offline"]).toBe(false);
+    expect(durable["room.member_renamed"]).toBe(false);
   });
 });
 
@@ -141,5 +142,35 @@ describe("decodeEvent — member events round-trip", () => {
 
     const result = decodeEvent(JSON.stringify(envelope));
     expect(result.ok).toBe(true);
+  });
+
+  it("accepts a room.member_renamed envelope carrying the new name", () => {
+    const envelope = {
+      kind: "room.member_renamed",
+      payload: { userId: "u-1", displayName: "Robert" },
+      id: "e-1",
+      ts: 1,
+      position: 0,
+      from: null,
+      durable: false,
+    };
+
+    const result = decodeEvent(JSON.stringify(envelope));
+    expect(result.ok).toBe(true);
+  });
+
+  it("rejects a room.member_renamed envelope with an empty name", () => {
+    const envelope = {
+      kind: "room.member_renamed",
+      payload: { userId: "u-1", displayName: "" },
+      id: "e-1",
+      ts: 1,
+      position: 0,
+      from: null,
+      durable: false,
+    };
+
+    const result = decodeEvent(JSON.stringify(envelope));
+    expect(result.ok).toBe(false);
   });
 });

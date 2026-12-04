@@ -11,6 +11,7 @@ import {
   isMemberLeft,
   isMemberOffline,
   isMemberOnline,
+  isMemberRenamed,
   isRoomSnapshot,
   isTimelineEntry,
 } from "./room-events";
@@ -156,6 +157,20 @@ export function applyEvent(store: RoomStore, event: EventEnvelope): void {
     // A name on member_online is the Member's current one: a rename made
     // while they were away reaches the roster and their earlier messages.
     patchMember(store, userId, { online: true, lastSeenAt: null, displayName });
+    store.setState((s) => ({
+      ...s,
+      displayNamesByUserId: { ...s.displayNamesByUserId, [userId]: displayName },
+    }));
+
+    return;
+  }
+
+  // A connected Member renamed themselves: the roster and their messages
+  // take the new name; presence is untouched.
+  if (isMemberRenamed(event)) {
+    const { userId, displayName } = event.payload;
+
+    patchMember(store, userId, { displayName });
     store.setState((s) => ({
       ...s,
       displayNamesByUserId: { ...s.displayNamesByUserId, [userId]: displayName },

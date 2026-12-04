@@ -5,6 +5,7 @@ import type {
   MemberLeftPayload,
   MemberOfflinePayload,
   MemberOnlinePayload,
+  MemberRenamedPayload,
 } from "@projects/room-protocol/member-events";
 import type { IntentRejectedPayload, RoomSnapshotPayload } from "@projects/room-protocol/system";
 
@@ -36,6 +37,11 @@ export type MemberOnlineEvent = EventEnvelope & {
 export type MemberOfflineEvent = EventEnvelope & {
   kind: "room.member_offline";
   payload: MemberOfflinePayload;
+};
+
+export type MemberRenamedEvent = EventEnvelope & {
+  kind: "room.member_renamed";
+  payload: MemberRenamedPayload;
 };
 
 export type RoomSnapshotEvent = EventEnvelope & {
@@ -74,6 +80,10 @@ export function isMemberOnline(ev: EventEnvelope): ev is MemberOnlineEvent {
 
 export function isMemberOffline(ev: EventEnvelope): ev is MemberOfflineEvent {
   return ev.kind === "room.member_offline";
+}
+
+export function isMemberRenamed(ev: EventEnvelope): ev is MemberRenamedEvent {
+  return ev.kind === "room.member_renamed";
 }
 
 export function isRoomSnapshot(ev: EventEnvelope): ev is RoomSnapshotEvent {
