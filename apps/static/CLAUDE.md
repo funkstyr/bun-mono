@@ -32,4 +32,5 @@ src/
 - **`/royalty/watch` is dev-only**: the route lazy-imports Watch mode under `import.meta.env.DEV` and is Not Found in production builds (the sim never reaches `dist/`). The home page's Watch link is dev-only too.
 - This app deliberately has **no auth/server dependency** — game routes share the same components as `apps/web` but render standalone. If a route needs auth, it belongs in `apps/web`.
 - **Online tic-tac-toe and Royalty** (`/tic-tac-toe/m/*`, `/royalty/m/*`) play guest Rooms on the Cloudflare `apps/rooms-worker`, set at build time by `VITE_ROOM_HOST` (the Pages workflow reads the `VITE_ROOM_HOST` repo variable; `bun preview` sets it to the matching rooms-worker Preview). Unset, those routes say online play isn't available and the solo page hides its link.
+- **Runs on TanStack Redact, not React**: `redact()` in `vite.config.ts` swaps `react`/`react-dom` at build time (ADR-0012). Vitest still runs on React, so only `apps/e2e` covers the shipped runtime.
 - PWA service worker via `vite-plugin-pwa`; bump version in `vite.config.ts` when shipping cache-busting changes.
