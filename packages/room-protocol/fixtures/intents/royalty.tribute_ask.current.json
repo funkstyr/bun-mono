@@ -1,0 +1,10 @@
+{
+  "kind": "royalty.tribute_ask",
+  "payload": {
+    "card": {
+      "rank": "2",
+      "suit": "H"
+    }
+  },
+  "intentId": "i-7d2f"
+}

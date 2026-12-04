@@ -9,6 +9,11 @@ import {
   playHandPayload,
   seatChangedPayload,
   stateSnapshotPayload,
+  tributeAskedPayload,
+  tributeAskPayload,
+  tributeReturnedPayload,
+  tributeReturnPayload,
+  tributeStartedPayload,
   vacatePayload,
 } from "./royalty";
 
@@ -171,3 +176,69 @@ describe("royalty Player intents", () => {
 function at(queuePosition: number | null) {
   return stateSnapshotPayload({ ...validTable(), queuePosition });
 }
+
+function tributeTable() {
+  return {
+    ...validTable(),
+    phase: "tribute",
+    turn: null,
+    tribute: {
+      role: "king",
+      whoseAsk: 0,
+      target: 3,
+      step: "ask",
+      asksUsed: 2,
+      askCap: 4,
+      cardsToReceive: 2,
+      returnsRemaining: 2,
+      previousAttempts: [
+        { rank: "2", suit: "H", hit: false },
+        { rank: "A", suit: "S", hit: true },
+      ],
+    },
+  };
+}
+
+describe("royalty tribute", () => {
+  it("an ask names one card; a return carries up to two", () => {
+    expect(tributeAskPayload({ card: threeOfClubs })).toEqual({ card: threeOfClubs });
+    expect(tributeReturnPayload({ cards: [] })).toEqual({ cards: [] });
+    expect(
+      tributeReturnPayload({ cards: [threeOfClubs, threeOfClubs, threeOfClubs] }),
+    ).toBeInstanceOf(type.errors);
+  });
+
+  it("bots ask and return through bot_tick too", () => {
+    expect(botTickPayload({ action: "ask", seat: 0, card: threeOfClubs })).not.toBeInstanceOf(
+      type.errors,
+    );
+    expect(botTickPayload({ action: "return", seat: 0, cards: [] })).not.toBeInstanceOf(
+      type.errors,
+    );
+  });
+
+  it("tribute_started's seed and tribute_returned's cards are optional, so the wire copy can omit them", () => {
+    expect(tributeStartedPayload({ gameNumber: 2 })).toEqual({ gameNumber: 2 });
+
+    const returned = { role: "queen", seat: 1, target: 2, count: 1 };
+
+    expect(tributeReturnedPayload(returned)).toEqual(returned);
+    expect(tributeReturnedPayload({ ...returned, cards: [threeOfClubs] })).not.toBeInstanceOf(
+      type.errors,
+    );
+  });
+
+  it("an attempt says who asked whom, for which card, in which tribute", () => {
+    const asked = { role: "king", seat: 0, target: 3, card: threeOfClubs };
+
+    expect(tributeAskedPayload(asked)).toEqual(asked);
+    expect(tributeAskedPayload({ ...asked, role: "joker" })).toBeInstanceOf(type.errors);
+  });
+
+  it("a Table in the tribute phase carries who asks, the asks used and every attempt", () => {
+    const table = tributeTable();
+
+    expect(stateSnapshotPayload(table)).toEqual(table);
+    expect(stateSnapshotPayload({ ...table, tribute: null })).not.toBeInstanceOf(type.errors);
+  });
+});

@@ -1,0 +1,14 @@
+{
+  "kind": "royalty.tribute_returned",
+  "payload": {
+    "role": "king",
+    "seat": 0,
+    "target": 3,
+    "count": 1
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": null,
+  "durable": true
+}

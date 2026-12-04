@@ -1,0 +1,12 @@
+{
+  "kind": "royalty.bot_tick",
+  "payload": {
+    "action": "ask",
+    "seat": 0,
+    "card": {
+      "rank": "2",
+      "suit": "H"
+    }
+  },
+  "intentId": "i-7d2f"
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "royalty.tribute_return",
+  "payload": {
+    "cards": [
+      {
+        "rank": 3,
+        "suit": "C"
+      },
+      {
+        "rank": 4,
+        "suit": "D"
+      }
+    ]
+  },
+  "intentId": "i-7d2f"
+}

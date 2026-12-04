@@ -1,0 +1,108 @@
+{
+  "kind": "royalty.state_snapshot",
+  "payload": {
+    "phase": "tribute",
+    "gameNumber": 1,
+    "turn": null,
+    "top": null,
+    "lastPlayer": null,
+    "log": [],
+    "titles": {
+      "0": "king",
+      "1": "queen",
+      "2": "third",
+      "3": "joker"
+    },
+    "mySeat": 0,
+    "myHand": [
+      {
+        "rank": 4,
+        "suit": "H"
+      },
+      {
+        "rank": "K",
+        "suit": "S"
+      }
+    ],
+    "seats": [
+      {
+        "seat": 0,
+        "occupant": {
+          "kind": "human",
+          "userId": "u_alice",
+          "seatedAtGame": 1
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false,
+        "protectedGames": 1
+      },
+      {
+        "seat": 1,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "hard"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      },
+      {
+        "seat": 2,
+        "occupant": {
+          "kind": "human",
+          "userId": "u_bob",
+          "seatedAtGame": 1
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false,
+        "protectedGames": 0
+      },
+      {
+        "seat": 3,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "easy"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      }
+    ],
+    "queued": true,
+    "waiting": 2,
+    "queuePosition": 1,
+    "rotation": {
+      "seat": 2,
+      "viewer": "other"
+    },
+    "tribute": {
+      "role": "king",
+      "whoseAsk": 0,
+      "target": 3,
+      "step": "ask",
+      "asksUsed": 2,
+      "askCap": 4,
+      "cardsToReceive": 2,
+      "returnsRemaining": 2,
+      "previousAttempts": [
+        {
+          "rank": "A",
+          "suit": "S",
+          "hit": false
+        },
+        {
+          "rank": "2",
+          "suit": "H",
+          "hit": true
+        }
+      ]
+    }
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": "u_alice",
+  "durable": false
+}

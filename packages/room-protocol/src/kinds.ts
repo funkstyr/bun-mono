@@ -24,6 +24,13 @@ import {
   startedPayload,
   startPayload,
   stateSnapshotPayload,
+  tributeAskedPayload,
+  tributeAskPayload,
+  tributeHitPayload,
+  tributeMissPayload,
+  tributeReturnedPayload,
+  tributeReturnPayload,
+  tributeStartedPayload,
   vacatePayload,
 } from "./royalty";
 import { intentRejectedPayload, roomSnapshotPayload } from "./system";
@@ -66,6 +73,14 @@ const intentSchemas = {
     payload: playHandPayload,
   }),
   "royalty.pass": intentEnvelope.and({ kind: "'royalty.pass'", payload: passPayload }),
+  "royalty.tribute_ask": intentEnvelope.and({
+    kind: "'royalty.tribute_ask'",
+    payload: tributeAskPayload,
+  }),
+  "royalty.tribute_return": intentEnvelope.and({
+    kind: "'royalty.tribute_return'",
+    payload: tributeReturnPayload,
+  }),
   "royalty.vacate": intentEnvelope.and({ kind: "'royalty.vacate'", payload: vacatePayload }),
   "tictactoe.move": intentEnvelope.and({ kind: "'tictactoe.move'", payload: movePayload }),
   "tictactoe.rematch": intentEnvelope.and({
@@ -120,6 +135,26 @@ const eventSchemas = {
     kind: "'royalty.seat_changed'",
     payload: seatChangedPayload,
   }),
+  "royalty.tribute_started": eventEnvelope.and({
+    kind: "'royalty.tribute_started'",
+    payload: tributeStartedPayload,
+  }),
+  "royalty.tribute_asked": eventEnvelope.and({
+    kind: "'royalty.tribute_asked'",
+    payload: tributeAskedPayload,
+  }),
+  "royalty.tribute_hit": eventEnvelope.and({
+    kind: "'royalty.tribute_hit'",
+    payload: tributeHitPayload,
+  }),
+  "royalty.tribute_miss": eventEnvelope.and({
+    kind: "'royalty.tribute_miss'",
+    payload: tributeMissPayload,
+  }),
+  "royalty.tribute_returned": eventEnvelope.and({
+    kind: "'royalty.tribute_returned'",
+    payload: tributeReturnedPayload,
+  }),
   "tictactoe.state_snapshot": eventEnvelope.and({
     kind: "'tictactoe.state_snapshot'",
     payload: tictactoeStateSnapshotPayload,
@@ -157,6 +192,11 @@ export const durable: Record<EventKind, boolean> = {
   "royalty.game_ended": true,
   "royalty.started": true,
   "royalty.seat_changed": true,
+  "royalty.tribute_started": true,
+  "royalty.tribute_asked": true,
+  "royalty.tribute_hit": true,
+  "royalty.tribute_miss": true,
+  "royalty.tribute_returned": true,
   "tictactoe.state_snapshot": false,
   "tictactoe.game_started": true,
   "tictactoe.moved": true,
@@ -182,6 +222,11 @@ export const broadcastToSpectators: Record<EventKind, boolean> = {
   "royalty.game_ended": true,
   "royalty.started": true,
   "royalty.seat_changed": true,
+  "royalty.tribute_started": true,
+  "royalty.tribute_asked": true,
+  "royalty.tribute_hit": true,
+  "royalty.tribute_miss": true,
+  "royalty.tribute_returned": true,
   "tictactoe.state_snapshot": true,
   "tictactoe.game_started": true,
   "tictactoe.moved": true,
@@ -199,6 +244,8 @@ export const systemOnlyIntent: Record<IntentKind, boolean> = {
   "royalty.start": false,
   "royalty.play_hand": false,
   "royalty.pass": false,
+  "royalty.tribute_ask": false,
+  "royalty.tribute_return": false,
   "royalty.vacate": true,
   "tictactoe.move": false,
   "tictactoe.rematch": false,
