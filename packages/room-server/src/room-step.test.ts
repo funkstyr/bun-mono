@@ -4,7 +4,16 @@ import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 import type { ActorIntent, KindReducer, RoomRow } from "@projects/room-protocol/room-kind";
 
-import { closesRoom, rejectionEnvelope, replayLog, stepRoom, viewEnvelope } from "./room-step";
+import {
+  closesRoom,
+  EVENT_LOG_CAP,
+  prunedPositions,
+  rejectionEnvelope,
+  replayLog,
+  stepRoom,
+  viewEnvelope,
+} from "./room-step";
+import type { LogEntry } from "./room-step";
 
 // A tiny kind: each chat message is counted (durable) and announced with a
 // typing blip (transient); "boom" is refused. Its view is the count.
@@ -186,5 +195,71 @@ describe("closesRoom", () => {
 
     expect(replayLog(counter, counter.initialState(room), log).closed).toBe(true);
     expect(replayLog(counter, counter.initialState(room), log.slice(0, 1)).closed).toBe(false);
+  });
+});
+
+// `count` entries of `kind` from `start` on, one position each.
+function entries(kind: string, start: number, count: number): Array<LogEntry> {
+  return Array.from({ length: count }, (_, i) => ({ position: start + i, kind }));
+}
+
+describe("prunedPositions", () => {
+  it("keeps every event while each kind is within the cap", () => {
+    const log = [...entries("royalty.passed", 0, 500), ...entries("chat.message_sent", 500, 500)];
+
+    expect(prunedPositions(log, "royalty")).toEqual([]);
+  });
+
+  it("drops a kind's oldest events past the cap and leaves other kinds alone", () => {
+    const log = [
+      ...entries("royalty.hand_played", 0, 10),
+      ...entries("chat.message_sent", 10, EVENT_LOG_CAP + 2),
+    ];
+
+    expect(prunedPositions(log, "royalty")).toEqual([10, 11]);
+  });
+
+  it("caps each kind on its own, interleaved or not", () => {
+    const log = Array.from({ length: 8 }, (_, i) => ({
+      position: i,
+      kind: i % 2 === 0 ? "royalty.passed" : "chat.message_sent",
+    }));
+
+    expect(prunedPositions(log, "royalty", 3)).toEqual([0, 1]);
+  });
+
+  it("counts the host's room.* events against the Room's own kind", () => {
+    const log = [
+      { position: 0, kind: "room.member_joined" },
+      { position: 1, kind: "chat.message_sent" },
+      ...entries("royalty.passed", 2, 3),
+    ];
+
+    expect(prunedPositions(log, "royalty", 3)).toEqual([0]);
+  });
+
+  it("caps a Chat Room's membership and messages together, as one log", () => {
+    const log = [
+      { position: 0, kind: "room.member_joined" },
+      ...entries("chat.message_sent", 1, 3),
+    ];
+
+    expect(prunedPositions(log, "chat", 3)).toEqual([0]);
+  });
+
+  it("never prunes room.closed, so a closed Room stays closed", () => {
+    const log = [
+      ...entries("royalty.passed", 0, 2),
+      { position: 2, kind: "room.closed" },
+      ...entries("room.member_left", 3, 3),
+    ];
+
+    expect(prunedPositions(log, "royalty", 3)).toEqual([0, 1]);
+  });
+
+  it("reads the log in position order whatever order it arrives in", () => {
+    const log = [...entries("chat.message_sent", 0, 3)].reverse();
+
+    expect(prunedPositions(log, "royalty", 2)).toEqual([0]);
   });
 });

@@ -1,3 +1,5 @@
+import { prunedPositions } from "@projects/room-server/room-step";
+
 import type { ListingState, Visibility } from "./room-session";
 import type { PendingVacate } from "./room-timers";
 
@@ -14,7 +16,8 @@ type TimerKey = "driver_at" | "refresh_at";
 // (`creator`, `kind`, `slug`, `visibility`), what the Lobby was last told
 // (`listing`, and a table's `listing_seats` / `listing_queued`) and two timers: the driver's next tick (`driver_at`) and the
 // Listing's next refresh (`refresh_at`). `event` is the durable log;
-// `vacate` lists Seats to free once their grace runs out.
+// `vacate` lists Seats to free once their grace runs out. The log is capped
+// per kind by room-server's `prunedPositions`, the rule the Bun host runs.
 export class RoomStore {
   private readonly sql: SqlStorage;
 
@@ -56,6 +59,22 @@ export class RoomStore {
 
   appendEvent(position: number, body: string): void {
     this.sql.exec("INSERT INTO event (position, body) VALUES (?, ?)", position, body);
+  }
+
+  // Drops each kind's oldest events past its cap; `primary` is the Room's
+  // own kind, which the host's `room.*` events count against. A body that
+  // isn't JSON reads as no kind and is capped with the others like it.
+  pruneEvents(primary: string): void {
+    const log = this.sql
+      .exec<{ position: number; kind: string | null }>(
+        "SELECT position, CASE WHEN json_valid(body) THEN json_extract(body, '$.kind') END AS kind FROM event",
+      )
+      .toArray()
+      .map((row) => ({ position: row.position, kind: row.kind ?? "" }));
+
+    for (const position of prunedPositions(log, primary)) {
+      this.sql.exec("DELETE FROM event WHERE position = ?", position);
+    }
   }
 
   listing(): ListingState {

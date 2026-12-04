@@ -266,8 +266,14 @@ export class RoomObject extends DurableObject<Env> {
     }
 
     // Persist first: if the write throws, the in-memory state never moves.
-    for (const event of step.events.filter((e) => e.durable)) {
+    const durable = step.events.filter((e) => e.durable);
+
+    for (const event of durable) {
       this.store.appendEvent(event.position, JSON.stringify(event));
+    }
+
+    if (durable.length > 0) {
+      this.store.pruneEvents(room.kindModule.kind);
     }
 
     const closing = closesNow(room.closed, step.events);
