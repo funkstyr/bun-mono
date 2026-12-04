@@ -11,11 +11,9 @@ const TITLES: Record<Seat, Title> = { 0: "queen", 1: "joker", 2: "king", 3: "thi
 test("lists every Seat by name with its Title, the viewer's own as You", () => {
   render(<EndGameOverlay titles={TITLES} humanSeat={2} onRestart={vi.fn<() => void>()} />);
 
-  const rows = within(screen.getByRole("dialog"))
-    .getAllByRole("listitem")
-    .map((row) => row.textContent);
+  const results = within(screen.getByRole("dialog")).getByRole("list");
 
-  expect(rows).toEqual(["NNorthQueen", "EEastJoker", "SYouKing", "WWest3rd"]);
+  expect(results.textContent).toBe("NNorthQueenEEastJokerSYouKingWWest3rd");
 });
 
 test("consoles a Joker and restarts from its one button", () => {

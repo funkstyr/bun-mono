@@ -1,7 +1,11 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
+import { createAgent } from "@projects/core-ui/ui-agent";
+
 import { RoyaltyWatch } from "./royalty-watch";
+
+const agent = createAgent();
 
 afterEach(() => {
   cleanup();
@@ -14,9 +18,12 @@ test("watching deals a Game at once: four bot Seats, each named by position", as
 
   expect(await screen.findByText("Game 1")).toBeTruthy();
 
-  const seats = screen.getAllByRole("meter").map((meter) => meter.getAttribute("aria-label") ?? "");
+  const seats = agent
+    .snapshot()
+    .filter((entry) => entry.component === "meter")
+    .map((entry) => entry.label?.split(",")[0]);
 
-  expect(seats.map((label) => label.split(",")[0])).toEqual(["North", "East", "South", "West"]);
+  expect(seats).toEqual(["North", "East", "South", "West"]);
   expect(screen.getByText("Play log")).toBeTruthy();
 });
 
