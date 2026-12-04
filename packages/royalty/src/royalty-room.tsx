@@ -6,6 +6,9 @@ import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import type { Card } from "./engine";
 import { PlayLog } from "./play-log";
+import { CloseRoomButton } from "./room/close-room-button";
+import { ClosedRoom } from "./room/closed-room";
+import { GameResult, KingConfetti } from "./room/game-result";
 import { roomTributeView } from "./room/room-tribute";
 import { RotationNotice } from "./room/rotation-notice";
 import { SeatControls } from "./room/seat-controls";
@@ -27,17 +30,26 @@ type RoyaltyRoomProps = {
   // Tribute, between Games: ask for one card, or return cards.
   onAsk: (card: Card) => void;
   onReturn: (cards: ReadonlyArray<Card>) => void;
+  // The host ends the Room for everyone.
+  onCloseRoom: () => void;
   // Shown beside the Table, under the play log (the Room's chat).
   children?: ReactNode;
 };
 
-type Actions = Omit<RoyaltyRoomProps, "table" | "connection">;
+type Actions = Omit<RoyaltyRoomProps, "table" | "connection" | "onCloseRoom">;
 
 // Multiplayer Royalty, rendered from the server's Table. Dumb by design: the
 // app owns the socket and passes each `royalty.state_snapshot` in, and every
 // action goes back to the server, which checks it against the rules. Bots
 // hold every Seat no Player has taken.
-export function RoyaltyRoom({ table, connection, ...actions }: RoyaltyRoomProps): JSX.Element {
+export function RoyaltyRoom({
+  table,
+  connection,
+  onCloseRoom,
+  ...actions
+}: RoyaltyRoomProps): JSX.Element {
+  const closed = table?.closed ?? null;
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
       <header className="flex w-full items-center justify-between">
@@ -46,15 +58,19 @@ export function RoyaltyRoom({ table, connection, ...actions }: RoyaltyRoomProps)
           {table !== null && table.gameNumber > 0 ? (
             <span className="text-muted-foreground">Game {table.gameNumber}</span>
           ) : null}
+          {table?.host === true && closed === null ? (
+            <CloseRoomButton onCloseRoom={onCloseRoom} />
+          ) : null}
+
           <ConnectionBadge connection={connection} />
         </div>
       </header>
 
-      {table === null ? (
-        <Notice text="Connecting to the table…" />
-      ) : (
-        <TableBody table={table} {...actions} />
-      )}
+      {table === null ? <Notice text="Connecting to the table…" /> : null}
+
+      {table !== null && closed !== null ? <ClosedRoom summary={closed} /> : null}
+
+      {table !== null && closed === null ? <TableBody table={table} {...actions} /> : null}
     </div>
   );
 }
@@ -73,6 +89,8 @@ function TableBody({
   return (
     <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col items-center gap-6">
+        <KingConfetti table={table} />
+
         {table.rotation ? <RotationNotice rotation={table.rotation} /> : null}
 
         <SeatControls
@@ -127,7 +145,11 @@ function TableBody({
         ) : null}
 
         {table.phase === "between_games" ? (
-          <p className="text-muted-foreground text-sm">Next Game starting…</p>
+          <div className="flex flex-col items-center gap-2">
+            <GameResult table={table} />
+
+            <p className="text-muted-foreground text-sm">Next Game starting…</p>
+          </div>
         ) : null}
 
         {tribute === null &&

@@ -100,6 +100,8 @@ type Guest = {
   secret: string;
   send: (kind: string) => void;
   latest: (kind: string, matches?: (payload: Message["payload"]) => boolean) => Promise<Message>;
+  // The close code once the Worker has closed the socket, waiting for it.
+  closedBy: () => Promise<number>;
   close: () => void;
 };
 
@@ -137,6 +139,12 @@ export async function connectGuest(
     }
   });
 
+  let closeCode: number | undefined;
+
+  socket.addEventListener("close", (event) => {
+    closeCode = event.code;
+  });
+
   socket.accept();
 
   return {
@@ -148,6 +156,7 @@ export async function connectGuest(
     // The newest message of `kind` (whose payload `matches`), waiting for one.
     latest: (kind, matches = () => true) =>
       eventually(async () => received.findLast((m) => m.kind === kind && matches(m.payload))),
+    closedBy: () => eventually(async () => closeCode),
     close: () => {
       socket.close(1000, "done");
     },

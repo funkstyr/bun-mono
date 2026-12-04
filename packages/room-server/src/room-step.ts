@@ -117,7 +117,16 @@ export type ReplayedLog<TState> = {
   state: TState;
   durableEvents: Array<KnownEvent>;
   nextPosition: number;
+  // Whether the log holds `room.closed`: the Room was closed for good.
+  closed: boolean;
 };
+
+// Whether these events close the Room (`room.closed`, e.g. a Royalty host
+// closing it). A host then refuses every later intent with `room_closed` and
+// closes its connections once the events are broadcast.
+export function closesRoom(events: ReadonlyArray<Pick<EventEnvelope, "kind">>): boolean {
+  return events.some((event) => event.kind === "room.closed");
+}
 
 // Rebuilds a Room from its stored log, oldest first: the reducer's state
 // and the position the next durable event takes.
@@ -137,5 +146,10 @@ export function replayLog<TState>(
     nextPosition = row.position + 1;
   }
 
-  return { state: reducer.rehydrate(initial, durableEvents), durableEvents, nextPosition };
+  return {
+    state: reducer.rehydrate(initial, durableEvents),
+    durableEvents,
+    nextPosition,
+    closed: closesRoom(durableEvents),
+  };
 }

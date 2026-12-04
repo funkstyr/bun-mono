@@ -1,0 +1,9 @@
+{
+  "kind": "room.closed",
+  "payload": {},
+  "id": "5b1e7c2a-3d4f-4a6b-9c8d-0e1f2a3b4c5d",
+  "ts": 1796300900000,
+  "position": 412,
+  "from": "u_alice",
+  "durable": true
+}

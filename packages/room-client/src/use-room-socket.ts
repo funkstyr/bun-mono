@@ -77,12 +77,21 @@ export function useRoomSocket<K extends EventKind = never>(
 
   const socketRef = useRef<PartySocket | null>(null);
 
+  const roomClosedRef = useRef(false);
+
   const handleEvent = useEffectEvent((event: KnownEvent) => {
     options.onEvent?.(event);
 
     if (hasPayloadOf(event, snapshotKind)) {
       const { payload } = event;
       setView((v) => ({ ...(v.slug === slug ? v : freshView(slug)), snapshot: payload }));
+    }
+
+    // The Room is over (its host closed it). Its last frames (each viewer's
+    // final view) are still coming, so the socket stays until the Room
+    // closes it, and then isn't reopened.
+    if (isKind(event, "room.closed")) {
+      roomClosedRef.current = true;
     }
 
     if (isKind(event, "room.intent_rejected")) {
@@ -98,12 +107,20 @@ export function useRoomSocket<K extends EventKind = never>(
     const socket = new PartySocket(socketOptionsFor(slug));
 
     socketRef.current = socket;
+    roomClosedRef.current = false;
 
     const setConnection = (connection: RoomConnection): void =>
       setView((v) => ({ ...(v.slug === slug ? v : freshView(slug)), connection }));
 
     const onOpen = (): void => setConnection("open");
-    const onClose = (): void => setConnection("closed");
+
+    const onClose = (): void => {
+      setConnection("closed");
+
+      if (roomClosedRef.current) {
+        socket.close();
+      }
+    };
 
     const onMessage = (ev: MessageEvent): void => {
       // The server only sends text frames; a binary frame stringifies to

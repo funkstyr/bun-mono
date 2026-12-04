@@ -23,6 +23,11 @@ export const royaltyBotDriver: RoomDriver<RoyaltyState, RoyaltyIntent> = {
   next(state, ctx) {
     const game = state.game;
 
+    // A closed Room is over: nothing more is dealt or played.
+    if (state.closed) {
+      return null;
+    }
+
     // A Room waits in its lobby until someone starts it.
     if (game === null) {
       return state.started ? tick(0, { action: "deal", seed: seedFrom(ctx) }, ctx) : null;

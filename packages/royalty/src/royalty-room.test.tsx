@@ -16,6 +16,7 @@ function noActions() {
     onPass: vi.fn<() => void>(),
     onAsk: vi.fn<(card: Card) => void>(),
     onReturn: vi.fn<(cards: ReadonlyArray<Card>) => void>(),
+    onCloseRoom: vi.fn<() => void>(),
   };
 }
 

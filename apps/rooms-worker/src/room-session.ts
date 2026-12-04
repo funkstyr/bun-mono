@@ -1,4 +1,8 @@
-import type { SeatFill } from "@projects/room-protocol/room-kind";
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
+import type { ActorIntent, RateLimit, SeatFill } from "@projects/room-protocol/room-kind";
+import { closesRoom } from "@projects/room-server/room-step";
+import { rateLimitRejection } from "@projects/room-server/send-rate-limit";
+import type { SendRateLimitState } from "@projects/room-server/send-rate-limit";
 
 // The pure half of a Room hosted in a Durable Object: guest identity and the
 // Lobby Listing rules. One reducer step and its envelopes are shared with the
@@ -52,17 +56,19 @@ export type ListingFacts = {
   connectedGuestIds: ReadonlyArray<string>;
   // Null for kinds without Seats and a queue (tic-tac-toe).
   table: TableFacts | null;
+  // Closed by its host: nobody can join it any more.
+  closed: boolean;
 };
 
-// A public Room is listed only while someone can still join it. A table
-// with Seats (Royalty) stays listed while anyone is connected and its queue
-// has room: newcomers take a free bot Seat or queue. Any other Room is
-// listed only while waiting for a player: its creator is connected, no
-// other guest has arrived and the seat is free.
+// A public Room is listed only while someone can still join it, so never
+// once closed. A table with Seats (Royalty) stays listed while anyone is
+// connected and its queue has room: newcomers take a free bot Seat or queue.
+// Any other Room is listed only while waiting for a player: its creator is
+// connected, no other guest has arrived and the seat is free.
 export function listingStatus(facts: ListingFacts): ListingStatus {
-  const { visibility, creatorId, hasOpenSeat, connectedGuestIds, table } = facts;
+  const { visibility, creatorId, hasOpenSeat, connectedGuestIds, table, closed } = facts;
 
-  if (visibility !== "public") {
+  if (visibility !== "public" || closed) {
     return "delisted";
   }
 
@@ -92,4 +98,27 @@ export function lobbyCall(told: ListingState, next: ListingState): "list" | "del
     told.fill?.humanSeats === next.fill?.humanSeats && told.fill?.queued === next.fill?.queued;
 
   return told.status === "listed" && sameFill ? null : "list";
+}
+
+// Why a guest's intent is refused before it reaches the reducer, or null to
+// let it through: nothing goes into a closed Room, and each guest keeps
+// within the kind's send budgets (the same rule the Bun actor applies).
+export function guestIntentRejection(
+  room: { closed: boolean; rateLimits: ReadonlyArray<RateLimit> },
+  limits: SendRateLimitState,
+  intentKind: ActorIntent["kind"],
+  guestId: string,
+  now: number,
+): string | null {
+  if (room.closed) {
+    return "room_closed";
+  }
+
+  return rateLimitRejection(room.rateLimits, limits, intentKind, guestId, now);
+}
+
+// Whether a step's events close a Room that was open until now: the object
+// then closes every socket once they're broadcast.
+export function closesNow(wasClosed: boolean, events: ReadonlyArray<EventEnvelope>): boolean {
+  return !wasClosed && closesRoom(events);
 }

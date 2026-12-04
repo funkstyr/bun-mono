@@ -1,8 +1,10 @@
 import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
+import type { RoomClosedPayload } from "@projects/room-protocol/room-intents";
 import type { ReducerContext, ReducerResult } from "@projects/room-protocol/room-kind";
 import type {
   BotTickPayload,
   ClaimSeatPayload,
+  CloseRoomPayload,
   GameEndedPayload,
   GameStartedPayload,
   HandPlayedPayload,
@@ -27,6 +29,7 @@ import type { Card, GameState } from "../engine";
 import type { Occupancy, Rotation } from "../seat-occupancy";
 import type { TributeBundle, TributeRole } from "../tribute/tribute-bundle";
 import type { PlayLog } from "./play-log";
+import type { SessionTally } from "./session-tally";
 
 type Intent<K extends string, P> = IntentEnvelope & { kind: K; payload: P };
 
@@ -43,7 +46,8 @@ export type RoyaltyIntent =
   | Intent<"royalty.pass", PassPayload>
   | Intent<"royalty.tribute_ask", TributeAskPayload>
   | Intent<"royalty.tribute_return", TributeReturnPayload>
-  | Intent<"royalty.vacate", VacatePayload>;
+  | Intent<"royalty.vacate", VacatePayload>
+  | Intent<"royalty.close_room", CloseRoomPayload>;
 
 export type RoyaltyGameStartedEvent = Event<"royalty.game_started", GameStartedPayload>;
 
@@ -67,7 +71,10 @@ type RoyaltyTributeMissEvent = Event<"royalty.tribute_miss", TributeMissPayload>
 
 type RoyaltyTributeReturnedEvent = Event<"royalty.tribute_returned", TributeReturnedPayload>;
 
+type RoomClosedEvent = Event<"room.closed", RoomClosedPayload>;
+
 export type RoyaltyEvent =
+  | RoomClosedEvent
   | RoyaltyTributeStartedEvent
   | RoyaltyTributeAskedEvent
   | RoyaltyTributeHitEvent
@@ -103,6 +110,14 @@ export type RoyaltyState = {
   tribute: RoomTribute | null;
   // The current Game as it happened, for analytics and the Game archive.
   playLog: PlayLog;
+  // Who created the Room (`createdBy`: a Member, or the founding guest on
+  // the rooms-worker). Only they may close it.
+  host: string;
+  // Closed by the host: nothing more is played, and every viewer sees the
+  // session summary.
+  closed: boolean;
+  // Every finished Game's titles per Player, for the session summary.
+  session: SessionTally;
 };
 
 export type RoyaltyResult = ReducerResult<RoyaltyState, RoyaltyEvent>;

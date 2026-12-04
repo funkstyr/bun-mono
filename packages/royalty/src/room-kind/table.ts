@@ -11,6 +11,7 @@ import {
 import type { Card, GameState, Hand, LogEntry } from "../engine";
 import { findHumanSeat, protectedGames, rotationViewer } from "../seat-occupancy";
 import { currentRoleAndTribute } from "../tribute/tribute-bundle";
+import { summaryFor } from "./session-tally";
 import type { RoomTribute, RoyaltyState } from "./types";
 
 type WireHand = NonNullable<StateSnapshotPayload["top"]>;
@@ -54,6 +55,8 @@ export function royaltyTable(
     queuePosition: queueIndex >= 0 ? queueIndex + 1 : null,
     rotation: rotationFor(state, viewerUserId),
     tribute: null,
+    host: viewerUserId !== null && viewerUserId === state.host,
+    closed: state.closed ? summaryFor(state.session, viewerUserId) : null,
   };
 
   return game === null || state.tribute === null ? table : inTribute(table, game, state.tribute);

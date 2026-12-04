@@ -90,13 +90,23 @@ export type KindReducer<TState> = RoomReducer<ActorIntent, EventEnvelope, TState
 // four, and Players queued behind them. Counts only, never who.
 export type SeatFill = { humanSeats: number; queued: number };
 
+// A per-Member budget shared by a set of intents: together they may be sent
+// `count` times in any rolling `windowMs`; past it, each is refused with
+// `reason`, which also names the budget. Only a connection's intents count:
+// a Room's own (bot ticks, vacates) never do.
+export type RateLimit = {
+  readonly intentKinds: ReadonlyArray<ActorIntent["kind"]>;
+  readonly count: number;
+  readonly windowMs: number;
+  readonly reason: string;
+};
+
 // Per-Member throttles a host applies around the reducer, so the reducer
 // stays pure.
 export type IntentPolicy = {
-  // An intent each Member may send only `SEND_RATE_LIMIT_COUNT` times per
-  // `SEND_RATE_LIMIT_WINDOW_MS` (chat messages); past it, it's refused with
-  // `reason`.
-  readonly rateLimited?: { intentKind: ActorIntent["kind"]; reason: string };
+  // Send budgets (chat messages; Royalty's game actions and tribute). An
+  // intent belongs to at most one.
+  readonly rateLimits?: ReadonlyArray<RateLimit>;
   // A transient event broadcast at most once per `ms` per sender (chat
   // typing); the extras are dropped silently.
   readonly debounced?: { eventKind: string; ms: number };

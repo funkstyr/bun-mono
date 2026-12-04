@@ -6,6 +6,7 @@ import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
 import type { ActorIntent, DriverContext } from "@projects/room-protocol/room-kind";
 import { rejectionEnvelope, stepRoom, viewEnvelope } from "@projects/room-server/room-step";
 import type { EventClock, RoomStep } from "@projects/room-server/room-step";
+import { createSendRateLimitState } from "@projects/room-server/send-rate-limit";
 
 import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
@@ -15,7 +16,14 @@ import { RoomListing } from "./room-listing";
 import type { ListedRoom } from "./room-listing";
 import { foundRoom, loadRoom } from "./room-loader";
 import type { LoadedRoom } from "./room-loader";
-import { guestPlayerId, isGuestSecret, slugFor, visibilityOf } from "./room-session";
+import {
+  closesNow,
+  guestIntentRejection,
+  guestPlayerId,
+  isGuestSecret,
+  slugFor,
+  visibilityOf,
+} from "./room-session";
 import type { TableFacts } from "./room-session";
 import { RoomStore } from "./room-store";
 import { dueVacates, nextAlarmAt, timerDue, VACATE_GRACE_MS } from "./room-timers";
@@ -47,6 +55,10 @@ export class RoomObject extends DurableObject<Env> {
   private room: LoadedRoom | null = null;
   private readonly store: RoomStore;
   private readonly listing: RoomListing;
+  // Each guest's recent intents, for the kind's send budgets. In memory only:
+  // it resets if the object hibernates, which a guest sending fast enough to
+  // meet a budget keeps it from doing.
+  private readonly sendRateLimit = createSendRateLimitState();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -134,6 +146,23 @@ export class RoomObject extends DurableObject<Env> {
 
     if (viewerId === null || this.room === null) {
       this.reject(ws, intent.intentId, "spectator_cannot_act");
+
+      return;
+    }
+
+    const rateLimits = this.room.kindModule.intentPolicy?.rateLimits ?? [];
+    const room = { closed: this.room.closed, rateLimits };
+
+    const refused = guestIntentRejection(
+      room,
+      this.sendRateLimit,
+      intent.kind,
+      viewerId,
+      clock.now(),
+    );
+
+    if (refused !== null) {
+      this.reject(ws, intent.intentId, refused);
 
       return;
     }
@@ -241,10 +270,25 @@ export class RoomObject extends DurableObject<Env> {
       this.store.appendEvent(event.position, JSON.stringify(event));
     }
 
-    this.room = { ...room, state: step.state, nextPosition: step.nextPosition };
+    const closing = closesNow(room.closed, step.events);
+
+    this.room = {
+      ...room,
+      state: step.state,
+      nextPosition: step.nextPosition,
+      closed: room.closed || closing,
+    };
     this.broadcast(step.events);
     this.rescheduleDriver();
     this.syncListing(null);
+
+    // Everyone has had the closing broadcast and their last view: their
+    // sockets go (clients stop reconnecting on `room.closed`).
+    if (closing) {
+      for (const socket of this.ctx.getWebSockets()) {
+        socket.close(1000, "room_closed");
+      }
+    }
 
     if (step.signals.length > 0) {
       this.ctx.waitUntil(writeSignals(step.signals, this.slug(), this.analyticsSinks()));
@@ -365,13 +409,14 @@ function driverContext(): DriverContext {
 }
 
 function listedRoom(room: LoadedRoom): ListedRoom {
-  const { slug, kind, visibility, creatorId } = room;
+  const { slug, kind, visibility, creatorId, closed } = room;
 
   return {
     slug,
     kind,
     visibility,
     creatorId,
+    closed,
     hasOpenSeat: room.kindModule.hasOpenSeat?.(room.state) ?? false,
     table: tableFacts(room),
   };

@@ -4,6 +4,7 @@ import type { BotTickPayload, PlayHandPayload } from "@projects/room-protocol/ro
 import { applyPlay, classifyHand, finalTitles, gameIsOver } from "../engine";
 import type { Action, Card, Seat } from "../engine";
 import { findHumanSeat } from "../seat-occupancy";
+import { tallyGame } from "./session-tally";
 import { eventBase } from "./types";
 import type { RoyaltyEvent, RoyaltyResult, RoyaltyState } from "./types";
 
@@ -78,18 +79,23 @@ function applyMove(
     return { ok: false, reason: rejectionFor(state, action) };
   }
 
-  const emit: Array<RoyaltyEvent> = [moveEvent(seat, action, from, ctx)];
+  const moved = moveEvent(seat, action, from, ctx);
   const titles = finalTitles(next);
 
-  if (titles !== null) {
-    emit.push({
-      ...eventBase(ctx, null),
-      kind: "royalty.game_ended",
-      payload: { gameNumber: state.gameNumber, titles },
-    });
+  if (titles === null) {
+    return { ok: true, state: { ...state, game: next }, emit: [moved] };
   }
 
-  return { ok: true, state: { ...state, game: next }, emit };
+  // The Game is over: count it for the session summary.
+  const session = tallyGame(state.session, state.occupancy, titles);
+
+  const ended: RoyaltyEvent = {
+    ...eventBase(ctx, null),
+    kind: "royalty.game_ended",
+    payload: { gameNumber: state.gameNumber, titles, session },
+  };
+
+  return { ok: true, state: { ...state, game: next, session }, emit: [moved, ended] };
 }
 
 // Why the engine refused, in words a Player's toast can use.

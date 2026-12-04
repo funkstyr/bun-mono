@@ -136,6 +136,21 @@ describe("useRoyaltySocket", () => {
     expect(await screen.findByText("The queue is full. You can keep watching.")).toBeTruthy();
   });
 
+  it.each([
+    ["rate_limit_game_action", "Slow down a bit — that's 30 moves in 10s."],
+    ["rate_limit_tribute", "Slow down a bit — that's 10 tribute picks in 10s."],
+    ["not_host", "Only the host can close this Room."],
+    ["room_closed", "This Room is closed."],
+  ])("shows %s as a toast", async (reason, copy) => {
+    render(<Toaster />);
+
+    await connect();
+
+    act(() => latestSocket().deliver(frame("room.intent_rejected", { intentId: "i1", reason })));
+
+    expect(await screen.findByText(copy)).toBeTruthy();
+  });
+
   it("ignores a frame it can't decode", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -179,6 +194,7 @@ describe("useRoyaltySocket", () => {
       result.current.release();
       result.current.ask({ rank: "2", suit: "H" });
       result.current.giveBack([{ rank: 3, suit: "C" }]);
+      result.current.closeRoom();
     });
 
     const decoded = latestSocket().sent.map((raw) => decodeIntent(raw));
@@ -191,6 +207,7 @@ describe("useRoyaltySocket", () => {
       "royalty.release_seat",
       "royalty.tribute_ask",
       "royalty.tribute_return",
+      "royalty.close_room",
     ]);
   });
 

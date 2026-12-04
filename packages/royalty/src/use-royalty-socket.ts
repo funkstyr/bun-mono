@@ -8,6 +8,11 @@ import type {
   RoomIntent,
 } from "@projects/room-client/use-room-socket";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
+import {
+  ROYALTY_GAME_ACTION_RATE_LIMIT_COUNT,
+  ROYALTY_RATE_LIMIT_WINDOW_MS,
+  ROYALTY_TRIBUTE_RATE_LIMIT_COUNT,
+} from "@projects/room-protocol/limits";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import type { Card } from "./engine";
@@ -20,6 +25,8 @@ export type RoyaltyActions = {
   pass: () => void;
   ask: (card: Card) => void;
   giveBack: (cards: ReadonlyArray<Card>) => void;
+  // The host ends the Room for everyone.
+  closeRoom: () => void;
 };
 
 export type UseRoyaltySocket = RoyaltyActions & {
@@ -36,7 +43,20 @@ export type RoyaltySocketExtras = {
   rejectionCopy?: RejectionCopy;
 };
 
+const WINDOW_SECONDS = ROYALTY_RATE_LIMIT_WINDOW_MS / 1000;
+
 const REJECTION_COPY = new Map([
+  // The send budgets, worded like chat's.
+  [
+    "rate_limit_game_action",
+    `Slow down a bit — that's ${ROYALTY_GAME_ACTION_RATE_LIMIT_COUNT} moves in ${WINDOW_SECONDS}s.`,
+  ],
+  [
+    "rate_limit_tribute",
+    `Slow down a bit — that's ${ROYALTY_TRIBUTE_RATE_LIMIT_COUNT} tribute picks in ${WINDOW_SECONDS}s.`,
+  ],
+  ["not_host", "Only the host can close this Room."],
+  ["room_closed", "This Room is closed."],
   ["not_your_turn", "It isn't your turn yet."],
   ["not_seated", "Take a seat to play."],
   ["illegal_hand", "Those cards don't make a Hand."],
@@ -108,6 +128,8 @@ export function useRoyaltySocket(
     [send],
   );
 
+  const closeRoom = useCallback(() => send({ kind: "royalty.close_room", payload: {} }), [send]);
+
   return {
     connection: room.connection,
     table: room.snapshot,
@@ -119,5 +141,6 @@ export function useRoyaltySocket(
     pass,
     ask,
     giveBack,
+    closeRoom,
   };
 }

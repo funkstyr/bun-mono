@@ -9,10 +9,11 @@ import {
   memberOfflinePayload,
   memberOnlinePayload,
 } from "./member-events";
-import { leaveRoomPayload } from "./room-intents";
+import { leaveRoomPayload, roomClosedPayload } from "./room-intents";
 import {
   botTickPayload,
   claimSeatPayload,
+  closeRoomPayload,
   gameEndedPayload,
   gameStartedPayload,
   handPlayedPayload,
@@ -82,6 +83,10 @@ const intentSchemas = {
     payload: tributeReturnPayload,
   }),
   "royalty.vacate": intentEnvelope.and({ kind: "'royalty.vacate'", payload: vacatePayload }),
+  "royalty.close_room": intentEnvelope.and({
+    kind: "'royalty.close_room'",
+    payload: closeRoomPayload,
+  }),
   "tictactoe.move": intentEnvelope.and({ kind: "'tictactoe.move'", payload: movePayload }),
   "tictactoe.rematch": intentEnvelope.and({
     kind: "'tictactoe.rematch'",
@@ -105,6 +110,7 @@ const eventSchemas = {
     payload: memberJoinedPayload,
   }),
   "room.member_left": eventEnvelope.and({ kind: "'room.member_left'", payload: memberLeftPayload }),
+  "room.closed": eventEnvelope.and({ kind: "'room.closed'", payload: roomClosedPayload }),
   "room.member_online": eventEnvelope.and({
     kind: "'room.member_online'",
     payload: memberOnlinePayload,
@@ -183,6 +189,7 @@ export const durable: Record<EventKind, boolean> = {
   "room.intent_rejected": false,
   "room.member_joined": true,
   "room.member_left": true,
+  "room.closed": true,
   "room.member_online": false,
   "room.member_offline": false,
   "royalty.state_snapshot": false,
@@ -213,6 +220,7 @@ export const broadcastToSpectators: Record<EventKind, boolean> = {
   "room.intent_rejected": true,
   "room.member_joined": true,
   "room.member_left": true,
+  "room.closed": true,
   "room.member_online": true,
   "room.member_offline": true,
   "royalty.state_snapshot": true,
@@ -247,6 +255,7 @@ export const systemOnlyIntent: Record<IntentKind, boolean> = {
   "royalty.tribute_ask": false,
   "royalty.tribute_return": false,
   "royalty.vacate": true,
+  "royalty.close_room": false,
   "tictactoe.move": false,
   "tictactoe.rematch": false,
 };

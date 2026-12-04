@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { guestPlayerId, isGuestSecret, listingStatus, lobbyCall, slugFor } from "./room-session";
+import { createSendRateLimitState } from "@projects/room-server/send-rate-limit";
+
+import {
+  closesNow,
+  guestIntentRejection,
+  guestPlayerId,
+  isGuestSecret,
+  listingStatus,
+  lobbyCall,
+  slugFor,
+} from "./room-session";
 import type { ListingFacts } from "./room-session";
 
 describe("guest identity", () => {
@@ -37,6 +47,7 @@ const waiting: ListingFacts = {
   hasOpenSeat: true,
   connectedGuestIds: ["g-1"],
   table: null,
+  closed: false,
 };
 
 // A public Royalty table with two Players, two bots, nobody queued.
@@ -74,6 +85,11 @@ describe("listingStatus", () => {
     expect(listingStatus({ ...royaltyTable, visibility: "private" })).toBe("delisted");
     expect(listingStatus({ ...royaltyTable, connectedGuestIds: [] })).toBe("delisted");
   });
+
+  it("never lists a Room its host has closed", () => {
+    expect(listingStatus({ ...royaltyTable, closed: true })).toBe("delisted");
+    expect(listingStatus({ ...waiting, closed: true })).toBe("delisted");
+  });
 });
 
 describe("lobbyCall", () => {
@@ -95,5 +111,51 @@ describe("lobbyCall", () => {
     expect(
       lobbyCall({ status: "delisted", fill: null }, { status: "delisted", fill: null }),
     ).toBeNull();
+  });
+});
+
+describe("guestIntentRejection", () => {
+  const budget = {
+    intentKinds: ["royalty.pass"],
+    count: 1,
+    windowMs: 10_000,
+    reason: "rate_limit_game_action",
+  } as const;
+
+  it("refuses every intent in a closed Room", () => {
+    const limits = createSendRateLimitState();
+
+    expect(
+      guestIntentRejection(
+        { closed: true, rateLimits: [] },
+        limits,
+        "royalty.claim_seat",
+        "g-1",
+        0,
+      ),
+    ).toBe("room_closed");
+  });
+
+  it("refuses an intent past the kind's send budget", () => {
+    const room = { closed: false, rateLimits: [budget] };
+    const limits = createSendRateLimitState();
+
+    expect(guestIntentRejection(room, limits, "royalty.pass", "g-1", 0)).toBeNull();
+    expect(guestIntentRejection(room, limits, "royalty.pass", "g-1", 1)).toBe(
+      "rate_limit_game_action",
+    );
+  });
+});
+
+describe("closesNow", () => {
+  const event = { id: "e", ts: 0, position: 0, from: null, durable: true, payload: {} };
+
+  it("is true for the step that emits room.closed in an open Room", () => {
+    expect(closesNow(false, [{ ...event, kind: "room.closed" }])).toBe(true);
+  });
+
+  it("is false for any other step, and once the Room is already closed", () => {
+    expect(closesNow(false, [{ ...event, kind: "royalty.started" }])).toBe(false);
+    expect(closesNow(true, [{ ...event, kind: "room.closed" }])).toBe(false);
   });
 });

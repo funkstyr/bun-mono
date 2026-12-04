@@ -1,0 +1,24 @@
+{
+  "kind": "royalty.game_ended",
+  "payload": {
+    "gameNumber": 2,
+    "titles": {
+      "0": "king",
+      "1": "queen",
+      "2": "joker",
+      "3": "third"
+    },
+    "session": {
+      "games": 2,
+      "players": [
+        { "userId": "u_alice", "king": 1, "queen": 1, "third": 0, "joker": 0 },
+        { "userId": "u_bob", "king": 0, "queen": 0, "third": 1, "joker": 1 }
+      ]
+    }
+  },
+  "id": "7a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "ts": 1796300600000,
+  "position": 211,
+  "from": null,
+  "durable": true
+}

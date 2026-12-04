@@ -1,28 +1,43 @@
-import { SEND_RATE_LIMIT_COUNT, SEND_RATE_LIMIT_WINDOW_MS } from "@projects/room-protocol/limits";
+import type { ActorIntent, RateLimit } from "@projects/room-protocol/room-kind";
 
+// Rolling-window send timestamps per budget and Member, pruned in place on
+// each check. Pure and I/O-free: the Bun actor and the rooms-worker's
+// Durable Object each keep one per Room.
 export type SendRateLimitState = Map<string, Array<number>>;
 
 export function createSendRateLimitState(): SendRateLimitState {
   return new Map();
 }
 
-// Returns true and records the timestamp if the User is under the per-10s
-// send budget; returns false otherwise. The 6th send in a window is
-// rejected — the existing timestamps stay so the budget continues to tick
-// over without the rejected attempt counting against it.
-export function tryRecordSend(state: SendRateLimitState, userId: string, now: number): boolean {
-  const cutoff = now - SEND_RATE_LIMIT_WINDOW_MS;
-  const existing = state.get(userId) ?? [];
-  const fresh = existing.filter((t) => t > cutoff);
+// Records `intentKind` against the budget that names it and returns null
+// while `userId` is within it; past it, returns the budget's reason and
+// records nothing, so a refused attempt doesn't hold the budget shut. An
+// intent no budget names is never limited.
+export function rateLimitRejection(
+  rateLimits: ReadonlyArray<RateLimit>,
+  state: SendRateLimitState,
+  intentKind: ActorIntent["kind"],
+  userId: string,
+  now: number,
+): string | null {
+  const limit = rateLimits.find((l) => l.intentKinds.includes(intentKind));
 
-  if (fresh.length >= SEND_RATE_LIMIT_COUNT) {
-    state.set(userId, fresh);
+  if (limit === undefined) {
+    return null;
+  }
 
-    return false;
+  const key = `${limit.reason}\u0000${userId}`;
+  const cutoff = now - limit.windowMs;
+  const fresh = (state.get(key) ?? []).filter((t) => t > cutoff);
+
+  if (fresh.length >= limit.count) {
+    state.set(key, fresh);
+
+    return limit.reason;
   }
 
   fresh.push(now);
-  state.set(userId, fresh);
+  state.set(key, fresh);
 
-  return true;
+  return null;
 }

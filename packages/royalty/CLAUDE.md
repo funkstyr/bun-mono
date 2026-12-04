@@ -22,6 +22,9 @@ src/
 ├── table-fill.tsx                        # Open games: four seat icons shaded per human Player + "N waiting"
 ├── room/seat-controls.tsx                # Take a seat / join or leave the queue / leave seat / deal the first Game
 ├── room/room-tribute.ts                  # roomTributeView: a Room Table's tribute as the tribute panel draws it
+├── room/game-result.tsx                  # The viewer's finish (King line, muted line, Joker badge) + King confetti, as in solo
+├── room/celebration.ts                   # Pure: the viewer's Title in the Game just decided, and whether they were crowned
+├── room/close-room-button.tsx            # The host's Close Room (confirmed); room/closed-room.tsx: the session summary after
 ├── seat-occupancy.ts                     # Pure Seats + queue (cap 8) + Rotation: claimSeat, releaseSeat, seatAtDeal, protectedGames
 ├── engine.invariants.test.ts             # Whole Games (bots, random players, garbage input): every accepted move is legal
 ├── play-log.tsx, session-summary-modal.tsx,
@@ -34,7 +37,8 @@ src/
 │                                         #   validator, archivedDeal (its starting hands) + archivePath (YYYY/MM/DD/<slug>-<game>.json)
 ├── room-kind/                            # Server-side Room kind: reducer (intent dispatch, deal, replay, seed redaction), types,
 │                                         #   play-log, moves, seating, tribute (ask/return/finish + replay), table (per-recipient
-│                                         #   snapshot), bot-driver, metrics (OTel),
+│                                         #   snapshot), session-tally (titles per Player, for the summary),
+│                                         #   bot-driver, metrics (OTel),
 │                                         #   plus test harnesses (_table-harness, _room-test-utils, _metrics-test-utils)
 ├── seat/                                 # human-seat, opponent-seat, seat-badge, seat-utils (SEAT_NAME: North/East/South/West)
 ├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history; tribute-moves (human ask/return, TributeView);

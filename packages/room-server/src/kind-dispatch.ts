@@ -22,8 +22,9 @@ function kindOf(name: string): string {
   return dot === -1 ? name : name.slice(0, dot);
 }
 
-// Joins the kinds' throttles. Each throttle holds one rule, so two kinds
-// both setting the same one is a wiring mistake, caught when the Room's
+// Joins the kinds' throttles: every kind's send budgets side by side (chat's
+// beside Royalty's), and the one debounced event. One intent in two budgets,
+// or two kinds each debouncing, is a wiring mistake, caught when the Room's
 // module is built rather than by a silently dropped limit.
 function mergePolicies(modules: ReadonlyArray<RoomKindModule>): IntentPolicy | undefined {
   const policies = modules.flatMap((m) => (m.intentPolicy === undefined ? [] : [m.intentPolicy]));
@@ -32,16 +33,32 @@ function mergePolicies(modules: ReadonlyArray<RoomKindModule>): IntentPolicy | u
     return undefined;
   }
 
-  const rateLimited = policies.filter((p) => p.rateLimited !== undefined);
-  const debounced = policies.filter((p) => p.debounced !== undefined);
+  const rateLimits = policies.flatMap((p) => p.rateLimits ?? []);
+  const limitedKinds = rateLimits.flatMap((l) => l.intentKinds);
+  const twice = limitedKinds.find((kind, i) => limitedKinds.indexOf(kind) !== i);
 
-  if (rateLimited.length > 1 || debounced.length > 1) {
-    const which = rateLimited.length > 1 ? "rateLimited" : "debounced";
-
-    throw new Error(`Two Room kinds in one Room set intentPolicy.${which}`);
+  if (twice !== undefined) {
+    throw new Error(`Two send budgets in one Room both limit ${twice}`);
   }
 
-  return { ...rateLimited[0], ...debounced[0] };
+  // A budget's reason is also its name (its counters are keyed by it).
+  const reasons = rateLimits.map((l) => l.reason);
+  const sameReason = reasons.find((reason, i) => reasons.indexOf(reason) !== i);
+
+  if (sameReason !== undefined) {
+    throw new Error(`Two send budgets in one Room share the reason ${sameReason}`);
+  }
+
+  const debounced = policies.flatMap((p) => (p.debounced === undefined ? [] : [p.debounced]));
+
+  if (debounced.length > 1) {
+    throw new Error("Two Room kinds in one Room set intentPolicy.debounced");
+  }
+
+  return {
+    ...(rateLimits.length > 0 && { rateLimits }),
+    ...(debounced[0] && { debounced: debounced[0] }),
+  };
 }
 
 // One Room module from the Room's own kind (`primary`) and the kinds whose
