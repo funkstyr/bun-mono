@@ -116,7 +116,15 @@ it("refuses chat from a guest without a Seat, and from a Spectator", async () =>
   await expect(rejection(unseated, "seat_required")).resolves.toBeDefined();
   await expect(rejection(spectator, "spectator_cannot_act")).resolves.toBeDefined();
 
-  expect(unseated.all("room.intent_rejected")).toHaveLength(2);
+  // Both of the unseated guest's intents are refused; the second may land
+  // after the first rejection.
+  const refused = await eventually(async () => {
+    const all = unseated.all("room.intent_rejected");
+
+    return all.length >= 2 ? all : undefined;
+  });
+
+  expect(refused).toHaveLength(2);
   expect(north.all("chat.message_sent")).toEqual([]);
   expect(north.all("chat.typing")).toEqual([]);
 
