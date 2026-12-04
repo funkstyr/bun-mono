@@ -1,6 +1,6 @@
 # apps/e2e
 
-Playwright end-to-end suite, four projects:
+Playwright end-to-end suite, four projects. The ports below are the main checkout's; a git worktree gets its own (see [Ports](#ports)).
 
 - **`chromium`** — `tests/` except `tests/rooms` and `tests/phone`, against the **`apps/static` preview server** (port 4173, base path `/projects/`).
 - **`phone`** — `tests/phone/`, the same static preview in Chromium as a 375px-wide touch phone (`isMobile`, `hasTouch`: a coarse pointer, so core-ui's 44px targets apply).
@@ -30,6 +30,8 @@ web-tests/
 └── royalty-chat.spec.ts # two signed-in Players chat beside a Royalty Table (typing too)
 web-stack.ts        # webServer entries + env for the `web` project; tees web's dev log to tmp/web-dev.log
 web-dev-log.ts      # globalTeardown: fails the run on CommonJS evaluated as ESM in that log
+ports.ts            # e2ePorts: this checkout's ports (main checkout, worktree hash, or E2E_PORT_BASE)
+ports.test.ts       # bun:test unit tests for the port derivation (`test:bun`, run by `bun run test`)
 ```
 
 Specs find controls by role and name ("Create set", "Active Seconds", `radio` "Easy", the `listbox` "Your hand"): when a control is renamed for the ui-sdk agent bridge, update the spec in the same change.
@@ -37,6 +39,20 @@ Specs find controls by role and name ("Create set", "Active Seconds", `radio` "E
 A new top-level page goes in the `a11y-themes.spec.ts` list of its project (static or web), which scans it with `colorScheme` light and dark. Each spec calls `expectNoSeriousA11yViolations(page, "<screen>")` at its key screens (after content renders; dialogs while open). It fails on serious/critical axe violations. Fix the UI; if a fix is out of scope, pass `exclude: [{ rule, selector, reason }]` for that one node with a follow-up issue in the reason, never a whole rule.
 
 A UI fix that only shows at phone width gets a `tests/phone` spec: `testInEachTheme` runs it light and dark, `expectNoHorizontalOverflow` and `expectTapTargets(scope)` (every visible control at least 44px) guard the layout.
+
+## Ports
+
+Every port the suite binds comes from `ports.ts`, so `bun e2e` can run in several git worktrees at once:
+
+| Checkout                              | static | rooms site | rooms-worker | server | web    | wrangler inspector   |
+| ------------------------------------- | ------ | ---------- | ------------ | ------ | ------ | -------------------- |
+| Main (`.git` is a directory, or none) | 4173   | 4174       | 8788         | 3100   | 3101   | first free from 9229 |
+| Worktree (`.git` is a file)           | base   | base+1     | base+2       | base+3 | base+4 | base+5               |
+| `E2E_PORT_BASE=<n>` (any checkout)    | n      | n+1        | n+2          | n+3    | n+4    | n+5                  |
+
+A worktree's base is an FNV-1a hash of its absolute path: one of 1000 ten-port slots from 20000 to 29990, below the OS ephemeral range. It is the same on every run. To see it, run `bun -e 'import { e2ePorts } from "./ports"; console.log(e2ePorts)'` from `apps/e2e`. If two worktrees hash to the same slot, or something else holds a port, set `E2E_PORT_BASE` (an integer from 1024 to 65530) in one of them: `E2E_PORT_BASE=31000 bun e2e`. Turbo passes it through.
+
+No webServer is reused (`reuseExistingServer: false`, and every server binds a strict port). A busy port fails the run at startup instead of silently testing another checkout's servers. Stop a leftover `vite preview` or `wrangler dev` from an earlier run before starting a new one.
 
 ## Commands
 
@@ -49,13 +65,13 @@ A UI fix that only shows at phone width gets a `tests/phone` spec: `testInEachTh
 ## Gotchas
 
 - `playwright.config.ts` starts the static app via `bun --cwd=../static run serve`; CI requires a built `static` bundle, and `web` needs the server's and web app's workspace packages built (`turbo` makes `static#build`, `server#build`, `web#build`, and the room-server/room-protocol builds the worker bundles, `test:e2e` dependencies).
-- baseURL is `http://localhost:4173/projects/` (`chromium`), `http://localhost:4174/projects/` (`rooms`) or `http://localhost:3101` (`web`) — relative paths in specs are resolved against it.
-- `web` deletes and re-migrates `apps/e2e/tmp/web-e2e.db` (gitignored) on every run via `@projects/db`'s `db:migrate`, with a fresh random `BETTER_AUTH_SECRET`. Every var in `@projects/env/server` is set in `web-stack.ts` (dotenv never overrides a set var), so a developer's `apps/server/.env` can't redirect it. Its servers are never reused: stop anything on 3100/3101 first.
+- baseURL is the static port's `/projects/` (`chromium`, `phone`), the rooms site's `/projects/` (`rooms`) or `WEB_URL` (`web`) — relative paths in specs are resolved against it. Never hard-code a port in a spec: import `WEB_URL` from `web-stack.ts` or use `e2ePorts`.
+- `web` deletes and re-migrates `apps/e2e/tmp/web-e2e.db` (gitignored) on every run via `@projects/db`'s `db:migrate`, with a fresh random `BETTER_AUTH_SECRET`. Every var in `@projects/env/server` is set in `web-stack.ts` (dotenv never overrides a set var), so a developer's `apps/server/.env` can't redirect it. Its servers are never reused: stop anything on its ports first.
 - The run fails in global teardown if `apps/web`'s dev server logged `module is not defined` (or `require`/`exports`/…): a CommonJS dependency inlined by `ssr.noExternal: true` (#196). The page still answers 200, so only the log shows it. Add the named package to `DEV_SSR_COMMON_JS` in `apps/web/vite.config.ts` (dev-only `ssr.external`; the build bundles it).
 - `web` specs make a new user per test (`newUser`) and use extra `browser.newContext()`s for second devices or second users.
 - After a full page load in `web`, go through `open(page, path)`: SSR paints controls before React hydrates them, and an early fill or click is lost.
 - Every project's servers start for any run (Playwright's `webServer` is global); `--project chromium` still boots the `rooms` and `web` servers.
-- `rooms` runs against a second static build (`apps/static/dist-rooms`, gitignored) on :4174, built with `VITE_ROOM_HOST=http://localhost:8788`, and `wrangler dev` on :8788 with `ALLOWED_ORIGINS` set to that site. Both servers are local: nothing reaches the deployed worker or its Lobby. Run one project with `bunx playwright test --project=rooms`.
+- `rooms` runs against a second static build (`apps/static/dist-rooms`, gitignored) on the rooms site port (:4174 in the main checkout), built with `VITE_ROOM_HOST` set to `wrangler dev` on the rooms-worker port (:8788), which has `ALLOWED_ORIGINS` set to that site. Both servers are local: nothing reaches the deployed worker or its Lobby. Run one project with `bunx playwright test --project=rooms`.
 - The second static preview passes `--bypass-lock`: Vite 8 allows one `vite preview` per project otherwise.
 - Each `rooms` spec uses a fresh slug (`newRoomSlug()`) and one browser context per guest (each its own guest secret). `playUntilGameEnds` plays seated guests' turns (pass when allowed, else lead the first card) until "Next Game starting…".
 - Tests run **fully in parallel** locally; CI uses 2 workers with 2 retries, in the `mcr.microsoft.com/playwright` image (keep its tag on the catalog's `@playwright/test` version).

@@ -10,7 +10,7 @@ src/
 ├── telemetry.ts        # OpenTelemetry SDK (OTLP/HTTP traces + metrics) when OTEL_EXPORTER_OTLP_ENDPOINT is set
 ├── royalty-archive-sink.ts # Writes finished Royalty Game archives to ROYALTY_ARCHIVE_DIR (set via setSignalSink)
 └── __tests__/          # vitest setup
-test-bun/               # bun:test WS/room integration (run via `test:bun`)
+test-bun/               # bun:test WS/room and account integration (run via `test:bun`)
 load-test/              # Load generator: simulated tic-tac-toe or Royalty players (`bun load` from the root)
 ```
 
@@ -18,15 +18,15 @@ The room WebSocket endpoint is mounted at `WS /ws/room/:slug`; lifecycle is dele
 
 ## Commands
 
-| Command                           | Purpose                                         |
-| --------------------------------- | ----------------------------------------------- |
-| `bun --filter server dev`         | `bun run --hot src/index.ts`                    |
-| `bun --filter server build`       | tsdown → `dist/index.js`                        |
-| `bun --filter server compile`     | Single-file Bun binary (`server`) with bytecode |
-| `bun --filter server start`       | Run built `dist/index.js`                       |
-| `bun --filter server test`        | vitest (integration tests under `__tests__/`)   |
-| `bun --filter server test:bun`    | `bun:test` WS/room integration (`test-bun/`)    |
-| `bun --filter server check-types` | tsc                                             |
+| Command                           | Purpose                                              |
+| --------------------------------- | ---------------------------------------------------- |
+| `bun --filter server dev`         | `bun run --hot src/index.ts`                         |
+| `bun --filter server build`       | tsdown → `dist/index.js`                             |
+| `bun --filter server compile`     | Single-file Bun binary (`server`) with bytecode      |
+| `bun --filter server start`       | Run built `dist/index.js`                            |
+| `bun --filter server test`        | vitest (integration tests under `__tests__/`)        |
+| `bun --filter server test:bun`    | `bun:test` WS/room/account integration (`test-bun/`) |
+| `bun --filter server check-types` | tsc                                                  |
 
 ## Load testing
 
