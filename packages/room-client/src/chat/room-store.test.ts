@@ -212,6 +212,12 @@ describe("applyEvent — chat.message_sent", () => {
     expect(store.state.timeline.map((e) => e.kind)).toEqual(["chat.message_sent"]);
     expect(store.state.members).toBe(before);
   });
+  it("keeps one copy of a message it hears again (a guest Room replays its chat on reconnect)", () => {
+    const store = createRoomStore();
+    applyEvent(store, chatMessage("hello", "g-1", 2000, 5));
+    applyEvent(store, chatMessage("hello", "g-1", 2000, 5));
+    expect(store.state.timeline).toHaveLength(1);
+  });
 });
 
 describe("applyEvent — room.member_joined", () => {

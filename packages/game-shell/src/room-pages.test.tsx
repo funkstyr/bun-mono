@@ -102,27 +102,44 @@ const anonymousSnapshot = spectatorSnapshot(null);
 
 const fullRoomSnapshot = spectatorSnapshot("zed");
 
-const waitingTable = frame({
-  kind: "royalty.state_snapshot",
-  payload: {
-    phase: "waiting",
-    gameNumber: 0,
-    turn: null,
-    seats: [0, 1, 2, 3].map((seat) => ({
-      seat,
-      occupant: { kind: "bot", strategy: "hard" },
-      cardCount: 0,
-      finished: false,
-      passed: false,
-    })),
-    top: null,
-    lastPlayer: null,
-    log: [],
-    titles: null,
-    mySeat: null,
-    myHand: null,
-  },
-});
+const bot = { kind: "bot", strategy: "hard" } as const;
+
+function tableFrame(occupants: ReadonlyArray<object>, mySeat: number | null): string {
+  return frame({
+    kind: "royalty.state_snapshot",
+    payload: {
+      phase: "waiting",
+      gameNumber: 0,
+      turn: null,
+      seats: occupants.map((occupant, seat) => ({
+        seat,
+        occupant,
+        cardCount: 0,
+        finished: false,
+        passed: false,
+      })),
+      top: null,
+      lastPlayer: null,
+      log: [],
+      titles: null,
+      mySeat,
+      myHand: null,
+    },
+  });
+}
+
+const waitingTable = tableFrame([bot, bot, bot, bot], null);
+
+// A guest Room's Table, with this guest (`g-me`) in North or watching.
+function guestTable(mySeat: 0 | null): string {
+  const me = { kind: "human", userId: "g-me" };
+
+  return tableFrame([mySeat === 0 ? me : bot, bot, bot, bot], mySeat);
+}
+
+function typing(userId: string): string {
+  return frame({ kind: "chat.typing", payload: { userId } });
+}
 
 async function openTable(): Promise<void> {
   await socketUrl();
@@ -209,14 +226,33 @@ describe("RoyaltyRoomPage", () => {
     expect(screen.getByText("The Room is full: you can read along.")).toBeTruthy();
   });
 
-  it("has no chat for guests on the rooms-worker", async () => {
+  it("lets a seated guest chat beside the Table, never typing to themselves", async () => {
     await renderInRouter(() => (
       <RoyaltyRoomPage slug="roy-1" search={NO_SEARCH} backend={guests} />
     ));
-    await openTable();
+    await socketUrl();
 
-    expect(screen.getByText(/Play log/)).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "Room chat" })).toBeNull();
+    act(() => latestSocket().accept());
+    act(() => latestSocket().deliver(guestTable(0)));
+    act(() => latestSocket().deliver(typing("g-me")));
+
+    const input = screen.getByLabelText<HTMLTextAreaElement>("Message");
+
+    expect(input.disabled).toBe(false);
+    expect(screen.queryByText(/is typing/)).toBeNull();
+  });
+
+  it("disables chat for a guest without a Seat, saying why", async () => {
+    await renderInRouter(() => (
+      <RoyaltyRoomPage slug="roy-1" search={NO_SEARCH} backend={guests} />
+    ));
+    await socketUrl();
+
+    act(() => latestSocket().accept());
+    act(() => latestSocket().deliver(guestTable(null)));
+
+    expect(screen.getByLabelText<HTMLTextAreaElement>("Message").disabled).toBe(true);
+    expect(screen.getByText(/Take a Seat to chat/)).toBeTruthy();
   });
 
   it("says online play isn't available without a Room backend", async () => {

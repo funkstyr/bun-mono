@@ -90,6 +90,9 @@ export type KindReducer<TState> = RoomReducer<ActorIntent, EventEnvelope, TState
 // four, and Players queued behind them. Counts only, never who.
 export type SeatFill = { humanSeats: number; queued: number };
 
+// A Player holding a Seat, and the Seat's name at the table ("North").
+export type SeatHolder = { userId: string; seat: number; name: string };
+
 // A per-Member budget shared by a set of intents: together they may be sent
 // `count` times in any rolling `windowMs`; past it, each is refused with
 // `reason`, which also names the budget. Only a connection's intents count:
@@ -137,6 +140,9 @@ export type RoomKindModule<TState = unknown> = {
   // its queue holds. Such a table stays listed while anyone is connected and
   // its queue has room.
   readonly table?: { fill(state: TState): SeatFill; readonly queueCap: number };
+  // For kinds with Seats: the Players holding one now. Guest Rooms
+  // (rooms-worker) let only these send chat, and name them by their Seat.
+  seatHolders?(state: TState): ReadonlyArray<SeatHolder>;
   readonly intentPolicy?: IntentPolicy;
   // Builds the kind's own instruments on `meter` (once per Room).
   metrics?(meter: Meter): KindMetrics;

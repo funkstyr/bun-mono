@@ -15,6 +15,10 @@ export type SocketOptionsFor = (slug: string) => RoomSocketOptions;
 // games"), read from the rooms-worker. Quick match reads it too.
 export type RoomLobby = { roomHost: string };
 
+// Who may send chat in a game Room that carries it: every Member (the Bun
+// server), or only guests holding a Seat (the rooms-worker); the rest read.
+export type ChatSenders = "members" | "seated";
+
 // Where an app's game Rooms live. The pages only open Rooms, connect to
 // them, and (when there is a Lobby) list and match public ones.
 export type RoomBackend = {
@@ -27,9 +31,9 @@ export type RoomBackend = {
   // Absent when the backend has no Lobby: no Visibility, Open games or
   // Quick match.
   lobby?: RoomLobby;
-  // Whether a game Room also carries chat. Chat needs signed-in Members,
-  // so only the Bun server has it.
-  chat?: true;
+  // Whether a game Room also carries chat, and who may send it. Absent
+  // when it has none.
+  chat?: ChatSenders;
 };
 
 // Guest Rooms on the Cloudflare rooms-worker: there is no row to create, so
@@ -60,6 +64,7 @@ export function guestRoomBackend(roomHost: string): RoomBackend {
     openRoom: async () => newGuestRoomSlug(),
     socketOptionsFor: (kind, visibility = "private") => options[kind][visibility],
     lobby: { roomHost },
+    chat: "seated",
   };
 }
 
@@ -78,6 +83,6 @@ export function serverRoomBackend(
   return {
     openRoom: createRoom,
     socketOptionsFor: () => socketOptionsFor,
-    chat: true,
+    chat: "members",
   };
 }

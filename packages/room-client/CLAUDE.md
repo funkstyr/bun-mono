@@ -13,7 +13,7 @@ src/
 ├── use-quick-match.ts     # useQuickMatch: longest-waiting public Room, or a fresh public one; the app navigates
 ├── open-game-tables.ts    # Pure Open games filter (full Royalty tables)
 ├── use-room-chat.ts       # useRoomChat (a Room's chat state, fed any socket's events), useChatActions (chat intents over its send), chatRejectionCopy
-├── chat-panel.tsx         # <ChatPanel>: timeline, typing indicator and input for a Member, a footer for a Spectator
+├── chat-panel.tsx         # <ChatPanel>: timeline, typing indicator and input for a Member (disabled with a reason via `sendBlocked`), a footer for a Spectator
 ├── chat/                  # Internal: room-events (guards), room-store (TanStack Store fold), keyed-timers, sender-name (display name or a neutral fallback, never an id), message-list, message-input, typing-indicator
 └── styles.css             # Tailwind @source for the package (exported as ./styles.css)
 ```

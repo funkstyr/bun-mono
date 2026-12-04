@@ -127,7 +127,7 @@ describe("guestIntentRejection", () => {
 
     expect(
       guestIntentRejection(
-        { closed: true, rateLimits: [] },
+        { closed: true, rateLimits: [], holdsSeat: true },
         limits,
         "royalty.claim_seat",
         "g-1",
@@ -137,13 +137,39 @@ describe("guestIntentRejection", () => {
   });
 
   it("refuses an intent past the kind's send budget", () => {
-    const room = { closed: false, rateLimits: [budget] };
+    const room = { closed: false, rateLimits: [budget], holdsSeat: true };
     const limits = createSendRateLimitState();
 
     expect(guestIntentRejection(room, limits, "royalty.pass", "g-1", 0)).toBeNull();
     expect(guestIntentRejection(room, limits, "royalty.pass", "g-1", 1)).toBe(
       "rate_limit_game_action",
     );
+  });
+
+  it("refuses chat from a guest without a Seat before it spends their budget", () => {
+    const chatBudget = {
+      ...budget,
+      intentKinds: ["chat.send_message"],
+      reason: "rate_limit_send_message",
+    } as const;
+
+    const limits = createSendRateLimitState();
+    const unseated = { closed: false, rateLimits: [chatBudget], holdsSeat: false };
+
+    expect(guestIntentRejection(unseated, limits, "chat.send_message", "g-1", 0)).toBe(
+      "seat_required",
+    );
+    expect(
+      guestIntentRejection({ ...unseated, holdsSeat: true }, limits, "chat.send_message", "g-1", 1),
+    ).toBeNull();
+  });
+
+  it("refuses chat in a closed Room as room_closed, Seat or not", () => {
+    const room = { closed: true, rateLimits: [], holdsSeat: true };
+
+    expect(
+      guestIntentRejection(room, createSendRateLimitState(), "chat.send_message", "g-1", 0),
+    ).toBe("room_closed");
   });
 });
 

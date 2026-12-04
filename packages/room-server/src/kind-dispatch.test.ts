@@ -172,6 +172,15 @@ describe("dispatchByKind — a Royalty Room that also takes chat", () => {
     expect(royaltyWithChat.vacate?.("alice", "v-1").kind).toBe("royalty.vacate");
   });
 
+  it("names who holds a Seat from the Royalty state", () => {
+    const claim: ActorIntent = { kind: "royalty.claim_seat", payload: {}, intentId: "i-3" };
+    const { state } = handled(royaltyWithChat.reducer.initialState(room), claim);
+
+    expect(royaltyWithChat.seatHolders?.(state)).toEqual([
+      { userId: "alice", seat: 0, name: "North" },
+    ]);
+  });
+
   it("applies chat's send budget and typing debounce beside Royalty's own budgets", () => {
     const budgets = royaltyWithChat.intentPolicy?.rateLimits?.map((l) => l.reason);
 
@@ -230,5 +239,6 @@ describe("dispatchByKind — a Chat Room on its own", () => {
     expect(chatOnly.driver).toBeUndefined();
     expect(chatOnly.table).toBeUndefined();
     expect(chatOnly.hasOpenSeat).toBeUndefined();
+    expect(chatOnly.seatHolders).toBeUndefined();
   });
 });

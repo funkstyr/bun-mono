@@ -96,7 +96,13 @@ export function applyEvent(store: RoomStore, event: EventEnvelope): void {
   }
 
   if (isChatMessage(event)) {
-    store.setState((s) => ({ ...s, timeline: [...s.timeline, event] }));
+    // A guest Room replays its chat to every socket that attaches, so a
+    // reconnect hears messages it already has.
+    store.setState((s) =>
+      s.timeline.some((entry) => entry.id === event.id)
+        ? s
+        : { ...s, timeline: [...s.timeline, event] },
+    );
 
     return;
   }

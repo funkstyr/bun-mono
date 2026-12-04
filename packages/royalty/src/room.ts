@@ -12,6 +12,7 @@ import { royaltyInstruments } from "./room-kind/metrics";
 import { royaltyReducer } from "./room-kind/reducer";
 import type { RoyaltyState } from "./room-kind/reducer";
 import { isRoyaltySignal } from "./room-signals";
+import { SEAT_NAME, SEATS } from "./seat/seat-utils";
 
 // Royalty: four Seats, bots in any Seat no Player holds, and a queue.
 export const royaltyRoomKind: RoomKindModule<RoyaltyState> = {
@@ -45,6 +46,15 @@ export const royaltyRoomKind: RoomKindModule<RoyaltyState> = {
       return { humanSeats, queued: state.queue.length };
     },
     queueCap: ROYALTY_QUEUE_CAP,
+  },
+
+  // Each Player at the table, named by their Seat as the table names it.
+  seatHolders(state) {
+    return SEATS.flatMap((seat) => {
+      const slot = state.occupancy[seat];
+
+      return slot.kind === "human" ? [{ userId: slot.userId, seat, name: SEAT_NAME[seat] }] : [];
+    });
   },
 
   // Per-Player budgets that only a runaway client meets. Bot ticks and

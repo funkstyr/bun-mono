@@ -32,6 +32,10 @@
       "types": "./dist/room-step.d.ts",
       "import": "./dist/room-step.js"
     },
+    "./debounce": {
+      "types": "./dist/debounce.d.ts",
+      "import": "./dist/debounce.js"
+    },
     "./send-rate-limit": {
       "types": "./dist/send-rate-limit.d.ts",
       "import": "./dist/send-rate-limit.js"

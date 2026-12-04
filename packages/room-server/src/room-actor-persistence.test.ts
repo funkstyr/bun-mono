@@ -44,7 +44,9 @@ function range(start: number, end: number): Array<number> {
 }
 
 describe("persistAndPruneEvent — each kind's log is capped on its own", () => {
-  it("keeps a Royalty-heavy Room's last 500 chat messages", async () => {
+  // Over a thousand writes in order: ~4s alone, so past vitest's 5s default
+  // when the whole repo's tests share the machine.
+  it("keeps a Royalty-heavy Room's last 500 chat messages", { timeout: 20_000 }, async () => {
     await append("royalty", "chat.message_sent", EVENT_LOG_CAP + 10);
     await append("royalty", "royalty.passed", EVENT_LOG_CAP + 100);
 

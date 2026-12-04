@@ -57,6 +57,22 @@ export class RoomStore {
       .toArray();
   }
 
+  // The newest `limit` stored events of `kind`, oldest first.
+  recentEvents(kind: string, limit: number): Array<string> {
+    return this.sql
+      .exec<{ body: string }>(
+        `SELECT body FROM (
+           SELECT position, body FROM event
+           WHERE json_valid(body) AND json_extract(body, '$.kind') = ?
+           ORDER BY position DESC LIMIT ?
+         ) ORDER BY position`,
+        kind,
+        limit,
+      )
+      .toArray()
+      .map((row) => row.body);
+  }
+
   appendEvent(position: number, body: string): void {
     this.sql.exec("INSERT INTO event (position, body) VALUES (?, ?)", position, body);
   }

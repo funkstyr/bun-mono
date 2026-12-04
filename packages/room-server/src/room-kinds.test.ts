@@ -8,7 +8,7 @@ import type {
 import { royaltyRoomKind } from "@projects/royalty/room";
 
 import { chatRoomKind } from "./chat-kind";
-import { registerRoomKinds, roomKindModule } from "./room-kinds";
+import { hostedModule, registerRoomKinds, roomKindModule } from "./room-kinds";
 
 const tictactoe: RoomKindModule = { kind: "tictactoe", reducer: { ...chatRoomKind.reducer } };
 
@@ -69,5 +69,18 @@ describe("roomKindModule", () => {
     const first = roomKindModule("chat");
 
     expect(roomKindModule("chat")).toBe(first);
+  });
+});
+
+describe("hostedModule", () => {
+  it("adds chat to a Royalty module without registering it (the rooms-worker's guest Rooms)", () => {
+    const module = hostedModule(royaltyRoomKind);
+
+    expect(module.kind).toBe("royalty");
+    expect(accepts(module, say, "royalty")).toBe(true);
+  });
+
+  it("adds nothing to a kind that doesn't take chat", () => {
+    expect(accepts(hostedModule(tictactoe), say, "tictactoe")).toBe(false);
   });
 });
