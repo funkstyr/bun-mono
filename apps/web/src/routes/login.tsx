@@ -1,20 +1,15 @@
 import { useCallback, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { type } from "arktype";
 
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 
 import { loginSearchSchema } from "./-login-search";
-import type { LoginSearch } from "./-login-search";
 
 export const Route = createFileRoute("/login")({
   component: RouteComponent,
-  validateSearch: (search): LoginSearch => {
-    const parsed = loginSearchSchema(search);
-
-    return parsed instanceof type.errors ? {} : parsed;
-  },
+  // A Standard Schema: the schema drops an unusable `redirect`, never rejects.
+  validateSearch: loginSearchSchema,
 });
 
 function RouteComponent() {

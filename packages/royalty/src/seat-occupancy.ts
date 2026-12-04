@@ -36,6 +36,20 @@ export const ROTATION_SAFE_GAMES = 2;
 // Who gave up which Seat to whom at a deal.
 export type Rotation = { seat: Seat; out: string; in: string };
 
+// Which side of a Rotation a viewer is on. Lives here, in a module that never
+// imports arktype, because arktype's precompile reads compiled JS without types
+// and takes `.in` read in a module that does for a read of a Type's `.in`.
+export function rotationViewer(
+  rotation: Rotation,
+  viewerUserId: string | null,
+): "in" | "out" | "other" {
+  if (viewerUserId === rotation.in) {
+    return "in";
+  }
+
+  return viewerUserId === rotation.out ? "out" : "other";
+}
+
 // The seating for the next Game, and the Rotation that made it (if any).
 export type DealSeating = { seating: Seating; rotation: Rotation | null };
 

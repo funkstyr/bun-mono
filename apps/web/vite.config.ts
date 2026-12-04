@@ -1,3 +1,4 @@
+import { precompile } from "@ark/aot/unplugin";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { redact } from "@tanstack/redact/vite";
@@ -11,7 +12,9 @@ import type { Plugin } from "vite";
 const redactPlugins = redact() as Array<Plugin>;
 
 export default defineConfig({
-  plugins: [tailwindcss(), tanstackStart(), viteReact(), ...redactPlugins],
+  // precompile turns each arktype Type into a standalone validator at build
+  // time, so the parser doesn't ship; it goes after the router, before React.
+  plugins: [tailwindcss(), tanstackStart(), precompile.vite(), viteReact(), ...redactPlugins],
   server: {
     port: 3001,
   },

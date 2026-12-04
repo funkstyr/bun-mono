@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { ORPCError } from "@orpc/client";
 import { useForm } from "@tanstack/react-form";
-import { type } from "arktype";
 
 import { validateUsername } from "@projects/api/lib/validate-username";
 import { Button } from "@projects/core-ui/button";
@@ -11,7 +10,7 @@ import { authClient } from "@/lib/auth-client";
 import { client } from "@/utils/orpc";
 
 import { FormTextField } from "../form-field";
-import { fieldErrorData } from "./field-error-data";
+import { isFieldError } from "./field-error-data";
 
 const nameValidators = {
   onChange: ({ value }: { value: string }) =>
@@ -65,14 +64,14 @@ export function ProfileSection({ user }: { user: ProfileUser }) {
         await authClient.getSession({ query: { disableCookieCache: true } });
       } catch (error) {
         if (error instanceof ORPCError) {
-          const data = fieldErrorData(error.data);
+          if (isFieldError(error.data) && error.data.field === "username") {
+            const { reason } = error.data;
 
-          if (!(data instanceof type.errors) && data.field === "username") {
             const message =
-              data.reason === "taken"
+              reason === "taken"
                 ? "That username is already taken"
-                : data.reason !== undefined && isUsernameReason(data.reason)
-                  ? usernameMessages[data.reason]
+                : reason !== undefined && isUsernameReason(reason)
+                  ? usernameMessages[reason]
                   : error.message;
 
             formApi.setFieldMeta("username", (prev) => ({

@@ -1,7 +1,7 @@
 import { type } from "arktype";
 
 import type { ActionId } from "../content/action";
-import { ACTIONS } from "../content/catalog";
+import { isActionId } from "../content/catalog";
 import { ITEM_IDS } from "../content/items";
 import type { ItemId } from "../content/items";
 import { SKILL_IDS } from "../content/skills";
@@ -31,7 +31,9 @@ const snapshotSchema = type({
   skills: type({ id: type.enumerated(...SKILL_IDS), xp: "number >= 0" }).array(),
   items: type({ id: itemId, count: "number.integer >= 0" }).array(),
   activeAction: type({
-    actionId: type.enumerated(...ACTIONS.map((action) => action.id)),
+    actionId: type("string").narrow(
+      (id, ctx): id is ActionId => isActionId(id) || ctx.mustBe("a known Action"),
+    ),
     startedAt: "number",
     lastSettledAt: "number",
   }).or("null"),

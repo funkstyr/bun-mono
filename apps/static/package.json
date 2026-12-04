@@ -31,6 +31,7 @@
     "workbox-window": "^7.4.1"
   },
   "devDependencies": {
+    "@ark/aot": "catalog:",
     "@projects/config": "workspace:*",
     "@tanstack/redact": "catalog:",
     "@types/react": "catalog:",

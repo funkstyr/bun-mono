@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "bun scripts/build.ts",
     "dev": "wrangler dev --port 8787 --var ALLOWED_ORIGINS:http://localhost:3001,http://localhost:5173,http://localhost:4173",
     "deploy": "wrangler deploy",
     "preview:deploy": "wrangler preview",
     "preview:delete": "wrangler preview delete --skip-confirmation",
-    "types": "wrangler types src/worker-configuration.d.ts --include-runtime=false --strict-vars=false",
+    "types": "bun scripts/worker-types.ts",
     "check-types": "bun run types --check && tsc --noEmit && tsc --noEmit -p test && tsc --noEmit -p scripts",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
@@ -22,10 +23,12 @@
     "arktype": "catalog:"
   },
   "devDependencies": {
+    "@ark/aot": "catalog:",
     "@cloudflare/workers-types": "^5.20261201.1",
     "@projects/config": "workspace:*",
     "@types/bun": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "esbuild": "^0.28.2",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "wrangler": "^4.170.0"

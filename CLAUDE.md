@@ -89,6 +89,7 @@ Shared dep versions live in `package.json` → `workspaces.catalog`. Individual 
 - **House style** (`house-style` skill): duck/feature layout, file-size limits, blank-line groups, strict TS, fast tests. Loaded automatically when relevant; consult it before non-trivial code changes.
 - **Domain language**: see `CONTEXT-MAP.md` at the repo root, which points to per-context `CONTEXT.md` files (currently `packages/royalty/` for the card game, `packages/idle-rpg/` for the idle game, and `apps/server/` for realtime Rooms).
 - **Architectural decisions**: see `docs/adr/`.
+- **arktype is precompiled** (`@ark/aot`) in `web`, `static` and `rooms-worker` builds, which read packages as compiled JS: build Types from static values and keep them in `.ts` modules. ADR 0013 has the rules and `bun x ark check`.
 - **Contributing / community files**: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/` issue + PR templates. `AGENTS.md` points non-Claude agents here.
 - **Claude Code settings**: shared team config (permissions, Stop hook, plugins) lives in `.claude/settings.json`; personal overrides go in the gitignored `.claude/settings.local.json`.
 - **Issues**: tracked on GitHub Issues via the `gh` CLI (see `docs/agents/issue-tracker.md`). PRDs carry the `prd` label; their child slice issues are sub-issues that also link back via `Parent: #N`. Related PRDs are grouped into sprints (milestones) on the `bun-mono` project board.
