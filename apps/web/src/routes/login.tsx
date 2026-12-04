@@ -7,6 +7,7 @@ import SignUpForm from "@/components/sign-up-form";
 import { loginSearchSchema } from "./-login-search";
 
 export const Route = createFileRoute("/login")({
+  head: () => ({ meta: [{ title: "Sign in" }] }),
   component: RouteComponent,
   // A Standard Schema: the schema drops an unusable `redirect`, never rejects.
   validateSearch: loginSearchSchema,

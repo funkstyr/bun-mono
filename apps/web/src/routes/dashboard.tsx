@@ -6,6 +6,7 @@ import { getUser } from "@/functions/get-user";
 import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/dashboard")({
+  head: () => ({ meta: [{ title: "Dashboard" }] }),
   component: RouteComponent,
   beforeLoad: async () => {
     const session = await getUser();
