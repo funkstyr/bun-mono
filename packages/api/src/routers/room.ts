@@ -9,7 +9,7 @@ import { room, roomMember } from "@projects/db/schema/room";
 import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
 import { ROOM_KINDS } from "@projects/room-protocol/room-kind";
 import type { RoomKind } from "@projects/room-protocol/room-kind";
-import { countMembershipsForUser } from "@projects/room-server/member-presence";
+import { countMembershipsForUser, isOpenRoom } from "@projects/room-server/member-presence";
 import { getOrCreateActorBySlug } from "@projects/room-server/room-registry";
 import { generateSlugWithRetry } from "@projects/room-server/slug";
 
@@ -33,6 +33,7 @@ export const createInput = type({
 type CreateResult = { slug: string };
 
 // Returned in MEMBERSHIP_CAP_EXCEEDED so the client renders "leave one first" without a follow-up room.list.
+// Open Rooms only, like the count: a closed Room holds no cap slot.
 type MembershipSummary = {
   slug: string;
   name: string | null;
@@ -50,7 +51,7 @@ async function loadOwnMemberships(userId: string): Promise<Array<MembershipSumma
     })
     .from(roomMember)
     .innerJoin(room, eq(roomMember.roomId, room.id))
-    .where(eq(roomMember.userId, userId))
+    .where(and(eq(roomMember.userId, userId), isOpenRoom(room.id)))
     .orderBy(
       desc(sql`coalesce((select max(ts) from room_event re where re.room_id = ${room.id}), 0)`),
     );
@@ -152,6 +153,7 @@ type ListRow = {
   mySlotIndex: number;
 };
 
+// A Member's open Rooms. A closed Room drops out (still reachable by its link).
 const list = protectedProcedure.handler(async ({ context }): Promise<Array<ListRow>> => {
   const userId = context.session.user.id;
 
@@ -171,7 +173,7 @@ const list = protectedProcedure.handler(async ({ context }): Promise<Array<ListR
     })
     .from(roomMember)
     .innerJoin(room, eq(roomMember.roomId, room.id))
-    .where(eq(roomMember.userId, userId))
+    .where(and(eq(roomMember.userId, userId), isOpenRoom(room.id)))
     .orderBy(
       desc(sql`coalesce((select max(ts) from room_event re where re.room_id = ${room.id}), 0)`),
     );
