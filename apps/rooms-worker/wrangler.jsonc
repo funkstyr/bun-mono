@@ -24,6 +24,27 @@
   // One JSON archive per finished Royalty Game. Create before deploying:
   // `wrangler r2 bucket create royalty-games`.
   "r2_buckets": [{ "binding": "GAME_ARCHIVE", "bucket_name": "royalty-games" }],
+  // Previews (`bun preview`, the PR Preview workflow; ADR-0011). Each Preview
+  // gets its own Room and Lobby Durable Objects, deleted with the Preview.
+  // Nothing else is inherited, so Game archives and play analytics go to
+  // preview-only resources, never production's. Create the bucket once:
+  // `wrangler r2 bucket create royalty-games-preview`.
+  "previews": {
+    // Empty, so a Preview refuses every Origin unless deployed with
+    // `--var ALLOWED_ORIGINS:<its static Preview URL>`, as `bun preview` does:
+    // one Preview's site can't open another Preview's Rooms.
+    "vars": { "ALLOWED_ORIGINS": "" },
+    "durable_objects": {
+      "bindings": [
+        { "name": "ROOM", "class_name": "RoomObject" },
+        { "name": "LOBBY", "class_name": "LobbyObject" },
+      ],
+    },
+    "analytics_engine_datasets": [
+      { "binding": "ROYALTY_ANALYTICS", "dataset": "royalty_play_preview" },
+    ],
+    "r2_buckets": [{ "binding": "GAME_ARCHIVE", "bucket_name": "royalty-games-preview" }],
+  },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["RoomObject"] },
     { "tag": "v2", "new_sqlite_classes": ["LobbyObject"] },
