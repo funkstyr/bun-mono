@@ -31,6 +31,7 @@ test("a locked Action card shows its Level Requirement and won't start", () => {
   start.click();
 
   expect(screen.getByText("Locked until Level 6")).toBeDefined();
+  expect(start.textContent).toBe("Lv 6");
   expect(start.getAttribute("aria-disabled")).toBe("true");
   expect(onStart).not.toHaveBeenCalled();
 });

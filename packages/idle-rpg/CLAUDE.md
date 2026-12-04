@@ -9,7 +9,7 @@ src/
 ├── content/                 # Skills, Items, Actions (one file per Skill), Tools + Best Tool, catalog lookups
 ├── progression/xp-curve.ts  # XP Curve (Levels 1–100): levelForXp, xpForLevel, levelProgress
 ├── progression/pacing.test.ts # Balance guard: hours to Level 2 / 50 / 100 at the best Actions
-├── icons/                   # Inline SVG icons: SkillIcon, ItemIcon, ActionIcon (drawn as its output Item); ITEM_ICONS spec table
+├── icons/                   # Inline SVG icons: SkillIcon, ItemIcon, ActionIcon (drawn as its output Item), LockIcon; ITEM_ICONS spec table
 ├── engine/engine.ts         # Pure: startAction, stopAction, settle(save, now), OFFLINE_CAP_MS
 ├── engine/away-summary.ts   # Pure: awaySummary(before, after), AWAY_SUMMARY_MIN_MS
 ├── store/save-store.ts      # TanStack DB localStorage collections (@projects/local-store row-collection) ↔ Save; meta row (saveId, revision); seal check on load
