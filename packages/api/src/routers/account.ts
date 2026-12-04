@@ -5,7 +5,12 @@ import { auth } from "@projects/auth";
 
 import { protectedProcedure } from "../index";
 import { changePasswordKeepingSession } from "../lib/change-password";
+import { deleteAccountClearingSession } from "../lib/delete-account";
 import { parseUserAgent } from "../lib/parse-user-agent";
+import {
+  revokeOtherSessionsKeepingCookies,
+  revokeSessionKeepingCookies,
+} from "../lib/revoke-sessions";
 import { updateProfileKeepingSession } from "../lib/update-profile";
 import { validateUsername } from "../lib/validate-username";
 
@@ -65,36 +70,25 @@ const listSessions = protectedProcedure.handler(async ({ context }) => {
 
 export const revokeSessionInput = type({ sessionId: "string" });
 
-const revokeSession = protectedProcedure
-  .input(revokeSessionInput)
-  .handler(async ({ context, input }) => {
-    const sessions = await auth.api.listSessions({ headers: context.headers });
-    const target = sessions.find((s) => s.id === input.sessionId);
+const revokeSession = protectedProcedure.input(revokeSessionInput).handler(({ context, input }) =>
+  revokeSessionKeepingCookies(
+    {
+      list: () => auth.api.listSessions({ headers: context.headers }),
+      revoke: (request) => auth.api.revokeSession(request),
+    },
+    { sessionId: input.sessionId, currentToken: context.session.session.token },
+    context.headers,
+    context.resHeaders,
+  ),
+);
 
-    if (!target) {
-      throw new ORPCError("NOT_FOUND", { message: "Session not found" });
-    }
-
-    if (target.token === context.session.session.token) {
-      throw new ORPCError("BAD_REQUEST", {
-        message: "Cannot revoke the current session",
-        data: { reason: "current_session" },
-      });
-    }
-
-    await auth.api.revokeSession({
-      body: { token: target.token },
-      headers: context.headers,
-    });
-
-    return { ok: true as const };
-  });
-
-const revokeOtherSessions = protectedProcedure.handler(async ({ context }) => {
-  await auth.api.revokeOtherSessions({ headers: context.headers });
-
-  return { ok: true as const };
-});
+const revokeOtherSessions = protectedProcedure.handler(({ context }) =>
+  revokeOtherSessionsKeepingCookies(
+    (request) => auth.api.revokeOtherSessions(request),
+    context.headers,
+    context.resHeaders,
+  ),
+);
 
 export const changePasswordInput = type({
   currentPassword: "string >= 1",
@@ -116,29 +110,14 @@ export const deleteAccountInput = type({ confirmation: "string >= 1" });
 
 const deleteAccount = protectedProcedure
   .input(deleteAccountInput)
-  .handler(async ({ context, input }) => {
-    const sessionUsername = context.session.user.username;
-
-    if (!sessionUsername) {
-      throw new ORPCError("BAD_REQUEST", {
-        message: "Account has no username to confirm against",
-      });
-    }
-
-    if (input.confirmation.toLowerCase() !== sessionUsername.toLowerCase()) {
-      throw new ORPCError("BAD_REQUEST", {
-        message: "Confirmation does not match your username",
-        data: { field: "confirmation", reason: "mismatch" },
-      });
-    }
-
-    await auth.api.deleteUser({
-      body: {},
-      headers: context.headers,
-    });
-
-    return { ok: true as const };
-  });
+  .handler(({ context, input }) =>
+    deleteAccountClearingSession(
+      (request) => auth.api.deleteUser(request),
+      { confirmation: input.confirmation, username: context.session.user.username },
+      context.headers,
+      context.resHeaders,
+    ),
+  );
 
 export const accountRouter = {
   updateProfile,
