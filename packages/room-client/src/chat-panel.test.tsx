@@ -89,3 +89,45 @@ test("an agent types a message and sends it", async () => {
   expect(sendMessage).toHaveBeenCalledWith("hello room");
   expect(screen.getByLabelText<HTMLTextAreaElement>("Message").value).toBe("");
 });
+
+const base = { ts: 0, from: null, durable: true } as const;
+
+const comings: RoomChat = {
+  ...chat,
+  typingUserIds: [],
+  timeline: [
+    {
+      ...base,
+      kind: "room.member_joined",
+      payload: { userId: "carol", slot: 2, displayName: "Carol" },
+      id: "j",
+      position: 1,
+    },
+    {
+      ...base,
+      kind: "room.member_left",
+      payload: { userId: "bob", slot: 1, reason: "left" },
+      id: "l",
+      position: 2,
+    },
+    {
+      ...base,
+      kind: "room.member_left",
+      payload: { userId: "dave", slot: 3, reason: "ttl_expired" },
+      id: "t",
+      position: 3,
+    },
+  ],
+};
+
+test("the timeline tells of Members joining and leaving", () => {
+  render(
+    <ChatPanel chat={comings} actions={memberActions} connected>
+      {null}
+    </ChatPanel>,
+  );
+
+  expect(screen.getByText("— Carol joined")).toBeTruthy();
+  expect(screen.getByText("— Bob left the Room")).toBeTruthy();
+  expect(screen.getByText("— slot 3's slot reopened after 24h idle")).toBeTruthy();
+});

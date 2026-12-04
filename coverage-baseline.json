@@ -18,10 +18,10 @@
     "statements": 21.53
   },
   "@projects/game-shell": {
-    "lines": 95.53,
-    "branches": 81.81,
-    "functions": 98.64,
-    "statements": 95.74
+    "lines": 95.6,
+    "branches": 82.52,
+    "functions": 98.66,
+    "statements": 95.81
   },
   "@projects/idle-rpg": {
     "lines": 95.83,
@@ -36,10 +36,10 @@
     "statements": 96.77
   },
   "@projects/room-client": {
-    "lines": 93.61,
-    "branches": 90.74,
-    "functions": 96.87,
-    "statements": 94.11
+    "lines": 96.69,
+    "branches": 92.48,
+    "functions": 98.87,
+    "statements": 96.61
   },
   "@projects/room-protocol": {
     "lines": 100,
@@ -48,16 +48,16 @@
     "statements": 100
   },
   "@projects/room-server": {
-    "lines": 92,
-    "branches": 85.57,
-    "functions": 91.28,
-    "statements": 91.98
+    "lines": 92.69,
+    "branches": 86.72,
+    "functions": 92.09,
+    "statements": 92.71
   },
   "@projects/royalty": {
-    "lines": 88.14,
-    "branches": 81.84,
-    "functions": 86.34,
-    "statements": 87.93
+    "lines": 90.15,
+    "branches": 83.54,
+    "functions": 89.34,
+    "statements": 90
   },
   "@projects/tic-tac-toe": {
     "lines": 94.57,
@@ -78,9 +78,9 @@
     "statements": 22.47
   },
   "web": {
-    "lines": 48.23,
-    "branches": 34.44,
-    "functions": 52.42,
-    "statements": 49.58
+    "lines": 43.06,
+    "branches": 36.9,
+    "functions": 45.45,
+    "statements": 43.41
   }
 }

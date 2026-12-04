@@ -84,6 +84,24 @@ const memberSnapshot = frame({
   },
 });
 
+function spectatorSnapshot(yourUserId: string | null): string {
+  return frame({
+    kind: "room.snapshot",
+    payload: {
+      members: [],
+      recentEvents: [],
+      spectatorCount: 1,
+      yourRole: "spectator",
+      yourSlot: null,
+      yourUserId,
+    },
+  });
+}
+
+const anonymousSnapshot = spectatorSnapshot(null);
+
+const fullRoomSnapshot = spectatorSnapshot("zed");
+
 const waitingTable = frame({
   kind: "royalty.state_snapshot",
   payload: {
@@ -158,6 +176,37 @@ describe("RoyaltyRoomPage", () => {
 
     expect(said).toHaveLength(1);
     expect(said[0]).toContain('"text":"good luck"');
+  });
+
+  it("asks an anonymous Spectator to sign in to chat", async () => {
+    const server = serverRoomBackend("http://localhost:3000", async () => "x");
+
+    await renderInRouter(() => (
+      <RoyaltyRoomPage slug="roy-1" search={NO_SEARCH} backend={server} />
+    ));
+    await socketUrl();
+
+    act(() => latestSocket().accept());
+    act(() => latestSocket().deliver(anonymousSnapshot));
+    act(() => latestSocket().deliver(waitingTable));
+
+    expect(screen.getByText("Sign in to chat.")).toBeTruthy();
+    expect(screen.queryByLabelText("Message")).toBeNull();
+  });
+
+  it("tells a signed-in Spectator of a full Room they can read along", async () => {
+    const server = serverRoomBackend("http://localhost:3000", async () => "x");
+
+    await renderInRouter(() => (
+      <RoyaltyRoomPage slug="roy-1" search={NO_SEARCH} backend={server} />
+    ));
+    await socketUrl();
+
+    act(() => latestSocket().accept());
+    act(() => latestSocket().deliver(fullRoomSnapshot));
+    act(() => latestSocket().deliver(waitingTable));
+
+    expect(screen.getByText("The Room is full: you can read along.")).toBeTruthy();
   });
 
   it("has no chat for guests on the rooms-worker", async () => {
