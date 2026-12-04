@@ -30,6 +30,7 @@ src/
 ├── play-log.tsx, session-summary-modal.tsx,
 │   top-hand.tsx, rules-modal.tsx, end-game-overlay.tsx
 ├── royalty-agent.test.tsx                # ui-sdk agent plays a turn, reads the table
+├── _test-utils.ts                        # seedMathRandom: seeded deals, so tests (and coverage) match every run
 ├── styles.css                            # Tailwind @source for the package (exported as ./styles.css)
 ├── room.ts                               # royaltyRoomKind: the Royalty Room kind's RoomKindModule (server-safe, exported as ./room)
 ├── room-signals.ts                       # RoyaltySignal + royaltySignals(before, after) + isRoyaltySignal: play analytics signals

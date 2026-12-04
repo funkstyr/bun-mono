@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { seedMathRandom } from "../_test-utils";
 import { nextBotStep } from "../bot-pacing";
 import { emptyLifetime } from "../storage";
 import { newWatchSession } from "../use-game-helpers";
@@ -7,6 +8,15 @@ import type { HookState } from "../use-game-helpers";
 import { humanAsk, humanReturn, tributeViewOf } from "./tribute-moves";
 
 const MAX_STEPS = 2000;
+
+// Seeded deals: the hands decide which tribute and bot-pacing paths run, so an unseeded deal changes coverage between runs.
+beforeEach(() => {
+  seedMathRandom(1);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 // Four bots play a whole Game; returns the table as tribute opens, with the
 // King's seat handed to a human.
