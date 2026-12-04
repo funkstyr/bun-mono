@@ -80,6 +80,13 @@ describe("hostedModule", () => {
     expect(accepts(module, say, "royalty")).toBe(true);
   });
 
+  it("leaves chat out of a Royalty module when the host has it off", () => {
+    const module = hostedModule(royaltyRoomKind, { chat: false });
+
+    expect(module.kind).toBe("royalty");
+    expect(accepts(module, say, "royalty")).toBe(false);
+  });
+
   it("adds nothing to a kind that doesn't take chat", () => {
     expect(accepts(hostedModule(tictactoe), say, "tictactoe")).toBe(false);
   });

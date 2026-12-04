@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { GUEST_ROOM_CHAT } from "@projects/room-protocol/features";
+
 import { expectNoSeriousA11yViolations } from "../a11y";
 import { expectNoHorizontalOverflow } from "../phone/layout";
 import { guests, newRoomSlug, playTributeUntilDealt, playUntilGameEnds } from "./guests";
@@ -153,4 +155,21 @@ test("after Game 1 the table holds the tribute, which everyone watches, before G
     13,
   );
   await expect(alice.getByText("Game 2", { exact: true })).toBeVisible();
+});
+
+test("a seated guest gets no chat while guest Room chat is off", async ({ browser }) => {
+  test.skip(GUEST_ROOM_CHAT, "guest Room chat is on (GUEST_ROOM_CHAT)");
+
+  const slug = newRoomSlug();
+  const [alice] = await guests(browser, 1);
+
+  if (alice === undefined) {
+    throw new Error("no guest");
+  }
+
+  await alice.goto(`royalty/m/${slug}`);
+  await alice.getByRole("button", { name: "Take a seat" }).click();
+  await expect(alice.getByText(/^You're in the (North|East|South|West) Seat\./)).toBeVisible();
+
+  await expect(alice.getByRole("region", { name: "Room chat" })).toHaveCount(0);
 });

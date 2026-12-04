@@ -81,6 +81,7 @@
     "@projects/core-ui": "workspace:*",
     "@projects/idle-rpg": "workspace:*",
     "@projects/room-client": "workspace:*",
+    "@projects/room-protocol": "workspace:*",
     "@projects/royalty": "workspace:*",
     "@projects/tic-tac-toe": "workspace:*",
     "@projects/workout-timer": "workspace:*",

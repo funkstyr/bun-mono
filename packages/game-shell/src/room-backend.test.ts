@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { GUEST_ROOM_CHAT } from "@projects/room-protocol/features";
+
 import { guestRoomBackend, serverRoomBackend } from "./room-backend";
 import type { RoomKind } from "./room-backend";
 
@@ -47,8 +49,12 @@ describe("guestRoomBackend", () => {
     expect(backend.lobby).toEqual({ roomHost: "https://rooms.example.com" });
   });
 
-  it("carries chat only seated guests may send", () => {
+  it.runIf(GUEST_ROOM_CHAT)("carries chat only seated guests may send", () => {
     expect(backend.chat).toBe("seated");
+  });
+
+  it.runIf(!GUEST_ROOM_CHAT)("carries no chat while guest chat is off", () => {
+    expect(backend.chat).toBeUndefined();
   });
 });
 
