@@ -27,6 +27,9 @@ export type RoyaltyActions = {
   giveBack: (cards: ReadonlyArray<Card>) => void;
   // The host ends the Room for everyone.
   closeRoom: () => void;
+  // The host, once the Room is closed, sends everyone to the Royalty Room
+  // they just opened (`nextSlug`).
+  playAgain: (nextSlug: string) => void;
 };
 
 export type UseRoyaltySocket = RoyaltyActions & {
@@ -55,8 +58,12 @@ const REJECTION_COPY = new Map([
     "rate_limit_tribute",
     `Slow down a bit — that's ${ROYALTY_TRIBUTE_RATE_LIMIT_COUNT} tribute picks in ${WINDOW_SECONDS}s.`,
   ],
-  ["not_host", "Only the host can close this Room."],
+  ["not_host", "Only the host can do that."],
   ["room_closed", "This Room is closed."],
+  ["invalid_next_room", "That next Room isn't one of yours."],
+  ["next_room_set", "The next game is already set."],
+  ["room_not_closed", "Close the Room before you play again."],
+  ["next_room_unavailable", "Couldn't open the next game. Try again."],
   ["not_your_turn", "It isn't your turn yet."],
   ["not_seated", "Take a seat to play."],
   ["illegal_hand", "Those cards don't make a Hand."],
@@ -130,6 +137,11 @@ export function useRoyaltySocket(
 
   const closeRoom = useCallback(() => send({ kind: "royalty.close_room", payload: {} }), [send]);
 
+  const playAgain = useCallback(
+    (nextSlug: string) => send({ kind: "royalty.play_again", payload: { nextSlug } }),
+    [send],
+  );
+
   return {
     connection: room.connection,
     table: room.snapshot,
@@ -142,5 +154,6 @@ export function useRoyaltySocket(
     ask,
     giveBack,
     closeRoom,
+    playAgain,
   };
 }

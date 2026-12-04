@@ -18,13 +18,13 @@ src/
 ├── legacy-storage.ts                     # Reads the pre-collections royalty:v1 blob for the one-time migration
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
 ├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand or the tribute panel; `children` go under the play log (the Room's chat)
-├── use-royalty-socket.ts                 # Room socket hook (on `@projects/room-client`): latest Table + claim/release/start/play/pass/ask/giveBack, `send` and extras for the Room's chat
+├── use-royalty-socket.ts                 # Room socket hook (on `@projects/room-client`): latest Table + claim/release/start/play/pass/ask/giveBack/closeRoom/playAgain, `send` and extras for the Room's chat
 ├── table-fill.tsx                        # Open games: four seat icons shaded per human Player + "N waiting"
 ├── room/seat-controls.tsx                # Take a seat / join or leave the queue / leave seat / deal the first Game
 ├── room/room-tribute.ts                  # roomTributeView: a Room Table's tribute as the tribute panel draws it
 ├── room/game-result.tsx                  # The viewer's finish (King line, muted line, Joker badge) + King confetti, as in solo
 ├── room/celebration.ts                   # Pure: the viewer's Title in the Game just decided, and whether they were crowned
-├── room/close-room-button.tsx            # The host's Close Room (confirmed); room/closed-room.tsx: the session summary after
+├── room/close-room-button.tsx            # The host's Close Room (confirmed); room/closed-room.tsx: the session summary after, with the host's Play again or Join the next game
 ├── seat-occupancy.ts                     # Pure Seats + queue (cap 8) + Rotation: claimSeat, releaseSeat, seatAtDeal, protectedGames
 ├── engine.invariants.test.ts             # Whole Games (bots, random players, garbage input): every accepted move is legal
 ├── play-log.tsx, session-summary-modal.tsx,

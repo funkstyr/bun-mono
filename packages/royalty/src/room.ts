@@ -69,6 +69,7 @@ export const royaltyRoomKind: RoomKindModule<RoyaltyState> = {
           "royalty.play_hand",
           "royalty.pass",
           "royalty.close_room",
+          "royalty.play_again",
         ],
         count: ROYALTY_GAME_ACTION_RATE_LIMIT_COUNT,
         windowMs: ROYALTY_RATE_LIMIT_WINDOW_MS,

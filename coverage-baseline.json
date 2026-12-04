@@ -12,10 +12,10 @@
     "statements": 21.53
   },
   "rooms-worker": {
-    "lines": 21.42,
-    "branches": 33.78,
-    "functions": 34.82,
-    "statements": 22.62
+    "lines": 23.05,
+    "branches": 35.35,
+    "functions": 36,
+    "statements": 24.26
   },
   "web": {
     "lines": 43.06,

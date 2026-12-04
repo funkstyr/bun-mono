@@ -18,7 +18,7 @@ src/
 ├── room-timers.ts   # Pure: which timer the one alarm wakes for, what's due, VACATE_GRACE_MS (unit-tested)
 ├── lobby-object.ts  # LobbyObject Durable Object (one, named "lobby"): Listings in SQLite, RPC list/delist/open, prune alarm
 ├── lobby-directory.ts # Pure: the Lobby's rules — list, delist, open oldest first, TTL, prune, cap, quick match (unit-tested)
-├── room-session.ts  # Pure: guest identity, listing status + lobbyCall, the intent check (guestIntentRejection) (unit-tested); the reducer step and envelopes are `@projects/room-server/room-step`, shared with the Bun actor
+├── room-session.ts  # Pure: guest identity, listing status + lobbyCall, the intent check (guestIntentRejection), afterStep, Play again's next-Room founding (nextRoomRefusal) (unit-tested); the reducer step and envelopes are `@projects/room-server/room-step`, shared with the Bun actor
 ├── log.ts           # logEvent: one structured Workers Logs object per line (room_founded, guest_attached/detached, seat_vacated, Lobby and analytics failures)
 ├── analytics-writer.ts # Royalty play signals → Analytics Engine data points (`royalty_play`) and Game archives → R2 (unit-tested)
 ├── room-kinds.ts    # The kinds this Worker hosts (`hosted`), each one's RoomKindModule from its game package (`@projects/<game>/room`), with chat in Royalty (room-server's `hostedModule`)
@@ -42,7 +42,7 @@ test/
 ├── lobby.runtime.test.ts       # Listings, seat fill, delisting, an older Lobby's columns
 ├── quick-match.runtime.test.ts # Quick match stops at four human Seats
 ├── room.runtime.test.ts        # A Room rebuilds from its event log after eviction; the log is capped per kind
-├── room-limits.runtime.test.ts # Send budgets; the founding guest closes the Room for everyone
+├── room-limits.runtime.test.ts # Send budgets; the founding guest closes the Room for everyone, then plays again
 └── guest-chat.runtime.test.ts  # Seated guests chat (everyone reads, typing to the seated); chat history on attach; seat names; seat_required; chat's budget; closed Rooms; chat's own log cap
 ```
 
@@ -66,7 +66,7 @@ A Royalty Room takes chat (`chat.*`) beside the Game, over the same socket. Only
 
 ## Send budgets and closing
 
-`webSocketMessage` checks the kind's send budgets (`@projects/room-server/send-rate-limit`, the same rule the Bun actor runs) before the reducer and refuses with the budget's reason. The timestamps are in memory: hibernation resets them, which a guest sending fast enough to meet a budget prevents. Once a step emits `room.closed`, the object marks the Room closed (also rebuilt from the log on wake), closes every socket after the broadcast, refuses every later intent with `room_closed` and delists it from the Lobby.
+`webSocketMessage` checks the kind's send budgets (`@projects/room-server/send-rate-limit`, the same rule the Bun actor runs) before the reducer and refuses with the budget's reason. The timestamps are in memory: hibernation resets them, which a guest sending fast enough to meet a budget prevents. Once a step emits `room.closed`, the object marks the Room closed (also rebuilt from the log on wake), refuses every later intent but the host's Play again with `room_closed` and delists it from the Lobby; sockets stay so viewers can follow the host. **Play again** (`royalty.play_again { nextSlug }` from the founding guest): guests have no create call, so for a Play again its reducer could take (the Room closed, no `room.next` yet: `nextRoomRefusal` in `room-session.ts`) the object calls the next Room's object over RPC (`foundAsNext`), which founds it for the host (same kind and Visibility) unless someone already has, and answers what it is; `nextRoomRejection` (`@projects/room-server/next-room`) refuses one another guest founded (`invalid_next_room`), and a failed RPC is logged (`next_room_failed`) and refused `next_room_unavailable`. Once the reducer's `room.next` is out, the object closes every socket after the broadcast (`afterStep` in `room-session.ts`).
 
 ## Timers (Royalty's bots, gone guests, Listing refresh)
 

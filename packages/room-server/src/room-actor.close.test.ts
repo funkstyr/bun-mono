@@ -81,7 +81,7 @@ describe("RoomActor — closing a Royalty Room", () => {
     expect(conns.map((c) => c.closed)).toEqual([false, false, false]);
   });
 
-  it("broadcasts room.closed and each viewer's summary, then closes every connection", async () => {
+  it("broadcasts room.closed and each viewer's summary, and keeps them connected for Play again", async () => {
     const actor = makeActor();
     const conns = await fullRoom(actor);
 
@@ -93,7 +93,7 @@ describe("RoomActor — closing a Royalty Room", () => {
 
       expect(closedAt).toBeGreaterThanOrEqual(0);
       expect(lastTable.closed).toMatchObject({ gamesPlayed: 0 });
-      expect(conn.closed).toBe(true);
+      expect(conn.closed).toBe(false);
     }
   });
 

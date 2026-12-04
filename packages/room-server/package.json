@@ -20,6 +20,10 @@
       "types": "./dist/member-presence.d.ts",
       "import": "./dist/member-presence.js"
     },
+    "./next-room": {
+      "types": "./dist/next-room.d.ts",
+      "import": "./dist/next-room.js"
+    },
     "./room-actor": {
       "types": "./dist/room-actor.d.ts",
       "import": "./dist/room-actor.js"
@@ -98,6 +102,7 @@
     "src/chat-kind.ts",
     "src/driver-loop.ts",
     "src/room-actor-persistence.ts",
-    "src/room-metrics.ts"
+    "src/room-metrics.ts",
+    "src/next-room-lookup.ts"
   ]
 }

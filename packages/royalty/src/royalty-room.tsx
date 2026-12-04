@@ -32,11 +32,19 @@ type RoyaltyRoomProps = {
   onReturn: (cards: ReadonlyArray<Card>) => void;
   // The host ends the Room for everyone.
   onCloseRoom: () => void;
+  // Once it is closed: the host opens the next Room; anyone follows them.
+  onPlayAgain?: () => void;
+  // Play again is on its way: its button waits.
+  playAgainPending?: boolean;
+  onJoinNextRoom?: (slug: string) => void;
   // Shown beside the Table, under the play log (the Room's chat).
   children?: ReactNode;
 };
 
-type Actions = Omit<RoyaltyRoomProps, "table" | "connection" | "onCloseRoom">;
+type Actions = Omit<
+  RoyaltyRoomProps,
+  "table" | "connection" | "onCloseRoom" | "onPlayAgain" | "playAgainPending" | "onJoinNextRoom"
+>;
 
 // Multiplayer Royalty, rendered from the server's Table. Dumb by design: the
 // app owns the socket and passes each `royalty.state_snapshot` in, and every
@@ -46,6 +54,9 @@ export function RoyaltyRoom({
   table,
   connection,
   onCloseRoom,
+  onPlayAgain,
+  playAgainPending = false,
+  onJoinNextRoom,
   ...actions
 }: RoyaltyRoomProps): JSX.Element {
   const closed = table?.closed ?? null;
@@ -68,7 +79,16 @@ export function RoyaltyRoom({
 
       {table === null ? <Notice text="Connecting to the table…" /> : null}
 
-      {table !== null && closed !== null ? <ClosedRoom summary={closed} /> : null}
+      {table !== null && closed !== null ? (
+        <ClosedRoom
+          summary={closed}
+          host={table.host === true}
+          nextRoom={table.nextRoom ?? null}
+          onPlayAgain={onPlayAgain}
+          playAgainPending={playAgainPending}
+          onJoinNextRoom={onJoinNextRoom}
+        />
+      ) : null}
 
       {table !== null && closed === null ? <TableBody table={table} {...actions} /> : null}
     </div>

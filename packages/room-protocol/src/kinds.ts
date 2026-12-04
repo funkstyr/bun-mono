@@ -9,7 +9,7 @@ import {
   memberOfflinePayload,
   memberOnlinePayload,
 } from "./member-events";
-import { leaveRoomPayload, roomClosedPayload } from "./room-intents";
+import { leaveRoomPayload, roomClosedPayload, roomNextPayload } from "./room-intents";
 import {
   botTickPayload,
   claimSeatPayload,
@@ -19,6 +19,7 @@ import {
   handPlayedPayload,
   passedPayload,
   passPayload,
+  playAgainPayload,
   playHandPayload,
   releaseSeatPayload,
   seatChangedPayload,
@@ -87,6 +88,10 @@ const intentSchemas = {
     kind: "'royalty.close_room'",
     payload: closeRoomPayload,
   }),
+  "royalty.play_again": intentEnvelope.and({
+    kind: "'royalty.play_again'",
+    payload: playAgainPayload,
+  }),
   "tictactoe.move": intentEnvelope.and({ kind: "'tictactoe.move'", payload: movePayload }),
   "tictactoe.rematch": intentEnvelope.and({
     kind: "'tictactoe.rematch'",
@@ -111,6 +116,7 @@ const eventSchemas = {
   }),
   "room.member_left": eventEnvelope.and({ kind: "'room.member_left'", payload: memberLeftPayload }),
   "room.closed": eventEnvelope.and({ kind: "'room.closed'", payload: roomClosedPayload }),
+  "room.next": eventEnvelope.and({ kind: "'room.next'", payload: roomNextPayload }),
   "room.member_online": eventEnvelope.and({
     kind: "'room.member_online'",
     payload: memberOnlinePayload,
@@ -190,6 +196,7 @@ export const durable: Record<EventKind, boolean> = {
   "room.member_joined": true,
   "room.member_left": true,
   "room.closed": true,
+  "room.next": true,
   "room.member_online": false,
   "room.member_offline": false,
   "royalty.state_snapshot": false,
@@ -221,6 +228,7 @@ export const broadcastToSpectators: Record<EventKind, boolean> = {
   "room.member_joined": true,
   "room.member_left": true,
   "room.closed": true,
+  "room.next": true,
   "room.member_online": true,
   "room.member_offline": true,
   "royalty.state_snapshot": true,
@@ -256,9 +264,17 @@ export const systemOnlyIntent: Record<IntentKind, boolean> = {
   "royalty.tribute_return": false,
   "royalty.vacate": true,
   "royalty.close_room": false,
+  "royalty.play_again": false,
   "tictactoe.move": false,
   "tictactoe.rematch": false,
 };
+
+// The Room an intent sends a closed Room's viewers to (Play again's next
+// Room), or null. It is the one intent a closed Room still takes, and hosts
+// check the slug names a Room the sender created before the reducer sees it.
+export function nextRoomSlugOf(intent: KnownIntent): string | null {
+  return intent.kind === "royalty.play_again" ? intent.payload.nextSlug : null;
+}
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: string };
 

@@ -14,6 +14,7 @@ src/
 ├── open-room-page.tsx        # OpenRoomPage: open a Room; with a Lobby also Visibility, Quick match, Open games
 ├── tic-tac-toe-room-page.tsx # TicTacToeRoomPage: a live tic-tac-toe Room
 ├── royalty-room-page.tsx     # RoyaltyRoomPage: a live Royalty table
+├── use-next-room.ts          # useNextRoom: Play again (open a Room on the backend, send it, follow `room.next`), Join the next game (unexported)
 ├── tic-tac-toe-page.tsx      # TicTacToePage: vs the bot, link to online play when there's a backend
 ├── royalty-page.tsx          # RoyaltyPage: vs three bots, link to online play when there's a backend
 ├── timer-page.tsx            # TimerPage: workout timer, screen kept in the URL

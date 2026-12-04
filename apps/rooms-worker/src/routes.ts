@@ -1,3 +1,4 @@
+// The slug part matches `roomSlug` in `@projects/room-protocol/room-intents`.
 const ROOM_PATH = /^\/ws\/room\/([A-Za-z0-9]{4,32})$/;
 
 // The Room slug in a `/ws/room/:slug` path, or null for any other path. The

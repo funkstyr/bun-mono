@@ -227,12 +227,26 @@ describe("useRoomSocket", () => {
     expect(result.current.connection).toBe("open");
   });
 
-  it("stops reconnecting once the Room is closed for good", async () => {
+  it("keeps reconnecting to a closed Room, so a viewer still learns the next one", async () => {
+    vi.useFakeTimers();
+
+    await connect();
+
+    act(() => latestSocket().deliver(frame("room.closed", {})));
+    act(() => latestSocket().drop());
+
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+    expect(openedSockets()).toBeGreaterThan(1);
+  });
+
+  it("stops reconnecting once the host has moved everyone to the next Room", async () => {
     vi.useFakeTimers();
 
     const { result } = await connect();
 
     act(() => latestSocket().deliver(frame("room.closed", {})));
+    act(() => latestSocket().deliver(frame("room.next", { slug: "Kq7mZp2rTx" })));
     act(() => latestSocket().deliver(frame("tictactoe.state_snapshot", board(EMPTY))));
     act(() => latestSocket().drop());
 

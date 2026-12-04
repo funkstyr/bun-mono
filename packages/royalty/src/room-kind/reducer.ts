@@ -52,6 +52,7 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
       playLog: emptyPlayLog(allBotOccupancy()),
       host: room.createdBy,
       closed: false,
+      nextRoom: null,
       session: EMPTY_TALLY,
     };
   },
@@ -122,6 +123,11 @@ function withoutSeed(
 }
 
 function dispatch(state: RoyaltyState, intent: RoyaltyIntent, ctx: ReducerContext): RoyaltyResult {
+  // Play again is the one thing a closed Room still takes.
+  if (intent.kind === "royalty.play_again") {
+    return playAgain(state, intent.payload.nextSlug, ctx);
+  }
+
   // A closed Room plays nothing more, and nobody sits down in it.
   if (state.closed) {
     return { ok: false, reason: "room_closed" };
@@ -238,12 +244,36 @@ function closeRoom(state: RoyaltyState, ctx: ReducerContext): RoyaltyResult {
   };
 }
 
+// After closing the Room, the host points everyone at the next one, once.
+// The hosts have already checked the host created that Royalty Room.
+function playAgain(state: RoyaltyState, nextSlug: string, ctx: ReducerContext): RoyaltyResult {
+  if (ctx.fromUserId !== state.host) {
+    return { ok: false, reason: "not_host" };
+  }
+
+  if (!state.closed) {
+    return { ok: false, reason: "room_not_closed" };
+  }
+
+  if (state.nextRoom !== null) {
+    return { ok: false, reason: "next_room_set" };
+  }
+
+  return {
+    ok: true,
+    state: { ...state, nextRoom: nextSlug },
+    emit: [{ ...eventBase(ctx, ctx.fromUserId), kind: "room.next", payload: { slug: nextSlug } }],
+  };
+}
+
 // Rebuilds state from the durable log. Moves go back through the engine, so a
 // tampered or stale log can't put an illegal Hand on the table either.
 function replay(state: RoyaltyState, event: KnownEvent): RoyaltyState {
   switch (event.kind) {
     case "room.closed":
       return { ...state, closed: true };
+    case "room.next":
+      return { ...state, nextRoom: event.payload.slug };
     case "royalty.started":
       return { ...state, started: true };
     case "royalty.game_ended": {

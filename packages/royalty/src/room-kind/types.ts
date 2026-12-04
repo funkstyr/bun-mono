@@ -1,5 +1,5 @@
 import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
-import type { RoomClosedPayload } from "@projects/room-protocol/room-intents";
+import type { RoomClosedPayload, RoomNextPayload } from "@projects/room-protocol/room-intents";
 import type { ReducerContext, ReducerResult } from "@projects/room-protocol/room-kind";
 import type {
   BotTickPayload,
@@ -10,6 +10,7 @@ import type {
   HandPlayedPayload,
   PassedPayload,
   PassPayload,
+  PlayAgainPayload,
   PlayHandPayload,
   ReleaseSeatPayload,
   SeatChangedPayload,
@@ -47,7 +48,8 @@ export type RoyaltyIntent =
   | Intent<"royalty.tribute_ask", TributeAskPayload>
   | Intent<"royalty.tribute_return", TributeReturnPayload>
   | Intent<"royalty.vacate", VacatePayload>
-  | Intent<"royalty.close_room", CloseRoomPayload>;
+  | Intent<"royalty.close_room", CloseRoomPayload>
+  | Intent<"royalty.play_again", PlayAgainPayload>;
 
 export type RoyaltyGameStartedEvent = Event<"royalty.game_started", GameStartedPayload>;
 
@@ -73,8 +75,11 @@ type RoyaltyTributeReturnedEvent = Event<"royalty.tribute_returned", TributeRetu
 
 type RoomClosedEvent = Event<"room.closed", RoomClosedPayload>;
 
+type RoomNextEvent = Event<"room.next", RoomNextPayload>;
+
 export type RoyaltyEvent =
   | RoomClosedEvent
+  | RoomNextEvent
   | RoyaltyTributeStartedEvent
   | RoyaltyTributeAskedEvent
   | RoyaltyTributeHitEvent
@@ -116,6 +121,9 @@ export type RoyaltyState = {
   // Closed by the host: nothing more is played, and every viewer sees the
   // session summary.
   closed: boolean;
+  // The Room the host opened after closing this one (Play again): its slug,
+  // set once. Every viewer can follow them there.
+  nextRoom: string | null;
   // Every finished Game's titles per Player, for the session summary.
   session: SessionTally;
 };

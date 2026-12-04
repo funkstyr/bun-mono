@@ -1,10 +1,17 @@
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { ActorIntent, RateLimit, SeatFill } from "@projects/room-protocol/room-kind";
-import { closesRoom } from "@projects/room-server/room-step";
+import {
+  closedRoomRejection,
+  nextRoomRejection,
+  nextRoomToCheck,
+} from "@projects/room-server/next-room";
+import type { NextRoomFacts } from "@projects/room-server/next-room";
+import { closesRoom, finishesRoom } from "@projects/room-server/room-step";
 import { rateLimitRejection } from "@projects/room-server/send-rate-limit";
 import type { SendRateLimitState } from "@projects/room-server/send-rate-limit";
 
 import { chatRejection } from "./guest-chat";
+import type { Founding } from "./room-store";
 
 // The pure half of a Room hosted in a Durable Object: guest identity and the
 // Lobby Listing rules. One reducer step and its envelopes are shared with the
@@ -112,31 +119,102 @@ export type IntentGate = {
 };
 
 // Why a guest's intent is refused before it reaches the reducer, or null to
-// let it through: nothing goes into a closed Room, only a guest holding a
-// Seat may chat (`guest-chat.ts`), and each guest keeps within the kind's
-// send budgets (the same rule the Bun actor applies).
+// let it through: nothing but the host's Play again goes into a closed Room,
+// only a guest holding a Seat may chat (`guest-chat.ts`), and each guest
+// keeps within the kind's send budgets (the same rules the Bun actor applies).
 export function guestIntentRejection(
   room: IntentGate,
   limits: SendRateLimitState,
-  intentKind: ActorIntent["kind"],
+  intent: ActorIntent,
   guestId: string,
   now: number,
 ): string | null {
-  if (room.closed) {
-    return "room_closed";
-  }
-
-  const chatRefused = chatRejection(intentKind, room.holdsSeat);
-
-  if (chatRefused !== null) {
-    return chatRefused;
-  }
-
-  return rateLimitRejection(room.rateLimits, limits, intentKind, guestId, now);
+  return (
+    closedRoomRejection(room.closed, intent) ??
+    chatRejection(intent.kind, room.holdsSeat) ??
+    rateLimitRejection(room.rateLimits, limits, intent.kind, guestId, now)
+  );
 }
 
-// Whether a step's events close a Room that was open until now: the object
-// then closes every socket once they're broadcast.
-export function closesNow(wasClosed: boolean, events: ReadonlyArray<EventEnvelope>): boolean {
-  return !wasClosed && closesRoom(events);
+// What a committed step does to the Room: `room.closed` closes it, while its
+// sockets stay so viewers can follow the host; `room.next` finishes it, and
+// the object closes every socket after the broadcast.
+type Standing = { closed: boolean; finished: boolean };
+
+type StepEffect = Standing & { closeSockets: boolean };
+
+export function afterStep(
+  was: Standing,
+  events: ReadonlyArray<Pick<EventEnvelope, "kind">>,
+): StepEffect {
+  const finishing = finishesRoom(events);
+
+  return {
+    closed: was.closed || closesRoom(events),
+    finished: was.finished || finishing,
+    closeSockets: finishing,
+  };
+}
+
+// The Room a host's Play again names, founded for them if nobody has
+// connected to it yet: guests have no create call, a Room is founded by its
+// first handshake, so the closed Room founds it on the host's behalf.
+export function nextRoomFounding(
+  here: { kind: string; creatorId: string; visibility: Visibility },
+  nextSlug: string,
+): Founding {
+  return {
+    creatorId: here.creatorId,
+    kind: here.kind,
+    slug: nextSlug,
+    visibility: here.visibility,
+  };
+}
+
+// A Room as `nextRoomRejection` reads it; null when it was never founded.
+export function nextRoomFacts(
+  room: { kind: string; creatorId: string; closed: boolean } | null,
+): NextRoomFacts | null {
+  return room === null ? null : { kind: room.kind, createdBy: room.creatorId, closed: room.closed };
+}
+
+// Why the host's Play again is refused for its next Room, or null to let it
+// through (as for every other intent, and anyone else's Play again: the
+// reducer refuses them). `foundNext` asks the next Room's object to found it
+// for the host unless it exists, and says what it is; never called for this
+// Room itself. A failure is reported (its message) to `onFailure` and refused.
+export async function nextRoomRefusal(
+  here: {
+    slug: string | null;
+    kind: string;
+    creatorId: string;
+    visibility: Visibility;
+    closed: boolean;
+    finished: boolean;
+  },
+  intent: ActorIntent,
+  viewerId: string,
+  foundNext: (founding: Founding) => Promise<NextRoomFacts | null>,
+  onFailure: (message: string) => void = () => {},
+): Promise<string | null> {
+  const standing = { host: here.creatorId, closed: here.closed, finished: here.finished };
+  const nextSlug = nextRoomToCheck(intent, viewerId, standing);
+
+  if (nextSlug === null) {
+    return null;
+  }
+
+  if (nextSlug === here.slug) {
+    return nextRoomRejection(here, viewerId, nextSlug, null);
+  }
+
+  try {
+    const next = await foundNext(nextRoomFounding(here, nextSlug));
+
+    return nextRoomRejection(here, viewerId, nextSlug, next);
+  } catch (error) {
+    onFailure(error instanceof Error ? error.message : String(error));
+
+    return "next_room_unavailable";
+  }
 }

@@ -12,7 +12,7 @@ src/
 ├── kinds.ts           # Registry of every intent/event kind: decodeIntent, decodeEvent, parseKnownEvent, durable flag, spectator visibility
 ├── chat.ts            # chat.* payloads (send_message, message_sent, typing)
 ├── member-events.ts   # member_joined / left / online / offline payloads
-├── room-intents.ts    # Room-level intents (leave)
+├── room-intents.ts    # Room-level intents (leave) and host events (room.closed, room.next)
 ├── royalty.ts         # royalty.* payloads (Player intents incl. tribute_ask/return, bot_tick, vacate, game_started/ended, hand_played, passed, seat_changed, tribute_started/asked/hit/miss/returned, state_snapshot Table)
 ├── tictactoe.ts       # tictactoe.* payloads (move, rematch, moved, game_started, state_snapshot board)
 ├── system.ts          # room_snapshot, intent_rejected, RoomMember

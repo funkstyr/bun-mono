@@ -5,6 +5,7 @@ import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
 import type { ActorIntent, DriverContext, SeatHolder } from "@projects/room-protocol/room-kind";
 import { createDebounceState } from "@projects/room-server/debounce";
+import type { NextRoomFacts } from "@projects/room-server/next-room";
 import {
   rejectionEnvelope,
   serverEvent,
@@ -24,15 +25,18 @@ import type { ListedRoom } from "./room-listing";
 import { foundRoom, loadRoom } from "./room-loader";
 import type { LoadedRoom } from "./room-loader";
 import {
-  closesNow,
+  afterStep,
   guestIntentRejection,
   guestPlayerId,
   isGuestSecret,
+  nextRoomFacts,
+  nextRoomRefusal,
   slugFor,
   visibilityOf,
 } from "./room-session";
 import type { TableFacts } from "./room-session";
 import { RoomStore } from "./room-store";
+import type { Founding } from "./room-store";
 import { dueVacates, nextAlarmAt, timerDue, VACATE_GRACE_MS } from "./room-timers";
 import { roomSlugOf } from "./routes";
 
@@ -169,13 +173,9 @@ export class RoomObject extends DurableObject<Env> {
       holdsSeat: holdsSeat(this.room, viewerId),
     };
 
-    const refused = guestIntentRejection(
-      room,
-      this.sendRateLimit,
-      intent.kind,
-      viewerId,
-      clock.now(),
-    );
+    const refused =
+      guestIntentRejection(room, this.sendRateLimit, intent, viewerId, clock.now()) ??
+      (await this.checkNextRoom(intent, viewerId));
 
     if (refused !== null) {
       this.reject(ws, intent.intentId, refused);
@@ -190,6 +190,36 @@ export class RoomObject extends DurableObject<Env> {
     }
 
     await this.arm();
+  }
+
+  // Play again from the host must name a Royalty Room of theirs. Guests have
+  // no create call, so the next Room's object founds it for the host if
+  // nobody has connected to it yet (`foundAsNext`).
+  private async checkNextRoom(intent: ActorIntent, viewerId: string): Promise<string | null> {
+    if (this.room === null) {
+      return null;
+    }
+
+    return nextRoomRefusal(
+      this.room,
+      intent,
+      viewerId,
+      (founding) => this.env.ROOM.getByName(founding.slug).foundAsNext(founding),
+      (error) => logEvent("next_room_failed", { slug: this.slug(), error }, "error"),
+    );
+  }
+
+  // RPC from a closed Room whose host plays again: founds this Room for them
+  // unless it already exists, and says what it is.
+  async foundAsNext(founding: Founding): Promise<NextRoomFacts | null> {
+    const kind = roomKindOf(founding.kind);
+
+    if (this.room === null && kind !== null) {
+      this.room = foundRoom(this.store, this.ctx.id.toString(), { ...founding, kind });
+      logEvent("room_founded", { slug: founding.slug, kind, visibility: founding.visibility });
+    }
+
+    return nextRoomFacts(this.room);
   }
 
   override async webSocketClose(ws: WebSocket, code: number): Promise<void> {
@@ -295,7 +325,7 @@ export class RoomObject extends DurableObject<Env> {
       });
     }
 
-    const closing = closesNow(room.closed, step.events);
+    const { closed, finished, closeSockets } = afterStep(room, step.events);
 
     const heard = debounced(
       step.events,
@@ -305,12 +335,7 @@ export class RoomObject extends DurableObject<Env> {
       clock.now(),
     );
 
-    this.room = {
-      ...room,
-      state: step.state,
-      nextPosition: step.nextPosition,
-      closed: room.closed || closing,
-    };
+    this.room = { ...room, state: step.state, nextPosition: step.nextPosition, closed, finished };
     this.broadcast(heard);
     this.sendSeatNames(
       this.ctx.getWebSockets(),
@@ -319,9 +344,9 @@ export class RoomObject extends DurableObject<Env> {
     this.rescheduleDriver();
     this.syncListing(null);
 
-    // Everyone has had the closing broadcast and their last view: their
-    // sockets go (clients stop reconnecting on `room.closed`).
-    if (closing) {
+    // The host has opened the next Room and everyone has had `room.next` and
+    // their last view: their sockets go (clients stop reconnecting on it).
+    if (closeSockets) {
       for (const socket of this.ctx.getWebSockets()) {
         socket.close(1000, "room_closed");
       }

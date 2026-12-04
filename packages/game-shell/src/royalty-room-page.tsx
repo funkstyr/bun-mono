@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+
 import { ChatPanel } from "@projects/room-client/chat-panel";
 import {
   chatRejectionCopy,
@@ -10,10 +12,11 @@ import { RoyaltyRoom } from "@projects/royalty/royalty-room";
 import { useRoyaltySocket } from "@projects/royalty/use-royalty-socket";
 import type { UseRoyaltySocket } from "@projects/royalty/use-royalty-socket";
 
-import type { ChatSenders, RoomBackend, SocketOptionsFor } from "./room-backend";
+import type { RoomBackend, SocketOptionsFor } from "./room-backend";
 import type { RoomSearch } from "./room-search";
 import { RoomsUnavailable } from "./rooms-unavailable";
 import { useDocumentTitle } from "./use-document-title";
+import { useNextRoom } from "./use-next-room";
 
 type RoyaltyRoomPageProps = {
   slug: string;
@@ -37,32 +40,47 @@ export function RoyaltyRoomPage({
   const socketOptionsFor = backend.socketOptionsFor("royalty", search.visibility);
 
   // Keyed so moving to another Room starts its socket, Table and chat fresh.
-  return (
-    <LiveRoom
-      key={slug}
-      slug={slug}
-      socketOptionsFor={socketOptionsFor}
-      chatSenders={backend.chat}
-    />
-  );
+  return <LiveRoom key={slug} slug={slug} socketOptionsFor={socketOptionsFor} backend={backend} />;
 }
 
 type LiveRoomProps = {
   slug: string;
   socketOptionsFor: SocketOptionsFor;
-  chatSenders: ChatSenders | undefined;
+  backend: RoomBackend;
 };
 
 // The Table, and on a backend with chat, the Room's chat beside it: one
-// socket carries both.
-function LiveRoom({ slug, socketOptionsFor, chatSenders }: LiveRoomProps): React.ReactElement {
+// socket carries both. Once the host closes it, they can play again in a
+// new Room and everyone can follow.
+function LiveRoom({ slug, socketOptionsFor, backend }: LiveRoomProps): React.ReactElement {
+  const chatSenders = backend.chat;
+
   const chat = useRoomChat();
 
-  const { connection, table, send, claim, release, start, play, pass, ask, giveBack, closeRoom } =
-    useRoyaltySocket(slug, socketOptionsFor, {
-      onEvent: chat.onEvent,
-      rejectionCopy: chatRejectionCopy,
-    });
+  const next = useNextRoom(backend);
+
+  const { onEvent: chatOnEvent } = chat;
+
+  const { onEvent: nextOnEvent, playAgain: openNextRoom } = next;
+
+  const onEvent = useCallback(
+    (event: Parameters<typeof chatOnEvent>[0]) => {
+      chatOnEvent(event);
+      nextOnEvent(event);
+    },
+    [chatOnEvent, nextOnEvent],
+  );
+
+  const room = useRoyaltySocket(slug, socketOptionsFor, {
+    onEvent,
+    rejectionCopy: chatRejectionCopy,
+  });
+
+  const { connection, table, send, claim, release, start, play, pass, ask, giveBack } = room;
+
+  const { closeRoom, playAgain: sendPlayAgain } = room;
+
+  const playAgain = useCallback(() => openNextRoom(sendPlayAgain), [openNextRoom, sendPlayAgain]);
 
   const chatActions = useChatActions(send);
 
@@ -78,6 +96,9 @@ function LiveRoom({ slug, socketOptionsFor, chatSenders }: LiveRoomProps): React
       onAsk={ask}
       onReturn={giveBack}
       onCloseRoom={closeRoom}
+      onPlayAgain={playAgain}
+      playAgainPending={next.isPending}
+      onJoinNextRoom={next.joinNextRoom}
     >
       {chatSenders === "members" ? (
         <RoomChatPanel chat={chat} actions={chatActions} connected={connection === "open"} />
