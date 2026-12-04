@@ -77,6 +77,15 @@ describe("royalty payloads", () => {
     });
   });
 
+  it("game_started may say it was dealt after a tribute", () => {
+    expect(gameStartedPayload({ gameNumber: 2, opener: 1, afterTribute: true })).not.toBeInstanceOf(
+      type.errors,
+    );
+    expect(gameStartedPayload({ gameNumber: 2, opener: 1, afterTribute: false })).toBeInstanceOf(
+      type.errors,
+    );
+  });
+
   it("game_ended carries a Title for every seat", () => {
     const titles = { 0: "king", 1: "queen", 2: "third", 3: "joker" };
 

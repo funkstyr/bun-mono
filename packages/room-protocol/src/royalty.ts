@@ -90,10 +90,13 @@ export type BotTickPayload = typeof botTickPayload.infer;
 
 // `seed` is server-only: it deals every hand, so the actor strips it before
 // the event leaves the server. The durable copy keeps it for rehydration.
+// `afterTribute` marks a Game dealt with its tribute's cards exchanged, so a
+// replay whose tribute was pruned from the log can't deal it unexchanged.
 export const gameStartedPayload = type({
   gameNumber: "number.integer >= 1",
   opener: seat,
   "seed?": "number.integer",
+  "afterTribute?": "true",
 });
 
 export type GameStartedPayload = typeof gameStartedPayload.infer;

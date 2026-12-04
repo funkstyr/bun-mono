@@ -218,6 +218,7 @@ function settle(
       gameNumber: next.gameNumber,
       opener: next.game.turn,
       seed: tribute.bundle.freshSeed,
+      afterTribute: true,
     },
   });
 

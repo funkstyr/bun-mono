@@ -264,14 +264,15 @@ function replay(state: RoyaltyState, event: KnownEvent): RoyaltyState {
     }
 
     case "royalty.game_started": {
-      const { gameNumber, opener, seed } = event.payload;
+      const { gameNumber, opener, seed, afterTribute } = event.payload;
 
       // The Game a tribute led into: deal it with the cards as exchanged.
       if (state.tribute !== null && state.game !== null) {
         return { ...finishTribute(state, state.game, state.tribute), started: true, gameNumber };
       }
 
-      return seed === undefined
+      // Its tribute was pruned from the log: dealing it plain would be wrong.
+      return seed === undefined || afterTribute === true
         ? state
         : { ...state, started: true, gameNumber, game: dealGame(seed, opener) };
     }

@@ -382,4 +382,19 @@ describe("royaltyReducer — rehydrating a tribute", () => {
     expect(rebuilt.game).toEqual(table.state.game);
     expect(rebuilt.tribute).toBeNull();
   });
+
+  it("ignores a Game start whose tribute was pruned from the log, rather than deal it unexchanged", () => {
+    const table = inTribute();
+
+    table.stepUntil((t) => t.state.tribute === null);
+
+    const tail = table
+      .durableEvents()
+      .filter((event) => !event.kind.startsWith("royalty.tribute_"));
+
+    const rebuilt = royaltyReducer.rehydrate(new RoyaltyTable().state, tail);
+
+    expect(table.events.at(-1)?.payload).toMatchObject({ afterTribute: true });
+    expect(rebuilt.gameNumber).toBe(1);
+  });
 });
