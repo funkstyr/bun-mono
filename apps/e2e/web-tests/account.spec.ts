@@ -64,6 +64,6 @@ test("changes the display name and password, and revokes another session", async
   const laterPage = await laterDevice.newPage();
 
   await signIn(laterPage, user.username, newPassword);
-  await expect(laterPage.getByText(`Welcome ${renamed.name}`)).toBeVisible();
+  await expect(laterPage.getByText(`Welcome back, ${renamed.name}`)).toBeVisible();
   await laterDevice.close();
 });

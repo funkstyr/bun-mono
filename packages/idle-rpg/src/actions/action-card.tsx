@@ -80,28 +80,30 @@ export function ActionCard({
             <dd>Level {action.levelRequirement}</dd>
           </dl>
 
-          <Button
-            type="button"
-            size="sm"
-            variant={locked ? "outline" : "default"}
-            disabled={running || refusal !== null}
-            focusableWhenDisabled
-            aria-label={`Start ${action.name}`}
-            aria-describedby={refusal === null ? undefined : reasonId}
-            onClick={handleStart}
-            className="min-w-16 disabled:opacity-70 aria-disabled:opacity-70"
-          >
+          <div className="flex shrink-0 items-center gap-2">
             {locked ? (
-              <>
-                <LockIcon className="size-3.5" />
+              <span
+                aria-hidden="true"
+                className="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold"
+              >
+                <LockIcon className="size-3" />
                 Lv {refusal.level}
-              </>
-            ) : running ? (
-              "Running"
-            ) : (
-              "Start"
-            )}
-          </Button>
+              </span>
+            ) : null}
+
+            <Button
+              type="button"
+              size="sm"
+              variant={locked ? "outline" : "default"}
+              disabled={running || refusal !== null}
+              focusableWhenDisabled
+              aria-label={`Start ${action.name}`}
+              aria-describedby={refusal === null ? undefined : reasonId}
+              onClick={handleStart}
+            >
+              Start
+            </Button>
+          </div>
         </div>
 
         {refusal === null ? null : (

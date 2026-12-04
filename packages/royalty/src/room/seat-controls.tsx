@@ -4,6 +4,8 @@ import { Button } from "@projects/core-ui/button";
 import { ROYALTY_QUEUE_CAP } from "@projects/room-protocol/limits";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
+import { SEAT_NAME } from "../seat/seat-utils";
+
 type SeatControlsProps = {
   table: StateSnapshotPayload;
   onClaim: () => void;
@@ -65,10 +67,12 @@ function standingOf(table: StateSnapshotPayload): Standing {
 }
 
 function statusLine(table: StateSnapshotPayload, standing: Standing): string {
-  if (standing === "seated") {
+  if (standing === "seated" && table.mySeat !== null) {
+    const seat = SEAT_NAME[table.mySeat];
+
     return table.phase === "waiting"
-      ? `You're in Seat ${table.mySeat}. Deal when everyone's sitting.`
-      : `You're playing Seat ${table.mySeat}.`;
+      ? `You're in the ${seat} Seat. Deal when everyone's sitting.`
+      : `You're playing the ${seat} Seat.`;
   }
 
   if (standing === "queued") {

@@ -17,7 +17,7 @@ test("two guests sit, bots fill the rest, and the Game is played to the end", as
   for (const page of [alice, bob]) {
     await page.goto(`royalty/m/${slug}`);
     await page.getByRole("button", { name: "Take a seat" }).click();
-    await expect(page.getByText(/^You're in Seat \d\./)).toBeVisible();
+    await expect(page.getByText(/^You're in the (North|East|South|West) Seat\./)).toBeVisible();
   }
 
   await alice.getByRole("button", { name: "Deal the first Game" }).click();
@@ -48,7 +48,7 @@ test("a fifth guest at a full table joins the queue and sees their place", async
   for (const page of seated) {
     await page.goto(`royalty/m/${slug}`);
     await page.getByRole("button", { name: "Take a seat" }).click();
-    await expect(page.getByText(/^You're in Seat \d\./)).toBeVisible();
+    await expect(page.getByText(/^You're in the (North|East|South|West) Seat\./)).toBeVisible();
   }
 
   await fifth.goto(`royalty/m/${slug}`);
@@ -88,7 +88,7 @@ test("a public table shows its seat fill in Open games, and Hide full tables hid
   for (const page of seated.slice(1)) {
     await page.goto(`royalty/m/${slug}`);
     await page.getByRole("button", { name: "Take a seat" }).click();
-    await expect(page.getByText(/^You're in Seat \d\./)).toBeVisible();
+    await expect(page.getByText(/^You're in the (North|East|South|West) Seat\./)).toBeVisible();
   }
 
   await expect(row.getByText("4 of 4 Seats taken")).toBeVisible({ timeout: 15_000 });

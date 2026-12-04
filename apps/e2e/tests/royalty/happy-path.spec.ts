@@ -14,12 +14,6 @@ test("deals a hand, plays a turn, sees a bot act", async ({ page }) => {
   const handCards = page.getByRole("listbox", { name: /^Your hand/ }).getByRole("option");
   await expect(handCards).toHaveCount(13);
 
-  // Human seat is randomised per session — read it off the seat header so
-  // the played-card assertion isn't hardcoded.
-  const humanHeader = page.getByText(/^You \(Seat \d+\)/);
-  const humanSeat = (await humanHeader.textContent())?.match(/Seat (\d+)/)?.[1];
-  expect(humanSeat).toBeTruthy();
-
   // If a bot holds 3♣ it leads, and several bots may pass before the human is
   // up. Use a generous auto-wait rather than the engine's pacing constants,
   // which live in the engine package and may change.
@@ -34,7 +28,7 @@ test("deals a hand, plays a turn, sees a bot act", async ({ page }) => {
   if ((await enabled.count()) > 0) {
     await enabled.first().click();
     await page.getByRole("button", { name: "Play cards", exact: true }).click();
-    await expect(page.getByText(`Top — Seat ${humanSeat}`)).toBeVisible();
+    await expect(page.getByText("Top — You")).toBeVisible();
   } else {
     await page.getByRole("button", { name: "Pass", exact: true }).click();
   }
