@@ -74,11 +74,21 @@ describe("persistAndPruneEvent — each kind's log is capped on its own", () => 
     expect(await positionsOf("tictactoe.")).toEqual(range(1, EVENT_LOG_CAP + 1));
   });
 
-  it("never prunes room.closed", async () => {
-    await append("royalty", "room.closed", 1);
-    await append("royalty", "room.member_left", EVENT_LOG_CAP + 1);
+  // The Room stays closed on replay, and out of a Member's open Rooms, only
+  // while its log holds `room.closed`.
+  it("never prunes room.closed, however many events of any kind follow it", async () => {
+    const past = EVENT_LOG_CAP + 100;
 
-    expect(await positionsOf("room.closed")).toEqual([0]);
-    expect(await positionsOf("room.member_left")).toEqual(range(2, EVENT_LOG_CAP + 2));
+    await append("royalty", "royalty.passed", 3);
+    await append("royalty", "room.closed", 1);
+    await append("royalty", "chat.message_sent", past);
+    await append("royalty", "royalty.passed", past);
+    await append("royalty", "room.member_left", past);
+
+    expect(await positionsOf("room.closed")).toEqual([3]);
+    expect(await positionsOf("chat.")).toHaveLength(EVENT_LOG_CAP);
+    expect(
+      (await positionsOf("royalty.")).length + (await positionsOf("room.member_left")).length,
+    ).toBe(EVENT_LOG_CAP);
   });
 });
