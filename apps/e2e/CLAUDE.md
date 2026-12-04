@@ -27,7 +27,8 @@ web-tests/
 ├── chat.spec.ts    # two signed-in users chat in a Room
 ├── a11y-themes.spec.ts # Signed-out and signed-in pages scanned in light and dark
 └── royalty-chat.spec.ts # two signed-in Players chat beside a Royalty Table (typing too)
-web-stack.ts        # webServer entries + env for the `web` project
+web-stack.ts        # webServer entries + env for the `web` project; tees web's dev log to tmp/web-dev.log
+web-dev-log.ts      # globalTeardown: fails the run on CommonJS evaluated as ESM in that log
 ```
 
 Specs find controls by role and name ("Create set", "Active Seconds", `radio` "Easy", the `listbox` "Your hand"): when a control is renamed for the ui-sdk agent bridge, update the spec in the same change.
@@ -49,6 +50,7 @@ A UI fix that only shows at phone width gets a `tests/phone` spec: `testInEachTh
 - `playwright.config.ts` starts the static app via `bun --cwd=../static run serve`; CI requires a built `static` bundle, and `web` needs the server's and web app's workspace packages built (`turbo` makes `static#build`, `server#build`, `web#build`, and the room-server/room-protocol builds the worker bundles, `test:e2e` dependencies).
 - baseURL is `http://localhost:4173/projects/` (`chromium`), `http://localhost:4174/projects/` (`rooms`) or `http://localhost:3101` (`web`) — relative paths in specs are resolved against it.
 - `web` deletes and re-migrates `apps/e2e/tmp/web-e2e.db` (gitignored) on every run via `@projects/db`'s `db:migrate`, with a fresh random `BETTER_AUTH_SECRET`. Every var in `@projects/env/server` is set in `web-stack.ts` (dotenv never overrides a set var), so a developer's `apps/server/.env` can't redirect it. Its servers are never reused: stop anything on 3100/3101 first.
+- The run fails in global teardown if `apps/web`'s dev server logged `module is not defined` (or `require`/`exports`/…): a CommonJS dependency inlined by `ssr.noExternal: true` (#196). The page still answers 200, so only the log shows it. Add the named package to `DEV_SSR_COMMON_JS` in `apps/web/vite.config.ts` (dev-only `ssr.external`; the build bundles it).
 - `web` specs make a new user per test (`newUser`) and use extra `browser.newContext()`s for second devices or second users.
 - After a full page load in `web`, go through `open(page, path)`: SSR paints controls before React hydrates them, and an early fill or click is lost.
 - Every project's servers start for any run (Playwright's `webServer` is global); `--project chromium` still boots the `rooms` and `web` servers.

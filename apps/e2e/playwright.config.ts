@@ -25,6 +25,8 @@ export default defineConfig({
       ]
     : "html",
   testIsolation: true,
+  // Fails the run on CommonJS evaluated as ESM in the web dev server's SSR.
+  globalTeardown: "./web-dev-log.ts",
   use: {
     baseURL: "http://localhost:4173/projects/",
     trace: "on-first-retry",

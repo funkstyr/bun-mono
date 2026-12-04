@@ -12,6 +12,11 @@ export const WEB_URL = "http://localhost:3101";
 
 const dbFile = fileURLToPath(new URL("tmp/web-e2e.db", import.meta.url));
 
+// The web dev server's output, copied here so global teardown can scan it
+// (`web-dev-log.ts`): SSR errors there don't fail a page, only the log. tee
+// writes to stderr, which Playwright prints (it drops a webServer's stdout).
+export const WEB_DEV_LOG = fileURLToPath(new URL("tmp/web-dev.log", import.meta.url));
+
 const serverEnv = {
   DATABASE_URL: `file:${dbFile}`,
   BETTER_AUTH_SECRET: randomBytes(32).toString("hex"),
@@ -39,7 +44,7 @@ export const webStack = [
     timeout: 60_000,
   },
   {
-    command: "bun --cwd=../web run dev --port 3101 --strictPort",
+    command: `mkdir -p "$(dirname "${WEB_DEV_LOG}")" && bun --cwd=../web run dev --port 3101 --strictPort 2>&1 | tee "${WEB_DEV_LOG}" >&2`,
     url: WEB_URL,
     env: webEnv,
     reuseExistingServer: false,
