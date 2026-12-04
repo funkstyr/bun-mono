@@ -189,6 +189,21 @@ describe("dispatchByKind — a Royalty Room that also takes chat", () => {
     );
   });
 
+  it("refuses to combine two budgets that share a reason", () => {
+    const budget = {
+      intentKinds: ["royalty.pass"],
+      count: 1,
+      windowMs: 1,
+      reason: "rate_limit_send_message",
+    } as const;
+
+    expect(() =>
+      dispatchByKind({ ...royaltyRoomKind, intentPolicy: { rateLimits: [budget] } }, [
+        chatRoomKind,
+      ]),
+    ).toThrow(/rate_limit_send_message/);
+  });
+
   it("refuses to combine two kinds that both debounce an event", () => {
     const typing = { debounced: { eventKind: "chat.typing", ms: 1 } };
 

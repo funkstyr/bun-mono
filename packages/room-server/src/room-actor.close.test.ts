@@ -126,3 +126,27 @@ describe("RoomActor — closing a Royalty Room", () => {
     expect(rejections(back)).toEqual(["room_closed"]);
   });
 });
+
+describe("RoomActor — an intent caught mid-flight by the close", () => {
+  it("refuses a chat message whose checks were still running when the host closed the Room", async () => {
+    const actor = makeActor();
+    const alice = makeConnection("c-alice", "alice");
+
+    const { promise: held, resolve } = Promise.withResolvers<{ userId: string }>();
+    const release = (): void => resolve({ userId: "bob" });
+
+    const bob = makeConnection("c-bob", "bob", () => held);
+
+    await actor.attach(alice);
+    await actor.attach(bob);
+
+    const late = actor.submit(bob, makeIntent("too late", "say"));
+
+    await actor.submit(alice, closeRoom);
+    release();
+    await late;
+
+    expect(rejections(bob)).toEqual(["room_closed"]);
+    expect(eventsOfKind(alice, "chat.message_sent")).toEqual([]);
+  });
+});

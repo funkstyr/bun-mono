@@ -41,6 +41,14 @@ function mergePolicies(modules: ReadonlyArray<RoomKindModule>): IntentPolicy | u
     throw new Error(`Two send budgets in one Room both limit ${twice}`);
   }
 
+  // A budget's reason is also its name (its counters are keyed by it).
+  const reasons = rateLimits.map((l) => l.reason);
+  const sameReason = reasons.find((reason, i) => reasons.indexOf(reason) !== i);
+
+  if (sameReason !== undefined) {
+    throw new Error(`Two send budgets in one Room share the reason ${sameReason}`);
+  }
+
   const debounced = policies.flatMap((p) => (p.debounced === undefined ? [] : [p.debounced]));
 
   if (debounced.length > 1) {

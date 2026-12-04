@@ -1,4 +1,6 @@
+import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { ActorIntent, RateLimit, SeatFill } from "@projects/room-protocol/room-kind";
+import { closesRoom } from "@projects/room-server/room-step";
 import { rateLimitRejection } from "@projects/room-server/send-rate-limit";
 import type { SendRateLimitState } from "@projects/room-server/send-rate-limit";
 
@@ -59,11 +61,10 @@ export type ListingFacts = {
 };
 
 // A public Room is listed only while someone can still join it, so never
-// once closed. A table
-// with Seats (Royalty) stays listed while anyone is connected and its queue
-// has room: newcomers take a free bot Seat or queue. Any other Room is
-// listed only while waiting for a player: its creator is connected, no
-// other guest has arrived and the seat is free.
+// once closed. A table with Seats (Royalty) stays listed while anyone is
+// connected and its queue has room: newcomers take a free bot Seat or queue.
+// Any other Room is listed only while waiting for a player: its creator is
+// connected, no other guest has arrived and the seat is free.
 export function listingStatus(facts: ListingFacts): ListingStatus {
   const { visibility, creatorId, hasOpenSeat, connectedGuestIds, table, closed } = facts;
 
@@ -114,4 +115,10 @@ export function guestIntentRejection(
   }
 
   return rateLimitRejection(room.rateLimits, limits, intentKind, guestId, now);
+}
+
+// Whether a step's events close a Room that was open until now: the object
+// then closes every socket once they're broadcast.
+export function closesNow(wasClosed: boolean, events: ReadonlyArray<EventEnvelope>): boolean {
+  return !wasClosed && closesRoom(events);
 }

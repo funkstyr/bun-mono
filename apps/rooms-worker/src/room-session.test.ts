@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createSendRateLimitState } from "@projects/room-server/send-rate-limit";
 
 import {
+  closesNow,
   guestIntentRejection,
   guestPlayerId,
   isGuestSecret,
@@ -143,5 +144,18 @@ describe("guestIntentRejection", () => {
     expect(guestIntentRejection(room, limits, "royalty.pass", "g-1", 1)).toBe(
       "rate_limit_game_action",
     );
+  });
+});
+
+describe("closesNow", () => {
+  const event = { id: "e", ts: 0, position: 0, from: null, durable: true, payload: {} };
+
+  it("is true for the step that emits room.closed in an open Room", () => {
+    expect(closesNow(false, [{ ...event, kind: "room.closed" }])).toBe(true);
+  });
+
+  it("is false for any other step, and once the Room is already closed", () => {
+    expect(closesNow(false, [{ ...event, kind: "royalty.started" }])).toBe(false);
+    expect(closesNow(true, [{ ...event, kind: "room.closed" }])).toBe(false);
   });
 });

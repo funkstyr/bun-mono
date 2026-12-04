@@ -84,5 +84,7 @@ for (const theme of THEMES) {
       await expectNoHorizontalOverflow(page, "Royalty Room session summary");
       await expectNoSeriousA11yViolations(page, "Royalty Room session summary");
     }
+
+    await Promise.all([host.context().close(), guest.context().close()]);
   });
 }

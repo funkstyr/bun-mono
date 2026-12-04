@@ -4,12 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
 import type { ActorIntent, DriverContext } from "@projects/room-protocol/room-kind";
-import {
-  closesRoom,
-  rejectionEnvelope,
-  stepRoom,
-  viewEnvelope,
-} from "@projects/room-server/room-step";
+import { rejectionEnvelope, stepRoom, viewEnvelope } from "@projects/room-server/room-step";
 import type { EventClock, RoomStep } from "@projects/room-server/room-step";
 import { createSendRateLimitState } from "@projects/room-server/send-rate-limit";
 
@@ -22,6 +17,7 @@ import type { ListedRoom } from "./room-listing";
 import { foundRoom, loadRoom } from "./room-loader";
 import type { LoadedRoom } from "./room-loader";
 import {
+  closesNow,
   guestIntentRejection,
   guestPlayerId,
   isGuestSecret,
@@ -274,16 +270,21 @@ export class RoomObject extends DurableObject<Env> {
       this.store.appendEvent(event.position, JSON.stringify(event));
     }
 
-    const closed = room.closed || closesRoom(step.events);
+    const closing = closesNow(room.closed, step.events);
 
-    this.room = { ...room, state: step.state, nextPosition: step.nextPosition, closed };
+    this.room = {
+      ...room,
+      state: step.state,
+      nextPosition: step.nextPosition,
+      closed: room.closed || closing,
+    };
     this.broadcast(step.events);
     this.rescheduleDriver();
     this.syncListing(null);
 
     // Everyone has had the closing broadcast and their last view: their
     // sockets go (clients stop reconnecting on `room.closed`).
-    if (closed && !room.closed) {
+    if (closing) {
       for (const socket of this.ctx.getWebSockets()) {
         socket.close(1000, "room_closed");
       }

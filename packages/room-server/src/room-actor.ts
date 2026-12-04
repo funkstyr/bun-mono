@@ -513,6 +513,12 @@ export class RoomActor {
     intent: ActorIntent,
     fromUserId: string,
   ): Promise<RoomStep<unknown>> {
+    // Checked again under the lock: an intent whose checks were still running
+    // when the Room closed must not reach a reducer (chat has no closed rule).
+    if (this.closed) {
+      return { ok: false, reason: "room_closed" };
+    }
+
     const step = stepRoom(
       this.reducer,
       this.state,
