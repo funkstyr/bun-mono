@@ -112,9 +112,10 @@ jobs:
           VITEST_COVERAGE: "1"
         run: bun run test
 
-      # Reads the coverage the Test step wrote. Fails when a package drops below
-      # coverage-baseline.json, or a source file the PR changes is under the
-      # line floor in coverage-policy.json. The markdown report is written
+      # Reads the coverage the Test step wrote. Fails when a package falls under
+      # the floor in coverage-policy.json (or, if already under it, below its
+      # coverage-baseline.json entry), or a source file the PR changes is under
+      # the line floor. The markdown report is written
       # before the exit code, so it's uploaded (and posted) on failure too.
       - name: Coverage
         env:

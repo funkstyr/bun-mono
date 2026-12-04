@@ -4,13 +4,15 @@
  * with a `coverage` script (written by `turbo run coverage`), then checks two
  * things:
  *
- * - Ratchet: no package drops below its numbers in `coverage-baseline.json`.
+ * - Packages: every package metric stays at or above the floor
+ *   (`coverage-policy.json`'s `minLinePct`). A package already below it is
+ *   recorded in `coverage-baseline.json` and may not drop below those numbers.
  * - Floor: every source file changed since the merge base with
  *   `COVERAGE_BASE` (default `origin/main`) has the line coverage
  *   `coverage-policy.json` asks for, unless the policy exempts it.
  *
  *   bun run coverage          # run coverage, report, check both
- *   bun run coverage:update   # run coverage, rewrite the baseline
+ *   bun run coverage:update   # run coverage, rewrite the below-floor baseline
  *
  * Set `COVERAGE_REPORT=<path>` to also write the markdown report CI posts on
  * the PR. It's written before the exit code is decided, so a failing run
@@ -148,15 +150,21 @@ const current: CoverageByPackage = Object.fromEntries(results.map((r) => [r.name
 
 printTable(current);
 
+const policy = await readJson(POLICY_PATH, policySchema, { minLinePct: 0, exempt: [] });
+
 if (process.argv.includes("--update")) {
-  await Bun.write(BASELINE_PATH, `${JSON.stringify(toBaseline(current), null, 2)}\n`);
-  console.log(`\nWrote ${BASELINE_PATH}. Commit it with the change that moved coverage.`);
+  const below = toBaseline(current, policy.minLinePct);
+
+  await Bun.write(BASELINE_PATH, `${JSON.stringify(below, null, 2)}\n`);
+  console.log(
+    `\nWrote ${BASELINE_PATH} (packages below the ${policy.minLinePct}% floor only). ` +
+      "Commit it with the change that moved coverage.",
+  );
   process.exit(0);
 }
 
 const baseline = await readJson(BASELINE_PATH, baselineSchema, {});
-const policy = await readJson(POLICY_PATH, policySchema, { minLinePct: 0, exempt: [] });
-const ratchet = checkRatchet(baseline, current);
+const ratchet = checkRatchet(baseline, current, policy.minLinePct);
 
 const base = process.env["COVERAGE_BASE"] ?? DEFAULT_BASE;
 const workspaceDirs = workspaces.map((w) => w.dir);
@@ -178,16 +186,14 @@ if (reportPath !== undefined) {
   console.log(`\nWrote the markdown report to ${reportPath}.`);
 }
 
-for (const pkg of ratchet.untracked) {
-  console.log(`\n${pkg}: no baseline yet. Run \`bun run coverage:update\` to add it.`);
-}
-
 for (const pkg of ratchet.missing) {
   console.error(`\n${pkg}: in ${BASELINE_PATH} but wrote no coverage-summary.json.`);
 }
 
 for (const r of ratchet.regressions) {
-  console.error(`\n${r.pkg}: ${r.metric} ${r.current}% is below the baseline ${r.baseline}%.`);
+  const limit = r.rule === "floor" ? `the ${r.required}% floor` : `its baseline ${r.required}%`;
+
+  console.error(`\n${r.pkg}: ${r.metric} ${r.current}% is below ${limit}.`);
 }
 
 const belowFloor = files.filter((f) => f.status === "fail");
@@ -200,7 +206,8 @@ for (const f of belowFloor) {
 
 if (ratchet.regressions.length > 0 || ratchet.missing.length > 0) {
   console.error(
-    `\nCoverage ratchet failed. Add tests, or if the drop is intended, run \`bun run coverage:update\` and justify it in the PR.`,
+    `\nPackage coverage failed. Add tests. A package already below the floor may drop only ` +
+      `by intent (deleting code with its tests): run \`bun run coverage:update\` and justify it in the PR.`,
   );
 }
 
@@ -215,5 +222,5 @@ if (ratchet.regressions.length > 0 || ratchet.missing.length > 0 || belowFloor.l
 }
 
 console.log(
-  "\nCoverage: every package is at or above its baseline, and every changed file meets the floor.",
+  "\nCoverage: every package meets the floor (or its baseline, if below it), and every changed file meets the floor.",
 );
