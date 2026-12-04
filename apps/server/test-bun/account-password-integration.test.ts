@@ -7,15 +7,20 @@
 // Run with: bun --filter server test:bun
 
 import { createClient } from "@libsql/client";
-import { createORPCClient, ORPCError, safe } from "@orpc/client";
-import { RPCLink } from "@orpc/client/fetch";
-import type { RouterClient } from "@orpc/server";
+import { ORPCError, safe } from "@orpc/client";
 import { afterAll, beforeAll, describe, expect, it } from "bun:test";
 import { mkdirSync, rmSync } from "node:fs";
 import { resolve as resolvePath } from "node:path";
 
-import type { AppRouter } from "@projects/api/routers/index";
 import { applyMigrations } from "@projects/db/test-migrate";
+
+import {
+  hashHeavyTimeoutMs,
+  password,
+  signIn as signInAt,
+  signUp as signUpAt,
+} from "./account-device";
+import type { Device } from "./account-device";
 
 const TEST_PORT = 3989;
 const BASE_URL = `http://localhost:${TEST_PORT}`;
@@ -56,92 +61,12 @@ afterAll(async () => {
   await server?.stop(true);
 });
 
-// One device's cookies, kept up to date from every response like a browser.
-type Device = {
-  rpc: RouterClient<AppRouter>;
-  cookies: Map<string, string>;
-};
-
-function storeCookies(cookies: Map<string, string>, response: Response): void {
-  for (const header of response.headers.getSetCookie()) {
-    const [pair = ""] = header.split(";");
-    const separator = pair.indexOf("=");
-    const name = pair.slice(0, separator);
-    const value = pair.slice(separator + 1);
-
-    if (value === "" || /max-age=0/i.test(header)) {
-      cookies.delete(name);
-    } else {
-      cookies.set(name, value);
-    }
-  }
+function signUp(name: string): Promise<{ email: string; device: Device }> {
+  return signUpAt(BASE_URL, name);
 }
 
-function cookieHeader(cookies: Map<string, string>): string {
-  return [...cookies].map(([name, value]) => `${name}=${value}`).join("; ");
-}
-
-async function deviceFetch(cookies: Map<string, string>, request: Request): Promise<Response> {
-  const headers = new Headers(request.headers);
-  headers.set("Cookie", cookieHeader(cookies));
-
-  const response = await fetch(new Request(request, { headers }));
-  storeCookies(cookies, response);
-
-  return response;
-}
-
-async function authPost(
-  cookies: Map<string, string>,
-  path: string,
-  body: Record<string, string>,
-): Promise<void> {
-  const response = await deviceFetch(
-    cookies,
-    new Request(`${BASE_URL}/api/auth/${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    }),
-  );
-
-  if (!response.ok) {
-    throw new Error(`${path} failed: ${response.status} ${await response.text()}`);
-  }
-}
-
-function newDevice(): Device {
-  const cookies = new Map<string, string>();
-
-  const link = new RPCLink({
-    url: `${BASE_URL}/rpc`,
-    fetch: (request) => deviceFetch(cookies, request),
-  });
-
-  return { rpc: createORPCClient<RouterClient<AppRouter>>(link), cookies };
-}
-
-const password = "password123";
-
-// Each sign-up, sign-in and password change hashes a password (~1 s apiece on CI), so these tests
-// run past bun's 5 s default.
-const hashHeavyTimeoutMs = 20_000;
-
-async function signUp(name: string): Promise<{ email: string; device: Device }> {
-  const email = `${name}@test.local`;
-  const device = newDevice();
-
-  await authPost(device.cookies, "sign-up/email", { email, password, name });
-
-  return { email, device };
-}
-
-async function signIn(email: string, withPassword: string): Promise<Device> {
-  const device = newDevice();
-
-  await authPost(device.cookies, "sign-in/email", { email, password: withPassword });
-
-  return device;
+function signIn(email: string, withPassword: string): Promise<Device> {
+  return signInAt(BASE_URL, email, withPassword);
 }
 
 describe("account.changePassword", () => {

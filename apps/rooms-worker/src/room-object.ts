@@ -265,9 +265,18 @@ export class RoomObject extends DurableObject<Env> {
       return step;
     }
 
-    // Persist first: if the write throws, the in-memory state never moves.
-    for (const event of step.events.filter((e) => e.durable)) {
-      this.store.appendEvent(event.position, JSON.stringify(event));
+    // Persist first, in one transaction: if a write or the prune throws,
+    // nothing is stored and the in-memory state never moves.
+    const durable = step.events.filter((e) => e.durable);
+
+    if (durable.length > 0) {
+      this.ctx.storage.transactionSync(() => {
+        for (const event of durable) {
+          this.store.appendEvent(event.position, JSON.stringify(event));
+        }
+
+        this.store.pruneEvents(room.kindModule.kind);
+      });
     }
 
     const closing = closesNow(room.closed, step.events);

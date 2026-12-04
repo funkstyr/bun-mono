@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { roomEvent } from "@projects/db/schema/room";
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
@@ -8,10 +8,9 @@ import type { RoomRow } from "@projects/room-protocol/room-kind";
 
 import { loadMembers } from "./member-presence";
 import type { MemberInfo } from "./member-presence";
+import { prunedPositions } from "./room-step";
 import type { LoggedEvent } from "./room-step";
 import type { RoomServerDb } from "./types";
-
-const EVENT_LOG_CAP = 500;
 
 type RoomEventRow = typeof roomEvent.$inferSelect;
 
@@ -35,11 +34,13 @@ export async function rehydrateRoom(db: RoomServerDb, room: RoomRow): Promise<Re
   return { log, members };
 }
 
-// Append a durable event and prune the room's log to EVENT_LOG_CAP rows
-// in one transaction.
+// Append a durable event and prune the Room's log in one transaction: each
+// kind's events are capped on their own (`prunedPositions`), the host's
+// `room.*` ones with the Room's own kind `primary`.
 export async function persistAndPruneEvent(
   db: RoomServerDb,
   roomId: string,
+  primary: string,
   ev: EventEnvelope,
 ): Promise<void> {
   await db.transaction(async (tx) => {
@@ -53,25 +54,17 @@ export async function persistAndPruneEvent(
       ts: ev.ts,
     });
 
-    const countRow = await tx
-      .select({ count: sql<number>`count(*)`.mapWith(Number).as("count") })
+    const log = await tx
+      .select({ position: roomEvent.position, kind: roomEvent.kind })
       .from(roomEvent)
       .where(eq(roomEvent.roomId, roomId));
 
-    const count = countRow[0]?.count ?? 0;
+    const pruned = prunedPositions(log, primary);
 
-    if (count > EVENT_LOG_CAP) {
-      const toDelete = count - EVENT_LOG_CAP;
-      await tx.run(sql`
-        delete from room_event
-        where room_id = ${roomId}
-          and position in (
-            select position from room_event
-            where room_id = ${roomId}
-            order by position asc
-            limit ${toDelete}
-          )
-      `);
+    if (pruned.length > 0) {
+      await tx
+        .delete(roomEvent)
+        .where(and(eq(roomEvent.roomId, roomId), inArray(roomEvent.position, pruned)));
     }
   });
 }
