@@ -6,7 +6,9 @@
     "build": "vite build",
     "check-types": "tsc --noEmit",
     "dev": "vite dev",
-    "serve": "vite preview"
+    "serve": "vite preview",
+    "preview:deploy": "wrangler preview",
+    "preview:delete": "wrangler preview delete --skip-confirmation"
   },
   "dependencies": {
     "@projects/core-ui": "workspace:*",
@@ -34,6 +36,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "^6.3.0",
     "typescript": "catalog:",
-    "vite": "^8.4.0"
+    "vite": "^8.4.0",
+    "wrangler": "^4.170.0"
   }
 }

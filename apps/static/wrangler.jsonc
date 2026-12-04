@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Hosts Previews of this site only (`bun preview`, the PR Preview
+  // workflow): production stays on GitHub Pages (ADR-0006, ADR-0011). Deploy
+  // with `wrangler preview`, never `wrangler deploy`. Build with
+  // `VITE_BASE_PATH=/` first, since a Preview serves from the root.
+  "name": "projects-static",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+  // Previews take nothing from production: this Worker has no bindings or
+  // vars, so the block stays empty.
+  "previews": {},
+}

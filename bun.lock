@@ -122,6 +122,7 @@
         "@vitejs/plugin-react": "^6.3.0",
         "typescript": "catalog:",
         "vite": "^8.4.0",
+        "wrangler": "^4.170.0",
       },
     },
     "apps/web": {
