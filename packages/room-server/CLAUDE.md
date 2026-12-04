@@ -24,7 +24,7 @@ src/
 ├── send-rate-limit.ts         # Per-Member rolling send budget
 ├── ttl.ts                     # 24h disconnect TTL + sweeper
 ├── slug.ts                    # Opaque 10-char Room slugs + one-retry insert (used by `@projects/api` room.create)
-├── origin.ts                  # Pure: allowed-origin list parsing + exact-match WS handshake check (Bun server and rooms-worker)
+├── origin.ts                  # Pure: allowed-origin list parsing + WS handshake check, exact or one-label `*` (Bun server and rooms-worker)
 ├── types.ts                   # The Bun host's own shapes: RoomServerDb, Connection, AuthRevalidator (kind types are in room-protocol/room-kind)
 └── _test-utils.ts, _room-actor-test-utils.ts,
     _metrics-test-utils.ts     # Temp-DB, actor and in-memory meter harnesses for tests

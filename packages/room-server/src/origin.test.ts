@@ -38,3 +38,55 @@ describe("isAllowedOrigin", () => {
     expect(isAllowedOrigin(null, allowed)).toBe(false);
   });
 });
+
+describe("isAllowedOrigin with a wildcard entry", () => {
+  const allowed = ["https://funkstyr.me", "https://*-projects-static.acme.workers.dev"];
+
+  it("accepts an origin whose wildcard part is one DNS label", () => {
+    expect(isAllowedOrigin("https://pr-157-projects-static.acme.workers.dev", allowed)).toBe(true);
+  });
+
+  it("still accepts an exact entry listed beside a wildcard", () => {
+    expect(isAllowedOrigin("https://funkstyr.me", allowed)).toBe(true);
+  });
+
+  it("rejects an empty wildcard part", () => {
+    expect(isAllowedOrigin("https://-projects-static.acme.workers.dev", allowed)).toBe(false);
+  });
+
+  it("rejects a wildcard part spanning a dot (a deeper subdomain)", () => {
+    expect(isAllowedOrigin("https://evil.pr-1-projects-static.acme.workers.dev", allowed)).toBe(
+      false,
+    );
+  });
+
+  it("rejects another scheme", () => {
+    expect(isAllowedOrigin("http://pr-157-projects-static.acme.workers.dev", allowed)).toBe(false);
+  });
+
+  it("rejects an added port", () => {
+    expect(isAllowedOrigin("https://pr-157-projects-static.acme.workers.dev:8443", allowed)).toBe(
+      false,
+    );
+  });
+
+  it("rejects another Worker or subdomain", () => {
+    expect(isAllowedOrigin("https://pr-157-projects-rooms.acme.workers.dev", allowed)).toBe(false);
+    expect(isAllowedOrigin("https://pr-157-projects-static.evil.workers.dev", allowed)).toBe(false);
+  });
+
+  it("rejects characters that can't appear in a DNS label", () => {
+    expect(isAllowedOrigin("https://pr_157-projects-static.acme.workers.dev", allowed)).toBe(false);
+    expect(isAllowedOrigin("https://a@b-projects-static.acme.workers.dev", allowed)).toBe(false);
+  });
+
+  it("never matches an entry with more than one wildcard", () => {
+    expect(isAllowedOrigin("https://a-b.acme.workers.dev", ["https://*-*.acme.workers.dev"])).toBe(
+      false,
+    );
+  });
+
+  it("rejects a handshake with no Origin header", () => {
+    expect(isAllowedOrigin(null, allowed)).toBe(false);
+  });
+});
