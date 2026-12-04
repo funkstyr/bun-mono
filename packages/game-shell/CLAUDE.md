@@ -20,6 +20,7 @@ src/
 ├── idle-page.tsx             # IdlePage: idle RPG (client-only)
 ├── app-shell.tsx             # AppShell: theme, header over main, toaster, ui-sdk agent
 ├── nav-header.tsx            # NavHeader({ home, links, trailing }): skip link, primary nav (current page underlined), theme toggle
+├── nav-menu.tsx              # NavMenu: the sections as a menu below `sm` (unexported)
 ├── projects-grid.tsx         # ProjectsGrid: the home-page launcher, one card per game or tool
 ├── launcher/                 # project-card.tsx, project-art.tsx (ProjectsGrid's cards and SVG art)
 ├── rooms-unavailable.tsx     # "Online play isn't available here" (unexported)
@@ -50,4 +51,4 @@ src/
 - Pages navigate by the paths in `game-routes.ts`, which both apps mount. The package has no registered router, so `Link`/`navigate` targets aren't type-checked here: change a path in both apps and here together.
 - **Watch mode (`/royalty/watch`) is not here.** It's dev-only: each app's route lazy-imports `@projects/royalty/royalty-watch` under `import.meta.env.DEV`, so production bundles drop it and the sim.
 - Page tests render through `testing/render-in-router.tsx` and assert on `router.state.location`; Room sockets are played with `@projects/config/fake-websocket`, the Lobby with a stubbed `fetch`.
-- `react`, `react-dom`, `tailwindcss`, `@tanstack/react-query`, `@tanstack/react-router` are peerDependencies.
+- `react`, `react-dom`, `tailwindcss`, `lucide-react`, `@tanstack/react-query`, `@tanstack/react-router` are peerDependencies.

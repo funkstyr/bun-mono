@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 
 import { ThemeToggle } from "@projects/core-ui/theme-toggle";
 
+import { NavMenu } from "./nav-menu";
+
 const ACTIVE_PROPS = { "aria-current": "page" } as const;
 const EXACT_ACTIVE_OPTIONS = { exact: true } as const;
 const PREFIX_ACTIVE_OPTIONS = { exact: false } as const;
@@ -21,7 +23,7 @@ type NavHeaderProps = {
   trailing?: React.ReactNode;
 };
 
-// The app's top bar: skip link, primary nav, theme toggle.
+// The app's top bar: skip link, primary nav (a menu on narrow screens), theme toggle.
 export function NavHeader({ home, links, trailing }: NavHeaderProps): React.ReactElement {
   return (
     <header className="bg-background/85 supports-backdrop-filter:bg-background/70 sticky top-0 z-40 border-b backdrop-blur">
@@ -33,33 +35,39 @@ export function NavHeader({ home, links, trailing }: NavHeaderProps): React.Reac
       </a>
 
       <div className="flex flex-row items-center justify-between gap-2 px-2.5 py-2 sm:px-4">
-        <nav
-          aria-label="Primary"
-          className="flex min-w-0 [scrollbar-width:none] items-center gap-x-2.5 overflow-x-auto text-sm whitespace-nowrap sm:gap-x-4 sm:text-base md:text-lg"
-        >
-          <Link
-            to={home.to}
-            activeOptions={EXACT_ACTIVE_OPTIONS}
-            activeProps={ACTIVE_PROPS}
-            className="hover:text-primary aria-[current=page]:text-primary focus-visible:outline-ring rounded-sm font-semibold tracking-tight transition-colors focus-visible:outline-2"
+        <div className="flex min-w-0 items-center gap-1">
+          <div className="sm:hidden">
+            <NavMenu links={links} />
+          </div>
+
+          <nav
+            aria-label="Primary"
+            className="flex min-w-0 [scrollbar-width:none] items-center gap-x-2.5 overflow-x-auto text-sm whitespace-nowrap sm:gap-x-4 sm:text-base md:text-lg"
           >
-            {home.label}
-          </Link>
-
-          <span aria-hidden className="bg-border h-4 w-px shrink-0 sm:h-5" />
-
-          {links.map(({ to, label }) => (
             <Link
-              key={to}
-              to={to}
-              activeOptions={PREFIX_ACTIVE_OPTIONS}
+              to={home.to}
+              activeOptions={EXACT_ACTIVE_OPTIONS}
               activeProps={ACTIVE_PROPS}
-              className={SECTION_LINK_CLASS}
+              className="hover:text-primary aria-[current=page]:text-primary focus-visible:outline-ring rounded-sm font-semibold tracking-tight transition-colors focus-visible:outline-2"
             >
-              {label}
+              {home.label}
             </Link>
-          ))}
-        </nav>
+
+            <span aria-hidden className="bg-border hidden h-5 w-px shrink-0 sm:block" />
+
+            {links.map(({ to, label }) => (
+              <Link
+                key={to}
+                to={to}
+                activeOptions={PREFIX_ACTIVE_OPTIONS}
+                activeProps={ACTIVE_PROPS}
+                className={`hidden sm:inline ${SECTION_LINK_CLASS}`}
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <ThemeToggle />

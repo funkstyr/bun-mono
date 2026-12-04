@@ -102,12 +102,14 @@
   "peerDependencies": {
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "^1.170.46",
+    "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "tailwindcss": "catalog:"
   },
   "unexported": [
     "src/game-routes.ts",
+    "src/nav-menu.tsx",
     "src/rooms-unavailable.tsx"
   ]
 }
