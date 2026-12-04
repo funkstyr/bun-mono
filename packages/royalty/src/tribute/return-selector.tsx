@@ -6,6 +6,7 @@ import { Button } from "@projects/core-ui/button";
 import { cardKey } from "../card/card-labels";
 import { HandListbox } from "../card/hand-listbox";
 import type { Card, Seat } from "../engine";
+import { SEAT_NAME } from "../seat/seat-utils";
 
 type ReturnSelectorProps = {
   hand: ReadonlyArray<Card>;
@@ -46,7 +47,7 @@ export function ReturnSelector({
   return (
     <div className="border-border flex flex-col gap-2 rounded-md border p-3">
       <HandListbox
-        label={`Cards to return to Seat ${target}: pick ${returnsRemaining} card${plural}`}
+        label={`Cards to return to ${SEAT_NAME[target]}: pick ${returnsRemaining} card${plural}`}
         hand={hand}
         selectedKeys={selectedKeys}
         onSelectedKeysChange={setSelectedKeys}

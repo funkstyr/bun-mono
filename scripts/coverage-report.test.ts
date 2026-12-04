@@ -19,7 +19,7 @@ const input = (
 ): ReportInput => ({
   baseline,
   current,
-  ratchet: checkRatchet(baseline, current),
+  ratchet: checkRatchet(baseline, current, 60),
   files,
   minLinePct: 60,
   base: "origin/main",
@@ -33,30 +33,40 @@ describe("renderReport", () => {
     expect(renderReport(input({}, {})).startsWith("### ✅ Coverage passed\n")).toBe(true);
   });
 
-  test("shows each metric with its delta from the baseline and a pass mark", () => {
-    const markdown = renderReport(input({ a: cov(80, 70, 60, 50) }, { a: cov(81.5, 70, 60, 50) }));
+  test("shows a package above the floor with its numbers and a pass mark, no baseline needed", () => {
+    const markdown = renderReport(input({}, { a: cov(81.5, 70, 60, 95) }));
 
     expect(markdown).toContain("### ✅ Coverage passed");
-    expect(rowFor(markdown, "| a |")).toBe(
-      "| a | 81.50% (+1.50) | 70.00% (+0.00) | 60.00% (+0.00) | 50.00% (+0.00) | ✅ |",
-    );
+    expect(markdown).toContain("#### Packages (each metric ≥ 60%, or no lower than its baseline)");
+    expect(rowFor(markdown, "| a |")).toBe("| a | 81.50% | 70.00% | 60.00% | 95.00% | ✅ |");
   });
 
-  test("marks a package that dropped below its baseline as failed", () => {
-    const markdown = renderReport(input({ a: cov(80) }, { a: cov(80, 69.5, 80, 80) }));
+  test("fails a package that falls below the floor", () => {
+    const markdown = renderReport(input({}, { a: cov(80, 59.5, 80, 80) }));
 
     expect(markdown).toContain("### ❌ Coverage failed");
-    expect(rowFor(markdown, "| a |")).toBe(
-      "| a | 80.00% (+0.00) | 69.50% (-10.50) | 80.00% (+0.00) | 80.00% (+0.00) | ❌ |",
+    expect(rowFor(markdown, "| a |")).toBe("| a | 80.00% | 59.50% | 80.00% | 80.00% | ❌ |");
+  });
+
+  test("shows a package below the floor against its baseline, failing when it slips", () => {
+    const markdown = renderReport(
+      input(
+        { up: cov(30), down: cov(30) },
+        { up: cov(31.5, 30, 30, 30), down: cov(30, 29, 30, 30) },
+      ),
+    );
+
+    expect(rowFor(markdown, "| up |")).toBe(
+      "| up | 31.50% (+1.50) | 30.00% (+0.00) | 30.00% (+0.00) | 30.00% (+0.00) | ✅ |",
+    );
+    expect(rowFor(markdown, "| down |")).toBe(
+      "| down | 30.00% (+0.00) | 29.00% (-1.00) | 30.00% (+0.00) | 30.00% (+0.00) | ❌ |",
     );
   });
 
-  test("shows a package with no baseline as new and one with no summary as failed", () => {
-    const markdown = renderReport(input({ gone: cov(50) }, { fresh: cov(10) }));
+  test("fails a baselined package with no summary", () => {
+    const markdown = renderReport(input({ gone: cov(50) }, {}));
 
-    expect(rowFor(markdown, "| fresh |")).toBe(
-      "| fresh | 10.00% (new) | 10.00% (new) | 10.00% (new) | 10.00% (new) | ✅ |",
-    );
     expect(rowFor(markdown, "| gone |")).toBe(
       "| gone | no coverage | no coverage | no coverage | no coverage | ❌ |",
     );

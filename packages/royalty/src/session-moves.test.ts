@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { seedMathRandom } from "./_test-utils";
 import { nextBotStep } from "./bot-pacing";
 import { gameIsOver } from "./engine";
 import { endSession, restartSession } from "./session-moves";
@@ -8,6 +9,16 @@ import { newPlaySession, newWatchSession } from "./use-game-helpers";
 import type { HookState } from "./use-game-helpers";
 
 const MAX_STEPS = 2000;
+
+// Seeded deals: which Title each Seat ends on decides which of scoring's and
+// bot-pacing's paths run, so an unseeded deal changes coverage between runs.
+beforeEach(() => {
+  seedMathRandom(1);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function stateOf(session: HookState["session"]): HookState {
   return {
