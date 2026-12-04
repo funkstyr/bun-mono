@@ -21,4 +21,5 @@ Shared build/test/typecheck config. **No runtime code.** Every other workspace d
 - No `dist/` — this package ships sources directly (tsconfig is JSON, configs are `.js`/`.ts`).
 - The tsconfig presets write paths as `${configDir}/…` so they resolve against the extending workspace. A plain `./src` there would point at `packages/config/src`.
 - `tsc --build` doesn't notice a preset change that only flips an option; after editing a preset, delete the packages' `dist/` (or `tsc --build --force`) before trusting a green `check-types`.
+- Under GitHub Actions the vitest presets set `reporters` so each workspace's job summary is titled `Vitest: <package name>` (read from the cwd's `package.json`). Elsewhere they leave `reporters` out entirely: even `reporters: undefined` replaces Vitest's defaults and silences the run.
 - Don't add runtime helpers here. If you need shared runtime code, create a new package.

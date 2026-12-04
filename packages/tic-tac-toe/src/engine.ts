@@ -142,62 +142,59 @@ function pickMedium(board: Board, aiSide: Side): number {
   return pickEasy(board);
 }
 
-type MinimaxResult = { score: number; move: number };
+// Exact game value with `toMove` to play: 1 if X wins with best play, -1 if
+// O does, 0 for a draw. Tic-tac-toe has only a few thousand reachable
+// positions, so every value is cached for the session: after the first
+// search from a position Hard answers instantly (a full search per move
+// timed out tests on loaded CI runners).
+const valuesForX = new Map<string, number>();
 
-function minimax(
-  board: Board,
-  toMove: Side,
-  aiSide: Side,
-  alpha: number,
-  beta: number,
-): MinimaxResult {
+function valueForX(board: Board, toMove: Side): number {
   const s = status(board);
 
   if (s.kind === "won") {
-    return { score: s.winner === aiSide ? 1 : -1, move: -1 };
+    return s.winner === "X" ? 1 : -1;
   }
 
   if (s.kind === "draw") {
-    return { score: 0, move: -1 };
+    return 0;
   }
 
+  const key = `${board.map((cell) => cell ?? "-").join("")}${toMove}`;
+  const cached = valuesForX.get(key);
+
+  if (cached !== undefined) {
+    return cached;
+  }
+
+  const replies = legalMoves(board).map((move) =>
+    valueForX(applyMove(board, move, toMove), opposite(toMove)),
+  );
+
+  const value = toMove === "X" ? Math.max(...replies) : Math.min(...replies);
+
+  valuesForX.set(key, value);
+
+  return value;
+}
+
+// The first legal move with the best exact value for `aiSide`.
+function bestMove(board: Board, aiSide: Side): number {
+  const sign = aiSide === "X" ? 1 : -1;
   const moves = legalMoves(board);
-  const isMaxi = toMove === aiSide;
-  let bestScore = isMaxi ? -Infinity : Infinity;
-  let bestMove = expectDefined(moves[0], "minimax reached a playing board with no legal moves");
-  let a = alpha;
-  let b = beta;
+  let best = expectDefined(moves[0], "bestMove reached a board with no legal moves");
+  let bestScore = -Infinity;
 
   for (const move of moves) {
-    const next = applyMove(board, move, toMove);
-    const { score } = minimax(next, opposite(toMove), aiSide, a, b);
+    const score = sign * valueForX(applyMove(board, move, aiSide), opposite(aiSide));
 
-    if (isMaxi) {
-      if (score > bestScore) {
-        bestScore = score;
-        bestMove = move;
-      }
-
-      if (bestScore > a) {
-        a = bestScore;
-      }
-    } else {
-      if (score < bestScore) {
-        bestScore = score;
-        bestMove = move;
-      }
-
-      if (bestScore < b) {
-        b = bestScore;
-      }
-    }
-
-    if (a >= b) {
-      break;
+    if (score > bestScore) {
+      bestScore = score;
+      best = move;
     }
   }
 
-  return { score: bestScore, move: bestMove };
+  return best;
 }
 
 const HARD_SLIP_PROBABILITY = 0.2;
@@ -207,7 +204,7 @@ function pickHard(board: Board, aiSide: Side): number {
     return pickEasy(board);
   }
 
-  return minimax(board, aiSide, aiSide, -Infinity, Infinity).move;
+  return bestMove(board, aiSide);
 }
 
 export function nextAiMove(board: Board, aiSide: Side, difficulty: Difficulty): number {
