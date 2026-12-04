@@ -1,9 +1,9 @@
 {
   "@projects/api": {
-    "lines": 19.04,
-    "branches": 31.57,
-    "functions": 8.69,
-    "statements": 18.66
+    "lines": 29.6,
+    "branches": 38.15,
+    "functions": 19.23,
+    "statements": 29.03
   },
   "@projects/auth": {
     "lines": 60,

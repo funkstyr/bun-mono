@@ -4,6 +4,7 @@ import { type } from "arktype";
 import { auth } from "@projects/auth";
 
 import { protectedProcedure } from "../index";
+import { changePasswordKeepingSession } from "../lib/change-password";
 import { parseUserAgent } from "../lib/parse-user-agent";
 import { validateUsername } from "../lib/validate-username";
 
@@ -122,31 +123,14 @@ export const changePasswordInput = type({
 
 const changePassword = protectedProcedure
   .input(changePasswordInput)
-  .handler(async ({ context, input }) => {
-    try {
-      await auth.api.changePassword({
-        body: {
-          currentPassword: input.currentPassword,
-          newPassword: input.newPassword,
-          revokeOtherSessions: true,
-        },
-        headers: context.headers,
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-
-      if (message.toLowerCase().includes("invalid password")) {
-        throw new ORPCError("BAD_REQUEST", {
-          message: "Current password is incorrect",
-          data: { field: "currentPassword", reason: "invalid" },
-        });
-      }
-
-      throw error;
-    }
-
-    return { ok: true as const };
-  });
+  .handler(({ context, input }) =>
+    changePasswordKeepingSession(
+      (request) => auth.api.changePassword(request),
+      input,
+      context.headers,
+      context.resHeaders,
+    ),
+  );
 
 export const deleteAccountInput = type({ confirmation: "string >= 1" });
 

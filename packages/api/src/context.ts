@@ -13,6 +13,9 @@ export async function createContext({ context }: CreateContextOptions) {
   return {
     session,
     headers,
+    // Headers to add to this call's response. The server's oRPC handlers run
+    // `ResponseHeadersPlugin`, which merges them in (e.g. a new session cookie).
+    resHeaders: new Headers(),
   };
 }
 

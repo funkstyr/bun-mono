@@ -48,6 +48,12 @@ test("changes the display name and password, and revokes another session", async
   await expect(otherPage).toHaveURL(/\/login$/);
   await otherDevice.close();
 
+  // Changing the password signs every other device out, but not this one.
+  const laterDevice = await browser.newContext();
+  const laterPage = await laterDevice.newPage();
+
+  await signIn(laterPage, user.username, user.password);
+
   const newPassword = `${user.password}-changed`;
 
   const currentPassword = page.getByLabel("Current password", { exact: true });
@@ -59,11 +65,23 @@ test("changes the display name and password, and revokes another session", async
 
   // A refused change keeps what was typed; an accepted one resets the form.
   await expect(currentPassword).toHaveValue("");
+  await expect(
+    toasts.getByText("Password updated. Other devices have been signed out."),
+  ).toBeVisible();
 
-  const laterDevice = await browser.newContext();
-  const laterPage = await laterDevice.newPage();
-
-  await signIn(laterPage, user.username, newPassword);
-  await expect(laterPage.getByText(`Welcome back, ${renamed.name}`)).toBeVisible();
+  await laterPage.goto("/account");
+  await expect(laterPage).toHaveURL(/\/login$/);
   await laterDevice.close();
+
+  // Still signed in here: a fresh load reaches the protected page.
+  await open(page, "/account");
+  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+  await expect(page.getByText("Current", { exact: true })).toBeVisible();
+
+  await accountMenu(page, renamed).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(accountMenu(page, renamed)).toHaveCount(0);
+
+  await signIn(page, user.username, newPassword);
+  await expect(page.getByText(`Welcome back, ${renamed.name}`)).toBeVisible();
 });
