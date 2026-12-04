@@ -9,6 +9,10 @@ import { kindOf } from "@projects/room-server/room-step";
 // and typing); everyone else, Spectators and queued guests alike, reads
 // along. Guests have no accounts, so a Seat is what makes one a Player.
 
+// What a connection is sent of the chat so far when it attaches: the newest
+// messages, as many as a Room snapshot carries on the Bun server.
+export const CHAT_HISTORY = { kind: "chat.message_sent", limit: 100 } as const;
+
 // The rejection a guest without a Seat gets for a chat intent.
 export const SEAT_REQUIRED = "seat_required";
 

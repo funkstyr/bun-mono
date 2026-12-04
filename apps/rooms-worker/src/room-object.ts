@@ -16,7 +16,7 @@ import { createSendRateLimitState } from "@projects/room-server/send-rate-limit"
 
 import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
-import { debounced, receivesEvent, seatNamesToAnnounce } from "./guest-chat";
+import { CHAT_HISTORY, debounced, receivesEvent, seatNamesToAnnounce } from "./guest-chat";
 import { logEvent } from "./log";
 import { roomKindOf } from "./room-kinds";
 import { RoomListing } from "./room-listing";
@@ -107,8 +107,9 @@ export class RoomObject extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ viewerId } satisfies Attachment);
     logEvent("guest_attached", { slug: this.slug(), role: roleOf(viewerId) });
-    this.sendView(server, viewerId);
     this.sendSeatNames([server], seatHolders(this.room));
+    this.sendChatHistory(server);
+    this.sendView(server, viewerId);
 
     // A guest back within the grace keeps their Seat.
     if (viewerId !== null) {
@@ -424,6 +425,14 @@ export class RoomObject extends DurableObject<Env> {
       }
 
       this.sendView(socket, viewerId);
+    }
+  }
+
+  // The chat so far, for a socket that just attached (a late arrival, or a
+  // guest back after a reload): the Bun server's Room snapshot carries it.
+  private sendChatHistory(ws: WebSocket): void {
+    for (const body of this.store.recentEvents(CHAT_HISTORY.kind, CHAT_HISTORY.limit)) {
+      ws.send(body);
     }
   }
 

@@ -59,6 +59,32 @@ it("carries a seated guest's chat to every connection and their typing to the ot
   }
 });
 
+it("shows a late arrival, and a guest back after a reload, the chat so far", async () => {
+  const slug = "roychathist";
+  const north = await seatedGuest(slug);
+
+  north.send("chat.send_message", { text: "before you came" });
+  await north.latest("chat.message_sent", (p) => p?.["text"] === "before you came");
+
+  const late = await connectGuest(server, slug, { kind: "royalty", secret: null });
+
+  await expect(
+    late.latest("chat.message_sent", (p) => p?.["text"] === "before you came"),
+  ).resolves.toMatchObject({ kind: "chat.message_sent" });
+
+  await server.getWorker().evictDurableObject("ROOM", { name: slug, webSockets: "close" });
+
+  const back = await connectGuest(server, slug, { kind: "royalty", secret: north.secret });
+
+  await expect(
+    back.latest("chat.message_sent", (p) => p?.["text"] === "before you came"),
+  ).resolves.toMatchObject({ kind: "chat.message_sent" });
+
+  for (const guest of [late, back]) {
+    guest.close();
+  }
+});
+
 it("names each seated guest by their Seat, to newcomers and as they sit", async () => {
   const north = await seatedGuest("roynames");
   const watcher = await connectGuest(server, "roynames", { kind: "royalty", secret: null });
