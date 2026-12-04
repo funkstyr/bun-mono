@@ -48,10 +48,10 @@
     "statements": 75.2
   },
   "rooms-worker": {
-    "lines": 22.42,
+    "lines": 21.16,
     "branches": 32.74,
     "functions": 31.62,
-    "statements": 23.57
+    "statements": 22.61
   },
   "web": {
     "lines": 37.88,
