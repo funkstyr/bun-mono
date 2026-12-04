@@ -14,7 +14,7 @@ tests/
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock), woodcutting.spec.ts (chop oak; a smithed axe speeds it up)
 ├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
-├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark), royalty-chat.spec.ts (seated guests chat, a watching guest reads along); guests.ts helpers
+├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark), royalty-chat.spec.ts (seated guests chat, a watching guest reads along), royalty-play-again.spec.ts (host plays again, guests follow, a latecomer too; 375px light + dark); guests.ts helpers
 ├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route
 ├── tic-tac-toe/    # happy-path.spec.ts
 ├── workout-timer/  # happy-path.spec.ts
@@ -27,7 +27,8 @@ web-tests/
 ├── chat.spec.ts    # two signed-in users chat in a Room; messages name their senders and follow a rename
 ├── a11y-themes.spec.ts # Signed-out and signed-in pages scanned in light and dark
 ├── icons.spec.ts   # favicon and icons resolve from the site root on / and a deep route
-└── royalty-chat.spec.ts # two signed-in Players chat beside a Royalty Table (typing too)
+├── royalty-chat.spec.ts # two signed-in Players chat beside a Royalty Table (typing too)
+└── royalty-play-again.spec.ts # a signed-in host plays again; a Member (takes a Seat) and a Spectator follow
 web-stack.ts        # webServer entries + env for the `web` project; tees web's dev log to tmp/web-dev.log
 web-dev-log.ts      # globalTeardown: fails the run on CommonJS evaluated as ESM in that log
 ports.ts            # e2ePorts: this checkout's ports (main checkout, worktree hash, or E2E_PORT_BASE)

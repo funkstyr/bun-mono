@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 import { useCallback } from "react";
 
 import {
@@ -15,9 +15,15 @@ import type { SessionSummary } from "./storage";
 type SessionSummaryModalProps = {
   summary: SessionSummary;
   onClose: () => void;
+  // Shown beside Done (a Room's Play again or Join the next game).
+  children?: ReactNode;
 };
 
-export function SessionSummaryModal({ summary, onClose }: SessionSummaryModalProps): JSX.Element {
+export function SessionSummaryModal({
+  summary,
+  onClose,
+  children,
+}: SessionSummaryModalProps): JSX.Element {
   const onOpenChange = useCallback(
     (open: boolean) => {
       if (!open) {
@@ -62,7 +68,8 @@ export function SessionSummaryModal({ summary, onClose }: SessionSummaryModalPro
         </ul>
 
         <DialogFooter>
-          <DialogClose variant="default">Done</DialogClose>
+          {children}
+          <DialogClose variant={children === undefined ? "default" : "outline"}>Done</DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

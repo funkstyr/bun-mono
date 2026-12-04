@@ -127,13 +127,22 @@ export type ReplayedLog<TState> = {
   nextPosition: number;
   // Whether the log holds `room.closed`: the Room was closed for good.
   closed: boolean;
+  // Whether the log holds `room.next`: its host has sent everyone on.
+  finished: boolean;
 };
 
 // Whether these events close the Room (`room.closed`, e.g. a Royalty host
-// closing it). A host then refuses every later intent with `room_closed` and
-// closes its connections once the events are broadcast.
+// closing it). A host then refuses every later intent but Play again with
+// `room_closed`; connections stay so viewers can follow the host onward.
 export function closesRoom(events: ReadonlyArray<Pick<EventEnvelope, "kind">>): boolean {
   return events.some((event) => event.kind === "room.closed");
+}
+
+// Whether these events finish a closed Room (`room.next`: its host opened the
+// next one). Nothing more can happen in it, so a host closes its connections
+// once the events are broadcast; clients stop reconnecting on `room.next`.
+export function finishesRoom(events: ReadonlyArray<Pick<EventEnvelope, "kind">>): boolean {
+  return events.some((event) => event.kind === "room.next");
 }
 
 // Rebuilds a Room from its stored log, oldest first: the reducer's state
@@ -159,6 +168,7 @@ export function replayLog<TState>(
     durableEvents,
     nextPosition,
     closed: closesRoom(durableEvents),
+    finished: finishesRoom(durableEvents),
   };
 }
 
@@ -171,9 +181,10 @@ export type LogEntry = { position: number; kind: string };
 // Which of the Room's per-kind logs an event counts against, or null for one
 // that is never pruned. The host's `room.*` events count against the Room's
 // own kind (`primary`), so a Room of one kind is capped as it always was.
-// `room.closed` counts against none: dropping it would reopen a closed Room.
+// `room.closed` and `room.next` count against none: dropping one would reopen
+// a closed Room, or lose where its viewers went.
 function logOf(kind: string, primary: string): string | null {
-  if (kind === "room.closed") {
+  if (kind === "room.closed" || kind === "room.next") {
     return null;
   }
 

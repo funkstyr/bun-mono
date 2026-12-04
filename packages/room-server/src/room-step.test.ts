@@ -6,6 +6,7 @@ import type { ActorIntent, KindReducer, RoomRow } from "@projects/room-protocol/
 
 import {
   closesRoom,
+  finishesRoom,
   EVENT_LOG_CAP,
   prunedPositions,
   rejectionEnvelope,
@@ -198,6 +199,29 @@ describe("closesRoom", () => {
   });
 });
 
+describe("finishesRoom", () => {
+  const next: KnownEvent = { ...sent(5), kind: "room.next", payload: { slug: "Kq7mZp2rTx" } };
+  const closed: KnownEvent = { ...sent(4), kind: "room.closed", payload: {} };
+
+  it("is true once the host has pointed everyone at the next Room", () => {
+    expect(finishesRoom([next])).toBe(true);
+  });
+
+  it("is false for the close itself: viewers stay to follow the host", () => {
+    expect(finishesRoom([closed])).toBe(false);
+  });
+
+  it("marks a replayed log that holds room.next as finished", () => {
+    const log = [
+      { position: 0, event: closed },
+      { position: 1, event: next },
+    ];
+
+    expect(replayLog(counter, counter.initialState(room), log).finished).toBe(true);
+    expect(replayLog(counter, counter.initialState(room), log.slice(0, 1)).finished).toBe(false);
+  });
+});
+
 // `count` entries of `kind` from `start` on, one position each.
 function entries(kind: string, start: number, count: number): Array<LogEntry> {
   return Array.from({ length: count }, (_, i) => ({ position: start + i, kind }));
@@ -252,6 +276,17 @@ describe("prunedPositions", () => {
       ...entries("royalty.passed", 0, 2),
       { position: 2, kind: "room.closed" },
       ...entries("room.member_left", 3, 3),
+    ];
+
+    expect(prunedPositions(log, "royalty", 3)).toEqual([0, 1]);
+  });
+
+  it("never prunes room.next, so a reconnecting viewer still learns the next Room", () => {
+    const log = [
+      ...entries("royalty.passed", 0, 2),
+      { position: 2, kind: "room.closed" },
+      { position: 3, kind: "room.next" },
+      ...entries("room.member_left", 4, 3),
     ];
 
     expect(prunedPositions(log, "royalty", 3)).toEqual([0, 1]);

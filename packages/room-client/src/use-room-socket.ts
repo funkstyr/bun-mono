@@ -77,7 +77,9 @@ export function useRoomSocket<K extends EventKind = never>(
 
   const socketRef = useRef<PartySocket | null>(null);
 
-  const roomClosedRef = useRef(false);
+  // Set once the Room is finished: closed, and its host has moved everyone
+  // to the next Room.
+  const roomFinishedRef = useRef(false);
 
   const handleEvent = useEffectEvent((event: KnownEvent) => {
     options.onEvent?.(event);
@@ -87,11 +89,12 @@ export function useRoomSocket<K extends EventKind = never>(
       setView((v) => ({ ...(v.slug === slug ? v : freshView(slug)), snapshot: payload }));
     }
 
-    // The Room is over (its host closed it). Its last frames (each viewer's
-    // final view) are still coming, so the socket stays until the Room
-    // closes it, and then isn't reopened.
-    if (isKind(event, "room.closed")) {
-      roomClosedRef.current = true;
+    // The Room is finished: its host closed it and opened the next one. Its
+    // last frames (each viewer's final view) are still coming, so the socket
+    // stays until the Room closes it, and then isn't reopened. A Room that is
+    // only closed still reconnects: its host may yet play again.
+    if (isKind(event, "room.next")) {
+      roomFinishedRef.current = true;
     }
 
     if (isKind(event, "room.intent_rejected")) {
@@ -107,7 +110,7 @@ export function useRoomSocket<K extends EventKind = never>(
     const socket = new PartySocket(socketOptionsFor(slug));
 
     socketRef.current = socket;
-    roomClosedRef.current = false;
+    roomFinishedRef.current = false;
 
     const setConnection = (connection: RoomConnection): void =>
       setView((v) => ({ ...(v.slug === slug ? v : freshView(slug)), connection }));
@@ -117,7 +120,7 @@ export function useRoomSocket<K extends EventKind = never>(
     const onClose = (): void => {
       setConnection("closed");
 
-      if (roomClosedRef.current) {
+      if (roomFinishedRef.current) {
         socket.close();
       }
     };

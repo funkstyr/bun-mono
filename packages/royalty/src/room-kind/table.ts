@@ -57,6 +57,7 @@ export function royaltyTable(
     tribute: null,
     host: viewerUserId !== null && viewerUserId === state.host,
     closed: state.closed ? summaryFor(state.session, viewerUserId) : null,
+    nextRoom: state.nextRoom,
   };
 
   return game === null || state.tribute === null ? table : inTribute(table, game, state.tribute);

@@ -1,5 +1,7 @@
 import { type } from "arktype";
 
+import { roomSlug } from "./room-intents";
+
 // Wire shapes for the `royalty` Room kind. They mirror the pure engine's
 // types in `@projects/royalty/engine` (Card, Hand, Seat, Title) structurally,
 // so the server can hand engine values straight to these schemas.
@@ -76,6 +78,13 @@ export type TributeReturnPayload = typeof tributeReturnPayload.infer;
 export const closeRoomPayload = type({});
 
 export type CloseRoomPayload = typeof closeRoomPayload.infer;
+
+// After closing the Room, its host opens the next Royalty Room (`nextSlug`)
+// and points every viewer there. The host must have created that Room;
+// refused (`not_host`) from anyone else, and taken once.
+export const playAgainPayload = type({ nextSlug: roomSlug });
+
+export type PlayAgainPayload = typeof playAgainPayload.infer;
 
 // System-only: the host frees the Seat of a Player who has gone (e.g. their
 // last connection closed and didn't come back), so the Game never stalls.
@@ -264,6 +273,8 @@ export const stateSnapshotPayload = type({
   // Set once the host has closed the Room: the recipient's own Games in it
   // (zero for anyone who never finished one in a Seat).
   "closed?": type({ gamesPlayed: "number.integer >= 0", roleCounts }).or("null"),
+  // The slug of the Room the host opened after closing this one (Play again).
+  "nextRoom?": roomSlug.or("null"),
 });
 
 export type StateSnapshotPayload = typeof stateSnapshotPayload.infer;

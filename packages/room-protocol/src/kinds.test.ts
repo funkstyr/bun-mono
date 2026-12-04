@@ -5,6 +5,7 @@ import {
   decodeEvent,
   decodeIntent,
   durable,
+  nextRoomSlugOf,
   parseKnownEvent,
   systemOnlyIntent,
 } from "./kinds";
@@ -352,6 +353,7 @@ describe("durable registry", () => {
     ["room.member_online", false],
     ["room.member_offline", false],
     ["room.closed", true],
+    ["room.next", true],
     ["royalty.state_snapshot", false],
     ["royalty.game_started", true],
     ["royalty.hand_played", true],
@@ -385,6 +387,7 @@ describe("durable registry", () => {
         "room.member_online",
         "room.member_offline",
         "room.closed",
+        "room.next",
         "royalty.state_snapshot",
         "royalty.game_started",
         "royalty.hand_played",
@@ -416,6 +419,7 @@ describe("broadcastToSpectators registry", () => {
     ["room.member_online", true],
     ["room.member_offline", true],
     ["room.closed", true],
+    ["room.next", true],
     ["royalty.state_snapshot", true],
     ["royalty.game_started", true],
     ["royalty.hand_played", true],
@@ -460,6 +464,7 @@ describe("systemOnlyIntent registry", () => {
       "royalty.tribute_return": false,
       "royalty.vacate": true,
       "royalty.close_room": false,
+      "royalty.play_again": false,
       "tictactoe.move": false,
       "tictactoe.rematch": false,
     });
@@ -537,5 +542,54 @@ describe("parseKnownEvent", () => {
     const result = parseKnownEvent({ ...validMessageSentEvent(), payload: { text: "" } });
 
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("Play again", () => {
+  it("decodes royalty.play_again naming the next Room", () => {
+    const raw = JSON.stringify({
+      kind: "royalty.play_again",
+      payload: { nextSlug: "aB3dE5gH7k" },
+      intentId: "i-again",
+    });
+
+    expect(decodeIntent(raw)).toEqual({ ok: true, value: JSON.parse(raw) });
+  });
+
+  it("refuses a next Room that isn't a Room slug (a URL, a path)", () => {
+    for (const nextSlug of ["https://evil.example", "../admin", "ab", ""]) {
+      const raw = JSON.stringify({
+        kind: "royalty.play_again",
+        payload: { nextSlug },
+        intentId: "i",
+      });
+
+      expect(decodeIntent(raw).ok).toBe(false);
+    }
+  });
+
+  it("decodes room.next", () => {
+    const raw = JSON.stringify({
+      kind: "room.next",
+      payload: { slug: "aB3dE5gH7k" },
+      id: "e-next",
+      ts: 1,
+      position: 3,
+      from: "u_alice",
+      durable: true,
+    });
+
+    expect(decodeEvent(raw)).toEqual({ ok: true, value: JSON.parse(raw) });
+  });
+
+  it("reads the next Room's slug off Play again, and off nothing else", () => {
+    expect(
+      nextRoomSlugOf({
+        kind: "royalty.play_again",
+        payload: { nextSlug: "aB3dE5gH7k" },
+        intentId: "i",
+      }),
+    ).toBe("aB3dE5gH7k");
+    expect(nextRoomSlugOf({ kind: "royalty.close_room", payload: {}, intentId: "i" })).toBeNull();
   });
 });

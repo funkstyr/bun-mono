@@ -139,7 +139,8 @@ describe("useRoyaltySocket", () => {
   it.each([
     ["rate_limit_game_action", "Slow down a bit — that's 30 moves in 10s."],
     ["rate_limit_tribute", "Slow down a bit — that's 10 tribute picks in 10s."],
-    ["not_host", "Only the host can close this Room."],
+    ["not_host", "Only the host can do that."],
+    ["invalid_next_room", "That next Room isn't one of yours."],
     ["room_closed", "This Room is closed."],
   ])("shows %s as a toast", async (reason, copy) => {
     render(<Toaster />);
@@ -195,6 +196,7 @@ describe("useRoyaltySocket", () => {
       result.current.ask({ rank: "2", suit: "H" });
       result.current.giveBack([{ rank: 3, suit: "C" }]);
       result.current.closeRoom();
+      result.current.playAgain("Kq7mZp2rTx");
     });
 
     const decoded = latestSocket().sent.map((raw) => decodeIntent(raw));
@@ -208,6 +210,7 @@ describe("useRoyaltySocket", () => {
       "royalty.tribute_ask",
       "royalty.tribute_return",
       "royalty.close_room",
+      "royalty.play_again",
     ]);
   });
 

@@ -1,0 +1,105 @@
+{
+  "kind": "royalty.state_snapshot",
+  "payload": {
+    "phase": "waiting",
+    "gameNumber": 1,
+    "turn": null,
+    "top": {
+      "type": "single",
+      "cards": [
+        {
+          "rank": 3,
+          "suit": "C"
+        }
+      ]
+    },
+    "lastPlayer": 3,
+    "log": [
+      {
+        "tick": 0,
+        "seat": 3,
+        "action": "play",
+        "hand": {
+          "type": "single",
+          "cards": [
+            {
+              "rank": 3,
+              "suit": "C"
+            }
+          ]
+        }
+      },
+      {
+        "tick": 1,
+        "seat": 0,
+        "action": "pass"
+      }
+    ],
+    "titles": {
+      "0": "king",
+      "1": "queen",
+      "2": "third",
+      "3": "joker"
+    },
+    "mySeat": null,
+    "myHand": null,
+    "seats": [
+      {
+        "seat": 0,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "hard"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      },
+      {
+        "seat": 1,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "hard"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      },
+      {
+        "seat": 2,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "hard"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      },
+      {
+        "seat": 3,
+        "occupant": {
+          "kind": "bot",
+          "strategy": "hard"
+        },
+        "cardCount": 13,
+        "finished": false,
+        "passed": false
+      }
+    ],
+    "host": true,
+    "closed": {
+      "gamesPlayed": 3,
+      "roleCounts": {
+        "king": 1,
+        "queen": 1,
+        "third": 0,
+        "joker": 1
+      }
+    },
+    "nextRoom": "Kq7mZp2rTx"
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abc",
+  "ts": 1796300000000,
+  "position": 413,
+  "from": "u_alice",
+  "durable": false
+}

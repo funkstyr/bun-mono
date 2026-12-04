@@ -44,11 +44,14 @@ import {
   setMemberLastSeen,
 } from "./member-presence";
 import type { MemberInfo } from "./member-presence";
+import { closedRoomRejection, nextRoomRejection, nextRoomToCheck } from "./next-room";
+import { loadNextRoomFacts } from "./next-room-lookup";
 import { persistAndPruneEvent, rehydrateRoom } from "./room-actor-persistence";
 import { defaultRoomMeter, roomMetrics } from "./room-metrics";
 import type { IntentOutcome, RoomMetrics } from "./room-metrics";
 import {
   closesRoom,
+  finishesRoom,
   rejectionEnvelope,
   replayLog,
   serverEvent,
@@ -135,8 +138,11 @@ export class RoomActor {
   private nextPosition = 0;
   private rehydrated = false;
   // Set once `room.closed` is out (a Royalty host closed the Room): every
-  // later intent is refused.
+  // later intent but the host's Play again is refused.
   private closed = false;
+  // Set once `room.next` is out: the host has sent everyone on to the next
+  // Room, so Play again is refused without a lookup.
+  private finished = false;
   private readonly rehydrateLock = Semaphore.makeUnsafe(1);
 
   constructor(room: RoomRow, kindModule: RoomKindModule, deps: RoomActorDeps) {
@@ -472,8 +478,10 @@ export class RoomActor {
       return rejected("system_only_intent");
     }
 
-    if (this.closed) {
-      return rejected("room_closed");
+    const closedRefusal = closedRoomRejection(this.closed, intent);
+
+    if (closedRefusal !== null) {
+      return rejected(closedRefusal);
     }
 
     const stillAuthorised = await this.revalidateConnection(conn);
@@ -500,9 +508,30 @@ export class RoomActor {
       return rejected(limited);
     }
 
+    const nextRefusal = await this.checkNextRoom(intent, member.userId);
+
+    if (nextRefusal !== null) {
+      return rejected(nextRefusal);
+    }
+
     const result = await this.dispatch(intent, member.userId);
 
     return result.ok ? { outcome: "accepted" } : rejected(result.reason);
+  }
+
+  // Play again from the host must name a Royalty Room they created (it is
+  // already open: the client created it first), never anywhere else.
+  private async checkNextRoom(intent: ActorIntent, fromUserId: string): Promise<string | null> {
+    const standing = { host: this.room.createdBy, closed: this.closed, finished: this.finished };
+    const nextSlug = nextRoomToCheck(intent, fromUserId, standing);
+
+    if (nextSlug === null) {
+      return null;
+    }
+
+    const next = await loadNextRoomFacts(this.db, nextSlug);
+
+    return nextRoomRejection(this.room, fromUserId, nextSlug, next);
   }
 
   // One reducer step: handle, commit, persist and broadcast what it emitted,
@@ -523,8 +552,10 @@ export class RoomActor {
   ): Promise<RoomStep<unknown>> {
     // Checked again under the lock: an intent whose checks were still running
     // when the Room closed must not reach a reducer (chat has no closed rule).
-    if (this.closed) {
-      return { ok: false, reason: "room_closed" };
+    const closedRefusal = closedRoomRejection(this.closed, intent);
+
+    if (closedRefusal !== null) {
+      return { ok: false, reason: closedRefusal };
     }
 
     const step = stepRoom(
@@ -580,17 +611,20 @@ export class RoomActor {
     this.afterStateChange();
 
     if (closesRoom(step.events)) {
-      this.closeRoom();
+      this.closed = true;
+    }
+
+    if (finishesRoom(step.events)) {
+      this.finished = true;
+      this.closeConnections();
     }
 
     return step;
   }
 
-  // The Room is over: everyone has had the closing broadcast and their last
-  // view, so their sockets go (clients stop reconnecting on `room.closed`).
-  private closeRoom(): void {
-    this.closed = true;
-
+  // The host has opened the next Room: everyone has had `room.next` and their
+  // last view, so their sockets go (clients stop reconnecting on `room.next`).
+  private closeConnections(): void {
     for (const conn of this.connections.values()) {
       conn.close(1000, "room_closed");
     }
@@ -955,10 +989,12 @@ export class RoomActor {
 
   private async runRehydrate(): Promise<void> {
     const { log, members } = await rehydrateRoom(this.db, this.room);
-    const { state, durableEvents, nextPosition, closed } = replayLog(this.reducer, this.state, log);
+    const replayed = replayLog(this.reducer, this.state, log);
+    const { state, durableEvents, nextPosition } = replayed;
 
     this.state = state;
-    this.closed = closed;
+    this.closed = replayed.closed;
+    this.finished = replayed.finished;
     this.recentDurableEvents = durableEvents.slice(-SNAPSHOT_EVENT_COUNT);
     this.nextPosition = nextPosition;
 
