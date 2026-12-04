@@ -37,7 +37,15 @@ export const royaltyBotDriver: RoomDriver<RoyaltyState, RoyaltyIntent> = {
       return tributeTick(state, state.tribute, ctx);
     }
 
+    // The next Game is dealt only while a Player holds a Seat or is queued
+    // for one: a table of
+    // bots plays the Game it was started for, then waits for someone to sit,
+    // rather than playing on for watchers alone.
     if (gameIsOver(game)) {
+      if (!hasPlayer(state)) {
+        return null;
+      }
+
       return tick(BETWEEN_GAMES_MS, { action: "deal", seed: seedFrom(ctx) }, ctx);
     }
 
@@ -61,6 +69,11 @@ export const royaltyBotDriver: RoomDriver<RoyaltyState, RoyaltyIntent> = {
     return null;
   },
 };
+
+// Whether a Player holds a Seat, or waits in the queue for the next deal.
+function hasPlayer(state: RoyaltyState): boolean {
+  return state.queue.length > 0 || state.occupancy.some((slot) => slot.kind === "human");
+}
 
 // A bot asker's next ask or return, chosen and paced as solo's
 // `nextTributeStep` does; null while a Player's ask or return is awaited.

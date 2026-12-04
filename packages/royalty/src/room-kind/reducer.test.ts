@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ReducerContext } from "@projects/room-protocol/room-kind";
 import { gameEndedPayload } from "@projects/room-protocol/royalty";
 
-import { ALL_SEATS, dealGame } from "../engine";
+import { ALL_SEATS, dealGame, gameIsOver } from "../engine";
 import type { Card } from "../engine";
 import { makeIdCounter, makeRoom } from "./_room-test-utils";
 import { royaltyBotDriver } from "./bot-driver";
@@ -45,13 +45,18 @@ function lowestCard(state: RoyaltyState): Card {
 
 // Feeds the bot driver's chosen ticks back into the reducer until `stop`
 // says so, collecting every event — a whole Game with no timers involved.
+// Every Seat is a bot's, so the driver deals no next Game: the test deals it.
 function playOut(start: RoyaltyState, stop: (events: Array<RoyaltyEvent>) => boolean): Step {
   let state = start;
   const events: Array<RoyaltyEvent> = [];
   let n = 0;
 
   while (!stop(events)) {
-    const next = royaltyBotDriver.next(state, { random: () => 0.5, nextIntentId: () => `t-${n}` });
+    const between = state.game !== null && gameIsOver(state.game) && state.tribute === null;
+
+    const next = between
+      ? { intent: tick({ action: "deal", seed: SEED + n }, `t-${n}`) }
+      : royaltyBotDriver.next(state, { random: () => 0.5, nextIntentId: () => `t-${n}` });
 
     if (next === null) {
       throw new Error("driver stalled");

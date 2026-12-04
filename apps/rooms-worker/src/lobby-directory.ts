@@ -25,7 +25,7 @@ export const LISTING_TTL_MS = 10 * 60_000;
 
 // How often a listed Room confirms its Listing: well inside the TTL, so a
 // missed refresh or two doesn't drop a Room that is still waiting.
-export const LISTING_REFRESH_MS = 60_000;
+export const LISTING_REFRESH_MS = 4 * 60_000;
 
 function isLive(listing: Listing, now: number): boolean {
   return now - listing.confirmedAt < LISTING_TTL_MS;

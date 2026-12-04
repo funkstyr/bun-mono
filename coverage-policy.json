@@ -18,7 +18,7 @@
       "reason": "config: declarative setup with no logic to test"
     },
     {
-      "pattern": "apps/rooms-worker/src/{lobby-object,room-object,room-store,room-listing,room-loader,routes,worker}.ts",
+      "pattern": "apps/rooms-worker/src/{lobby-object,room-alarm,room-object,room-store,room-listing,room-loader,routes,worker}.ts",
       "reason": "Worker and Durable Object shell: tested in workerd (test/*.runtime.test.ts), which v8 coverage can't see"
     },
     {
