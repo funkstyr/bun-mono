@@ -1,4 +1,4 @@
-import { prunedPositions } from "@projects/room-server/room-step";
+import { EVENT_LOG_CAP, prunedPositions } from "@projects/room-server/room-step";
 
 import type { ListingState, Visibility } from "./room-session";
 import type { PendingVacate } from "./room-timers";
@@ -65,6 +65,13 @@ export class RoomStore {
   // own kind, which the host's `room.*` events count against. A body that
   // isn't JSON reads as no kind and is capped with the others like it.
   pruneEvents(primary: string): void {
+    // No kind can pass the cap until the whole log does: skip reading kinds.
+    const total = this.sql.exec<{ total: number }>("SELECT COUNT(*) AS total FROM event").one();
+
+    if (total.total <= EVENT_LOG_CAP) {
+      return;
+    }
+
     const log = this.sql
       .exec<{ position: number; kind: string | null }>(
         "SELECT position, CASE WHEN json_valid(body) THEN json_extract(body, '$.kind') END AS kind FROM event",

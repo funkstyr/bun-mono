@@ -197,7 +197,10 @@ export function prunedPositions(
     const owner = logOf(kind, primary);
 
     if (owner !== null) {
-      byLog.set(owner, [...(byLog.get(owner) ?? []), position]);
+      const positions = byLog.get(owner) ?? [];
+
+      positions.push(position);
+      byLog.set(owner, positions);
     }
   }
 

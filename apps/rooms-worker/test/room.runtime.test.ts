@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 
-import { connectGuest, listingOnceItIs, startWorker } from "./harness";
+import { EVENT_LOG_CAP } from "@projects/room-server/room-step";
 
-// The room-server's EVENT_LOG_CAP: each kind's events a Room keeps.
-const EVENT_LOG_CAP = 500;
+import { connectGuest, listingOnceItIs, startWorker } from "./harness";
 
 type StoredEvent = { position: number; kind: string };
 
