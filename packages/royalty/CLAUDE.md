@@ -33,7 +33,7 @@ src/
 ├── room-kind/                            # Server-side Room kind: reducer (intent dispatch, deal, replay, seed redaction), types,
 │                                         #   play-log, moves, seating, table (per-recipient snapshot), bot-driver, metrics (OTel),
 │                                         #   plus test harnesses (_table-harness, _room-test-utils, _metrics-test-utils)
-├── seat/                                 # human-seat, opponent-seat, seat-utils
+├── seat/                                 # human-seat, opponent-seat, seat-badge, seat-utils (SEAT_NAME: North/East/South/West)
 ├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history; tribute-moves (human ask/return, TributeView)
 ├── strategy/                             # easy, hard bot strategies; quick-plays (the human seat's one-tap plays)
 └── card/

@@ -65,17 +65,17 @@ test("an agent reads all four seats' card counts and whose turn it is", async ()
   await screen.findByText("Game 3");
 
   expect(meters()).toEqual([
-    { label: "Seat 0", value: 12 },
-    { label: "Seat 1, passed", value: 13 },
-    { label: "Seat 2, their turn", value: 13 },
-    { label: "Seat 3", value: 13 },
+    { label: "North", value: 12 },
+    { label: "East, passed", value: 13 },
+    { label: "South, their turn", value: 13 },
+    { label: "West", value: 13 },
   ]);
 });
 
 test("shows the hand to beat and the play log", async () => {
   render(<RoyaltyRoom table={table()} connection="open" {...noActions()} />);
 
-  expect(await screen.findByText("Top — Seat 0")).toBeTruthy();
+  expect(await screen.findByText("Top — North")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Play log/ }).textContent).toContain("(2)");
 });
 
@@ -91,10 +91,10 @@ test("names each seat's Title once a Game is decided", async () => {
   await screen.findByText("Game 3");
 
   expect(meters().map((m) => m.label)).toEqual([
-    "Seat 0, King",
-    "Seat 1, Queen, passed",
-    "Seat 2, 3rd",
-    "Seat 3, Joker",
+    "North, King",
+    "East, Queen, passed",
+    "South, 3rd",
+    "West, Joker",
   ]);
   expect(screen.getByText("Next Game starting…")).toBeTruthy();
 });
@@ -223,7 +223,7 @@ test("a seated Player sees their hand and plays a Hand that beats the top", asyn
 
   render(<RoyaltyRoom table={mine} connection="open" {...actions} />);
 
-  expect(screen.getByText("You")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Your seat" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Leave seat" })).toBeTruthy();
 
   await screen.findByRole("listbox", { name: /Your hand/ });
@@ -274,7 +274,7 @@ test("the Player who rotated in is told they took the Joker's Seat", () => {
     />,
   );
 
-  expect(screen.getByText(/You took Seat 1 from the last Game's Joker/)).toBeTruthy();
+  expect(screen.getByText(/You took the East Seat from the last Game's Joker/)).toBeTruthy();
 });
 
 test("the Joker who rotated out is told they're back in the queue", () => {
@@ -288,7 +288,7 @@ test("the Joker who rotated out is told they're back in the queue", () => {
     />,
   );
 
-  expect(screen.getByText(/You finished Joker and gave up Seat 1/)).toBeTruthy();
+  expect(screen.getByText(/You finished Joker and gave up the East Seat/)).toBeTruthy();
   expect(screen.getByText(/You're #3 in the queue/)).toBeTruthy();
 });
 
@@ -303,5 +303,5 @@ test("everyone else sees which Seat changed hands", () => {
     />,
   );
 
-  expect(screen.getByText(/Seat 1 rotated/)).toBeTruthy();
+  expect(screen.getByText(/The East Seat rotated/)).toBeTruthy();
 });

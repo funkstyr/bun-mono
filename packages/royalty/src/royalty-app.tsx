@@ -123,7 +123,11 @@ export function RoyaltyApp(): JSX.Element {
             />
           ) : (
             <>
-              <TopHand top={game.trick.top} lastPlayer={game.trick.lastPlayer} />
+              <TopHand
+                top={game.trick.top}
+                lastPlayer={game.trick.lastPlayer}
+                viewerSeat={humanSeat}
+              />
 
               <HumanSeat
                 seat={humanSeat}

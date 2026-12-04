@@ -3,7 +3,8 @@ import type { JSX } from "react";
 import { Meter } from "@projects/core-ui/meter";
 
 import type { Seat, Title } from "../engine";
-import { TITLE_LABEL } from "./seat-utils";
+import { SeatBadge } from "./seat-badge";
+import { SEAT_NAME, TITLE_LABEL } from "./seat-utils";
 
 const CARDS_PER_HAND = 13;
 
@@ -16,6 +17,8 @@ type OpponentSeatProps = {
   finished: boolean;
   passing: boolean;
   titles: Record<Seat, Title> | null;
+  // The viewer's own Seat (a Room shows every Seat in this row).
+  you?: boolean;
 };
 
 export function OpponentSeat({
@@ -25,12 +28,14 @@ export function OpponentSeat({
   finished,
   passing,
   titles,
+  you = false,
 }: OpponentSeatProps): JSX.Element {
   const title = titles?.[seat] ?? null;
+  const name = you ? "You" : SEAT_NAME[seat];
 
-  // The card count is a meter named with the seat's state: "Seat 1, Queen, their turn".
+  // The card count is a meter named with the seat's state: "East, Queen, their turn".
   const status = [
-    `Seat ${seat}`,
+    name,
     title ? TITLE_LABEL[title] : finished ? "finished" : null,
     active ? "their turn" : null,
     passing ? "passed" : null,
@@ -47,10 +52,11 @@ export function OpponentSeat({
       ].join(" ")}
     >
       <header className="flex w-full items-center justify-between">
-        <span className="text-xs font-medium">
-          Seat {seat}
-          {title ? <span className="text-muted-foreground ml-1">{TITLE_LABEL[title]}</span> : null}
-          {finished && !title ? <span className="text-muted-foreground ml-1">finished</span> : null}
+        <span className="flex items-center gap-1.5 text-xs font-medium">
+          <SeatBadge seat={seat} />
+          {name}
+          {title ? <span className="text-muted-foreground">{TITLE_LABEL[title]}</span> : null}
+          {finished && !title ? <span className="text-muted-foreground">finished</span> : null}
         </span>
 
         {active ? (

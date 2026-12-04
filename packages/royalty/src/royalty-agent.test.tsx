@@ -31,7 +31,7 @@ function hand() {
 test("an agent reads every seat from the table", async () => {
   render(<RoyaltyApp />);
 
-  await screen.findByText(/^You \(Seat \d\)/);
+  await screen.findByRole("region", { name: "Your seat" });
 
   const entries = visibleEntries();
 
@@ -40,9 +40,11 @@ test("an agent reads every seat from the table", async () => {
   const opponents = entries.filter((entry) => entry.component === "meter");
 
   expect(opponents).toHaveLength(3);
-  expect(opponents.every((entry) => entry.label?.startsWith("Seat ") && entry.value === 13)).toBe(
-    true,
-  );
+  expect(
+    opponents.every(
+      (entry) => /^(North|East|South|West)\b/.test(entry.label ?? "") && entry.value === 13,
+    ),
+  ).toBe(true);
 
   expect(hand().items).toHaveLength(13);
 });
@@ -89,7 +91,7 @@ test("an agent plays a legal single on its turn", { timeout: 20_000 }, async () 
 test("an agent opens the rules and reads them", async () => {
   render(<RoyaltyApp />);
 
-  await screen.findByText(/^You \(Seat \d\)/);
+  await screen.findByRole("region", { name: "Your seat" });
 
   const result = await agent.act({ steps: [{ ref: "Rules", action: "press" }] });
 

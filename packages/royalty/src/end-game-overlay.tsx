@@ -4,7 +4,8 @@ import { Confetti } from "@projects/core-ui/confetti";
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@projects/core-ui/dialog";
 
 import type { Seat, Title } from "./engine";
-import { SEATS, TITLE_LABEL } from "./seat/seat-utils";
+import { SeatBadge } from "./seat/seat-badge";
+import { seatName, SEATS, TITLE_LABEL } from "./seat/seat-utils";
 
 type EndGameOverlayProps = {
   titles: Record<Seat, Title>;
@@ -46,9 +47,9 @@ export function EndGameOverlay({ titles, humanSeat, onRestart }: EndGameOverlayP
 
               return (
                 <li key={seat} className="flex items-center justify-between">
-                  <span>
-                    Seat {seat}
-                    {isHuman ? <span className="text-muted-foreground"> (you)</span> : null}
+                  <span className="flex items-center gap-2">
+                    <SeatBadge seat={seat} />
+                    {seatName(seat, humanSeat)}
                   </span>
 
                   <span
