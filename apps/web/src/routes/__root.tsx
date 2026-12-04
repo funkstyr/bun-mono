@@ -36,6 +36,10 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
         rel: "stylesheet",
         href: appCss,
       },
+      // Root-relative, like apps/static's, so deep routes find them (#169).
+      { rel: "icon", type: "image/png", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/pwa-icon.svg" },
+      { rel: "mask-icon", href: "/pwa-icon.svg", color: "#0a0a0a" },
     ],
     scripts: [
       {

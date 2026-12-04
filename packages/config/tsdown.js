@@ -40,7 +40,14 @@ export function browserPreset(overrides = {}) {
       {
         ...base,
         platform: "browser",
-        entry: ["src/*.ts", "src/*.tsx", "!src/*.test.ts", "!src/*.test.tsx"],
+        entry: [
+          "src/*.ts",
+          "src/*.tsx",
+          "!src/*.test.ts",
+          "!src/*.test.tsx",
+          "!src/_*.ts",
+          "!src/_*.tsx",
+        ],
       },
       overrides,
     ),

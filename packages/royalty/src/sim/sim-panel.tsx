@@ -16,6 +16,7 @@ import {
 
 import { ALL_SEATS } from "../engine";
 import type { Seat } from "../engine";
+import { SEAT_NAME } from "../seat/seat-utils";
 import { STRATEGY_NAMES } from "../strategy/types";
 import type { StrategyName } from "../strategy/types";
 import { runBatch } from "./run-batch";
@@ -122,7 +123,7 @@ function StrategySelect({
   return (
     <Select items={STRATEGY_ITEMS} value={value} onValueChange={handleValueChange}>
       <div className="flex flex-col gap-1 text-xs">
-        <SelectLabel className="text-muted-foreground">Seat {seat} strategy</SelectLabel>
+        <SelectLabel className="text-muted-foreground">{SEAT_NAME[seat]} strategy</SelectLabel>
 
         <SelectTrigger className="w-full">
           <SelectValue />
@@ -162,7 +163,7 @@ function ResultsTable({
       <tbody>
         {ALL_SEATS.map((seat) => (
           <tr key={seat} className="border-input border-t">
-            <td className="py-1 pr-3">{seat}</td>
+            <td className="py-1 pr-3">{SEAT_NAME[seat]}</td>
             <td className="py-1 pr-3">{strategies[seat]}</td>
             <td className="py-1 pr-3">{result[seat].king.toFixed(1)}</td>
             <td className="py-1 pr-3">{result[seat].queen.toFixed(1)}</td>
