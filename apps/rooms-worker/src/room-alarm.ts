@@ -1,26 +1,30 @@
-import type { RoomStore } from "./room-store";
 import { nextAlarmAt, timerDue } from "./room-timers";
+import type { PendingVacate } from "./room-timers";
 
 // What is known of a time held only in memory: `unknown` once the object
 // has woken without it.
 type Known = { at: number | null } | "unknown";
+
+// The part of the object's storage the alarm writes.
+export type AlarmStorage = Pick<DurableObjectStorage, "setAlarm" | "deleteAlarm">;
+
+// The timers kept in the store, as they stand when the alarm is armed.
+export type StoredTimers = { refreshAt: number | null; vacates: ReadonlyArray<PendingVacate> };
 
 // The Room's one alarm, written only when its time changes. The bot driver's
 // next tick lives in memory alone: it is due within seconds and recomputed
 // from the state on every step, so storing it would cost a row per bot move.
 // After a wake that forgot it, the alarm ticks the driver at once, which at
 // worst moves a bot a moment early. Vacates and the Listing refresh stay in
-// the store, since they outlive a hibernation.
+// the store, since they outlive a hibernation: `arm` is handed them.
 export class RoomAlarm {
-  private readonly storage: DurableObjectStorage;
-  private readonly store: RoomStore;
+  private readonly storage: AlarmStorage;
   private driver: Known = "unknown";
   private armed: Known = "unknown";
   private writes = 0;
 
-  constructor(storage: DurableObjectStorage, store: RoomStore) {
+  constructor(storage: AlarmStorage) {
     this.storage = storage;
-    this.store = store;
   }
 
   // Alarm sets and deletes so far: each one is a row written on Cloudflare.
@@ -44,11 +48,11 @@ export class RoomAlarm {
 
   // Sets the alarm for the earliest pending timer, or clears it, unless it
   // is already so.
-  async arm(): Promise<void> {
+  async arm({ refreshAt, vacates }: StoredTimers): Promise<void> {
     const at = nextAlarmAt({
       driverAt: this.driver === "unknown" ? null : this.driver.at,
-      refreshAt: this.store.timer("refresh_at"),
-      vacates: this.store.vacates(),
+      refreshAt,
+      vacates,
     });
 
     if (this.armed !== "unknown" && this.armed.at === at) {

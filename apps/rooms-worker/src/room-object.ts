@@ -79,7 +79,7 @@ export class RoomObject extends DurableObject<Env> {
     super(ctx, env);
     this.store = new RoomStore(ctx.storage);
     this.store.migrate();
-    this.timers = new RoomAlarm(ctx.storage, this.store);
+    this.timers = new RoomAlarm(ctx.storage);
     this.listing = new RoomListing(this.store, env.LOBBY, (p) => ctx.waitUntil(p));
 
     void ctx.blockConcurrencyWhile(async () => {
@@ -425,7 +425,10 @@ export class RoomObject extends DurableObject<Env> {
   }
 
   private async arm(): Promise<void> {
-    await this.timers.arm();
+    await this.timers.arm({
+      refreshAt: this.store.timer("refresh_at"),
+      vacates: this.store.vacates(),
+    });
   }
 
   // SQLite rows and alarm writes since this object woke, for tests and
