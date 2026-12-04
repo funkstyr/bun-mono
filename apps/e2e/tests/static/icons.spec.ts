@@ -33,6 +33,8 @@ test("icon links resolve to the base path on a deep route", async ({ page, baseU
     const response = await page.request.get(href);
 
     expect(response.status(), `${rel} ${href}`).toBe(200);
+    // A SPA fallback answers 200 with index.html; the icon must be an image.
+    expect(response.headers()["content-type"], `${rel} ${href}`).toMatch(/^image\//);
   }
 
   expect(failedIcons).toEqual([]);
