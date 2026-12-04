@@ -164,7 +164,7 @@ describe("royaltyReducer — lobby and Seats", () => {
 
     expect(next.events.map((e) => e.kind)).toEqual([
       "royalty.seat_changed",
-      "royalty.game_started",
+      "royalty.tribute_started",
     ]);
     expect(next.state.queue).toEqual([]);
     expect(tableFor(next.state, "bob").mySeat).not.toBeNull();

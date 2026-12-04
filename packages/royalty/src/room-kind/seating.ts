@@ -11,7 +11,8 @@ import type { RoyaltyResult, RoyaltySeatChangedEvent, RoyaltyState } from "./typ
 // `seat_changed` carrying the whole seating, so replay just adopts it.
 
 export function claim(state: RoyaltyState, ctx: ReducerContext): RoyaltyResult {
-  const inProgress = state.game !== null && !gameIsOver(state.game);
+  // A tribute is part of the next Game's deal: claims made during it queue.
+  const inProgress = state.tribute !== null || (state.game !== null && !gameIsOver(state.game));
 
   const result = claimSeat(seatingOf(state), ctx.fromUserId, {
     gameInProgress: inProgress,

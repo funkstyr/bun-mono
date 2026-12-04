@@ -14,6 +14,8 @@ function noActions() {
     onStart: vi.fn<() => void>(),
     onPlay: vi.fn<(cards: ReadonlyArray<Card>) => void>(),
     onPass: vi.fn<() => void>(),
+    onAsk: vi.fn<(card: Card) => void>(),
+    onReturn: vi.fn<(cards: ReadonlyArray<Card>) => void>(),
   };
 }
 
@@ -304,4 +306,95 @@ test("everyone else sees which Seat changed hands", () => {
   );
 
   expect(screen.getByText(/The East Seat rotated/)).toBeTruthy();
+});
+
+// Between Games: the King (North) asks the Joker (West); one hit, one miss.
+function inTribute(
+  mySeat: StateSnapshotPayload["mySeat"],
+  step: "ask" | "return" = "ask",
+): StateSnapshotPayload {
+  const seats = table().seats;
+
+  if (mySeat !== null) {
+    seats[mySeat] = { ...seats[mySeat]!, occupant: ME };
+  }
+
+  return table({
+    phase: "tribute",
+    turn: null,
+    top: null,
+    lastPlayer: null,
+    log: [],
+    seats,
+    titles: { 0: "king", 1: "queen", 2: "third", 3: "joker" },
+    mySeat,
+    myHand:
+      mySeat === null
+        ? null
+        : [
+            { rank: 3, suit: "C" },
+            { rank: 4, suit: "D" },
+            { rank: "2", suit: "H" },
+          ],
+    tribute: {
+      role: "king",
+      whoseAsk: 0,
+      target: 3,
+      step,
+      asksUsed: step === "ask" ? 2 : 4,
+      askCap: 4,
+      cardsToReceive: 2,
+      returnsRemaining: step === "ask" ? 2 : 1,
+      previousAttempts: [
+        { rank: "A", suit: "S", hit: false },
+        { rank: "2", suit: "H", hit: true },
+      ],
+    },
+  });
+}
+
+test("the King asks for a card from the tribute grid; known cards can't be asked for", async () => {
+  const actions = noActions();
+
+  render(<RoyaltyRoom table={inTribute(0)} connection="open" {...actions} />);
+
+  expect(screen.getByRole("button", { name: "2♥ received" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "A♠ missed" })).toHaveProperty("disabled", true);
+  expect(screen.getByRole("button", { name: "3♣ in the asker's hand" })).toHaveProperty(
+    "disabled",
+    true,
+  );
+
+  screen.getByRole("button", { name: "Ask for K♥" }).click();
+
+  expect(actions.onAsk).toHaveBeenCalledWith({ rank: "K", suit: "H" });
+  expect(screen.queryByRole("listbox", { name: /Your hand/ })).toBeNull();
+});
+
+test("the King returns as many cards as they received", async () => {
+  const actions = noActions();
+
+  render(<RoyaltyRoom table={inTribute(0, "return")} connection="open" {...actions} />);
+
+  await screen.findByRole("listbox", { name: /Cards to return/ });
+
+  const pick = agent.snapshot().find((entry) => entry.label?.startsWith("Cards to return"));
+
+  await agent.act({ steps: [{ ref: pick?.ref ?? "", action: "setValue", args: [["3C"]] }] });
+
+  (await screen.findByRole("button", { name: "Return (1/1)" })).click();
+
+  expect(actions.onReturn).toHaveBeenCalledWith([{ rank: 3, suit: "C" }]);
+});
+
+test("a Spectator watches the tribute: who asks whom, every hit and miss, and no cards to ask", () => {
+  render(<RoyaltyRoom table={inTribute(null)} connection="open" {...noActions()} />);
+
+  expect(meters()).toContainEqual({
+    label: "King tribute: North asks West. Asking — 1/2 received",
+    value: 1,
+  });
+  expect(screen.getByRole("button", { name: "2♥ received" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "A♠ missed" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Ask for/ })).toBeNull();
 });

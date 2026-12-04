@@ -6,7 +6,7 @@ import { VACATE_GRACE_MS } from "@projects/room-protocol/limits";
 import type { RoomRow } from "@projects/room-protocol/room-kind";
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
-import { BETWEEN_GAMES_MS, BOT_PASS_MS, BOT_PLAY_MS } from "@projects/royalty/engine";
+import { BETWEEN_GAMES_MS, BOT_ASK_MS, BOT_PASS_MS, BOT_PLAY_MS } from "@projects/royalty/engine";
 import { royaltyRoomKind } from "@projects/royalty/room";
 
 import {
@@ -158,7 +158,7 @@ describe("RoomActor — Royalty Room", () => {
     expect(scheduler.pendingDelays()).toHaveLength(1);
   });
 
-  it("ends a Game with game_ended and deals the next one after BETWEEN_GAMES_MS", async () => {
+  it("ends a Game with game_ended, opens the tribute after BETWEEN_GAMES_MS, then deals Game 2", async () => {
     const scheduler = makeManualScheduler();
     const actor = makeActor(scheduler);
     const anon = makeConnection("c-anon", null);
@@ -173,7 +173,50 @@ describe("RoomActor — Royalty Room", () => {
 
     await scheduler.runNext();
 
+    expect(latestTable(anon)).toMatchObject({ phase: "tribute", tribute: { role: "king" } });
+    expect(scheduler.pendingDelays()).toEqual([BOT_ASK_MS]);
+
+    await runUntil(scheduler, anon, (c) => latestTable(c).phase === "playing");
+
     expect(latestTable(anon)).toMatchObject({ phase: "playing", gameNumber: 2 });
+    expect(eventsOfKind(anon, "royalty.tribute_asked").length).toBeGreaterThan(0);
+  });
+
+  it("a fresh actor rehydrates a tribute in progress, attempts and all, and the tribute resumes", async () => {
+    const firstScheduler = makeManualScheduler();
+    const first = makeActor(firstScheduler);
+    const anon = makeConnection("c-anon", null);
+    await first.attach(anon);
+    const host = await startRoom(first);
+
+    await runUntil(
+      firstScheduler,
+      anon,
+      (c) => eventsOfKind(c, "royalty.tribute_asked").length >= 2,
+    );
+
+    const before = latestTable(anon);
+    await first.detach(anon);
+    await first.detach(host);
+
+    expect(before.tribute?.previousAttempts.length).toBeGreaterThanOrEqual(1);
+
+    const secondScheduler = makeManualScheduler();
+    const second = makeActor(secondScheduler);
+    const back = makeConnection("c-back", null);
+    await second.attach(back);
+
+    expect(latestTable(back)).toEqual(before);
+
+    const recent = snapshotPayload(back.events[0]!).recentEvents;
+
+    expect(recent.find((e) => e.kind === "royalty.tribute_started")?.payload).toEqual({
+      gameNumber: 2,
+    });
+
+    await runUntil(secondScheduler, back, (c) => latestTable(c).phase === "playing");
+
+    expect(latestTable(back)).toMatchObject({ phase: "playing", gameNumber: 2 });
   });
 
   it("rejects a bot_tick sent by a connection", async () => {

@@ -18,6 +18,8 @@ export type RoyaltyActions = {
   start: () => void;
   play: (cards: ReadonlyArray<Card>) => void;
   pass: () => void;
+  ask: (card: Card) => void;
+  giveBack: (cards: ReadonlyArray<Card>) => void;
 };
 
 export type UseRoyaltySocket = RoyaltyActions & {
@@ -47,6 +49,14 @@ const REJECTION_COPY = new Map([
   ["already_started", "This Room has already started."],
   ["spectator_cannot_act", "Spectators can't play here."],
   ["no_game_in_progress", "No Game is being played right now."],
+  ["no_tribute_in_progress", "There's no tribute right now."],
+  ["not_your_ask", "It isn't your turn to ask."],
+  ["no_asks_left", "Your asks are used up."],
+  ["card_known", "You already know where that card is."],
+  ["not_your_return", "It isn't your turn to return cards."],
+  ["ask_not_done", "Finish asking before you return cards."],
+  ["wrong_return_count", "Return as many cards as you received."],
+  ["cards_not_held", "You can only return cards from your own hand."],
 ]);
 
 function royaltyRejectionCopy(reason: string): string {
@@ -87,6 +97,17 @@ export function useRoyaltySocket(
     [send],
   );
 
+  const ask = useCallback(
+    (card: Card) => send({ kind: "royalty.tribute_ask", payload: { card } }),
+    [send],
+  );
+
+  const giveBack = useCallback(
+    (cards: ReadonlyArray<Card>) =>
+      send({ kind: "royalty.tribute_return", payload: { cards: [...cards] } }),
+    [send],
+  );
+
   return {
     connection: room.connection,
     table: room.snapshot,
@@ -96,5 +117,7 @@ export function useRoyaltySocket(
     start,
     play,
     pass,
+    ask,
+    giveBack,
   };
 }

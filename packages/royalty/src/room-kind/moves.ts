@@ -7,7 +7,7 @@ import { findHumanSeat } from "../seat-occupancy";
 import { eventBase } from "./types";
 import type { RoyaltyEvent, RoyaltyResult, RoyaltyState } from "./types";
 
-type BotMove = Exclude<BotTickPayload, { action: "deal" }>;
+type BotMove = Extract<BotTickPayload, { action: "play" | "pass" }>;
 
 // A bot's move, from the driver. Validated exactly like a Player's, so a bot
 // can never make a move a human couldn't.

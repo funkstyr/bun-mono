@@ -10,17 +10,18 @@ src/
 ├── scoring.ts, scoring.test.ts           # Pure scoring
 ├── bot.ts                                # AI opponent
 ├── use-game.ts, use-game.test.ts         # React hook bridging engine ↔ UI: state, human moves, wiring
-├── use-game-helpers.ts                   # HookState, PassEvent, new sessions, tribute-bundle helpers
+├── use-game-helpers.ts                   # HookState, PassEvent, new sessions
 ├── bot-pacing.ts                         # Pure: nextBotStep(session) → { delay, advance }: bot moves, scoring, closing tribute
 ├── session-moves.ts                      # Pure: restartSession, endSession
 ├── storage.ts, storage.test.ts           # Persistence: TanStack DB collections (lifetime, Session in progress) via @projects/local-store
 ├── session-codec.ts                      # Session ↔ stored JSON (Set ↔ array) + arktype Session schema
 ├── legacy-storage.ts                     # Reads the pre-collections royalty:v1 blob for the one-time migration
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
-├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand; `children` go under the play log (the Room's chat)
-├── use-royalty-socket.ts                 # Room socket hook (on `@projects/room-client`): latest Table + claim/release/start/play/pass, `send` and extras for the Room's chat
+├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand or the tribute panel; `children` go under the play log (the Room's chat)
+├── use-royalty-socket.ts                 # Room socket hook (on `@projects/room-client`): latest Table + claim/release/start/play/pass/ask/giveBack, `send` and extras for the Room's chat
 ├── table-fill.tsx                        # Open games: four seat icons shaded per human Player + "N waiting"
 ├── room/seat-controls.tsx                # Take a seat / join or leave the queue / leave seat / deal the first Game
+├── room/room-tribute.ts                  # roomTributeView: a Room Table's tribute as the tribute panel draws it
 ├── seat-occupancy.ts                     # Pure Seats + queue (cap 8) + Rotation: claimSeat, releaseSeat, seatAtDeal, protectedGames
 ├── engine.invariants.test.ts             # Whole Games (bots, random players, garbage input): every accepted move is legal
 ├── play-log.tsx, session-summary-modal.tsx,
@@ -31,10 +32,12 @@ src/
 ├── room-signals.ts                       # RoyaltySignal + royaltySignals(before, after) + isRoyaltySignal: play analytics signals
 ├── game-archive.ts                       # GameArchive: one finished Game + its arktype validator + archivePath (YYYY/MM/DD/<slug>-<game>.json)
 ├── room-kind/                            # Server-side Room kind: reducer (intent dispatch, deal, replay, seed redaction), types,
-│                                         #   play-log, moves, seating, table (per-recipient snapshot), bot-driver, metrics (OTel),
+│                                         #   play-log, moves, seating, tribute (ask/return/finish + replay), table (per-recipient
+│                                         #   snapshot), bot-driver, metrics (OTel),
 │                                         #   plus test harnesses (_table-harness, _room-test-utils, _metrics-test-utils)
 ├── seat/                                 # human-seat, opponent-seat, seat-badge, seat-utils (SEAT_NAME: North/East/South/West)
-├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history; tribute-moves (human ask/return, TributeView)
+├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history; tribute-moves (human ask/return, TributeView);
+│                                         #   tribute-bundle (pure: TributeBundle, the active tribute, effective hands; solo and Rooms)
 ├── strategy/                             # easy, hard bot strategies; quick-plays (the human seat's one-tap plays)
 └── card/
     ├── hand-listbox.tsx, card-face.tsx, card-grid.tsx, card-labels.ts

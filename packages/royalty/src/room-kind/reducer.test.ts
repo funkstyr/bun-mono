@@ -250,7 +250,7 @@ describe("royaltyReducer — Game boundaries", () => {
     expect(royaltyReducer.view?.(ended, null)?.payload).toMatchObject({ phase: "between_games" });
   });
 
-  it("the next deal starts Game 2 led by the King", () => {
+  it("the next deal opens the tribute, after which the King leads Game 2", () => {
     const { state } = dealt();
 
     const { state: ended, events } = playOut(state, (evs) =>
@@ -260,11 +260,14 @@ describe("royaltyReducer — Game boundaries", () => {
     const { titles } = gameEndedPayload.assert(events.at(-1)!.payload);
     const king = ALL_SEATS.find((seat) => titles[seat] === "king");
 
-    const result = royaltyReducer.handle(ended, tick({ action: "deal", seed: 77 }), ctx());
+    const { state: next, events: tribute } = playOut(ended, (evs) =>
+      evs.some((e) => e.kind === "royalty.game_started"),
+    );
 
-    expect(result.ok && result.state.gameNumber).toBe(2);
-    expect(result.ok && result.state.game!.turn).toBe(king);
-    expect(result.ok && result.emit[0]!.payload).toMatchObject({ gameNumber: 2, opener: king });
+    expect(tribute[0]).toMatchObject({ kind: "royalty.tribute_started" });
+    expect(next.gameNumber).toBe(2);
+    expect(next.game!.turn).toBe(king);
+    expect(tribute.at(-1)!.payload).toMatchObject({ gameNumber: 2, opener: king });
   });
 });
 
@@ -286,13 +289,9 @@ describe("royaltyReducer — rehydration", () => {
       evs.some((e) => e.kind === "royalty.game_ended"),
     );
 
-    const second = royaltyReducer.handle(ended, tick({ action: "deal", seed: 5 }), ctx());
+    const second = playOut(ended, (evs) => evs.some((e) => e.kind === "royalty.hand_played"));
 
-    if (!second.ok) {
-      throw new Error(second.reason);
-    }
-
-    const rebuilt = royaltyReducer.rehydrate(fresh(), [...first, ...played, ...second.emit]);
+    const rebuilt = royaltyReducer.rehydrate(fresh(), [...first, ...played, ...second.events]);
 
     expect(rebuilt.gameNumber).toBe(2);
     expect(rebuilt.game).toEqual(second.state.game);

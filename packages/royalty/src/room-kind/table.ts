@@ -1,9 +1,17 @@
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
-import { ALL_SEATS, finalTitles, gameIsOver } from "../engine";
+import {
+  ALL_SEATS,
+  finalizeTribute,
+  finalTitles,
+  gameIsOver,
+  KING_ASK_CAP,
+  QUEEN_ASK_CAP,
+} from "../engine";
 import type { Card, GameState, Hand, LogEntry } from "../engine";
 import { findHumanSeat, protectedGames, rotationViewer } from "../seat-occupancy";
-import type { RoyaltyState } from "./types";
+import { currentRoleAndTribute } from "../tribute/tribute-bundle";
+import type { RoomTribute, RoyaltyState } from "./types";
 
 type WireHand = NonNullable<StateSnapshotPayload["top"]>;
 
@@ -30,7 +38,7 @@ export function royaltyTable(
     passed: game?.trick.passedThisTrick.has(seat) ?? false,
   }));
 
-  return {
+  const table: StateSnapshotPayload = {
     phase: phaseOf(game),
     gameNumber,
     turn: game === null || gameIsOver(game) ? null : game.turn,
@@ -45,15 +53,69 @@ export function royaltyTable(
     waiting: state.queue.length,
     queuePosition: queueIndex >= 0 ? queueIndex + 1 : null,
     rotation: rotationFor(state, viewerUserId),
+    tribute: null,
+  };
+
+  return game === null || state.tribute === null ? table : inTribute(table, game, state.tribute);
+}
+
+// The Table while a tribute runs: every Seat's cards for the next Game as
+// the tribute has left them so far, and the tribute's public progress.
+function inTribute(
+  table: StateSnapshotPayload,
+  game: GameState,
+  tribute: RoomTribute,
+): StateSnapshotPayload {
+  const { bundle, attempts } = tribute;
+  const active = currentRoleAndTribute(bundle);
+
+  if (active === null) {
+    return table;
+  }
+
+  const hands = finalizeTribute(game, bundle.king, bundle.queen, bundle.freshSeed).players;
+  const { role, tribute: current } = active;
+  const askCap = role === "king" ? KING_ASK_CAP : QUEEN_ASK_CAP;
+
+  return {
+    ...table,
+    phase: "tribute",
+    turn: null,
+    top: null,
+    lastPlayer: null,
+    log: [],
+    seats: table.seats.map((seat) => ({
+      ...seat,
+      cardCount: hands[seat.seat].hand.length,
+      finished: false,
+      passed: false,
+    })),
+    myHand: table.mySeat === null ? null : copyCards(hands[table.mySeat].hand),
+    tribute: {
+      role,
+      whoseAsk: current.asker,
+      target: current.target,
+      step: current.phase,
+      asksUsed: askCap - current.capRemaining,
+      askCap,
+      cardsToReceive: current.cardsToReceive,
+      returnsRemaining: current.returnsRemaining,
+      previousAttempts: attempts
+        .filter((attempt) => attempt.role === role)
+        .map(({ card, hit }) => ({ rank: card.rank, suit: card.suit, hit })),
+    },
   };
 }
 
 // This Game's Rotation from where the viewer stands; null in any other Game.
 function rotationFor(
-  { rotation, gameNumber }: RoyaltyState,
+  { rotation, gameNumber, tribute }: RoyaltyState,
   viewerUserId: string | null,
 ): NonNullable<StateSnapshotPayload["rotation"]> | null {
-  if (rotation === null || rotation.gameNumber !== gameNumber) {
+  // A tribute belongs to the Game it deals, so the Rotation shows from there.
+  const shownGame = tribute === null ? gameNumber : gameNumber + 1;
+
+  if (rotation === null || rotation.gameNumber !== shownGame) {
     return null;
   }
 
