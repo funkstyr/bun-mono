@@ -53,10 +53,15 @@ async function startServer(): Promise<void> {
   });
 }
 
+// Setup migrates a fresh DB and cold-imports the whole server, which can
+// pass bun's 5 s hook default on a loaded CI runner (turbo runs every
+// package's tests at once).
+const SETUP_TIMEOUT_MS = 30_000;
+
 beforeAll(async () => {
   await resetDb();
   await startServer();
-});
+}, SETUP_TIMEOUT_MS);
 
 afterAll(async () => {
   await server?.stop(true);

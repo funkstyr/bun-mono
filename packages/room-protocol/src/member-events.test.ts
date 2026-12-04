@@ -69,6 +69,16 @@ describe("memberOnlinePayload / memberOfflinePayload", () => {
     expect(result instanceof type.errors).toBe(false);
   });
 
+  it("accepts an online payload carrying the Member's current display name", () => {
+    const result = memberOnlinePayload({ userId: "u", slot: 0 as const, displayName: "Alice" });
+    expect(result instanceof type.errors).toBe(false);
+  });
+
+  it("rejects an online payload with an empty display name", () => {
+    const result = memberOnlinePayload({ userId: "u", slot: 0 as const, displayName: "" });
+    expect(result instanceof type.errors).toBe(true);
+  });
+
   it("accepts a valid offline payload", () => {
     const result = memberOfflinePayload({ userId: "u", slot: 3 as const });
     expect(result instanceof type.errors).toBe(false);

@@ -139,7 +139,21 @@ export function applyEvent(store: RoomStore, event: EventEnvelope): void {
   }
 
   if (isMemberOnline(event)) {
-    patchMember(store, event.payload.userId, { online: true, lastSeenAt: null });
+    const { userId, displayName } = event.payload;
+
+    if (displayName === undefined) {
+      patchMember(store, userId, { online: true, lastSeenAt: null });
+
+      return;
+    }
+
+    // A name on member_online is the Member's current one: a rename made
+    // while they were away reaches the roster and their earlier messages.
+    patchMember(store, userId, { online: true, lastSeenAt: null, displayName });
+    store.setState((s) => ({
+      ...s,
+      displayNamesByUserId: { ...s.displayNamesByUserId, [userId]: displayName },
+    }));
 
     return;
   }
@@ -185,21 +199,24 @@ function sortBySlot(members: ReadonlyArray<MemberView>): Array<MemberView> {
   return [...members].toSorted((a, b) => a.slot - b.slot);
 }
 
-// Includes historical member_joined events so a User who left before the snapshot but is still in the recent-events window keeps their name.
+// Includes historical member_joined events so a User who left before the
+// snapshot but is still in the recent-events window keeps their name. The
+// roster goes last: it carries a Member's current name, which wins over the
+// one they joined with.
 function collectDisplayNames(
   members: ReadonlyArray<MemberView>,
   timeline: ReadonlyArray<RoomTimelineEntry>,
 ) {
   const out: Record<string, string> = {};
 
-  for (const m of members) {
-    out[m.userId] = m.displayName;
-  }
-
   for (const entry of timeline) {
     if (isMemberJoined(entry)) {
       out[entry.payload.userId] = entry.payload.displayName;
     }
+  }
+
+  for (const m of members) {
+    out[m.userId] = m.displayName;
   }
 
   return out;

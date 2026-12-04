@@ -1,16 +1,20 @@
-import type { MemberView } from "./room-events";
+import { senderName } from "./sender-name";
 
 type Props = {
   typingUserIds: ReadonlyArray<string>;
-  members: ReadonlyArray<MemberView>;
+  displayNamesByUserId: Readonly<Record<string, string>>;
   myUserId: string | null;
 };
 
 const VAGUE_THRESHOLD = 4;
 
+// A typer the Room hasn't named yet. Typers are online Members, so this is
+// only ever a brief race; it still must not show a user id.
+const UNNAMED_TYPER = "Someone";
+
 export function TypingIndicator({
   typingUserIds,
-  members,
+  displayNamesByUserId,
   myUserId,
 }: Props): React.ReactElement | null {
   // The server broadcasts chat.typing to every Member including the sender,
@@ -22,7 +26,7 @@ export function TypingIndicator({
     return null;
   }
 
-  const text = formatTypingText(otherIds, members);
+  const text = formatTypingText(otherIds, displayNamesByUserId);
 
   return (
     <div
@@ -36,13 +40,13 @@ export function TypingIndicator({
 
 function formatTypingText(
   userIds: ReadonlyArray<string>,
-  members: ReadonlyArray<MemberView>,
+  displayNamesByUserId: Readonly<Record<string, string>>,
 ): string {
   if (userIds.length >= VAGUE_THRESHOLD) {
     return "Several people are typing…";
   }
 
-  const names = userIds.map((id) => displayNameFor(id, members));
+  const names = userIds.map((id) => senderName(id, displayNamesByUserId, UNNAMED_TYPER));
 
   if (names.length === 1) {
     return `${names[0]} is typing…`;
@@ -54,8 +58,4 @@ function formatTypingText(
 
   // Three typers — Oxford-comma form.
   return `${names[0]}, ${names[1]}, and ${names[2]} are typing…`;
-}
-
-function displayNameFor(userId: string, members: ReadonlyArray<MemberView>): string {
-  return members.find((m) => m.userId === userId)?.displayName ?? userId.slice(0, 8);
 }
