@@ -4,8 +4,10 @@ import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { createDebounceState } from "@projects/room-server/debounce";
 
 import {
+  authorNamesToRemember,
   chatRejection,
   debounced,
+  historyNamesToAnnounce,
   receivesEvent,
   seatNamesToAnnounce,
   SEAT_REQUIRED,
@@ -86,5 +88,57 @@ describe("seatNamesToAnnounce", () => {
 
   it("announces nobody when a guest gives their Seat up", () => {
     expect(seatNamesToAnnounce([north, east], [north])).toEqual([]);
+  });
+});
+
+describe("authorNamesToRemember", () => {
+  const north = { userId: "g-1", seat: 0, name: "North" };
+  const east = { userId: "g-2", seat: 1, name: "East" };
+
+  it("remembers the Seat name of a message's author the Room hasn't stored", () => {
+    const said = [event("chat.message_sent", "g-2")];
+
+    expect(authorNamesToRemember(said, [north, east], new Map())).toEqual([east]);
+  });
+
+  it("remembers nothing for an author already stored under the same Seat", () => {
+    const said = [event("chat.message_sent", "g-1")];
+
+    expect(authorNamesToRemember(said, [north], new Map([["g-1", north]]))).toEqual([]);
+  });
+
+  it("remembers an author's new Seat once they write from it", () => {
+    const moved = { ...north, seat: 2, name: "South" };
+    const said = [event("chat.message_sent", "g-1")];
+
+    expect(authorNamesToRemember(said, [moved], new Map([["g-1", north]]))).toEqual([moved]);
+  });
+
+  it("skips typing, the Game's events and authors without a Seat", () => {
+    const events = [
+      event("chat.typing", "g-1"),
+      event("royalty.passed", "g-1"),
+      event("chat.message_sent", "g-9"),
+    ];
+
+    expect(authorNamesToRemember(events, [north], new Map())).toEqual([]);
+  });
+});
+
+describe("historyNamesToAnnounce", () => {
+  const north = { userId: "g-1", seat: 0, name: "North" };
+  const east = { userId: "g-2", seat: 1, name: "East" };
+
+  const remembered = new Map([
+    ["g-1", north],
+    ["g-2", east],
+  ]);
+
+  it("names each author of the history who holds no Seat now, once", () => {
+    expect(historyNamesToAnnounce(["g-2", "g-1", "g-2"], remembered, [north])).toEqual([east]);
+  });
+
+  it("leaves out authors the Room never stored a name for", () => {
+    expect(historyNamesToAnnounce(["g-9", null], remembered, [])).toEqual([]);
   });
 });

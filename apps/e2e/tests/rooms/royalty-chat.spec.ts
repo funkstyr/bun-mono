@@ -78,3 +78,42 @@ test("two seated guests chat beside the Royalty Table; a guest without a Seat re
 
   await Promise.all([north.context().close(), east.context().close()]);
 });
+
+test("a guest who arrives after another has left sees that guest's messages by their Seat", async ({
+  browser,
+}) => {
+  const slug = newRoomSlug();
+  const [north, east] = await guests(browser, 2);
+
+  if (north === undefined || east === undefined) {
+    throw new Error("no guests");
+  }
+
+  for (const page of [north, east]) {
+    await page.goto(`royalty/m/${slug}`);
+    await page.getByRole("button", { name: "Take a seat" }).click();
+    await expect(messageOf(page)).toBeEnabled();
+  }
+
+  await messageOf(east).fill("see you all");
+  await chatOf(east).getByRole("button", { name: "Send" }).click();
+  await expect(lineOf(north, "see you all")).toContainText("East");
+
+  // East stands up and goes before anyone else arrives.
+  await east.getByRole("button", { name: "Leave seat" }).click();
+  await expect(messageOf(east)).toBeDisabled();
+  await east.context().close();
+
+  const [late] = await guests(browser, 1);
+
+  if (late === undefined) {
+    throw new Error("no guest");
+  }
+
+  await late.goto(`royalty/m/${slug}`);
+
+  await expect(lineOf(late, "see you all")).toContainText("East");
+  await expectNoUnnamedSenders(late);
+
+  await Promise.all([north.context().close(), late.context().close()]);
+});

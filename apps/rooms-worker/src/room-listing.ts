@@ -5,8 +5,9 @@ import { LOBBY_NAME } from "./lobby-object";
 import type { LobbyObject } from "./lobby-object";
 import { logEvent } from "./log";
 import type { WorkerRoomKind } from "./room-kinds";
+import type { LoadedRoom } from "./room-loader";
 import { listingStatus, lobbyCall } from "./room-session";
-import type { ListingFacts, ListingState } from "./room-session";
+import type { ListingFacts, ListingState, TableFacts } from "./room-session";
 import type { RoomStore } from "./room-store";
 
 // The Room as the Lobby sees it. `slug` is null for Rooms founded before it
@@ -105,4 +106,26 @@ export class RoomListing {
       logEvent("lobby_sync_failed", { slug, call, error: String(error) }, "error");
     }
   }
+}
+
+// The Room as the Lobby sees it now.
+export function listedRoom(room: LoadedRoom): ListedRoom {
+  const { slug, kind, visibility, creatorId, closed } = room;
+
+  return {
+    slug,
+    kind,
+    visibility,
+    creatorId,
+    closed,
+    hasOpenSeat: room.kindModule.hasOpenSeat?.(room.state) ?? false,
+    table: tableFacts(room),
+  };
+}
+
+// A table with Seats and a queue (Royalty): its fill now and its queue cap.
+function tableFacts(room: LoadedRoom): TableFacts | null {
+  const table = room.kindModule.table;
+
+  return table === undefined ? null : { fill: table.fill(room.state), queueCap: table.queueCap };
 }
