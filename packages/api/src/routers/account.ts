@@ -6,6 +6,7 @@ import { auth } from "@projects/auth";
 import { protectedProcedure } from "../index";
 import { changePasswordKeepingSession } from "../lib/change-password";
 import { parseUserAgent } from "../lib/parse-user-agent";
+import { updateProfileKeepingSession } from "../lib/update-profile";
 import { validateUsername } from "../lib/validate-username";
 
 export const updateProfileInput = type({
@@ -25,33 +26,12 @@ const updateProfile = protectedProcedure
       });
     }
 
-    try {
-      await auth.api.updateUser({
-        body: {
-          name: input.name,
-          username: input.username,
-          displayUsername: input.username,
-        },
-        headers: context.headers,
-      });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const lower = message.toLowerCase();
-
-      if (
-        lower.includes("username") &&
-        (lower.includes("taken") || lower.includes("exist") || lower.includes("already"))
-      ) {
-        throw new ORPCError("CONFLICT", {
-          message: "That username is already taken",
-          data: { field: "username", reason: "taken" },
-        });
-      }
-
-      throw error;
-    }
-
-    return { ok: true as const };
+    return updateProfileKeepingSession(
+      (request) => auth.api.updateUser(request),
+      input,
+      context.headers,
+      context.resHeaders,
+    );
   });
 
 const listSessions = protectedProcedure.handler(async ({ context }) => {
