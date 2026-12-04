@@ -9,7 +9,8 @@ import { humanAsk, humanReturn, tributeViewOf } from "./tribute-moves";
 
 const MAX_STEPS = 2000;
 
-// Seeded deals: the hands decide which tribute and bot-pacing paths run, so an unseeded deal changes coverage between runs.
+// Seeded deals: the hands decide which tribute and bot-pacing paths run, so
+// an unseeded deal changes coverage between runs.
 beforeEach(() => {
   seedMathRandom(1);
 });
