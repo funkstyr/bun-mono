@@ -1,3 +1,5 @@
+import type { SeatHolder } from "@projects/room-protocol/room-kind";
+
 import { eventsToPrune } from "./event-log";
 import type { StoredEventKind } from "./event-log";
 import type { ListingState, Visibility } from "./room-session";
@@ -17,19 +19,29 @@ export type StoredEvent = { position: number; kind: string; body: string };
 // Workers Free plan meters (5M read, 100k written a day, account-wide).
 export type SqlUsage = { rowsRead: number; rowsWritten: number };
 
+// Who wrote a step's chat messages, by Seat name, and the chat history
+// (`limit` newest of `kind`) whose authors' names are kept.
+export type AuthorNames = { holders: ReadonlyArray<SeatHolder>; kind: string; limit: number };
+
+const NO_AUTHORS: AuthorNames = { holders: [], kind: "", limit: 0 };
+
 type Row = Record<string, SqlStorageValue>;
 
 // The SQLite tables behind one RoomObject. `meta` holds the founding facts
 // (`creator`, `kind`, `slug`, `visibility`), what the Lobby was last told
 // (`listing`, and a table's `listing_seats` / `listing_queued`) and the
 // Listing's next refresh (`refresh_at`). `event` is the durable log;
-// `vacate` lists Seats to free once their grace runs out. The log is capped
+// `vacate` lists Seats to free once their grace runs out; `seat_name` is
+// the Seat each author of the chat history last wrote from, so a guest who
+// has left is still named by it. The log is capped
 // per kind (`eventsToPrune`), the rule the Bun host runs, against an index
 // of its positions and kinds kept in memory, so a step never rescans it.
 export class RoomStore {
   private readonly storage: DurableObjectStorage;
   // Every stored event's position and kind, oldest first; null until read.
   private index: Array<StoredEventKind> | null = null;
+  // `seat_name` by user id; null until read.
+  private names: Map<string, SeatHolder> | null = null;
   private readonly tally: SqlUsage = { rowsRead: 0, rowsWritten: 0 };
 
   constructor(storage: DurableObjectStorage) {
@@ -45,6 +57,9 @@ export class RoomStore {
       CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS event (position INTEGER PRIMARY KEY, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS vacate (user_id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS seat_name (
+        user_id TEXT PRIMARY KEY, seat INTEGER NOT NULL, name TEXT NOT NULL
+      );
     `);
 
     // The driver's next tick lived here once; it is kept in memory now.
@@ -79,10 +94,11 @@ export class RoomStore {
     return rows.map(({ position, body }) => ({ position, body }));
   }
 
-  // The newest `limit` stored events of `kind`, oldest first.
-  recentEvents(kind: string, limit: number): Array<string> {
-    const rows = this.run<{ body: string }>(
-      `SELECT body FROM (
+  // The newest `limit` stored events of `kind`, oldest first, each with
+  // who it is from.
+  recentEvents(kind: string, limit: number): Array<{ body: string; from: string | null }> {
+    return this.run<{ body: string; from: string | null }>(
+      `SELECT body, json_extract(body, '$.from') AS "from" FROM (
          SELECT position, body FROM event
          WHERE json_valid(body) AND json_extract(body, '$.kind') = ?
          ORDER BY position DESC LIMIT ?
@@ -90,14 +106,28 @@ export class RoomStore {
       kind,
       limit,
     );
+  }
 
-    return rows.map((row) => row.body);
+  // Each stored author's Seat name, by user id (read once per wake).
+  seatNames(): ReadonlyMap<string, SeatHolder> {
+    this.names ??= new Map(
+      this.run<{ user_id: string; seat: number; name: string }>(
+        "SELECT user_id, seat, name FROM seat_name",
+      ).map((row) => [row.user_id, { userId: row.user_id, seat: row.seat, name: row.name }]),
+    );
+
+    return this.names;
   }
 
   // Stores a step's durable events and drops each kind's oldest past its cap
-  // (`primary` is the Room's own kind), in one transaction: if it throws,
-  // nothing is stored and the index stays as it was.
-  appendEvents(events: ReadonlyArray<StoredEvent>, primary: string): void {
+  // (`primary` is the Room's own kind), with its chat authors' Seat names,
+  // in one transaction: if it throws, nothing is stored and the index and
+  // names stay as they were.
+  appendEvents(
+    events: ReadonlyArray<StoredEvent>,
+    primary: string,
+    authors: AuthorNames = NO_AUTHORS,
+  ): void {
     const appended = [
       ...this.loggedKinds(),
       ...events.map(({ position, kind }) => ({ position, kind })),
@@ -105,7 +135,7 @@ export class RoomStore {
 
     const pruned = new Set(eventsToPrune(appended.length, () => appended, primary));
 
-    this.storage.transactionSync(() => {
+    const names = this.storage.transactionSync(() => {
       for (const { position, body } of events) {
         this.run("INSERT INTO event (position, body) VALUES (?, ?)", position, body);
       }
@@ -113,9 +143,12 @@ export class RoomStore {
       for (const position of pruned) {
         this.run("DELETE FROM event WHERE position = ?", position);
       }
+
+      return this.storeSeatNames(authors);
     });
 
     this.index = appended.filter((entry) => !pruned.has(entry.position));
+    this.names = names;
   }
 
   listing(): ListingState {
@@ -176,6 +209,41 @@ export class RoomStore {
 
   cancelVacate(userId: string): void {
     this.run("DELETE FROM vacate WHERE user_id = ?", userId);
+  }
+
+  // Stores the authors' Seat names, then forgets every author with no
+  // message left among the newest `limit` of `kind` (what a newcomer is
+  // shown), so the table never outgrows the chat history. Answers the names
+  // as they now stand.
+  private storeSeatNames({ holders, kind, limit }: AuthorNames): Map<string, SeatHolder> | null {
+    if (holders.length === 0) {
+      return this.names;
+    }
+
+    for (const { userId, seat, name } of holders) {
+      this.run(
+        "INSERT OR REPLACE INTO seat_name (user_id, seat, name) VALUES (?, ?, ?)",
+        userId,
+        seat,
+        name,
+      );
+    }
+
+    const names = new Map(this.seatNames());
+    const authors = new Set(this.recentEvents(kind, limit).map((event) => event.from));
+
+    for (const holder of holders) {
+      names.set(holder.userId, holder);
+    }
+
+    for (const userId of names.keys()) {
+      if (!authors.has(userId)) {
+        this.run("DELETE FROM seat_name WHERE user_id = ?", userId);
+        names.delete(userId);
+      }
+    }
+
+    return names;
   }
 
   // The prune index, read once per wake if `events` hasn't filled it.

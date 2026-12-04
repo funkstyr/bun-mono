@@ -17,12 +17,18 @@ import { createSendRateLimitState } from "@projects/room-server/send-rate-limit"
 
 import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
-import { CHAT_HISTORY, debounced, receivesEvent, seatNamesToAnnounce } from "./guest-chat";
+import {
+  authorNamesToRemember,
+  CHAT_HISTORY,
+  debounced,
+  historyNamesToAnnounce,
+  receivesEvent,
+  seatNamesToAnnounce,
+} from "./guest-chat";
 import { logEvent } from "./log";
 import { RoomAlarm } from "./room-alarm";
 import { roomKindOf } from "./room-kinds";
-import { RoomListing } from "./room-listing";
-import type { ListedRoom } from "./room-listing";
+import { listedRoom, RoomListing } from "./room-listing";
 import { foundRoom, loadRoom } from "./room-loader";
 import type { LoadedRoom } from "./room-loader";
 import {
@@ -35,7 +41,6 @@ import {
   slugFor,
   visibilityOf,
 } from "./room-session";
-import type { TableFacts } from "./room-session";
 import { RoomStore } from "./room-store";
 import type { Founding, SqlUsage } from "./room-store";
 import { dueVacates, timerDue, VACATE_GRACE_MS } from "./room-timers";
@@ -327,7 +332,9 @@ export class RoomObject extends DurableObject<Env> {
         body: JSON.stringify(event),
       }));
 
-      this.store.appendEvents(stored, room.kindModule.kind);
+      const holders = authorNamesToRemember(durable, seatHolders(room), this.store.seatNames());
+
+      this.store.appendEvents(stored, room.kindModule.kind, { ...CHAT_HISTORY, holders });
     }
 
     const { closed, finished, closeSockets } = afterStep(room, step.events);
@@ -456,8 +463,20 @@ export class RoomObject extends DurableObject<Env> {
 
   // The chat so far, for a socket that just attached (a late arrival, or a
   // guest back after a reload): the Bun server's Room snapshot carries it.
+  // Its authors who have since left are named first, by the Seat they wrote
+  // from, so their messages don't read "Former member".
   private sendChatHistory(ws: WebSocket): void {
-    for (const body of this.store.recentEvents(CHAT_HISTORY.kind, CHAT_HISTORY.limit)) {
+    const history = this.store.recentEvents(CHAT_HISTORY.kind, CHAT_HISTORY.limit);
+
+    const departed = historyNamesToAnnounce(
+      history.map((event) => event.from),
+      this.store.seatNames(),
+      seatHolders(this.room),
+    );
+
+    this.sendSeatNames([ws], departed);
+
+    for (const { body } of history) {
       ws.send(body);
     }
   }
@@ -507,27 +526,6 @@ export class RoomObject extends DurableObject<Env> {
 
 function driverContext(): DriverContext {
   return { random: Math.random, nextIntentId: () => crypto.randomUUID() };
-}
-
-function listedRoom(room: LoadedRoom): ListedRoom {
-  const { slug, kind, visibility, creatorId, closed } = room;
-
-  return {
-    slug,
-    kind,
-    visibility,
-    creatorId,
-    closed,
-    hasOpenSeat: room.kindModule.hasOpenSeat?.(room.state) ?? false,
-    table: tableFacts(room),
-  };
-}
-
-// A table with Seats and a queue (Royalty): its fill now and its queue cap.
-function tableFacts(room: LoadedRoom): TableFacts | null {
-  const table = room.kindModule.table;
-
-  return table === undefined ? null : { fill: table.fill(room.state), queueCap: table.queueCap };
 }
 
 // The Players holding Seats now; none before the Room is founded or in a

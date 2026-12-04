@@ -60,3 +60,38 @@ export function seatNamesToAnnounce(
     (holder) => !before.some((b) => b.userId === holder.userId && b.name === holder.name),
   );
 }
+
+// The authors of a step's chat messages whose Seat name the Room must store
+// (`remembered` is what it has): one it has none for, or one under another
+// Seat. Stored, a departed guest's name still reaches someone who arrives
+// after they left (`historyNamesToAnnounce`), even after an eviction.
+export function authorNamesToRemember(
+  events: ReadonlyArray<EventEnvelope>,
+  holders: ReadonlyArray<SeatHolder>,
+  remembered: ReadonlyMap<string, SeatHolder>,
+): Array<SeatHolder> {
+  const authors = new Set(
+    events.flatMap((event) => (event.kind === CHAT_HISTORY.kind ? [event.from] : [])),
+  );
+
+  return holders.filter(
+    (holder) => authors.has(holder.userId) && remembered.get(holder.userId)?.name !== holder.name,
+  );
+}
+
+// The names a newcomer hears beside the chat history (`authors`, its
+// messages' senders): each author who holds no Seat now, by the Seat they
+// last wrote from. The Seat holders are named on their own.
+export function historyNamesToAnnounce(
+  authors: ReadonlyArray<string | null>,
+  remembered: ReadonlyMap<string, SeatHolder>,
+  holders: ReadonlyArray<SeatHolder>,
+): Array<SeatHolder> {
+  const seated = new Set(holders.map((holder) => holder.userId));
+
+  return [...new Set(authors)].flatMap((author) => {
+    const name = author === null || seated.has(author) ? undefined : remembered.get(author);
+
+    return name === undefined ? [] : [name];
+  });
+}

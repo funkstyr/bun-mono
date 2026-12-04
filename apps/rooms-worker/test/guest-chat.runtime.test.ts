@@ -19,6 +19,8 @@ type StoredEvent = { position: number; kind: string };
 
 type Guest = Awaited<ReturnType<typeof connectGuest>>;
 
+type Message = Awaited<ReturnType<Guest["latest"]>>;
+
 // The guest's rejection for `reason`, waiting for it.
 function rejection(guest: Guest, reason: string) {
   return guest.latest("room.intent_rejected", (p) => p?.["reason"] === reason);
@@ -90,6 +92,46 @@ it.runIf(GUEST_ROOM_CHAT)(
     ).resolves.toMatchObject({ kind: "chat.message_sent" });
 
     for (const guest of [late, back]) {
+      guest.close();
+    }
+  },
+);
+
+it.runIf(GUEST_ROOM_CHAT)(
+  "names a departed guest's earlier messages by their Seat to a late arrival, after an eviction too",
+  async () => {
+    const slug = "roychatgone";
+    const north = await seatedGuest(slug);
+    const east = await seatedGuest(slug);
+
+    const seated = await east.latest("room.member_online", (p) => p?.["displayName"] === "North");
+    const northId = seated.payload?.["userId"];
+
+    north.send("chat.send_message", { text: "brb" });
+    await east.latest("chat.message_sent", (p) => p?.["text"] === "brb");
+
+    // North stands up and goes; East stays, so the Room keeps a Seat holder.
+    north.send("royalty.release_seat");
+    await north.latest("royalty.state_snapshot", (p) => p?.["mySeat"] === null);
+    north.close();
+
+    const named = (p: Message["payload"]) =>
+      p?.["userId"] === northId && p?.["displayName"] === "North";
+
+    const late = await connectGuest(server, slug, { kind: "royalty", secret: null });
+
+    await expect(late.latest("room.member_online", named)).resolves.toMatchObject({
+      payload: { slot: 0 },
+    });
+
+    await server.getWorker().evictDurableObject("ROOM", { name: slug, webSockets: "close" });
+
+    const later = await connectGuest(server, slug, { kind: "royalty", secret: null });
+
+    await expect(later.latest("room.member_online", named)).resolves.toBeDefined();
+    await later.latest("chat.message_sent", (p) => p?.["text"] === "brb");
+
+    for (const guest of [east, late, later]) {
       guest.close();
     }
   },
