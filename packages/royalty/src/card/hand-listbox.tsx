@@ -5,7 +5,7 @@ import { Field, FieldLabel } from "@projects/core-ui/field";
 import { Listbox, ListboxItem } from "@projects/core-ui/listbox";
 
 import type { Card } from "../engine";
-import { cardKey, isRedSuit, rankLabel, SUIT_LABEL } from "./card-labels";
+import { cardKey, rankLabel, SUIT_LABEL, suitClassName } from "./card-labels";
 
 type HandListboxProps = {
   label: ReactNode;
@@ -50,7 +50,7 @@ export function HandListbox({
               "bg-background border-border hover:bg-accent flex h-12 w-9 flex-col items-center justify-center rounded border text-sm font-semibold transition",
               "data-selected:border-primary data-selected:bg-primary/20 data-selected:-translate-y-1",
               "data-disabled:not-data-selected:opacity-40 data-disabled:hover:bg-background",
-              isRedSuit(c.suit) ? "text-red-600" : "text-foreground",
+              suitClassName(c.suit),
             ].join(" ")}
           >
             <span>{rankLabel(c.rank)}</span>
