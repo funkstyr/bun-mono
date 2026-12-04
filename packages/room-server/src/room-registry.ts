@@ -20,6 +20,11 @@ export type ResolvedRoom = { actor: RoomActor; row: RoomRow };
 
 const actors = new Map<string, RoomActor>();
 
+// Slug → resident Room, so the WS handlers (called on every open, message and
+// close) skip the room-table read once a Room is in memory. A Room's row
+// never changes or goes away after create, so an entry can't go stale.
+const residentBySlug = new Map<string, ResolvedRoom>();
+
 let signalSink: SignalSink | undefined;
 
 // Where every Room created from now on sends its game signals (beyond
@@ -32,6 +37,12 @@ export async function getOrCreateActorBySlug(
   slug: string,
   deps: RegistryDeps = {},
 ): Promise<ResolvedRoom | null> {
+  const resident = residentBySlug.get(slug);
+
+  if (resident !== undefined) {
+    return resident;
+  }
+
   // The app's db singleton is loaded lazily so callers that inject `db`
   // (tests) never construct it or trigger its env validation.
   const dbInst = deps.db ?? (await import("@projects/db")).db;
@@ -55,7 +66,7 @@ export async function getOrCreateActorBySlug(
   const cached = actors.get(roomRow.id);
 
   if (cached) {
-    return { actor: cached, row: roomRow };
+    return remember({ actor: cached, row: roomRow });
   }
 
   const actorDeps: RoomActorDeps = { db: dbInst };
@@ -75,11 +86,18 @@ export async function getOrCreateActorBySlug(
   const actor = new RoomActor(roomRow, roomKindModule(roomRow.kind), actorDeps);
   actors.set(roomRow.id, actor);
 
-  return { actor, row: roomRow };
+  return remember({ actor, row: roomRow });
+}
+
+function remember(resolved: ResolvedRoom): ResolvedRoom {
+  residentBySlug.set(resolved.row.slug, resolved);
+
+  return resolved;
 }
 
 export function resetRegistryForTests(): void {
   actors.clear();
+  residentBySlug.clear();
 }
 
 export function iterateActors(): Iterable<RoomActor> {
