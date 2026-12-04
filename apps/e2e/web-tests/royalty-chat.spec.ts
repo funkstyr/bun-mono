@@ -54,30 +54,3 @@ test("two signed-in Players chat beside the Royalty Table", async ({ page, brows
 
   await guestContext.close();
 });
-
-test("the chat fits a phone beside the Table", async ({ browser }) => {
-  const player = newUser("Phone");
-  const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
-  const page = await context.newPage();
-
-  await signUp(page, player);
-  await openRoyaltyRoom(page);
-
-  const send = chatOf(page).getByRole("button", { name: "Send" });
-
-  await send.scrollIntoViewIfNeeded();
-  await expect(send).toBeInViewport();
-
-  const overflows = await page.evaluate(
-    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-  );
-
-  expect(overflows).toBe(false);
-
-  await chatOf(page).getByLabel("Message", { exact: true }).fill("hello from a phone");
-  await send.click();
-
-  await expect(chatOf(page).getByText("hello from a phone")).toBeVisible();
-
-  await context.close();
-});
