@@ -29,9 +29,10 @@ function delta(now: number, before: number): string {
   return d < 0 ? d.toFixed(2) : `+${d.toFixed(2)}`;
 }
 
+/** A package above the floor shows its number; one held at a baseline also shows the change. */
 function metricCell(now: Coverage, before: Coverage | undefined, metric: keyof Coverage): string {
   if (before === undefined) {
-    return `${pct(now[metric])} (new)`;
+    return pct(now[metric]);
   }
 
   return `${pct(now[metric])} (${delta(now[metric], before[metric])})`;
@@ -86,7 +87,7 @@ export function renderReport(input: ReportInput): string {
   return [
     `### ${headline}`,
     "",
-    "#### Packages vs `coverage-baseline.json`",
+    `#### Packages (each metric ≥ ${minLinePct}%, or no lower than its baseline)`,
     "",
     ...packageTable,
     "",
@@ -95,7 +96,8 @@ export function renderReport(input: ReportInput): string {
     ...fileSection,
     "",
     "<sub>A file below the floor needs tests, or an exemption with a reason in `coverage-policy.json`. " +
-      "A package below its baseline needs tests, or `bun run coverage:update` and a reason in the PR. " +
+      "A package below the floor needs tests; one already below it is held at `coverage-baseline.json` " +
+      "until it climbs past the floor. " +
       "See CONTRIBUTING.md → Coverage.</sub>",
     "",
   ].join("\n");

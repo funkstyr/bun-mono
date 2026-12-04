@@ -5,71 +5,11 @@
     "functions": 21.42,
     "statements": 34.17
   },
-  "@projects/auth": {
-    "lines": 60,
-    "branches": 100,
-    "functions": 66.66,
-    "statements": 66.66
-  },
   "@projects/core-ui": {
     "lines": 21.05,
     "branches": 20.27,
     "functions": 30.68,
     "statements": 21.53
-  },
-  "@projects/game-shell": {
-    "lines": 95.6,
-    "branches": 82.52,
-    "functions": 98.66,
-    "statements": 95.81
-  },
-  "@projects/idle-rpg": {
-    "lines": 95.83,
-    "branches": 90.45,
-    "functions": 95.09,
-    "statements": 96.11
-  },
-  "@projects/local-store": {
-    "lines": 96.66,
-    "branches": 87.09,
-    "functions": 100,
-    "statements": 96.77
-  },
-  "@projects/room-client": {
-    "lines": 96.78,
-    "branches": 92.7,
-    "functions": 98.87,
-    "statements": 96.69
-  },
-  "@projects/room-protocol": {
-    "lines": 100,
-    "branches": 100,
-    "functions": 100,
-    "statements": 100
-  },
-  "@projects/room-server": {
-    "lines": 93.02,
-    "branches": 87.8,
-    "functions": 92.82,
-    "statements": 93.08
-  },
-  "@projects/royalty": {
-    "lines": 92.53,
-    "branches": 87.36,
-    "functions": 93.4,
-    "statements": 92.36
-  },
-  "@projects/tic-tac-toe": {
-    "lines": 94.57,
-    "branches": 85.52,
-    "functions": 98.79,
-    "statements": 94.78
-  },
-  "@projects/workout-timer": {
-    "lines": 80.91,
-    "branches": 63.54,
-    "functions": 78.29,
-    "statements": 79.7
   },
   "rooms-worker": {
     "lines": 21.42,

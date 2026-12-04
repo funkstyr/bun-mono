@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { buttonVariants } from "@projects/core-ui/button-variants";
 import { CardFooter } from "@projects/core-ui/card";
+import { cn } from "@projects/core-ui/utils";
 
 import { IdleRpgArt, RoyaltyArt, TicTacToeArt, WorkoutTimerArt } from "./launcher/project-art";
 import { ProjectCard, ProjectHero, ProjectInfo } from "./launcher/project-card";
@@ -13,7 +14,9 @@ type ProjectsGridProps = {
 
 const TIMER_SEARCH = { view: "list" } as const;
 const TIC_TAC_TOE_SEARCH = { difficulty: "easy" } as const;
-const OPEN_LINK_CLASS = buttonVariants({ size: "sm" });
+
+// 44px on touch screens, the target size core-ui's controls meet there.
+const OPEN_LINK_CLASS = cn(buttonVariants({ size: "sm" }), "pointer-coarse:min-h-11");
 
 const TIC_TAC_TOE_TAGS = ["Game", "Vs. bot", "Quick play"] as const;
 const ROYALTY_TAGS = ["Card game", "4 players", "Spectate"] as const;
