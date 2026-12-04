@@ -94,3 +94,15 @@ function shortHash(value: string): string {
 
   return hash.toString(36).padStart(HASH_LENGTH, "0").slice(-HASH_LENGTH);
 }
+
+// CLI (the PR Preview workflow): `PR_NUMBER=157 CLOUDFLARE_WORKERS_SUBDOMAIN=acme
+// bun scripts/preview-name.ts >> "$GITHUB_OUTPUT"` writes `name=`, `rooms=`
+// and `static=` lines.
+if (import.meta.main) {
+  const urls = previewUrls(
+    { pr: Number(process.env["PR_NUMBER"]) },
+    process.env["CLOUDFLARE_WORKERS_SUBDOMAIN"] ?? "",
+  );
+
+  console.log(`name=${urls.name}\nrooms=${urls.rooms}\nstatic=${urls.static}`);
+}

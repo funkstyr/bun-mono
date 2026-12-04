@@ -1,0 +1,243 @@
+name: Preview
+
+# Hosts every pull request from this repo as a Preview (ADR-0011): Cloudflare
+# Workers Previews of the rooms-worker and of the static site wired to it,
+# both named pr-<N>. Deploys on open and push, keeps one PR comment up to date,
+# and deletes the Preview when the PR closes. `bun preview` does the same for
+# a local branch.
+#
+# Needs repo secrets CLOUDFLARE_API_TOKEN (Workers Scripts: Edit, Workers R2
+# Storage: Edit) and CLOUDFLARE_ACCOUNT_ID, the repo variable
+# CLOUDFLARE_WORKERS_SUBDOMAIN, and the R2 bucket `royalty-games-preview`.
+# Without the secrets or variable the jobs skip with a notice.
+#
+# PRs from forks never run a job here, and this must stay `pull_request`:
+# never `pull_request_target`, which would hand fork code the secrets. The
+# secrets reach only the steps that run Wrangler, never install or build
+# scripts.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  # A new push cancels a deploy in flight; closing the PR waits for it and is
+  # never cancelled.
+  cancel-in-progress: ${{ github.event.action != 'closed' }}
+
+jobs:
+  deploy:
+    if: >-
+      ${{ github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      ready: ${{ steps.creds.outputs.ready }}
+      rooms-deployment: ${{ steps.rooms.outputs.deployment }}
+      static-deployment: ${{ steps.static.outputs.deployment }}
+    steps:
+      - name: Check Cloudflare credentials
+        id: creds
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$SUBDOMAIN" ]; then
+            echo "::notice::Cloudflare secrets or CLOUDFLARE_WORKERS_SUBDOMAIN not set; skipping the Preview."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.creds.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - if: steps.creds.outputs.ready == 'true'
+        uses: ./.github/actions/setup
+        with:
+          cache-sha: ${{ github.event.pull_request.head.sha }}
+
+      - if: steps.creds.outputs.ready == 'true'
+        name: Name the Preview
+        id: names
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+        run: bun scripts/preview-name.ts >> "$GITHUB_OUTPUT"
+
+      # The Worker bundles workspace packages from their dist/.
+      - if: steps.creds.outputs.ready == 'true'
+        name: Build rooms-worker dependencies
+        run: bunx turbo run build --filter=rooms-worker^...
+
+      # Each Preview's Rooms accept only that Preview's own site. Retries only
+      # Cloudflare's noisy startup-CPU error (10021), as deploy-rooms-worker.yml
+      # does.
+      - if: steps.creds.outputs.ready == 'true'
+        name: Deploy the rooms-worker Preview
+        id: rooms
+        working-directory: apps/rooms-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NAME: ${{ steps.names.outputs.name }}
+          SITE: ${{ steps.names.outputs.static }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -o pipefail
+
+          for attempt in 1 2 3; do
+            if bun run preview:deploy --name "$NAME" --var "ALLOWED_ORIGINS:$SITE" --message "$HEAD_SHA" 2>&1 | tee deploy.log; then
+              echo "deployment=$(sed -e 's/\x1b\[[0-9;]*m//g' deploy.log | sed -n 's/.*Unique Deployment URL: *\(https:[^ ]*\).*/\1/p' | head -n 1)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            if ! grep -q "code: 10021" deploy.log; then
+              exit 1
+            fi
+
+            echo "::warning::Startup CPU check failed (attempt $attempt); retrying."
+            sleep 10
+          done
+
+          exit 1
+
+      - if: steps.creds.outputs.ready == 'true'
+        name: Build the static site for the Preview
+        env:
+          VITE_BASE_PATH: /
+          VITE_ROOM_HOST: ${{ steps.names.outputs.rooms }}
+        run: bunx turbo run build --filter=static...
+
+      - if: steps.creds.outputs.ready == 'true'
+        name: Deploy the static Preview
+        id: static
+        working-directory: apps/static
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NAME: ${{ steps.names.outputs.name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -o pipefail
+          bun run preview:deploy --name "$NAME" --message "$HEAD_SHA" 2>&1 | tee deploy.log
+          echo "deployment=$(sed -e 's/\x1b\[[0-9;]*m//g' deploy.log | sed -n 's/.*Unique Deployment URL: *\(https:[^ ]*\).*/\1/p' | head -n 1)" >> "$GITHUB_OUTPUT"
+
+  cleanup:
+    if: >-
+      ${{ github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ready: ${{ steps.creds.outputs.ready }}
+    steps:
+      - name: Check Cloudflare credentials
+        id: creds
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$SUBDOMAIN" ]; then
+            echo "::notice::Cloudflare secrets or CLOUDFLARE_WORKERS_SUBDOMAIN not set; nothing to delete."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.creds.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - if: steps.creds.outputs.ready == 'true'
+        uses: ./.github/actions/setup
+        with:
+          cache-sha: ${{ github.event.pull_request.head.sha }}
+
+      # Deletes both Workers' Previews, each even if the other fails. A
+      # Preview that was never deployed (`Preview not found`, code 10025)
+      # counts as deleted.
+      - if: steps.creds.outputs.ready == 'true'
+        name: Delete the Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NAME: pr-${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          failed=0
+
+          for dir in apps/static apps/rooms-worker; do
+            if ! (cd "$dir" && bun run preview:delete --name "$NAME" 2>&1 | tee delete.log); then
+              if grep -q "code: 10025" "$dir/delete.log"; then
+                echo "No Preview $NAME in $dir; nothing to delete."
+              else
+                failed=1
+              fi
+            fi
+          done
+
+          exit "$failed"
+
+  comment:
+    needs: [deploy, cleanup]
+    # After a deploy that ran (succeeded or failed, not cancelled by a newer
+    # push), or after a cleanup that succeeded.
+    if: >-
+      ${{ !cancelled() && (
+      (needs.deploy.outputs.ready == 'true' && (needs.deploy.result == 'success' || needs.deploy.result == 'failure')) ||
+      (needs.cleanup.outputs.ready == 'true' && needs.cleanup.result == 'success')
+      ) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Only scripts/, and no install: the comment renderer has no
+      # dependencies.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Post or update the Preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ROOMS_DEPLOYMENT_URL: ${{ needs.deploy.outputs.rooms-deployment }}
+          STATIC_DEPLOYMENT_URL: ${{ needs.deploy.outputs.static-deployment }}
+          PREVIEW_STATUS: >-
+            ${{ github.event.action == 'closed' && 'removed' ||
+            needs.deploy.result == 'success' && 'deployed' || 'failed' }}
+        run: |
+          bun scripts/preview-comment.ts > comment.md
+
+          id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- preview-environment -->"))) | .id' \
+            | head -n 1)
+
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md > /dev/null
+          elif [ "$PREVIEW_STATUS" != "removed" ]; then
+            gh api --method POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@comment.md > /dev/null
+          else
+            echo "No Preview comment to update."
+          fi

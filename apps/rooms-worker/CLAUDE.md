@@ -83,7 +83,7 @@ Room lifecycle goes to **Workers Logs** (`observability.enabled`) through `logEv
 
 ## Previews
 
-`bun preview` / `bun preview:delete` (root, ADR-0011) host the current branch as a Cloudflare Workers Preview of this Worker (`preview:deploy` / `preview:delete` here, run through `wrangler preview`), next to a Preview of the static site that plays on it. The `previews` block in `wrangler.jsonc` isolates it from production:
+`.github/workflows/preview.yml` does this for every pull request from this repo (Preview `pr-<N>`, one PR comment with the links, deleted on close); `bun preview` / `bun preview:delete` (root, ADR-0011) host the current branch as a Cloudflare Workers Preview of this Worker (`preview:deploy` / `preview:delete` here, run through `wrangler preview`), next to a Preview of the static site that plays on it. The `previews` block in `wrangler.jsonc` isolates it from production:
 
 - **Rooms and the Lobby**: the Durable Object bindings are redeclared there, so each Preview gets its own namespaces and storage, deleted with the Preview. A Preview's Rooms never reach the production Lobby or Quick match.
 - **Game archives and play analytics**: `GAME_ARCHIVE` → bucket `royalty-games-preview`, `ROYALTY_ANALYTICS` → dataset `royalty_play_preview`. All Previews share these, and production never sees them. Create the bucket once: `bunx wrangler r2 bucket create royalty-games-preview`.
