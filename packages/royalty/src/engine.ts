@@ -241,7 +241,7 @@ function classifyStraight(cards: ReadonlyArray<Card>): Hand | null {
   const sorted = cards.toSorted(compareCards);
   const [lowest] = sorted;
 
-  if (lowest === undefined) {
+  if (lowest === undefined || !sorted.every((c) => c.suit === lowest.suit)) {
     return null;
   }
 
@@ -424,7 +424,9 @@ export function enumerateLegalPlays(holding: ReadonlyArray<Card>, top: Hand | nu
       const groups = byRankIdx.slice(start, start + len);
 
       for (const combo of enumerateStraightCombinations(groups)) {
-        consider({ type: "straight", cards: combo });
+        if (combo.every((c) => c.suit === combo[0]?.suit)) {
+          consider({ type: "straight", cards: combo });
+        }
       }
     }
   }

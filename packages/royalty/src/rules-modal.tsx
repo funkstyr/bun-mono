@@ -44,7 +44,7 @@ export function RulesModal(): JSX.Element {
             </li>
 
             <li>
-              <strong>Straight</strong> (3+ cards, consecutive ranks) and{" "}
+              <strong>Straight</strong> (3+ cards of one suit, consecutive ranks) and{" "}
               <strong>doubles-straight</strong> (3+ consecutive pairs) — beaten by the same length
               at a higher top card. No 2s allowed.
             </li>
