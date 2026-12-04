@@ -39,7 +39,8 @@ test/
 ├── tsconfig.json    # Node + Bun types for the tests (src/ has Workers types)
 ├── lobby.runtime.test.ts       # Listings, seat fill, delisting, an older Lobby's columns
 ├── quick-match.runtime.test.ts # Quick match stops at four human Seats
-└── room.runtime.test.ts        # A Room rebuilds from its event log after eviction
+├── room.runtime.test.ts        # A Room rebuilds from its event log after eviction
+└── room-limits.runtime.test.ts # Send budgets; the founding guest closes the Room for everyone
 ```
 
 ## Allowed origins
@@ -54,7 +55,11 @@ Listings expire: one not confirmed within `LISTING_TTL_MS` (10 min) is hidden fr
 
 ## Identity
 
-The browser sends `?guest=<secret>` (a UUID it keeps in localStorage) and `?kind=` on the WebSocket handshake. The Worker publishes only `g-` + a SHA-256 prefix of the secret as the player id, so another player who sees your id can't play as you. With no secret the connection is a Spectator. The first guest to connect founds the Room: the `kind` and the creator (X in tic-tac-toe) are stored in the object's `meta` table.
+The browser sends `?guest=<secret>` (a UUID it keeps in localStorage) and `?kind=` on the WebSocket handshake. The Worker publishes only `g-` + a SHA-256 prefix of the secret as the player id, so another player who sees your id can't play as you. With no secret the connection is a Spectator. The first guest to connect founds the Room: the `kind` and the creator (X in tic-tac-toe) are stored in the object's `meta` table. The creator is the Room's `createdBy`, so in a Royalty Room only the founding guest (their browser's secret) can close it.
+
+## Send budgets and closing
+
+`webSocketMessage` checks the kind's send budgets (`@projects/room-server/send-rate-limit`, the same rule the Bun actor runs) before the reducer and refuses with the budget's reason. The timestamps are in memory: hibernation resets them, which a guest sending fast enough to meet a budget prevents. Once a step emits `room.closed`, the object marks the Room closed (also rebuilt from the log on wake), closes every socket after the broadcast, refuses every later intent with `room_closed` and delists it from the Lobby.
 
 ## Timers (Royalty's bots, gone guests, Listing refresh)
 

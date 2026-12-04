@@ -52,7 +52,7 @@ type LiveRoomProps = { slug: string; socketOptionsFor: SocketOptionsFor; withCha
 function LiveRoom({ slug, socketOptionsFor, withChat }: LiveRoomProps): React.ReactElement {
   const chat = useRoomChat();
 
-  const { connection, table, send, claim, release, start, play, pass, ask, giveBack } =
+  const { connection, table, send, claim, release, start, play, pass, ask, giveBack, closeRoom } =
     useRoyaltySocket(slug, socketOptionsFor, {
       onEvent: chat.onEvent,
       rejectionCopy: chatRejectionCopy,
@@ -71,6 +71,7 @@ function LiveRoom({ slug, socketOptionsFor, withChat }: LiveRoomProps): React.Re
       onPass={pass}
       onAsk={ask}
       onReturn={giveBack}
+      onCloseRoom={closeRoom}
     >
       {withChat ? (
         <RoomChatPanel chat={chat} actions={chatActions} connected={connection === "open"} />

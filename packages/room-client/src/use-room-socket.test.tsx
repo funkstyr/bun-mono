@@ -227,6 +227,20 @@ describe("useRoomSocket", () => {
     expect(result.current.connection).toBe("open");
   });
 
+  it("stops reconnecting once the Room is closed for good", async () => {
+    vi.useFakeTimers();
+
+    const { result } = await connect();
+
+    act(() => latestSocket().deliver(frame("room.closed", {})));
+    act(() => latestSocket().drop());
+
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+    expect(openedSockets()).toBe(1);
+    expect(result.current.connection).toBe("closed");
+  });
+
   it("sends intents the Room can decode, each with its own intent id", async () => {
     const { result } = await connect();
 

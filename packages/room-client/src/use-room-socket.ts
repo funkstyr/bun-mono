@@ -85,6 +85,11 @@ export function useRoomSocket<K extends EventKind = never>(
       setView((v) => ({ ...(v.slug === slug ? v : freshView(slug)), snapshot: payload }));
     }
 
+    // The Room is over (its host closed it): stop reconnecting to it.
+    if (isKind(event, "room.closed")) {
+      socketRef.current?.close();
+    }
+
     if (isKind(event, "room.intent_rejected")) {
       const copy = options.rejectionCopy?.(event.payload.reason) ?? null;
 
