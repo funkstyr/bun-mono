@@ -191,6 +191,7 @@ export class RoomActor {
     }
 
     let existing = this.members.get(conn.userId);
+    const isNewMember = existing === undefined;
 
     if (existing === undefined) {
       // Snapshot reason lets the client prompt "leave one first" instead of sitting silently as a read-only Spectator.
@@ -220,13 +221,18 @@ export class RoomActor {
     this.trackConnectionForUser(conn, conn.userId);
 
     if (!wasOnline) {
-      this.members.set(conn.userId, { ...existing, lastSeenAt: null });
+      const displayName = isNewMember
+        ? existing.displayName
+        : await this.currentDisplayName(conn.userId, existing);
+
+      this.members.set(conn.userId, { ...existing, displayName, lastSeenAt: null });
       // Persist lastSeenAt=null so a future cold-start reads "currently
       // online" correctly until the next detach overwrites it.
       await setMemberLastSeen(this.db, this.room.id, conn.userId, null);
       this.emitTransient("room.member_online", {
         userId: conn.userId,
         slot: existing.slot,
+        displayName,
       });
     }
 
@@ -770,6 +776,12 @@ export class RoomActor {
     return info;
   }
 
+  // A returning Member's name as it is now: they may have renamed themselves
+  // while away. Their member_online carries it to everyone in the Room.
+  private async currentDisplayName(userId: string, info: MemberInfo): Promise<string> {
+    return (await loadDisplayName(this.db, userId)) ?? info.displayName;
+  }
+
   // Short-circuits before the DB count: an existing Member of this Room isn't acquiring a new Membership.
   private async isUnderMembershipCap(userId: string): Promise<boolean> {
     if (this.members.has(userId)) {
@@ -852,6 +864,7 @@ export class RoomActor {
       this.emitTransient("room.member_online", {
         userId,
         slot: allocated.slot,
+        displayName: allocated.displayName,
       });
     }
 

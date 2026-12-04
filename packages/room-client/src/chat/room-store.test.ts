@@ -420,3 +420,61 @@ describe("applyEvent — room.member_online / room.member_offline", () => {
     expect(store.state.members.find((m) => m.userId === "ghost")).toBeUndefined();
   });
 });
+
+describe("display names", () => {
+  it("keeps a Member's name after they leave, so their old messages still name them", () => {
+    const store = createRoomStore();
+    applyEvent(store, snapshot([alice, bob]));
+    applyEvent(store, left("bob", 1, "left", 5));
+
+    expect(store.state.members.map((m) => m.userId)).toEqual(["alice"]);
+    expect(store.state.displayNamesByUserId["bob"]).toBe("Bob");
+  });
+
+  it("remembers a Member who left before the snapshot from their join in its recent events", () => {
+    const store = createRoomStore();
+    applyEvent(store, snapshot([alice], [joined("bob", 1, "Bob", 0), left("bob", 1, "left", 1)]));
+
+    expect(store.state.displayNamesByUserId["bob"]).toBe("Bob");
+  });
+
+  it("prefers the roster's current name to the name a Member joined with", () => {
+    const store = createRoomStore();
+    const renamed = { ...bob, displayName: "Robert" };
+    applyEvent(store, snapshot([alice, renamed], [joined("bob", 1, "Bob", 0)]));
+
+    expect(store.state.displayNamesByUserId["bob"]).toBe("Robert");
+  });
+
+  it("renames a Member, in the roster and on their messages, when they come online with a new name", () => {
+    const store = createRoomStore();
+    applyEvent(store, snapshot([alice, bob]));
+    applyEvent(store, {
+      ...online("bob", 1, 6),
+      payload: { userId: "bob", slot: 1, displayName: "Robert" },
+    });
+
+    expect(store.state.displayNamesByUserId["bob"]).toBe("Robert");
+    expect(store.state.members.find((m) => m.userId === "bob")?.displayName).toBe("Robert");
+  });
+
+  it("keeps a Member's name when they come online without one", () => {
+    const store = createRoomStore();
+    applyEvent(store, snapshot([alice, bob]));
+    applyEvent(store, online("bob", 1, 6));
+
+    expect(store.state.displayNamesByUserId["bob"]).toBe("Bob");
+    expect(store.state.members.find((m) => m.userId === "bob")?.displayName).toBe("Bob");
+  });
+
+  it("names a guest announced only by coming online, since guest Rooms have no joins", () => {
+    const store = createRoomStore();
+    applyEvent(store, snapshot([], [], null, "spectator"));
+    applyEvent(store, {
+      ...online("g-0123456789abcdef", 0, 6),
+      payload: { userId: "g-0123456789abcdef", slot: 0, displayName: "North" },
+    });
+
+    expect(store.state.displayNamesByUserId["g-0123456789abcdef"]).toBe("North");
+  });
+});

@@ -46,6 +46,11 @@ test("two signed-in Players chat beside the Royalty Table", async ({ page, brows
 
   await expect(chatOf(page).getByText(fromGuest)).toBeVisible();
 
+  // Each message names its sender.
+  await expect(chatOf(page).getByRole("listitem").filter({ hasText: fromGuest })).toContainText(
+    guest.name,
+  );
+
   // The Game still takes its own intents over the same socket.
   await page.getByRole("button", { name: "Deal the first Game" }).click();
   await expect(page.getByText("Game 1")).toBeVisible();
