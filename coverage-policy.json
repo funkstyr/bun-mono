@@ -40,6 +40,10 @@
     {
       "pattern": "**/*.css",
       "reason": "stylesheet, not code"
+    },
+    {
+      "pattern": "packages/room-protocol/src/features.ts",
+      "reason": "feature flags: constants only, read (and tested both ways) by their hosts"
     }
   ]
 }
