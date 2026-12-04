@@ -14,9 +14,16 @@ export const ACTIONS: ReadonlyArray<Action> = [
   ...WOODCUTTING_ACTIONS,
 ];
 
-const ACTIONS_BY_ID: ReadonlyMap<ActionId, Action> = new Map(
+// Keyed by string so `isActionId` can look up any string without a cast.
+const ACTIONS_BY_ID: ReadonlyMap<string, Action> = new Map(
   ACTIONS.map((action) => [action.id, action]),
 );
+
+// True for the id of an Action in the catalog: lets untrusted data, like a
+// loaded Save, be checked against Actions generated at runtime (smithing).
+export function isActionId(id: string): id is ActionId {
+  return ACTIONS_BY_ID.has(id);
+}
 
 export function getAction(id: ActionId): Action {
   const action = ACTIONS_BY_ID.get(id);

@@ -2,7 +2,7 @@ import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import { ALL_SEATS, finalTitles, gameIsOver } from "../engine";
 import type { Card, GameState, Hand, LogEntry } from "../engine";
-import { findHumanSeat, protectedGames } from "../seat-occupancy";
+import { findHumanSeat, protectedGames, rotationViewer } from "../seat-occupancy";
 import type { RoyaltyState } from "./types";
 
 type WireHand = NonNullable<StateSnapshotPayload["top"]>;
@@ -57,10 +57,7 @@ function rotationFor(
     return null;
   }
 
-  const viewer =
-    viewerUserId === rotation.in ? "in" : viewerUserId === rotation.out ? "out" : "other";
-
-  return { seat: rotation.seat, viewer };
+  return { seat: rotation.seat, viewer: rotationViewer(rotation, viewerUserId) };
 }
 
 function phaseOf(game: GameState | null): StateSnapshotPayload["phase"] {

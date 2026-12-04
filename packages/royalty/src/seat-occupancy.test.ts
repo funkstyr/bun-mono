@@ -6,6 +6,7 @@ import {
   findHumanSeat,
   protectedGames,
   releaseSeat,
+  rotationViewer,
   seatAtDeal,
 } from "./seat-occupancy";
 import type { Occupancy, Seating, SeatingResult } from "./seat-occupancy";
@@ -213,5 +214,22 @@ describe("protectedGames", () => {
     expect(protectedGames(human("e", 5), 5)).toBe(1);
     expect(protectedGames(human("e", 5), 9)).toBe(0);
     expect(protectedGames(bot, 1)).toBe(0);
+  });
+});
+
+describe("rotationViewer", () => {
+  const rotation = { seat: 1, out: "b", in: "e" } as const;
+
+  it("is in for the Player who took the Seat", () => {
+    expect(rotationViewer(rotation, "e")).toBe("in");
+  });
+
+  it("is out for the Player who gave it up", () => {
+    expect(rotationViewer(rotation, "b")).toBe("out");
+  });
+
+  it("is other for anyone else, Spectators included", () => {
+    expect(rotationViewer(rotation, "c")).toBe("other");
+    expect(rotationViewer(rotation, null)).toBe("other");
   });
 });

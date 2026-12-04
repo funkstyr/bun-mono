@@ -2,7 +2,6 @@ import { useCallback, useMemo } from "react";
 import { ORPCError } from "@orpc/client";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
-import { type } from "arktype";
 
 import { Button } from "@projects/core-ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@projects/core-ui/card";
@@ -10,7 +9,7 @@ import { toast } from "@projects/core-ui/toast";
 import { client, orpc } from "@/utils/orpc";
 
 import { FormPasswordField } from "../form-field";
-import { fieldErrorData } from "./field-error-data";
+import { isFieldError } from "./field-error-data";
 
 const currentPasswordValidators = {
   onChange: ({ value }: { value: string }) => (value.length < 1 ? "Required" : undefined),
@@ -43,9 +42,7 @@ export function PasswordSection() {
         toast.success("Password updated. Other devices have been signed out.");
       } catch (error) {
         if (error instanceof ORPCError) {
-          const data = fieldErrorData(error.data);
-
-          if (!(data instanceof type.errors) && data.field === "currentPassword") {
+          if (isFieldError(error.data) && error.data.field === "currentPassword") {
             const message = "Current password is incorrect";
             formApi.setFieldMeta("currentPassword", (prev) => ({
               ...prev,
