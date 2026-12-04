@@ -17,7 +17,7 @@ src/
 ├── session-codec.ts                      # Session ↔ stored JSON (Set ↔ array) + arktype Session schema
 ├── legacy-storage.ts                     # Reads the pre-collections royalty:v1 blob for the one-time migration
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
-├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand; `side` slot under the play log (the Room's chat)
+├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand; `children` go under the play log (the Room's chat)
 ├── use-royalty-socket.ts                 # Room socket hook (on `@projects/room-client`): latest Table + claim/release/start/play/pass, `send` and extras for the Room's chat
 ├── table-fill.tsx                        # Open games: four seat icons shaded per human Player + "N waiting"
 ├── room/seat-controls.tsx                # Take a seat / join or leave the queue / leave seat / deal the first Game

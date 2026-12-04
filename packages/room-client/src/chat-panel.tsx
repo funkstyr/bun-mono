@@ -11,24 +11,19 @@ type ChatPanelProps = {
   // Whether the Room's socket is open; the input waits for it.
   connected: boolean;
   // What a Spectator sees in place of the input.
-  spectatorFooter: ReactNode;
+  children: ReactNode;
 };
 
 // A Room's chat: the timeline, then who's typing and the input for a
-// Member, or `spectatorFooter` for a Spectator. Fills its container's
+// Member, or `children` for a Spectator. Fills its container's
 // height; the timeline scrolls.
-export function ChatPanel({
-  chat,
-  actions,
-  connected,
-  spectatorFooter,
-}: ChatPanelProps): JSX.Element {
+export function ChatPanel({ chat, actions, connected, children }: ChatPanelProps): JSX.Element {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <MessageList timeline={chat.timeline} displayNamesByUserId={chat.displayNamesByUserId} />
 
       {chat.myRole === "spectator" ? (
-        spectatorFooter
+        children
       ) : (
         <>
           <TypingIndicator

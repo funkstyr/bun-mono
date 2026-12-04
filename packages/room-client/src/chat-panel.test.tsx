@@ -38,12 +38,20 @@ const chat: RoomChat = {
   onEvent: noop,
 };
 
-function actions(sendMessage: (text: string) => void = noop): ChatActions {
-  return { sendMessage, sendTypingPing: noop };
-}
+const spectating: RoomChat = { ...chat, myRole: "spectator", myUserId: null };
+
+const memberActions: ChatActions = { sendMessage: noop, sendTypingPing: noop };
+
+const sendMessage = vi.fn<(text: string) => void>();
+
+const sending: ChatActions = { sendMessage, sendTypingPing: noop };
 
 test("a Member sees the messages, who's typing, and the input", () => {
-  render(<ChatPanel chat={chat} actions={actions()} connected spectatorFooter="footer" />);
+  render(
+    <ChatPanel chat={chat} actions={memberActions} connected>
+      footer
+    </ChatPanel>,
+  );
 
   expect(screen.getByText("good luck")).toBeTruthy();
   expect(screen.getByText("Bob is typing…")).toBeTruthy();
@@ -52,9 +60,11 @@ test("a Member sees the messages, who's typing, and the input", () => {
 });
 
 test("a Spectator reads the messages and sees the footer instead of the input", () => {
-  const spectating = { ...chat, myRole: "spectator" as const, myUserId: null };
-
-  render(<ChatPanel chat={spectating} actions={actions()} connected spectatorFooter="footer" />);
+  render(
+    <ChatPanel chat={spectating} actions={memberActions} connected>
+      footer
+    </ChatPanel>,
+  );
 
   expect(screen.getByText("good luck")).toBeTruthy();
   expect(screen.getByText("footer")).toBeTruthy();
@@ -62,9 +72,11 @@ test("a Spectator reads the messages and sees the footer instead of the input", 
 });
 
 test("an agent types a message and sends it", async () => {
-  const sendMessage = vi.fn<(text: string) => void>();
-
-  render(<ChatPanel chat={chat} actions={actions(sendMessage)} connected spectatorFooter={null} />);
+  render(
+    <ChatPanel chat={chat} actions={sending} connected>
+      {null}
+    </ChatPanel>,
+  );
 
   const result = await agent.act({
     steps: [

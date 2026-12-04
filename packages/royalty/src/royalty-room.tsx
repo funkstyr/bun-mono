@@ -22,7 +22,7 @@ type RoyaltyRoomProps = {
   onPlay: (cards: ReadonlyArray<Card>) => void;
   onPass: () => void;
   // Shown beside the Table, under the play log (the Room's chat).
-  side?: ReactNode;
+  children?: ReactNode;
 };
 
 type Actions = Omit<RoyaltyRoomProps, "table" | "connection">;
@@ -55,7 +55,7 @@ export function RoyaltyRoom({ table, connection, ...actions }: RoyaltyRoomProps)
 
 function TableBody({
   table,
-  side,
+  children,
   ...actions
 }: Actions & { table: StateSnapshotPayload }): JSX.Element {
   const { mySeat, myHand } = table;
@@ -126,7 +126,7 @@ function TableBody({
       <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-4 lg:w-72 lg:shrink-0">
         <PlayLog log={table.log} humanSeat={mySeat} />
 
-        {side}
+        {children}
       </aside>
     </div>
   );

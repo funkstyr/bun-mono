@@ -100,7 +100,9 @@ describe("useRoomChat", () => {
 
     expect(result.current.typingUserIds).toEqual(["bob"]);
 
-    act(() => vi.advanceTimersByTime(3000));
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
 
     expect(result.current.typingUserIds).toEqual([]);
   });

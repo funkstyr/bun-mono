@@ -102,6 +102,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function chatCopy(reason: string): string | null {
+  return reason === "rate_limit_send_message" ? "Slow down." : null;
+}
+
 describe("useRoyaltySocket", () => {
   it("shows the Table from the snapshot the Room sends on connect, then each later one", async () => {
     const { result } = await connect();
@@ -191,11 +195,8 @@ describe("useRoyaltySocket", () => {
 
     const onEvent = vi.fn<(event: KnownEvent) => void>();
 
-    const rejectionCopy = (reason: string): string | null =>
-      reason === "rate_limit_send_message" ? "Slow down." : null;
-
     const { result } = renderHook(() =>
-      useRoyaltySocket("roy1", socketOptions, { onEvent, rejectionCopy }),
+      useRoyaltySocket("roy1", socketOptions, { onEvent, rejectionCopy: chatCopy }),
     );
 
     await socketNumber(1);

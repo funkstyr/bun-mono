@@ -64,12 +64,9 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
       {showFullRoomBanner ? <FullRoomBanner members={members} /> : null}
 
       <div className="flex min-h-0 flex-1">
-        <ChatPanel
-          chat={chat}
-          actions={actions}
-          connected={status === "open"}
-          spectatorFooter={<SpectatorFooter slug={slug} anonymous={isAnonymous} />}
-        />
+        <ChatPanel chat={chat} actions={actions} connected={status === "open"}>
+          <SpectatorFooter slug={slug} anonymous={isAnonymous} />
+        </ChatPanel>
 
         <MemberList members={members} myUserId={myUserId} spectatorCount={spectatorCount} />
       </div>

@@ -60,10 +60,6 @@ function LiveRoom({ slug, socketOptionsFor, withChat }: LiveRoomProps): React.Re
 
   const chatActions = useChatActions(send);
 
-  const side = withChat ? (
-    <RoomChatPanel chat={chat} actions={chatActions} connected={connection === "open"} />
-  ) : null;
-
   return (
     <RoyaltyRoom
       table={table}
@@ -73,25 +69,26 @@ function LiveRoom({ slug, socketOptionsFor, withChat }: LiveRoomProps): React.Re
       onStart={start}
       onPlay={play}
       onPass={pass}
-      side={side}
-    />
+    >
+      {withChat ? (
+        <RoomChatPanel chat={chat} actions={chatActions} connected={connection === "open"} />
+      ) : null}
+    </RoyaltyRoom>
   );
 }
 
 type RoomChatPanelProps = { chat: RoomChat; actions: ChatActions; connected: boolean };
 
 function RoomChatPanel({ chat, actions, connected }: RoomChatPanelProps): React.ReactElement {
-  const footer = (
-    <p className="text-muted-foreground border-t px-4 py-3 text-sm">
-      {chat.myUserId === null ? "Sign in to chat." : "The Room is full: you can read along."}
-    </p>
-  );
-
   return (
     <section aria-label="Room chat" className="flex h-80 flex-col rounded-lg border">
       <h2 className="border-b px-4 py-2 text-sm font-medium">Chat</h2>
 
-      <ChatPanel chat={chat} actions={actions} connected={connected} spectatorFooter={footer} />
+      <ChatPanel chat={chat} actions={actions} connected={connected}>
+        <p className="text-muted-foreground border-t px-4 py-3 text-sm">
+          {chat.myUserId === null ? "Sign in to chat." : "The Room is full: you can read along."}
+        </p>
+      </ChatPanel>
     </section>
   );
 }
