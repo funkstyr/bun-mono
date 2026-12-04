@@ -54,6 +54,10 @@ export function ProfileSection({ user }: { user: ProfileUser }) {
     username: user.displayUsername ?? user.username ?? "",
   };
 
+  // Refetching through the store (not a detached getSession) updates every
+  // useSession reader, like the header's user menu.
+  const { refetch: refetchSession } = authClient.useSession();
+
   const form = useForm({
     defaultValues: initial,
     onSubmit: async ({ value, formApi }) => {
@@ -61,7 +65,7 @@ export function ProfileSection({ user }: { user: ProfileUser }) {
         await client.account.updateProfile(value);
         formApi.reset(value);
         toast.success("Profile updated");
-        await authClient.getSession({ query: { disableCookieCache: true } });
+        await refetchSession({ query: { disableCookieCache: true } });
       } catch (error) {
         if (error instanceof ORPCError) {
           if (isFieldError(error.data) && error.data.field === "username") {
