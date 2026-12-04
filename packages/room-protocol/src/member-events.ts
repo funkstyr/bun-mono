@@ -19,9 +19,13 @@ export const memberLeftPayload = type({
 
 export type MemberLeftPayload = typeof memberLeftPayload.infer;
 
+// `displayName` is the Member's name as they come online, so a rename made
+// while they were away reaches everyone in the Room. Optional: older frames
+// and hosts without names (guest Rooms today) send none.
 export const memberOnlinePayload = type({
   userId: "string >= 1",
   slot,
+  "displayName?": "string >= 1",
 });
 
 export type MemberOnlinePayload = typeof memberOnlinePayload.infer;

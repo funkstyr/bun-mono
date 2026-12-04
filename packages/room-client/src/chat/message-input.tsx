@@ -9,12 +9,20 @@ type Props = {
   onSend: (text: string) => void;
   onTyping: () => void;
   disabled: boolean;
+  // Why the User can't send at all for now; disables the input and says so.
+  blockedReason?: string | undefined;
 };
 
 const MAX = 2000;
 
-export function MessageInput({ onSend, onTyping, disabled }: Props): React.ReactElement {
+export function MessageInput({
+  onSend,
+  onTyping,
+  disabled: offline,
+  blockedReason,
+}: Props): React.ReactElement {
   const [text, setText] = useState("");
+  const disabled = offline || blockedReason !== undefined;
 
   const handleValueChange = useCallback(
     (value: string): void => {
@@ -54,12 +62,16 @@ export function MessageInput({ onSend, onTyping, disabled }: Props): React.React
             onValueChange={handleValueChange}
             rows={2}
             maxLength={MAX}
-            placeholder={disabled ? "Connecting..." : "Type a message"}
+            placeholder={blockedReason ?? (offline ? "Connecting..." : "Type a message")}
           />
 
-          <FieldDescription className="text-right">
-            {text.length}/{MAX}
-          </FieldDescription>
+          {blockedReason === undefined ? (
+            <FieldDescription className="text-right">
+              {text.length}/{MAX}
+            </FieldDescription>
+          ) : (
+            <FieldDescription>{blockedReason}</FieldDescription>
+          )}
         </Field>
 
         <Button type="submit" disabled={disabled || text.trim().length === 0}>

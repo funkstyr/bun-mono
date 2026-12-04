@@ -47,8 +47,8 @@ describe("guestRoomBackend", () => {
     expect(backend.lobby).toEqual({ roomHost: "https://rooms.example.com" });
   });
 
-  it("has no chat: guests aren't signed-in Members", () => {
-    expect(backend.chat).toBeUndefined();
+  it("carries chat only seated guests may send", () => {
+    expect(backend.chat).toBe("seated");
   });
 });
 
@@ -81,7 +81,7 @@ describe("serverRoomBackend", () => {
     expect(backend.lobby).toBeUndefined();
   });
 
-  it("carries chat in its game Rooms", () => {
-    expect(serverRoomBackend("http://localhost:3000", async () => "x").chat).toBe(true);
+  it("carries chat its Members send in its game Rooms", () => {
+    expect(serverRoomBackend("http://localhost:3000", async () => "x").chat).toBe("members");
   });
 });

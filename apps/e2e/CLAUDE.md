@@ -12,9 +12,9 @@ Playwright end-to-end suite, four projects. The ports below are the main checkou
 ```
 tests/
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock), woodcutting.spec.ts (chop oak; a smithed axe speeds it up)
-├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-chat (signed-in app, `baseURL` WEB_URL), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
+├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
-├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark); guests.ts helpers
+├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark), royalty-chat.spec.ts (seated guests chat, a watching guest reads along); guests.ts helpers
 ├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route
 ├── tic-tac-toe/    # happy-path.spec.ts
 ├── workout-timer/  # happy-path.spec.ts

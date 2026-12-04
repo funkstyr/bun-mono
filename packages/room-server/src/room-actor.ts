@@ -30,6 +30,7 @@ import type {
 
 import { clockFromNow } from "./actor-clock";
 import { SessionRevalidator } from "./auth-revalidate";
+import { createDebounceState, debouncedEventGoesOut } from "./debounce";
 import { DriverLoop, scheduleWithTimeout } from "./driver-loop";
 import type { ScheduleFn } from "./driver-loop";
 import {
@@ -113,7 +114,7 @@ export class RoomActor {
   // Connection ids attached without a slot — anonymous Spectators and authenticated joiners who found the Room full.
   private readonly spectators = new Set<string>();
   // Last broadcast of the kind's debounced event per Member (chat typing).
-  private readonly lastDebouncedAt = new Map<string, number>();
+  private readonly lastDebouncedAt = createDebounceState();
   private readonly sessions = new SessionRevalidator();
   private readonly clock: Clock.Clock;
   // Rolling-window timestamps per send budget and Member (chat messages,
@@ -542,7 +543,7 @@ export class RoomActor {
       if (
         debounced !== undefined &&
         ev.kind === debounced.eventKind &&
-        !this.shouldEmitDebounced(fromUserId, debounced.ms)
+        !debouncedEventGoesOut(this.lastDebouncedAt, fromUserId, debounced.ms, this.now())
       ) {
         continue;
       }
@@ -618,19 +619,6 @@ export class RoomActor {
     if (view !== null) {
       conn.send(view);
     }
-  }
-
-  private shouldEmitDebounced(fromUserId: string, windowMs: number): boolean {
-    const now = this.now();
-    const last = this.lastDebouncedAt.get(fromUserId);
-
-    if (last !== undefined && now - last < windowMs) {
-      return false;
-    }
-
-    this.lastDebouncedAt.set(fromUserId, now);
-
-    return true;
   }
 
   // Returns true if the connection should continue acting as a Member.

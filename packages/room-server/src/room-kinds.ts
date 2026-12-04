@@ -11,10 +11,18 @@ const modules = new Map<RoomKind, RoomKindModule>([[chatRoomKind.kind, chatRoomK
 // Each kind's module as Rooms run it, dispatching intents by kind.
 const dispatched = new Map<RoomKind, RoomKindModule>();
 
-// Rooms of these kinds also take chat, so signed-in Players can banter
-// mid-Game over the socket they play on. Only this host has chat: it needs
-// signed-in Members, which the rooms-worker's guests aren't.
+// Rooms of these kinds also take chat, so Players can banter mid-Game over
+// the socket they play on: Members on the Bun server, seated guests on the
+// rooms-worker (which refuses chat from anyone without a Seat).
 const TAKES_CHAT: ReadonlySet<RoomKind> = new Set(["royalty"]);
+
+// The module a Room of this kind runs on either host: the kind's own, plus
+// chat where the kind takes it, dispatching intents by kind.
+export function hostedModule(kindModule: RoomKindModule): RoomKindModule {
+  const companions = TAKES_CHAT.has(kindModule.kind) ? [chatRoomKind] : [];
+
+  return dispatchByKind(kindModule, companions);
+}
 
 export function registerRoomKinds(kinds: ReadonlyArray<RoomKindModule>): void {
   for (const kindModule of kinds) {
@@ -39,8 +47,7 @@ export function roomKindModule(kind: RoomKind): RoomKindModule {
     throw new Error(`No RoomKindModule registered for "${kind}"`);
   }
 
-  const companions = TAKES_CHAT.has(kind) ? [chatRoomKind] : [];
-  const module = dispatchByKind(kindModule, companions);
+  const module = hostedModule(kindModule);
 
   dispatched.set(kind, module);
 

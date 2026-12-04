@@ -93,13 +93,17 @@ export async function quickMatch(server: TestHarness, kind: "royalty"): Promise<
 type GuestOptions = {
   kind: "royalty" | "tictactoe";
   visibility?: "public";
-  secret?: string;
+  // Null connects without one, as a Spectator.
+  secret?: string | null;
 };
 
 type Guest = {
-  secret: string;
-  send: (kind: string) => void;
+  secret: string | null;
+  // Intents these tests send carry text fields at most (a chat message).
+  send: (kind: string, payload?: Readonly<Record<string, string>>) => void;
   latest: (kind: string, matches?: (payload: Message["payload"]) => boolean) => Promise<Message>;
+  // Every message of `kind` received so far.
+  all: (kind: string) => ReadonlyArray<Message>;
   // The close code once the Worker has closed the socket, waiting for it.
   closedBy: () => Promise<number>;
   close: () => void;
@@ -111,11 +115,12 @@ export async function connectGuest(
   slug: string,
   options: GuestOptions,
 ): Promise<Guest> {
-  const secret = options.secret ?? crypto.randomUUID();
+  const secret = options.secret === undefined ? crypto.randomUUID() : options.secret;
   const visibility = options.visibility === undefined ? "" : `&visibility=${options.visibility}`;
+  const guest = secret === null ? "" : `&guest=${secret}`;
 
   const response = await server.fetch(
-    `/ws/room/${slug}?kind=${options.kind}&guest=${secret}${visibility}`,
+    `/ws/room/${slug}?kind=${options.kind}${guest}${visibility}`,
     { headers: { Upgrade: "websocket", Origin: ORIGIN } },
   );
 
@@ -149,11 +154,11 @@ export async function connectGuest(
 
   return {
     secret,
-    // Every intent these tests send has an empty payload.
-    send: (kind) => {
-      socket.send(JSON.stringify({ kind, payload: {}, intentId: crypto.randomUUID() }));
+    send: (kind, payload = {}) => {
+      socket.send(JSON.stringify({ kind, payload, intentId: crypto.randomUUID() }));
     },
     // The newest message of `kind` (whose payload `matches`), waiting for one.
+    all: (kind) => received.filter((m) => m.kind === kind),
     latest: (kind, matches = () => true) =>
       eventually(async () => received.findLast((m) => m.kind === kind && matches(m.payload))),
     closedBy: () => eventually(async () => closeCode),

@@ -3,13 +3,20 @@ import { DurableObject } from "cloudflare:workers";
 
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
-import type { ActorIntent, DriverContext } from "@projects/room-protocol/room-kind";
-import { rejectionEnvelope, stepRoom, viewEnvelope } from "@projects/room-server/room-step";
+import type { ActorIntent, DriverContext, SeatHolder } from "@projects/room-protocol/room-kind";
+import { createDebounceState } from "@projects/room-server/debounce";
+import {
+  rejectionEnvelope,
+  serverEvent,
+  stepRoom,
+  viewEnvelope,
+} from "@projects/room-server/room-step";
 import type { EventClock, RoomStep } from "@projects/room-server/room-step";
 import { createSendRateLimitState } from "@projects/room-server/send-rate-limit";
 
 import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
+import { debounced, receivesEvent, seatNamesToAnnounce } from "./guest-chat";
 import { logEvent } from "./log";
 import { roomKindOf } from "./room-kinds";
 import { RoomListing } from "./room-listing";
@@ -59,6 +66,8 @@ export class RoomObject extends DurableObject<Env> {
   // it resets if the object hibernates, which a guest sending fast enough to
   // meet a budget keeps it from doing.
   private readonly sendRateLimit = createSendRateLimitState();
+  // When each guest's typing last went out (chat's debounce); in memory too.
+  private readonly typingDebounce = createDebounceState();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -99,6 +108,7 @@ export class RoomObject extends DurableObject<Env> {
     server.serializeAttachment({ viewerId } satisfies Attachment);
     logEvent("guest_attached", { slug: this.slug(), role: roleOf(viewerId) });
     this.sendView(server, viewerId);
+    this.sendSeatNames([server], seatHolders(this.room));
 
     // A guest back within the grace keeps their Seat.
     if (viewerId !== null) {
@@ -151,7 +161,12 @@ export class RoomObject extends DurableObject<Env> {
     }
 
     const rateLimits = this.room.kindModule.intentPolicy?.rateLimits ?? [];
-    const room = { closed: this.room.closed, rateLimits };
+
+    const room = {
+      closed: this.room.closed,
+      rateLimits,
+      holdsSeat: holdsSeat(this.room, viewerId),
+    };
 
     const refused = guestIntentRejection(
       room,
@@ -281,13 +296,25 @@ export class RoomObject extends DurableObject<Env> {
 
     const closing = closesNow(room.closed, step.events);
 
+    const heard = debounced(
+      step.events,
+      room.kindModule.intentPolicy?.debounced,
+      this.typingDebounce,
+      fromUserId,
+      clock.now(),
+    );
+
     this.room = {
       ...room,
       state: step.state,
       nextPosition: step.nextPosition,
       closed: room.closed || closing,
     };
-    this.broadcast(step.events);
+    this.broadcast(heard);
+    this.sendSeatNames(
+      this.ctx.getWebSockets(),
+      seatNamesToAnnounce(seatHolders(room), seatHolders(this.room)),
+    );
     this.rescheduleDriver();
     this.syncListing(null);
 
@@ -383,13 +410,43 @@ export class RoomObject extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(at);
   }
 
+  // Each socket hears the step's events it may (typing only reaches those
+  // who can chat), then its own view.
   private broadcast(events: ReadonlyArray<EventEnvelope>): void {
     for (const socket of this.ctx.getWebSockets()) {
+      const { viewerId } = attachmentOf(socket);
+      const canChat = this.room !== null && holdsSeat(this.room, viewerId) === true;
+
       for (const event of events) {
-        socket.send(JSON.stringify(redactFor(this.room, event)));
+        if (receivesEvent(event.kind, canChat)) {
+          socket.send(JSON.stringify(redactFor(this.room, event)));
+        }
       }
 
-      this.sendView(socket, attachmentOf(socket).viewerId);
+      this.sendView(socket, viewerId);
+    }
+  }
+
+  // Names Seat holders to `sockets` the way the chat reads names: a
+  // transient `room.member_online` carrying the Seat's name.
+  private sendSeatNames(
+    sockets: ReadonlyArray<WebSocket>,
+    holders: ReadonlyArray<SeatHolder>,
+  ): void {
+    const position = this.room?.nextPosition ?? 0;
+
+    for (const { userId, seat, name } of holders) {
+      const payload = { userId, slot: seat, displayName: name };
+
+      const online = serverEvent(
+        { kind: "room.member_online", payload, durable: false },
+        position,
+        clock,
+      );
+
+      for (const socket of sockets) {
+        socket.send(JSON.stringify(online));
+      }
     }
   }
 
@@ -436,6 +493,21 @@ function tableFacts(room: LoadedRoom): TableFacts | null {
   const table = room.kindModule.table;
 
   return table === undefined ? null : { fill: table.fill(room.state), queueCap: table.queueCap };
+}
+
+// The Players holding Seats now; none before the Room is founded or in a
+// kind without Seats.
+function seatHolders(room: LoadedRoom | null): ReadonlyArray<SeatHolder> {
+  return room === null ? [] : (room.kindModule.seatHolders?.(room.state) ?? []);
+}
+
+// Whether `viewerId` holds a Seat; null in a kind without Seats.
+function holdsSeat(room: LoadedRoom, viewerId: string | null): boolean | null {
+  if (room.kindModule.seatHolders === undefined) {
+    return null;
+  }
+
+  return seatHolders(room).some((holder) => holder.userId === viewerId);
 }
 
 function redactFor(room: LoadedRoom | null, event: EventEnvelope): EventEnvelope {

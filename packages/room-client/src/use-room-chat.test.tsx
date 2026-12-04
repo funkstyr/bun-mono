@@ -141,4 +141,8 @@ describe("chatRejectionCopy", () => {
     expect(chatRejectionCopy("rate_limit_send_message")).toMatch(/5 messages per 10s/);
     expect(chatRejectionCopy("not_your_turn")).toBeNull();
   });
+
+  it("tells a guest without a Seat to take one to chat", () => {
+    expect(chatRejectionCopy("seat_required")).toMatch(/Take a Seat to chat/);
+  });
 });

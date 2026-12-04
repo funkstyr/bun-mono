@@ -4,6 +4,8 @@ import { closesRoom } from "@projects/room-server/room-step";
 import { rateLimitRejection } from "@projects/room-server/send-rate-limit";
 import type { SendRateLimitState } from "@projects/room-server/send-rate-limit";
 
+import { chatRejection } from "./guest-chat";
+
 // The pure half of a Room hosted in a Durable Object: guest identity and the
 // Lobby Listing rules. One reducer step and its envelopes are shared with the
 // Bun RoomActor (`@projects/room-server/room-step`). The Durable Object owns
@@ -100,11 +102,21 @@ export function lobbyCall(told: ListingState, next: ListingState): "list" | "del
   return told.status === "listed" && sameFill ? null : "list";
 }
 
+// What the intent check reads of a Room: whether it is closed, its kind's
+// send budgets, and whether the sender holds a Seat (null in a kind without
+// Seats).
+export type IntentGate = {
+  closed: boolean;
+  rateLimits: ReadonlyArray<RateLimit>;
+  holdsSeat: boolean | null;
+};
+
 // Why a guest's intent is refused before it reaches the reducer, or null to
-// let it through: nothing goes into a closed Room, and each guest keeps
-// within the kind's send budgets (the same rule the Bun actor applies).
+// let it through: nothing goes into a closed Room, only a guest holding a
+// Seat may chat (`guest-chat.ts`), and each guest keeps within the kind's
+// send budgets (the same rule the Bun actor applies).
 export function guestIntentRejection(
-  room: { closed: boolean; rateLimits: ReadonlyArray<RateLimit> },
+  room: IntentGate,
   limits: SendRateLimitState,
   intentKind: ActorIntent["kind"],
   guestId: string,
@@ -112,6 +124,12 @@ export function guestIntentRejection(
 ): string | null {
   if (room.closed) {
     return "room_closed";
+  }
+
+  const chatRefused = chatRejection(intentKind, room.holdsSeat);
+
+  if (chatRefused !== null) {
+    return chatRefused;
   }
 
   return rateLimitRejection(room.rateLimits, limits, intentKind, guestId, now);

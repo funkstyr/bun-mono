@@ -16,4 +16,15 @@ describe("moduleFor", () => {
     expect(moduleFor("royalty").kind).toBe("royalty");
     expect(moduleFor("tictactoe").kind).toBe("tictactoe");
   });
+
+  it("lets a Royalty Room take chat, with chat's send budget and typing debounce", () => {
+    const policy = moduleFor("royalty").intentPolicy;
+
+    expect(policy?.rateLimits?.map((l) => l.reason)).toContain("rate_limit_send_message");
+    expect(policy?.debounced?.eventKind).toBe("chat.typing");
+  });
+
+  it("keeps chat out of tic-tac-toe", () => {
+    expect(moduleFor("tictactoe").intentPolicy?.debounced).toBeUndefined();
+  });
 });

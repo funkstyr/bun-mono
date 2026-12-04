@@ -23,10 +23,19 @@ const TYPING_EXPIRY_MS = 3000;
 // authoritative debouncer.
 const TYPING_PING_INTERVAL_MS = 1500;
 
-// The send-budget rejection is purely transient UI: a toast, leaving the
-// pending input alone so the User can edit and resend. Null for every other
-// reason, so a Room's own copy can take over.
+// What a guest without a Seat is told about chat in a guest Room (the
+// rooms-worker lets only seated guests send it): the panel's note and the
+// `seat_required` toast.
+export const SEAT_REQUIRED_COPY = "Take a Seat to chat. Until then you can read along.";
+
+// Chat's rejections are transient UI: a toast, leaving the pending input
+// alone so the User can edit and resend. Null for every other reason, so a
+// Room's own copy can take over.
 export function chatRejectionCopy(reason: string): string | null {
+  if (reason === "seat_required") {
+    return SEAT_REQUIRED_COPY;
+  }
+
   if (reason !== "rate_limit_send_message") {
     return null;
   }

@@ -71,6 +71,22 @@ test("a Spectator reads the messages and sees the footer instead of the input", 
   expect(screen.queryByLabelText("Message")).toBeNull();
 });
 
+test("a viewer who can't send yet sees the input disabled, with why", () => {
+  render(
+    <ChatPanel chat={chat} actions={memberActions} connected sendBlocked="Take a Seat to chat.">
+      footer
+    </ChatPanel>,
+  );
+
+  const input = screen.getByLabelText<HTMLTextAreaElement>("Message");
+
+  expect(input.disabled).toBe(true);
+  expect(input.placeholder).toBe("Take a Seat to chat.");
+  expect(screen.getByText("Take a Seat to chat.")).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Send" }).disabled).toBe(true);
+  expect(screen.getByText("good luck")).toBeTruthy();
+});
+
 test("an agent types a message and sends it", async () => {
   render(
     <ChatPanel chat={chat} actions={sending} connected>

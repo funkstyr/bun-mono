@@ -20,6 +20,18 @@ describe("royaltyRoomKind", () => {
     expect(royaltyRoomKind.table?.fill(table.state)).toEqual({ humanSeats: 2, queued: 0 });
   });
 
+  it("names each seated Player by their Seat, leaving bots and the queue out", () => {
+    const table = new RoyaltyTable();
+
+    table.claim("u1");
+    table.claim("u2");
+
+    expect(royaltyRoomKind.seatHolders?.(table.state)).toEqual([
+      { userId: "u1", seat: 0, name: "North" },
+      { userId: "u2", seat: 1, name: "East" },
+    ]);
+  });
+
   it("frees a gone Player's Seat with a system royalty.vacate", () => {
     expect(royaltyRoomKind.vacate?.("u2", "i-1")).toEqual({
       kind: "royalty.vacate",

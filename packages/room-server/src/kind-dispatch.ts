@@ -139,6 +139,7 @@ export function dispatchByKind<TState>(
 
   const { driver, table, memberCap } = primary;
   const hasOpenSeat = primary.hasOpenSeat?.bind(primary);
+  const seatHolders = primary.seatHolders?.bind(primary);
   const intentPolicy = mergePolicies([primary, ...companions]);
 
   return {
@@ -147,6 +148,7 @@ export function dispatchByKind<TState>(
     ...(driver && { driver: { next: (state, ctx) => driver.next(state.own, ctx) } }),
     ...(table && { table: { fill: (state) => table.fill(state.own), queueCap: table.queueCap } }),
     ...(hasOpenSeat && { hasOpenSeat: (state) => hasOpenSeat(state.own) }),
+    ...(seatHolders && { seatHolders: (state) => seatHolders(state.own) }),
     ...(primary.vacate && { vacate: primary.vacate.bind(primary) }),
     ...(primary.metrics && { metrics: primary.metrics.bind(primary) }),
     ...(memberCap !== undefined && { memberCap }),

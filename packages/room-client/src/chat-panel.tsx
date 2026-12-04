@@ -10,6 +10,9 @@ type ChatPanelProps = {
   actions: ChatActions;
   // Whether the Room's socket is open; the input waits for it.
   connected: boolean;
+  // Why this viewer can't send yet, though they read along (a guest without
+  // a Seat): the input stays, disabled, and says so.
+  sendBlocked?: string | undefined;
   // What a Spectator sees in place of the input.
   children: ReactNode;
 };
@@ -17,7 +20,13 @@ type ChatPanelProps = {
 // A Room's chat: the timeline, then who's typing and the input for a
 // Member, or `children` for a Spectator. Fills its container's
 // height; the timeline scrolls.
-export function ChatPanel({ chat, actions, connected, children }: ChatPanelProps): JSX.Element {
+export function ChatPanel({
+  chat,
+  actions,
+  connected,
+  sendBlocked,
+  children,
+}: ChatPanelProps): JSX.Element {
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <MessageList timeline={chat.timeline} displayNamesByUserId={chat.displayNamesByUserId} />
@@ -36,6 +45,7 @@ export function ChatPanel({ chat, actions, connected, children }: ChatPanelProps
             onSend={actions.sendMessage}
             onTyping={actions.sendTypingPing}
             disabled={!connected}
+            blockedReason={sendBlocked}
           />
         </>
       )}
