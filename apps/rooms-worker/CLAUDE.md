@@ -43,7 +43,7 @@ test/
 
 ## Allowed origins
 
-`worker.ts` refuses (403) any handshake whose `Origin` isn't listed in the `ALLOWED_ORIGINS` var (parsed and matched by `@projects/room-server/origin`, shared with the Bun server), before touching a Durable Object. Production's list is in `wrangler.jsonc` (`https://funkstyr.me` and `http://funkstyr.me`, since the Pages site doesn't enforce HTTPS); `bun --filter rooms-worker dev` overrides it with the local Vite origins (`:3001` web, `:5173` static dev, `:4173` static preview). Adding a site or port means adding its origin; an entry may use one `*` for a single DNS label (e.g. `https://*-projects-static.<sub>.workers.dev` for every static Preview), never spanning a dot, scheme or port. It stops other websites using the Worker, not a determined non-browser client.
+`worker.ts` refuses (403) any handshake whose `Origin` isn't listed in the `ALLOWED_ORIGINS` var (parsed and matched by `@projects/room-server/origin`, shared with the Bun server), before touching a Durable Object. Production's list is in `wrangler.jsonc` (`https://funkstyr.me` and `http://funkstyr.me`, since the Pages site doesn't enforce HTTPS); `bun --filter rooms-worker dev` overrides it with the local Vite origins (`:3001` web, `:5173` static dev, `:4173` static preview). Adding a site or port means adding its origin; an entry may use one `*` for a single DNS label, never spanning a dot, scheme or port. A Preview's list is empty in `wrangler.jsonc` (it refuses everything); `bun preview` deploys each Preview with `--var ALLOWED_ORIGINS:<its own static Preview URL>`, so one Preview's site can't open another Preview's Rooms. It stops other websites using the Worker, not a determined non-browser client.
 
 ## Lobby
 
@@ -80,6 +80,15 @@ Room lifecycle goes to **Workers Logs** (`observability.enabled`) through `logEv
 ## Deploying
 
 `.github/workflows/deploy-rooms-worker.yml` runs `wrangler deploy` after CI passes on `main`, using repo secrets `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit, plus Workers R2 Storage: Edit for the `GAME_ARCHIVE` binding) and `CLOUDFLARE_ACCOUNT_ID`; it skips when they're unset. The R2 bucket `royalty-games` must exist before a deploy that carries its binding, or the deploy fails. The GitHub Pages site (`apps/static`) finds it through the `VITE_ROOM_HOST` repo variable, e.g. `https://projects-rooms.<subdomain>.workers.dev`.
+
+## Previews
+
+`bun preview` / `bun preview:delete` (root, ADR-0011) host the current branch as a Cloudflare Workers Preview of this Worker (`preview:deploy` / `preview:delete` here, run through `wrangler preview`), next to a Preview of the static site that plays on it. The `previews` block in `wrangler.jsonc` isolates it from production:
+
+- **Rooms and the Lobby**: the Durable Object bindings are redeclared there, so each Preview gets its own namespaces and storage, deleted with the Preview. A Preview's Rooms never reach the production Lobby or Quick match.
+- **Game archives and play analytics**: `GAME_ARCHIVE` → bucket `royalty-games-preview`, `ROYALTY_ANALYTICS` → dataset `royalty_play_preview`. All Previews share these, and production never sees them. Create the bucket once: `bunx wrangler r2 bucket create royalty-games-preview`.
+- **Vars aren't inherited**: every var this Worker reads must be set under `previews` (`ALLOWED_ORIGINS`, overridden per Preview as above). Run `bun --filter rooms-worker types` after changing the block.
+- Production `wrangler deploy` ignores the block.
 
 ## Gotchas
 

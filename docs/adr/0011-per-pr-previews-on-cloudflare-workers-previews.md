@@ -25,6 +25,7 @@ This supplements ADR-0006 and ADR-0010; it supersedes neither.
 
 - **The static site's base path is a build setting** (`VITE_BASE_PATH`, default `/projects/`). Vite's base, the router's basepath, the Pages 404 redirect and the PWA scope all follow it. A Preview builds with `/`.
 - **Preview URLs are public**, like the production site. workers.dev sends `X-Robots-Tag: noindex`.
-- **Bindings that aren't Durable Objects are shared with production unless the `previews` block names other resources**, and vars aren't inherited. The rooms-worker's Preview config has to give R2 and Analytics Engine their own preview resources (#162).
+- **Bindings that aren't Durable Objects are shared with production unless the `previews` block names other resources**, and vars aren't inherited. The rooms-worker's Previews write Game archives to `royalty-games-preview` and play analytics to `royalty_play_preview` (#162).
+- **Each rooms-worker Preview accepts only its own static Preview's origin.** It's deployed with `--var ALLOWED_ORIGINS:<that URL>`, and the config's default is empty, so it refuses everything. A wildcard covering every Preview site was considered and rejected, because it would let one PR's site open another PR's Rooms.
 - **Previews don't expire on their own**: whatever creates them must delete them (`bun preview:delete`, the PR workflow on close).
 - **Running `bun preview` needs** `CLOUDFLARE_WORKERS_SUBDOMAIN` and a Cloudflare login (`wrangler login`, or an API token as in CI).
