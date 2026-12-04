@@ -52,6 +52,7 @@ const HOME = { to: "/", label: "Home" } as const;
 const LINKS = [
   { to: "/dashboard", label: "Dashboard" },
   { to: "/ai", label: "AI Chat" },
+  { to: "/chat", label: "Chat" },
   { to: "/timer", label: "Workouts" },
   { to: "/idle", label: "Idle" },
   { to: "/tic-tac-toe", label: "Tic-tac-toe" },
