@@ -6,6 +6,10 @@ import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
 import type { ActorIntent, DriverContext } from "@projects/room-protocol/room-kind";
 import { rejectionEnvelope, stepRoom, viewEnvelope } from "@projects/room-server/room-step";
 import type { EventClock, RoomStep } from "@projects/room-server/room-step";
+import {
+  createSendRateLimitState,
+  rateLimitRejection,
+} from "@projects/room-server/send-rate-limit";
 
 import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
@@ -47,6 +51,10 @@ export class RoomObject extends DurableObject<Env> {
   private room: LoadedRoom | null = null;
   private readonly store: RoomStore;
   private readonly listing: RoomListing;
+  // Each guest's recent intents, for the kind's send budgets. In memory only:
+  // it resets if the object hibernates, which a guest sending fast enough to
+  // meet a budget keeps it from doing.
+  private readonly sendRateLimit = createSendRateLimitState();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -134,6 +142,20 @@ export class RoomObject extends DurableObject<Env> {
 
     if (viewerId === null || this.room === null) {
       this.reject(ws, intent.intentId, "spectator_cannot_act");
+
+      return;
+    }
+
+    const limited = rateLimitRejection(
+      this.room.kindModule.intentPolicy?.rateLimits ?? [],
+      this.sendRateLimit,
+      intent.kind,
+      viewerId,
+      clock.now(),
+    );
+
+    if (limited !== null) {
+      this.reject(ws, intent.intentId, limited);
 
       return;
     }

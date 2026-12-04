@@ -172,14 +172,29 @@ describe("dispatchByKind — a Royalty Room that also takes chat", () => {
     expect(royaltyWithChat.vacate?.("alice", "v-1").kind).toBe("royalty.vacate");
   });
 
-  it("applies chat's send budget and typing debounce in the Royalty Room", () => {
-    expect(royaltyWithChat.intentPolicy).toEqual(chatRoomKind.intentPolicy);
+  it("applies chat's send budget and typing debounce beside Royalty's own budgets", () => {
+    const budgets = royaltyWithChat.intentPolicy?.rateLimits?.map((l) => l.reason);
+
+    expect(budgets).toEqual([
+      "rate_limit_game_action",
+      "rate_limit_tribute",
+      "rate_limit_send_message",
+    ]);
+    expect(royaltyWithChat.intentPolicy?.debounced).toEqual(chatRoomKind.intentPolicy?.debounced);
   });
 
   it("refuses to combine two kinds that both rate-limit an intent", () => {
     expect(() => dispatchByKind(chatRoomKind, [{ ...chatRoomKind, kind: "royalty" }])).toThrow(
-      /rateLimited/,
+      /chat.send_message/,
     );
+  });
+
+  it("refuses to combine two kinds that both debounce an event", () => {
+    const typing = { debounced: { eventKind: "chat.typing", ms: 1 } };
+
+    expect(() =>
+      dispatchByKind({ ...royaltyRoomKind, intentPolicy: typing }, [chatRoomKind]),
+    ).toThrow(/debounced/);
   });
 });
 

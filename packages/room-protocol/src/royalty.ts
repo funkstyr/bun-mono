@@ -71,6 +71,12 @@ export const tributeReturnPayload = type({ cards: royaltyCard.array().atMostLeng
 
 export type TributeReturnPayload = typeof tributeReturnPayload.infer;
 
+// The host (whoever created the Room) closes it for good: every viewer then
+// sees the session summary. Refused (`not_host`) from anyone else.
+export const closeRoomPayload = type({});
+
+export type CloseRoomPayload = typeof closeRoomPayload.infer;
+
 // System-only: the host frees the Seat of a Player who has gone (e.g. their
 // last connection closed and didn't come back), so the Game never stalls.
 export const vacatePayload = type({ userId: "string >= 1" });
@@ -109,7 +115,29 @@ export const passedPayload = type({ seat });
 
 export type PassedPayload = typeof passedPayload.infer;
 
-export const gameEndedPayload = type({ gameNumber: "number.integer >= 1", titles });
+const roleCounts = {
+  king: "number.integer >= 0",
+  queen: "number.integer >= 0",
+  third: "number.integer >= 0",
+  joker: "number.integer >= 0",
+} as const;
+
+// Every title each Player has finished with in this Room, and how many Games
+// it has finished. Carried whole on each `game_ended`, so the Room's tally
+// survives the event log pruning its early Games.
+const sessionTally = type({
+  games: "number.integer >= 0",
+  players: type({ userId: "string >= 1", ...roleCounts }).array(),
+});
+
+export type SessionTally = typeof sessionTally.infer;
+
+// `session` is the tally including this Game; optional for older hosts.
+export const gameEndedPayload = type({
+  gameNumber: "number.integer >= 1",
+  titles,
+  "session?": sessionTally,
+});
 
 export type GameEndedPayload = typeof gameEndedPayload.infer;
 
@@ -231,6 +259,11 @@ export const stateSnapshotPayload = type({
   // Set in the `tribute` phase; `myHand` then holds the recipient's cards
   // for the next Game as the tribute has left them so far.
   "tribute?": tributeView.or("null"),
+  // Whether the recipient is the Room's host, who may close it.
+  "host?": "boolean",
+  // Set once the host has closed the Room: the recipient's own Games in it
+  // (zero for anyone who never finished one in a Seat).
+  "closed?": type({ gamesPlayed: "number.integer >= 0", roleCounts }).or("null"),
 });
 
 export type StateSnapshotPayload = typeof stateSnapshotPayload.infer;

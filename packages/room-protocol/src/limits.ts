@@ -9,6 +9,16 @@ export const MEMBERSHIP_CAP = 10;
 export const SEND_RATE_LIMIT_COUNT = 5;
 export const SEND_RATE_LIMIT_WINDOW_MS = 10_000;
 
+// Royalty's per-Player intent budgets, generous enough that only a runaway
+// client meets them. Game actions (claim, release, start, play, pass, close)
+// share one: a Player acts about once a turn. The tribute's asks and returns
+// share another, sized for the King's 4 asks and 2 returns with room to spare.
+// Rejected with `rate_limit_game_action` / `rate_limit_tribute`. Bot ticks
+// come from the Room itself and are never counted.
+export const ROYALTY_GAME_ACTION_RATE_LIMIT_COUNT = 30;
+export const ROYALTY_TRIBUTE_RATE_LIMIT_COUNT = 10;
+export const ROYALTY_RATE_LIMIT_WINDOW_MS = 10_000;
+
 // Members a Room admits; past this, a signed-in User attaches as a Spectator.
 export const ROOM_MEMBER_CAP = 4;
 

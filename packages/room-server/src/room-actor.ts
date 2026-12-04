@@ -48,7 +48,7 @@ import { defaultRoomMeter, roomMetrics } from "./room-metrics";
 import type { IntentOutcome, RoomMetrics } from "./room-metrics";
 import { rejectionEnvelope, replayLog, serverEvent, stepRoom, viewEnvelope } from "./room-step";
 import type { EventClock, RoomStep } from "./room-step";
-import { createSendRateLimitState, tryRecordSend } from "./send-rate-limit";
+import { createSendRateLimitState, rateLimitRejection } from "./send-rate-limit";
 import type { SendRateLimitState } from "./send-rate-limit";
 import { TTL_MS } from "./ttl";
 import type { ActorReducer, Connection, RoomServerDb } from "./types";
@@ -109,8 +109,8 @@ export class RoomActor {
   private readonly lastDebouncedAt = new Map<string, number>();
   private readonly sessions = new SessionRevalidator();
   private readonly clock: Clock.Clock;
-  // Rolling-window timestamps of the kind's rate-limited intent per Member
-  // (chat messages), for the send-rate limit. Pruned in place on each check.
+  // Rolling-window timestamps per send budget and Member (chat messages,
+  // Royalty's game actions and tribute). Pruned in place on each check.
   private readonly sendRateLimit: SendRateLimitState = createSendRateLimitState();
   private readonly admissionLock = Semaphore.makeUnsafe(1);
   // Serialises reducer steps, so a driver tick and a Member intent never
@@ -466,14 +466,16 @@ export class RoomActor {
       return rejected(member.reason);
     }
 
-    const limited = this.kindModule.intentPolicy?.rateLimited;
+    const limited = rateLimitRejection(
+      this.kindModule.intentPolicy?.rateLimits ?? [],
+      this.sendRateLimit,
+      intent.kind,
+      member.userId,
+      this.now(),
+    );
 
-    if (
-      limited !== undefined &&
-      intent.kind === limited.intentKind &&
-      !tryRecordSend(this.sendRateLimit, member.userId, this.now())
-    ) {
-      return rejected(limited.reason);
+    if (limited !== null) {
+      return rejected(limited);
     }
 
     const result = await this.dispatch(intent, member.userId);

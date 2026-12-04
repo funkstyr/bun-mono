@@ -32,6 +32,10 @@
       "types": "./dist/room-step.d.ts",
       "import": "./dist/room-step.js"
     },
+    "./send-rate-limit": {
+      "types": "./dist/send-rate-limit.d.ts",
+      "import": "./dist/send-rate-limit.js"
+    },
     "./room-registry": {
       "types": "./dist/room-registry.d.ts",
       "import": "./dist/room-registry.js"
@@ -90,7 +94,6 @@
     "src/chat-kind.ts",
     "src/driver-loop.ts",
     "src/room-actor-persistence.ts",
-    "src/room-metrics.ts",
-    "src/send-rate-limit.ts"
+    "src/room-metrics.ts"
   ]
 }

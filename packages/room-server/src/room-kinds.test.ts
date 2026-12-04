@@ -59,7 +59,10 @@ describe("roomKindModule", () => {
 
     expect(accepts(module, say, "royalty")).toBe(true);
     expect(accepts(module, start, "royalty")).toBe(true);
-    expect(module.intentPolicy).toEqual(chatRoomKind.intentPolicy);
+    expect(module.intentPolicy?.rateLimits).toEqual([
+      ...(royaltyRoomKind.intentPolicy?.rateLimits ?? []),
+      ...(chatRoomKind.intentPolicy?.rateLimits ?? []),
+    ]);
   });
 
   it("returns the same module for a kind until it is registered again", () => {
