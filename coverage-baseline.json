@@ -24,10 +24,10 @@
     "statements": 95.81
   },
   "@projects/idle-rpg": {
-    "lines": 95.83,
+    "lines": 96.06,
     "branches": 90.45,
-    "functions": 95.09,
-    "statements": 96.11
+    "functions": 95.7,
+    "statements": 96.32
   },
   "@projects/local-store": {
     "lines": 96.66,
@@ -54,10 +54,10 @@
     "statements": 93.08
   },
   "@projects/royalty": {
-    "lines": 92.53,
-    "branches": 87.36,
-    "functions": 93.4,
-    "statements": 92.36
+    "lines": 92.9,
+    "branches": 87.5,
+    "functions": 94.25,
+    "statements": 92.71
   },
   "@projects/tic-tac-toe": {
     "lines": 94.57,
