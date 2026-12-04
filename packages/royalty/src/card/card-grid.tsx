@@ -163,7 +163,8 @@ function GridCell({
       onClick={handleClick}
       aria-label={CELL_NAME[state](cardText(card))}
       className={[
-        "flex h-10 w-full flex-col items-center justify-center gap-0 rounded border p-0 text-xs font-semibold transition disabled:opacity-100",
+        // 13 rank columns can't each be 44px wide on a phone: let cells shrink (still 44px tall).
+        "flex h-10 w-full flex-col items-center justify-center gap-0 rounded border p-0 text-xs font-semibold transition disabled:opacity-100 pointer-coarse:min-w-0",
         CELL_CLASS[state],
         redSuitClassName(state, card.suit),
       ].join(" ")}
