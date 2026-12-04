@@ -91,6 +91,7 @@
     "tailwindcss": "catalog:"
   },
   "unexported": [
+    "src/_test-utils.ts",
     "src/bot-pacing.ts",
     "src/end-game-overlay.tsx",
     "src/legacy-storage.ts",
