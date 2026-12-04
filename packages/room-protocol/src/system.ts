@@ -30,7 +30,9 @@ export const roomSnapshotPayload = type({
 export type RoomSnapshotPayload = typeof roomSnapshotPayload.infer;
 
 export const intentRejectedPayload = type({
-  intentId: "string >= 1",
+  // Empty when the frame was too broken to read an id from (`invalid_json`):
+  // the hosts still answer it, and clients must be able to decode that.
+  intentId: "string",
   reason: "string >= 1",
 });
 

@@ -89,6 +89,16 @@ describe("onRoomMessage", () => {
     });
   });
 
+  it("rejects a frame that isn't JSON with a rejection clients can decode", async () => {
+    const alice = await open("alice");
+    const before = alice.sent.length;
+
+    await onRoomMessage(alice.ctx, "not json", alice.send, alice.close, { db: testDb });
+
+    const [rejection] = alice.sent.slice(before);
+    expect(rejectionPayload(rejection!)).toEqual({ intentId: "", reason: "invalid_json" });
+  });
+
   it("routes room.leave to the actor, which removes the Member", async () => {
     const alice = await open("alice");
     const leave = JSON.stringify({ kind: "room.leave", payload: {}, intentId: "i-1" });
