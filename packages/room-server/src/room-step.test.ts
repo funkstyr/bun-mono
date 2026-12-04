@@ -258,7 +258,7 @@ describe("prunedPositions", () => {
   });
 
   it("reads the log in position order whatever order it arrives in", () => {
-    const log = [...entries("chat.message_sent", 0, 3)].reverse();
+    const log = entries("chat.message_sent", 0, 3).toReversed();
 
     expect(prunedPositions(log, "royalty", 2)).toEqual([0]);
   });
