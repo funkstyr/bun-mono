@@ -317,6 +317,28 @@ describe("RoomActor.attach — reconnect", () => {
     expect(me?.displayName).toBe("Alicia");
   });
 
+  it("keeps the name it knew when a returning Member's user row can't be read", async () => {
+    const actor = new RoomActor(room, chatRoomKind, {
+      db: testDb,
+      now: () => 1000,
+      nextEventId: makeIdCounter(),
+    });
+
+    const bob1 = makeConnection("c-b1", "bob");
+    await actor.attach(bob1);
+    await actor.detach(bob1);
+
+    await testDb.delete(user).where(eq(user.id, "bob"));
+
+    const bob2 = makeConnection("c-b2", "bob");
+    await actor.attach(bob2);
+
+    expect(eventsOfKind(bob2, "room.member_online")[0]?.payload).toMatchObject({
+      userId: "bob",
+      displayName: "Bob",
+    });
+  });
+
   it("does not emit a second member_online when the same user opens a second concurrent connection", async () => {
     const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
