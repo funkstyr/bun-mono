@@ -1,0 +1,327 @@
+name: Preview
+
+# Hosts a branch as a Preview (ADR-0011) on request: Cloudflare Workers
+# Previews of the rooms-worker and of the static site wired to it. Nothing
+# deploys unless asked:
+#
+# - The `preview` label on a PR deploys it as pr-<N> and redeploys on every
+#   push while the label is on. Taking the label off deletes the Preview.
+# - "Run workflow" (workflow_dispatch) on a branch deploys it once: as pr-<N>
+#   when it has an open PR from this repo, else as br-<branch>, the same
+#   name `bun preview` uses.
+# - Closing a PR deletes its Preview, if it has one.
+#
+# A PR with a Preview gets one comment with the links, kept up to date.
+#
+# Needs repo secrets CLOUDFLARE_API_TOKEN (Workers Scripts: Edit, Workers R2
+# Storage: Edit) and CLOUDFLARE_ACCOUNT_ID, the repo variable
+# CLOUDFLARE_WORKERS_SUBDOMAIN, and the R2 bucket `royalty-games-preview`.
+# Without the secrets or variable it skips with a notice.
+#
+# PRs from forks never run a job here, and this must stay `pull_request`:
+# never `pull_request_target`, which would hand fork code the secrets. The
+# secrets reach only the steps that run Wrangler, never install or build
+# scripts.
+
+on:
+  pull_request:
+    types: [labeled, unlabeled, synchronize, reopened, closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # The branch, so a dispatch and its PR's label events share one queue.
+  group: preview-${{ github.head_ref || github.ref_name }}
+  # A newer deploy cancels one in flight; closing or unlabeling the PR waits
+  # for it instead of cancelling it.
+  cancel-in-progress: ${{ github.event.action != 'closed' && github.event.action != 'unlabeled' }}
+
+jobs:
+  # Decides what this event asks for (deploy, remove or nothing) and names the
+  # Preview. A PR event that can't concern a Preview starts no job at all.
+  plan:
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (
+      github.event.pull_request.head.repo.full_name == github.repository && (
+      github.event.action == 'closed' ||
+      ((github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name == 'preview') ||
+      contains(github.event.pull_request.labels.*.name, 'preview')
+      )) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      action: ${{ steps.decide.outputs.action }}
+      pr: ${{ steps.decide.outputs.pr }}
+      sha: ${{ steps.decide.outputs.sha }}
+      name: ${{ steps.names.outputs.name }}
+      rooms: ${{ steps.names.outputs.rooms }}
+      static: ${{ steps.names.outputs.static }}
+    steps:
+      - name: Check Cloudflare credentials
+        id: creds
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$SUBDOMAIN" ]; then
+            echo "::notice::Cloudflare secrets or CLOUDFLARE_WORKERS_SUBDOMAIN not set; skipping the Preview."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Event fields go through env, never into the script. A PR's removal
+      # runs only if its Preview comment shows one that hasn't been removed.
+      - if: steps.creds.outputs.ready == 'true'
+        name: Decide
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'preview') }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          action=none
+          pr=""
+          sha="$HEAD_SHA"
+
+          if [ "$EVENT" = workflow_dispatch ]; then
+            action=deploy
+            sha="$GITHUB_SHA"
+            pr=$(gh pr list --repo "$REPO" --head "$BRANCH" --state open \
+              --json number,isCrossRepository \
+              --jq '[.[] | select(.isCrossRepository | not)][0].number // empty')
+          else
+            pr="$PR_NUMBER"
+
+            case "$ACTION" in
+              labeled) if [ "$LABEL" = preview ]; then action=deploy; fi ;;
+              synchronize | reopened) if [ "$HAS_LABEL" = true ]; then action=deploy; fi ;;
+              unlabeled) if [ "$LABEL" = preview ]; then action=remove; fi ;;
+              closed) action=remove ;;
+            esac
+
+            if [ "$action" = remove ]; then
+              live=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
+                --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- preview-environment -->")) and (.body | contains("<!-- preview-removed -->") | not)) | .id' \
+                | head -n 1)
+
+              if [ -z "$live" ]; then
+                echo "PR #$pr has no Preview up; nothing to delete."
+                action=none
+              fi
+            fi
+          fi
+
+          {
+            echo "action=$action"
+            echo "pr=$pr"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+
+      - if: steps.decide.outputs.action == 'deploy' || steps.decide.outputs.action == 'remove'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - if: steps.decide.outputs.action == 'deploy' || steps.decide.outputs.action == 'remove'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - if: steps.decide.outputs.action == 'deploy' || steps.decide.outputs.action == 'remove'
+        name: Name the Preview
+        id: names
+        env:
+          PR_NUMBER: ${{ steps.decide.outputs.pr }}
+          PREVIEW_BRANCH: ${{ github.head_ref || github.ref_name }}
+          CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+        run: bun scripts/preview-name.ts >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      rooms-deployment: ${{ steps.rooms.outputs.deployment }}
+      static-deployment: ${{ steps.static.outputs.deployment }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          cache-sha: ${{ needs.plan.outputs.sha }}
+
+      # The Worker bundles workspace packages from their dist/.
+      - name: Build rooms-worker dependencies
+        run: bunx turbo run build --filter=rooms-worker^...
+
+      # Each Preview's Rooms accept only that Preview's own site. Retries only
+      # Cloudflare's noisy startup-CPU error (10021), as deploy-rooms-worker.yml
+      # does.
+      - name: Deploy the rooms-worker Preview
+        id: rooms
+        working-directory: apps/rooms-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NAME: ${{ needs.plan.outputs.name }}
+          SITE: ${{ needs.plan.outputs.static }}
+          HEAD_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          set -o pipefail
+
+          for attempt in 1 2 3; do
+            if bun run preview:deploy --name "$NAME" --var "ALLOWED_ORIGINS:$SITE" --message "$HEAD_SHA" 2>&1 | tee deploy.log; then
+              echo "deployment=$(sed -e 's/\x1b\[[0-9;]*m//g' deploy.log | sed -n 's/.*Unique Deployment URL: *\(https:[^ ]*\).*/\1/p' | head -n 1)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            if ! grep -q "code: 10021" deploy.log; then
+              exit 1
+            fi
+
+            echo "::warning::Startup CPU check failed (attempt $attempt); retrying."
+            sleep 10
+          done
+
+          exit 1
+
+      - name: Build the static site for the Preview
+        env:
+          VITE_BASE_PATH: /
+          VITE_ROOM_HOST: ${{ needs.plan.outputs.rooms }}
+        run: bunx turbo run build --filter=static...
+
+      - name: Deploy the static Preview
+        id: static
+        working-directory: apps/static
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NAME: ${{ needs.plan.outputs.name }}
+          HEAD_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          set -o pipefail
+          bun run preview:deploy --name "$NAME" --message "$HEAD_SHA" 2>&1 | tee deploy.log
+          echo "deployment=$(sed -e 's/\x1b\[[0-9;]*m//g' deploy.log | sed -n 's/.*Unique Deployment URL: *\(https:[^ ]*\).*/\1/p' | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      # Where to find it, also for a branch with no PR to comment on.
+      - name: Summary
+        env:
+          NAME: ${{ needs.plan.outputs.name }}
+          SITE: ${{ needs.plan.outputs.static }}
+          ROOMS: ${{ needs.plan.outputs.rooms }}
+        run: |
+          {
+            echo "### Preview \`$NAME\`"
+            echo
+            echo "- Site: $SITE"
+            echo "- Rooms: $ROOMS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  remove:
+    needs: plan
+    if: needs.plan.outputs.action == 'remove'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          cache-sha: ${{ needs.plan.outputs.sha }}
+
+      # Deletes both Workers' Previews, each even if the other fails. One
+      # that's already gone (`Preview not found`, code 10025) counts as
+      # deleted.
+      - name: Delete the Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NAME: ${{ needs.plan.outputs.name }}
+        run: |
+          set -o pipefail
+          failed=0
+
+          for dir in apps/static apps/rooms-worker; do
+            if ! (cd "$dir" && bun run preview:delete --name "$NAME" 2>&1 | tee delete.log); then
+              if grep -q "code: 10025" "$dir/delete.log"; then
+                echo "No Preview $NAME in $dir; nothing to delete."
+              else
+                failed=1
+              fi
+            fi
+          done
+
+          exit "$failed"
+
+  comment:
+    needs: [plan, deploy, remove]
+    # For a PR: after a deploy that ran (succeeded or failed, not cancelled by
+    # a newer one), or a removal that succeeded.
+    if: >-
+      ${{ !cancelled() && needs.plan.outputs.pr != '' && (
+      needs.deploy.result == 'success' || needs.deploy.result == 'failure' ||
+      needs.remove.result == 'success'
+      ) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Only scripts/, and no install: the comment renderer has no
+      # dependencies.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Post or update the Preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ needs.plan.outputs.pr }}
+          HEAD_SHA: ${{ needs.plan.outputs.sha }}
+          CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ROOMS_DEPLOYMENT_URL: ${{ needs.deploy.outputs.rooms-deployment }}
+          STATIC_DEPLOYMENT_URL: ${{ needs.deploy.outputs.static-deployment }}
+          PREVIEW_STATUS: >-
+            ${{ needs.plan.outputs.action == 'remove' && 'removed' ||
+            needs.deploy.result == 'success' && 'deployed' || 'failed' }}
+        run: |
+          bun scripts/preview-comment.ts > comment.md
+
+          id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- preview-environment -->"))) | .id' \
+            | head -n 1)
+
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@comment.md > /dev/null
+          elif [ "$PREVIEW_STATUS" != "removed" ]; then
+            gh api --method POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@comment.md > /dev/null
+          else
+            echo "No Preview comment to update."
+          fi

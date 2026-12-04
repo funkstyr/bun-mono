@@ -85,6 +85,8 @@ An entry without a reason fails the check. Remove the entry once the fix lands.
 
 PRs are squash-merged, so the PR title becomes the commit on `main`. The `PR title` workflow ([`scripts/check-pr-title.ts`](scripts/check-pr-title.ts)) fails any PR whose title doesn't match. Edit the title and the check re-runs.
 
+A PR from a branch in this repo can get a **Preview** on request: the static site and its own guest Rooms, hosted on Cloudflare at `https://pr-<N>-projects-static.<subdomain>.workers.dev`. Add the `preview` label to deploy it; it redeploys on every push while the label is on, and taking the label off or closing the PR deletes it. To deploy a branch once without the label, run the **Preview** workflow from the Actions tab on that branch. The workflow (`.github/workflows/preview.yml`) keeps one PR comment with the links. PRs from forks can't get one. `bun preview` hosts your current branch the same way from your machine (ADR-0011).
+
 ## Code style
 
 Follow the `house-style` skill in [`.claude/skills/house-style/`](.claude/skills/house-style/): duck/feature layout, file-size limits, strict TypeScript, fast tests. oxlint and oxfmt enforce the mechanical parts.
