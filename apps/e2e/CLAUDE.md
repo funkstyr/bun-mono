@@ -24,7 +24,7 @@ web-tests/
 ├── users.ts        # newUser (unique per call), open (waits for hydration), signUp, signIn
 ├── auth.spec.ts    # sign up → sign out → sign in
 ├── account.spec.ts # display name (header refreshes in place; taken username), password, revoke another session
-├── chat.spec.ts    # two signed-in users chat in a Room; messages name their senders and follow a rename
+├── chat.spec.ts    # two signed-in users chat in a Room; messages name their senders and follow a rename, made away or live from another tab
 ├── a11y-themes.spec.ts # Signed-out and signed-in pages scanned in light and dark
 ├── icons.spec.ts   # favicon and icons resolve from the site root on / and a deep route
 ├── royalty-chat.spec.ts # two signed-in Players chat beside a Royalty Table (typing too)

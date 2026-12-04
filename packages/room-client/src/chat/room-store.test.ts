@@ -464,6 +464,26 @@ describe("display names", () => {
     expect(store.state.members.find((m) => m.userId === "bob")?.displayName).toBe("Robert");
   });
 
+  it("renames a connected Member, in the roster and on their messages, without changing their presence", () => {
+    const store = createRoomStore();
+    applyEvent(store, snapshot([alice, bob]));
+    applyEvent(store, {
+      kind: "room.member_renamed",
+      payload: { userId: "bob", displayName: "Robert" },
+      id: "rn-6",
+      ts: 1006,
+      position: 6,
+      from: null,
+      durable: false,
+    });
+
+    expect(store.state.displayNamesByUserId["bob"]).toBe("Robert");
+    expect(store.state.members.find((m) => m.userId === "bob")).toEqual({
+      ...bob,
+      displayName: "Robert",
+    });
+  });
+
   it("keeps a Member's name when they come online without one", () => {
     const store = createRoomStore();
     applyEvent(store, snapshot([alice, bob]));

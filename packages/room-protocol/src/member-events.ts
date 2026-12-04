@@ -37,3 +37,13 @@ export const memberOfflinePayload = type({
 });
 
 export type MemberOfflinePayload = typeof memberOfflinePayload.infer;
+
+// A connected Member renamed themselves (`account.updateProfile`): every
+// Room they're in announces the new name, so rosters and old messages
+// re-render without a reconnect. Guest Rooms never send it.
+export const memberRenamedPayload = type({
+  userId: "string >= 1",
+  displayName: "string >= 1",
+});
+
+export type MemberRenamedPayload = typeof memberRenamedPayload.infer;

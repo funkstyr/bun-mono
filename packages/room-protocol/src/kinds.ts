@@ -8,6 +8,7 @@ import {
   memberLeftPayload,
   memberOfflinePayload,
   memberOnlinePayload,
+  memberRenamedPayload,
 } from "./member-events";
 import { leaveRoomPayload, roomClosedPayload, roomNextPayload } from "./room-intents";
 import {
@@ -125,6 +126,10 @@ const eventSchemas = {
     kind: "'room.member_offline'",
     payload: memberOfflinePayload,
   }),
+  "room.member_renamed": eventEnvelope.and({
+    kind: "'room.member_renamed'",
+    payload: memberRenamedPayload,
+  }),
   "royalty.state_snapshot": eventEnvelope.and({
     kind: "'royalty.state_snapshot'",
     payload: stateSnapshotPayload,
@@ -199,6 +204,7 @@ export const durable: Record<EventKind, boolean> = {
   "room.next": true,
   "room.member_online": false,
   "room.member_offline": false,
+  "room.member_renamed": false,
   "royalty.state_snapshot": false,
   "royalty.game_started": true,
   "royalty.hand_played": true,
@@ -231,6 +237,7 @@ export const broadcastToSpectators: Record<EventKind, boolean> = {
   "room.next": true,
   "room.member_online": true,
   "room.member_offline": true,
+  "room.member_renamed": true,
   "royalty.state_snapshot": true,
   "royalty.game_started": true,
   "royalty.hand_played": true,

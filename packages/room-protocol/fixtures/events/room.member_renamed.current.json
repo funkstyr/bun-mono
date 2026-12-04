@@ -1,0 +1,12 @@
+{
+  "kind": "room.member_renamed",
+  "payload": {
+    "userId": "u_bob",
+    "displayName": "Robert"
+  },
+  "id": "0f6c2a4e-1b2c-4d5e-8f90-123456789abe",
+  "ts": 1796300000000,
+  "position": 3,
+  "from": null,
+  "durable": false
+}

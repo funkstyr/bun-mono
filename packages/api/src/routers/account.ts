@@ -2,6 +2,7 @@ import { ORPCError } from "@orpc/server";
 import { type } from "arktype";
 
 import { auth } from "@projects/auth";
+import { renameMemberEverywhere } from "@projects/room-server/room-registry";
 
 import { protectedProcedure } from "../index";
 import { changePasswordKeepingSession } from "../lib/change-password";
@@ -31,12 +32,17 @@ const updateProfile = protectedProcedure
       });
     }
 
-    return updateProfileKeepingSession(
+    const saved = await updateProfileKeepingSession(
       (request) => auth.api.updateUser(request),
       input,
       context.headers,
       context.resHeaders,
     );
+
+    // Rooms this User is in (and in memory) show the new name live.
+    renameMemberEverywhere(context.session.user.id, input.name);
+
+    return saved;
   });
 
 const listSessions = protectedProcedure.handler(async ({ context }) => {

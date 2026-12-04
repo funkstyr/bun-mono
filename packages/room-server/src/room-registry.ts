@@ -104,6 +104,15 @@ export function iterateActors(): Iterable<RoomActor> {
   return actors.values();
 }
 
+// A User renamed themselves (`account.updateProfile`): each Room in memory
+// that they're a Member of announces it. Rooms not in memory read the new
+// name when they next load. In-process only, as the registry is.
+export function renameMemberEverywhere(userId: string, displayName: string): void {
+  for (const actor of actors.values()) {
+    actor.renameMember(userId, displayName);
+  }
+}
+
 // Reports how many Rooms of each kind have anyone connected, each time the
 // metrics are collected. Call once at startup.
 export function observeActiveRooms(

@@ -15,6 +15,7 @@ import type {
   MemberLeftPayload,
   MemberOfflinePayload,
   MemberOnlinePayload,
+  MemberRenamedPayload,
 } from "@projects/room-protocol/member-events";
 import type {
   ActorIntent,
@@ -99,6 +100,7 @@ type SystemEventPayloads = {
   "room.member_left": MemberLeftPayload;
   "room.member_online": MemberOnlinePayload;
   "room.member_offline": MemberOfflinePayload;
+  "room.member_renamed": MemberRenamedPayload;
 };
 
 export class RoomActor {
@@ -262,6 +264,21 @@ export class RoomActor {
   private afterAttach(conn: Connection): void {
     this.sendView(conn);
     this.driverLoop?.ensureRunning(this.state);
+  }
+
+  // A Member renamed themselves while this Room is in memory: everyone here
+  // hears the new name (rosters and old messages re-render) and later
+  // snapshots carry it. Nothing for a non-Member or an unchanged name; a Room
+  // loaded later reads the name afresh.
+  renameMember(userId: string, displayName: string): void {
+    const info = this.members.get(userId);
+
+    if (info === undefined || info.displayName === displayName) {
+      return;
+    }
+
+    this.members.set(userId, { ...info, displayName });
+    this.emitTransient("room.member_renamed", { userId, displayName });
   }
 
   async detach(conn: Connection): Promise<void> {
@@ -955,10 +972,9 @@ export class RoomActor {
     this.broadcast(event);
   }
 
-  private emitTransient<TKind extends "room.member_online" | "room.member_offline">(
-    kind: TKind,
-    payload: SystemEventPayloads[TKind],
-  ): void {
+  private emitTransient<
+    TKind extends "room.member_online" | "room.member_offline" | "room.member_renamed",
+  >(kind: TKind, payload: SystemEventPayloads[TKind]): void {
     // Transient events use `nextPosition` as a marker for "the state up to
     // here"; they do not consume a durable slot. This matches the slice-01
     // `room.intent_rejected` and `room.snapshot` patterns.
