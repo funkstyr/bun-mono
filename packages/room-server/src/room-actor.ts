@@ -9,7 +9,12 @@ import {
   isEventKind,
   systemOnlyIntent,
 } from "@projects/room-protocol/kinds";
-import { MEMBERSHIP_CAP, ROOM_MEMBER_CAP, VACATE_GRACE_MS } from "@projects/room-protocol/limits";
+import {
+  MEMBERSHIP_CAP,
+  ROOM_MEMBER_CAP,
+  SNAPSHOT_EVENTS_PER_KIND,
+  VACATE_GRACE_MS,
+} from "@projects/room-protocol/limits";
 import type {
   MemberJoinedPayload,
   MemberLeftPayload,
@@ -47,6 +52,7 @@ import {
 import type { MemberInfo } from "./member-presence";
 import { closedRoomRejection, nextRoomRejection, nextRoomToCheck } from "./next-room";
 import { loadNextRoomFacts } from "./next-room-lookup";
+import { RecentEvents } from "./recent-events";
 import { persistAndPruneEvent, rehydrateRoom } from "./room-actor-persistence";
 import { defaultRoomMeter, roomMetrics } from "./room-metrics";
 import type { IntentOutcome, RoomMetrics } from "./room-metrics";
@@ -64,8 +70,6 @@ import { createSendRateLimitState, rateLimitRejection } from "./send-rate-limit"
 import type { SendRateLimitState } from "./send-rate-limit";
 import { TTL_MS } from "./ttl";
 import type { ActorReducer, Connection, RoomServerDb } from "./types";
-
-const SNAPSHOT_EVENT_COUNT = 100;
 
 const tracer = trace.getTracer("@projects/room-server");
 
@@ -136,7 +140,7 @@ export class RoomActor {
   private readonly metrics: RoomMetrics;
   private readonly signalSink: SignalSink | undefined;
   private state: unknown;
-  private recentDurableEvents: Array<EventEnvelope> = [];
+  private readonly recentDurableEvents = new RecentEvents(SNAPSHOT_EVENTS_PER_KIND);
   private nextPosition = 0;
   private rehydrated = false;
   // Set once `room.closed` is out (a Royalty host closed the Room): every
@@ -612,7 +616,7 @@ export class RoomActor {
         this.nextPosition = ev.position + 1;
         // eslint-disable-next-line no-await-in-loop -- monotonic position assignment requires sequential persistence
         await this.persistAndPrune(ev);
-        this.pushRecentDurable(ev);
+        this.recentDurableEvents.record(ev);
       }
 
       this.broadcast(ev);
@@ -941,9 +945,7 @@ export class RoomActor {
 
     const payload: RoomSnapshotPayload = {
       members,
-      recentEvents: this.recentDurableEvents
-        .slice(-SNAPSHOT_EVENT_COUNT)
-        .map((ev) => this.redact(ev)),
+      recentEvents: this.recentDurableEvents.list().map((ev) => this.redact(ev)),
       spectatorCount: this.spectators.size,
       yourRole: isMember ? "member" : "spectator",
       yourSlot: own?.slot ?? null,
@@ -968,7 +970,7 @@ export class RoomActor {
     this.nextPosition += 1;
 
     await this.persistAndPrune(event);
-    this.pushRecentDurable(event);
+    this.recentDurableEvents.record(event);
     this.broadcast(event);
   }
 
@@ -981,14 +983,6 @@ export class RoomActor {
     this.broadcast(
       serverEvent({ kind, payload, durable: false }, this.nextPosition, this.eventClock),
     );
-  }
-
-  private pushRecentDurable(ev: EventEnvelope): void {
-    this.recentDurableEvents.push(ev);
-
-    if (this.recentDurableEvents.length > SNAPSHOT_EVENT_COUNT) {
-      this.recentDurableEvents = this.recentDurableEvents.slice(-SNAPSHOT_EVENT_COUNT);
-    }
   }
 
   // A lock rather than `Effect.cached`: a failed rehydrate must be retried
@@ -1011,7 +1005,7 @@ export class RoomActor {
     this.state = state;
     this.closed = replayed.closed;
     this.finished = replayed.finished;
-    this.recentDurableEvents = durableEvents.slice(-SNAPSHOT_EVENT_COUNT);
+    this.recentDurableEvents.reset(durableEvents);
     this.nextPosition = nextPosition;
 
     this.members.clear();

@@ -1,7 +1,7 @@
 import { type } from "arktype";
 import { describe, expect, it } from "vitest";
 
-import { ROYALTY_MEMBER_CAP } from "./limits";
+import { ROYALTY_MEMBER_CAP, SNAPSHOT_EVENT_LIMIT } from "./limits";
 import { intentRejectedPayload, roomMember, roomSnapshotPayload } from "./system";
 
 const validMember = {
@@ -126,7 +126,7 @@ describe("roomSnapshotPayload", () => {
     expect(result instanceof type.errors).toBe(false);
   });
 
-  it("rejects recentEvents over 100 items (atMostLength bound)", () => {
+  it("takes a full window of each of a Room's three kinds", () => {
     const ev = {
       kind: "chat.message_sent",
       payload: { text: "x" },
@@ -139,7 +139,26 @@ describe("roomSnapshotPayload", () => {
 
     const result = roomSnapshotPayload({
       ...validSnapshot(),
-      recentEvents: Array.from({ length: 101 }, () => ev),
+      recentEvents: Array.from({ length: SNAPSHOT_EVENT_LIMIT }, () => ev),
+    });
+
+    expect(result instanceof type.errors).toBe(false);
+  });
+
+  it("rejects recentEvents past SNAPSHOT_EVENT_LIMIT (atMostLength bound)", () => {
+    const ev = {
+      kind: "chat.message_sent",
+      payload: { text: "x" },
+      id: "e",
+      ts: 1,
+      position: 0,
+      from: "u",
+      durable: true,
+    };
+
+    const result = roomSnapshotPayload({
+      ...validSnapshot(),
+      recentEvents: Array.from({ length: SNAPSHOT_EVENT_LIMIT + 1 }, () => ev),
     });
 
     expect(result instanceof type.errors).toBe(true);

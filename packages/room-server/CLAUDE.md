@@ -11,6 +11,7 @@ src/
 ├── room-actor.ts              # RoomActor: attach/detach, intent → reducer → event broadcast, caps, spectators
 ├── room-actor-persistence.ts  # Event log write, log + members load on first attach
 ├── room-step.ts               # Pure, shared with the rooms-worker: one reducer step (stepRoom), view/rejection/server envelopes, replayLog, the per-kind log cap (prunedPositions)
+├── recent-events.ts           # RecentEvents: a newcomer's snapshot window, each kind's newest SNAPSHOT_EVENTS_PER_KIND (100), so game traffic can't crowd out chat
 ├── room-registry.ts           # Slug → actor lookup/creation (getOrCreateActorBySlug)
 ├── room-kinds.ts              # RoomKind → RoomKindModule: chat built in; the app registers game kinds at startup (registerRoomKinds); a Royalty Room also takes chat (hostedModule, also the rooms-worker's)
 ├── kind-dispatch.ts           # Pure: dispatchByKind — one module from a Room's kind plus companion kinds, routing each intent by its kind prefix
@@ -38,7 +39,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`. The game-k
 
 ## Subpath exports
 
-`./types`, `./slug`, `./member-presence`, `./next-room`, `./room-actor`, `./room-step`, `./send-rate-limit`, `./debounce`, `./room-kinds`, `./room-registry`, `./ttl`, `./origin`, `./ws-upgrade`. `chat-reducer.ts`, `kind-dispatch.ts`, `next-room-lookup.ts` and `room-actor-persistence.ts` are internal (`unexported`): nothing outside the package imports them.
+`./types`, `./slug`, `./member-presence`, `./next-room`, `./room-actor`, `./room-step`, `./send-rate-limit`, `./debounce`, `./room-kinds`, `./room-registry`, `./ttl`, `./origin`, `./ws-upgrade`. `chat-reducer.ts`, `kind-dispatch.ts`, `next-room-lookup.ts`, `recent-events.ts` and `room-actor-persistence.ts` are internal (`unexported`): nothing outside the package imports them.
 
 ## Commands
 

@@ -19,6 +19,12 @@ export const ROYALTY_GAME_ACTION_RATE_LIMIT_COUNT = 30;
 export const ROYALTY_TRIBUTE_RATE_LIMIT_COUNT = 10;
 export const ROYALTY_RATE_LIMIT_WINDOW_MS = 10_000;
 
+// A Room's snapshot hands a newcomer each event kind's newest events (the
+// Room's own `room.*`, its game's, and chat), so a busy game can't crowd the
+// chat out. A Room carries at most those three kinds.
+export const SNAPSHOT_EVENTS_PER_KIND = 100;
+export const SNAPSHOT_EVENT_LIMIT = 3 * SNAPSHOT_EVENTS_PER_KIND;
+
 // Members a Room admits; past this, a signed-in User attaches as a Spectator.
 export const ROOM_MEMBER_CAP = 4;
 

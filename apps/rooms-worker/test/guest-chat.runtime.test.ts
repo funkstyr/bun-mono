@@ -249,3 +249,54 @@ it.runIf(!GUEST_ROOM_CHAT)(
     north.close();
   },
 );
+
+it("hands a late arrival the newest 100 chat messages, whatever the Game wrote since", async () => {
+  const slug = "roychatlate";
+  const north = await seatedGuest(slug);
+  const worker = server.getWorker();
+  const storage = await worker.getDurableObjectStorage("ROOM", { name: slug });
+
+  const [last] = await storage.exec<{ position: number }>(
+    "SELECT max(position) AS position FROM event",
+  );
+
+  const next = (last?.position ?? -1) + 1;
+
+  // 150 messages as chat writes them (whether or not guest chat is on now).
+  await storage.exec(
+    `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < ?)
+     INSERT INTO event (position, body)
+     SELECT ? + i, json_object('kind', 'chat.message_sent', 'payload', json_object('text', 'm-' || i),
+       'id', 'seed-' || i, 'ts', 0, 'position', ? + i, 'from', 'g-seed', 'durable', json('true'))
+     FROM n`,
+    149,
+    next,
+    next,
+  );
+
+  await worker.evictDurableObject("ROOM", { name: slug, webSockets: "close" });
+
+  // Then the Game's own traffic, after the last message.
+  const back = await connectGuest(server, slug, { kind: "royalty", secret: north.secret });
+
+  for (let i = 0; i < 5; i++) {
+    back.send("royalty.release_seat");
+    // eslint-disable-next-line no-await-in-loop -- each step waits for the last
+    await back.latest("royalty.state_snapshot", (p) => p?.["mySeat"] === null);
+    back.send("royalty.claim_seat");
+    // eslint-disable-next-line no-await-in-loop -- each step waits for the last
+    await back.latest("royalty.state_snapshot", (p) => p?.["mySeat"] !== null);
+  }
+
+  const late = await connectGuest(server, slug, { kind: "royalty", secret: null });
+
+  await late.latest("royalty.state_snapshot");
+
+  const texts = late.all("chat.message_sent").map((m) => m.payload?.["text"]);
+
+  expect(texts).toEqual(Array.from({ length: 100 }, (_, i) => `m-${50 + i}`));
+
+  for (const guest of [back, late]) {
+    guest.close();
+  }
+});
