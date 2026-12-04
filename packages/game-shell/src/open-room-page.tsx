@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
+import { UsersIcon } from "lucide-react";
 
 import { Button } from "@projects/core-ui/button";
 import { toast } from "@projects/core-ui/toast";
@@ -115,12 +116,29 @@ function OpenRoomWithLobby({ kind, backend, lobby }: OpenRoomWithLobbyProps): Re
 
 type OpenRoomLayoutProps = { heading: string; blurb: string; children: React.ReactNode };
 
+const STEPS = ["Open a Room", "Share its link", "Play together"] as const;
+
 function OpenRoomLayout({ heading, blurb, children }: OpenRoomLayoutProps): React.ReactElement {
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-4 py-16 text-center">
-      <h1 className="text-2xl font-semibold">{heading}</h1>
+    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 px-4 py-12 text-center sm:py-16">
+      <span className="bg-primary/10 text-primary grid size-12 place-items-center rounded-full">
+        <UsersIcon aria-hidden="true" className="size-6" />
+      </span>
+
+      <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
 
       <p className="text-muted-foreground text-sm">{blurb}</p>
+
+      <ol className="text-muted-foreground flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
+        {STEPS.map((step, index) => (
+          <li key={step} className="flex items-center gap-1.5">
+            <span className="bg-muted text-foreground grid size-5 place-items-center rounded-full text-[0.65rem] font-semibold">
+              {index + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
 
       {children}
     </div>
