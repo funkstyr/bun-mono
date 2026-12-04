@@ -11,10 +11,7 @@ import {
   viewEnvelope,
 } from "@projects/room-server/room-step";
 import type { EventClock, RoomStep } from "@projects/room-server/room-step";
-import {
-  createSendRateLimitState,
-  rateLimitRejection,
-} from "@projects/room-server/send-rate-limit";
+import { createSendRateLimitState } from "@projects/room-server/send-rate-limit";
 
 import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
@@ -24,7 +21,13 @@ import { RoomListing } from "./room-listing";
 import type { ListedRoom } from "./room-listing";
 import { foundRoom, loadRoom } from "./room-loader";
 import type { LoadedRoom } from "./room-loader";
-import { guestPlayerId, isGuestSecret, slugFor, visibilityOf } from "./room-session";
+import {
+  guestIntentRejection,
+  guestPlayerId,
+  isGuestSecret,
+  slugFor,
+  visibilityOf,
+} from "./room-session";
 import type { TableFacts } from "./room-session";
 import { RoomStore } from "./room-store";
 import { dueVacates, nextAlarmAt, timerDue, VACATE_GRACE_MS } from "./room-timers";
@@ -151,22 +154,19 @@ export class RoomObject extends DurableObject<Env> {
       return;
     }
 
-    if (this.room.closed) {
-      this.reject(ws, intent.intentId, "room_closed");
+    const rateLimits = this.room.kindModule.intentPolicy?.rateLimits ?? [];
+    const room = { closed: this.room.closed, rateLimits };
 
-      return;
-    }
-
-    const limited = rateLimitRejection(
-      this.room.kindModule.intentPolicy?.rateLimits ?? [],
+    const refused = guestIntentRejection(
+      room,
       this.sendRateLimit,
       intent.kind,
       viewerId,
       clock.now(),
     );
 
-    if (limited !== null) {
-      this.reject(ws, intent.intentId, limited);
+    if (refused !== null) {
+      this.reject(ws, intent.intentId, refused);
 
       return;
     }

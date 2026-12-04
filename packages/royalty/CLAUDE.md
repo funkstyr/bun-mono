@@ -22,7 +22,8 @@ src/
 ├── table-fill.tsx                        # Open games: four seat icons shaded per human Player + "N waiting"
 ├── room/seat-controls.tsx                # Take a seat / join or leave the queue / leave seat / deal the first Game
 ├── room/room-tribute.ts                  # roomTributeView: a Room Table's tribute as the tribute panel draws it
-├── room/game-result.tsx, celebration.ts  # The viewer's finish (King line, muted line, Joker badge) + King confetti, as in solo
+├── room/game-result.tsx                  # The viewer's finish (King line, muted line, Joker badge) + King confetti, as in solo
+├── room/celebration.ts                   # Pure: the viewer's Title in the Game just decided, and whether they were crowned
 ├── room/close-room-button.tsx            # The host's Close Room (confirmed); room/closed-room.tsx: the session summary after
 ├── seat-occupancy.ts                     # Pure Seats + queue (cap 8) + Rotation: claimSeat, releaseSeat, seatAtDeal, protectedGames
 ├── engine.invariants.test.ts             # Whole Games (bots, random players, garbage input): every accepted move is legal

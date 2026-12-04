@@ -1,4 +1,6 @@
-import type { SeatFill } from "@projects/room-protocol/room-kind";
+import type { ActorIntent, RateLimit, SeatFill } from "@projects/room-protocol/room-kind";
+import { rateLimitRejection } from "@projects/room-server/send-rate-limit";
+import type { SendRateLimitState } from "@projects/room-server/send-rate-limit";
 
 // The pure half of a Room hosted in a Durable Object: guest identity and the
 // Lobby Listing rules. One reducer step and its envelopes are shared with the
@@ -95,4 +97,21 @@ export function lobbyCall(told: ListingState, next: ListingState): "list" | "del
     told.fill?.humanSeats === next.fill?.humanSeats && told.fill?.queued === next.fill?.queued;
 
   return told.status === "listed" && sameFill ? null : "list";
+}
+
+// Why a guest's intent is refused before it reaches the reducer, or null to
+// let it through: nothing goes into a closed Room, and each guest keeps
+// within the kind's send budgets (the same rule the Bun actor applies).
+export function guestIntentRejection(
+  room: { closed: boolean; rateLimits: ReadonlyArray<RateLimit> },
+  limits: SendRateLimitState,
+  intentKind: ActorIntent["kind"],
+  guestId: string,
+  now: number,
+): string | null {
+  if (room.closed) {
+    return "room_closed";
+  }
+
+  return rateLimitRejection(room.rateLimits, limits, intentKind, guestId, now);
 }

@@ -36,10 +36,10 @@
     "statements": 96.77
   },
   "@projects/room-client": {
-    "lines": 96.69,
-    "branches": 92.48,
+    "lines": 96.78,
+    "branches": 92.7,
     "functions": 98.87,
-    "statements": 96.61
+    "statements": 96.69
   },
   "@projects/room-protocol": {
     "lines": 100,
@@ -48,16 +48,16 @@
     "statements": 100
   },
   "@projects/room-server": {
-    "lines": 92.69,
-    "branches": 86.72,
-    "functions": 92.09,
-    "statements": 92.71
+    "lines": 92.97,
+    "branches": 87.67,
+    "functions": 92.76,
+    "statements": 93.01
   },
   "@projects/royalty": {
-    "lines": 91.82,
-    "branches": 85.58,
-    "functions": 92.58,
-    "statements": 91.63
+    "lines": 92.53,
+    "branches": 87.36,
+    "functions": 93.4,
+    "statements": 92.36
   },
   "@projects/tic-tac-toe": {
     "lines": 94.57,
@@ -73,9 +73,9 @@
   },
   "rooms-worker": {
     "lines": 21.22,
-    "branches": 33.33,
-    "functions": 33.63,
-    "statements": 22.47
+    "branches": 33.1,
+    "functions": 34.22,
+    "statements": 22.43
   },
   "web": {
     "lines": 43.06,
