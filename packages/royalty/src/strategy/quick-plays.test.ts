@@ -9,9 +9,9 @@ const HAND: ReadonlyArray<Card> = [
   { rank: 3, suit: "S" },
   { rank: 3, suit: "D" },
   { rank: 4, suit: "C" },
-  { rank: 5, suit: "H" },
+  { rank: 5, suit: "C" },
   { rank: 6, suit: "C" },
-  { rank: 7, suit: "S" },
+  { rank: 7, suit: "C" },
   { rank: 9, suit: "C" },
   { rank: 9, suit: "H" },
 ];

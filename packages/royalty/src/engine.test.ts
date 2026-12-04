@@ -162,29 +162,29 @@ describe("classifyHand", () => {
 
   it("classifies a 5-card straight", () => {
     const result = classifyHand([
-      card(3, "C"),
+      card(3, "D"),
       card(4, "D"),
-      card(5, "S"),
-      card(6, "H"),
-      card(7, "C"),
+      card(5, "D"),
+      card(6, "D"),
+      card(7, "D"),
     ]);
 
     expect(result?.type).toBe("straight");
     expect(result?.cards).toEqual([
-      card(3, "C"),
+      card(3, "D"),
       card(4, "D"),
-      card(5, "S"),
-      card(6, "H"),
-      card(7, "C"),
+      card(5, "D"),
+      card(6, "D"),
+      card(7, "D"),
     ]);
   });
 
   it("classifies a 5-card straight ending at Ace", () => {
     const result = classifyHand([
       card(10, "C"),
-      card("J", "D"),
-      card("Q", "S"),
-      card("K", "H"),
+      card("J", "C"),
+      card("Q", "C"),
+      card("K", "C"),
       card("A", "C"),
     ]);
 
@@ -194,12 +194,12 @@ describe("classifyHand", () => {
 
   it("classifies a 7-card straight", () => {
     const result = classifyHand([
-      card(3, "C"),
-      card(4, "D"),
+      card(3, "S"),
+      card(4, "S"),
       card(5, "S"),
-      card(6, "H"),
-      card(7, "C"),
-      card(8, "D"),
+      card(6, "S"),
+      card(7, "S"),
+      card(8, "S"),
       card(9, "S"),
     ]);
 
@@ -220,15 +220,22 @@ describe("classifyHand", () => {
   });
 
   it("classifies a 3-card run as a straight", () => {
-    const result = classifyHand([card(3, "C"), card(4, "D"), card(5, "S")]);
+    const result = classifyHand([card(3, "H"), card(4, "H"), card(5, "H")]);
     expect(result?.type).toBe("straight");
     expect(result?.cards).toHaveLength(3);
   });
 
   it("classifies a 4-card run as a straight (not a bomb when ranks differ)", () => {
-    const result = classifyHand([card(3, "C"), card(4, "D"), card(5, "S"), card(6, "H")]);
+    const result = classifyHand([card(3, "H"), card(4, "H"), card(5, "H"), card(6, "H")]);
     expect(result?.type).toBe("straight");
     expect(result?.cards).toHaveLength(4);
+  });
+
+  it("returns null for a run of consecutive ranks in mixed suits", () => {
+    expect(classifyHand([card(3, "C"), card(4, "D"), card(5, "S")])).toBeNull();
+    expect(
+      classifyHand([card(3, "H"), card(4, "H"), card(5, "H"), card(6, "H"), card(7, "C")]),
+    ).toBeNull();
   });
 
   it("returns null for a 2-card sequence (no 2-length run)", () => {
@@ -330,14 +337,14 @@ describe("beats — straights", () => {
 
   it("same top-card rank: the straight with the higher-suit top wins", () => {
     const heartsTop = straight(
-      card(4, "C"),
-      card(5, "C"),
-      card(6, "C"),
-      card(7, "C"),
+      card(4, "H"),
+      card(5, "H"),
+      card(6, "H"),
+      card(7, "H"),
       card(8, "H"),
     );
 
-    const clubsTop = straight(card(4, "S"), card(5, "S"), card(6, "S"), card(7, "S"), card(8, "C"));
+    const clubsTop = straight(card(4, "C"), card(5, "C"), card(6, "C"), card(7, "C"), card(8, "C"));
     expect(beats(heartsTop, clubsTop)).toBe(true);
     expect(beats(clubsTop, heartsTop)).toBe(false);
   });
@@ -610,6 +617,20 @@ describe("enumerateLegalPlays", () => {
     expect(byLength.get(5)).toBe(3);
     expect(byLength.get(6)).toBe(2);
     expect(byLength.get(7)).toBe(1);
+  });
+
+  it("only enumerates straights whose cards share one suit", () => {
+    const holding = [
+      card(3, "C"),
+      card(4, "C"),
+      card(5, "C"),
+      card(3, "H"),
+      card(4, "D"),
+      card(5, "H"),
+    ];
+
+    const straights = enumerateLegalPlays(holding, null).filter((p) => p.type === "straight");
+    expect(straights).toEqual([straight(card(3, "C"), card(4, "C"), card(5, "C"))]);
   });
 
   it("never enumerates a straight that includes a 2", () => {
