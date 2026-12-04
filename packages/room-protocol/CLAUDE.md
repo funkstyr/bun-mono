@@ -18,6 +18,7 @@ src/
 ├── system.ts          # room_snapshot, intent_rejected, RoomMember
 ├── room-kind.ts       # ROOM_KINDS / RoomKind and the kind ↔ host contract: RoomReducer, RoomDriver, signals, RoomKindModule (types only)
 ├── limits.ts          # MEMBERSHIP_CAP, send rate-limit constants (shared with UI copy)
+├── features.ts        # Feature flags flipped in code and shipped with a deploy: GUEST_ROOM_CHAT (chat in guest Royalty Rooms)
 └── wire-fixtures.test.ts # Every frame in fixtures/ still decodes; every kind has one
 
 fixtures/
@@ -29,7 +30,7 @@ Each module has a co-located `*.test.ts`.
 
 ## Subpath exports
 
-`./envelope`, `./chat`, `./system`, `./member-events`, `./room-intents`, `./royalty`, `./tictactoe`, `./limits`, `./kinds`, `./room-kind`.
+`./envelope`, `./chat`, `./system`, `./member-events`, `./room-intents`, `./royalty`, `./tictactoe`, `./limits`, `./features`, `./kinds`, `./room-kind`.
 
 ## Commands
 

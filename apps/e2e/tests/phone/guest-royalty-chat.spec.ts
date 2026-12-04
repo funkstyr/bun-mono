@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+import { GUEST_ROOM_CHAT } from "@projects/room-protocol/features";
+
 import { e2ePorts } from "../../ports";
 import { expectNoSeriousA11yViolations } from "../a11y";
 import { newRoomSlug } from "../rooms/guests";
 import { expectNoHorizontalOverflow, expectTapTargets, testInEachTheme } from "./layout";
+
+// Guest Room chat is behind a flag (each message is a Durable Object write).
+test.skip(!GUEST_ROOM_CHAT, "guest Room chat is off (GUEST_ROOM_CHAT)");
 
 // Guest Rooms live on the rooms-worker, so this phone spec runs against the
 // static build pointed at it (the `rooms` site) rather than the plain one.

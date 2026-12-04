@@ -10,12 +10,20 @@ import {
 import { createAgent } from "@projects/core-ui/ui-agent";
 
 import { guestRoomBackend, serverRoomBackend } from "./room-backend";
+import type { RoomBackend } from "./room-backend";
 import type { RoomSearch } from "./room-search";
 import { RoyaltyRoomPage } from "./royalty-room-page";
 import { renderInRouter } from "./testing/render-in-router";
 import { TicTacToeRoomPage } from "./tic-tac-toe-room-page";
 
 const guests = guestRoomBackend("https://rooms.example");
+
+// The guest backend as it is with GUEST_ROOM_CHAT on, so the page's
+// seated-guest chat stays tested whichever way the flag is set.
+const chattyGuests: RoomBackend = { ...guests, chat: "seated" };
+
+// The guest backend as it is with GUEST_ROOM_CHAT off: no chat at all.
+const { chat: _guestChat, ...quietGuests } = guests;
 
 const NO_SEARCH: RoomSearch = {};
 
@@ -228,7 +236,7 @@ describe("RoyaltyRoomPage", () => {
 
   it("lets a seated guest chat beside the Table, never typing to themselves", async () => {
     await renderInRouter(() => (
-      <RoyaltyRoomPage slug="roy-1" search={NO_SEARCH} backend={guests} />
+      <RoyaltyRoomPage slug="roy-1" search={NO_SEARCH} backend={chattyGuests} />
     ));
     await socketUrl();
 
@@ -244,7 +252,7 @@ describe("RoyaltyRoomPage", () => {
 
   it("disables chat for a guest without a Seat, saying why", async () => {
     await renderInRouter(() => (
-      <RoyaltyRoomPage slug="roy-1" search={NO_SEARCH} backend={guests} />
+      <RoyaltyRoomPage slug="roy-1" search={NO_SEARCH} backend={chattyGuests} />
     ));
     await socketUrl();
 
@@ -253,6 +261,18 @@ describe("RoyaltyRoomPage", () => {
 
     expect(screen.getByLabelText<HTMLTextAreaElement>("Message").disabled).toBe(true);
     expect(screen.getByText(/Take a Seat to chat/)).toBeTruthy();
+  });
+
+  it("shows a guest no chat on a backend without it", async () => {
+    await renderInRouter(() => (
+      <RoyaltyRoomPage slug="roy-1" search={NO_SEARCH} backend={quietGuests} />
+    ));
+    await socketUrl();
+
+    act(() => latestSocket().accept());
+    act(() => latestSocket().deliver(guestTable(0)));
+
+    expect(screen.queryByRole("region", { name: "Room chat" })).toBeNull();
   });
 
   it("says online play isn't available without a Room backend", async () => {

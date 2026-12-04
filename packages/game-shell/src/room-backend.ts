@@ -5,6 +5,7 @@ import {
 } from "@projects/room-client/room-endpoint";
 import type { RoomSocketOptions, RoomVisibility } from "@projects/room-client/room-endpoint";
 import type { LobbyKind } from "@projects/room-client/use-open-games";
+import { GUEST_ROOM_CHAT } from "@projects/room-protocol/features";
 
 // The game Rooms the shell hosts. Chat Rooms are the web app's own.
 export type RoomKind = LobbyKind;
@@ -64,7 +65,8 @@ export function guestRoomBackend(roomHost: string): RoomBackend {
     openRoom: async () => newGuestRoomSlug(),
     socketOptionsFor: (kind, visibility = "private") => options[kind][visibility],
     lobby: { roomHost },
-    chat: "seated",
+    // Seated guests chat only while `GUEST_ROOM_CHAT` is on.
+    ...(GUEST_ROOM_CHAT && { chat: "seated" as const }),
   };
 }
 

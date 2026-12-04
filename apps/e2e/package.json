@@ -11,6 +11,7 @@
     "@axe-core/playwright": "catalog:",
     "@playwright/test": "catalog:",
     "@projects/config": "workspace:*",
+    "@projects/room-protocol": "workspace:*",
     "@types/bun": "catalog:",
     "playwright": "catalog:"
   }
