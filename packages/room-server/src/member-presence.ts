@@ -1,4 +1,5 @@
 import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
+import type { AnyColumn, SQL } from "drizzle-orm";
 
 import { user } from "@projects/db/schema/auth";
 import { roomMember } from "@projects/db/schema/room";
@@ -113,12 +114,19 @@ export async function deleteMemberRow(
     .where(and(eq(roomMember.roomId, roomId), eq(roomMember.userId, userId)));
 }
 
-// Count of Memberships owned by this User across all Rooms — drives the soft cap.
+// Whether the Room is still open: a closed Room's log holds the durable
+// `room.closed` (see `closesRoom` in room-step.ts), which replay relies on too.
+export function isOpenRoom(roomId: AnyColumn): SQL {
+  return sql`not exists (select 1 from room_event re where re.room_id = ${roomId} and re.kind = ${"room.closed"})`;
+}
+
+// Count of Memberships owned by this User across open Rooms — drives the soft
+// cap. A closed Room frees its Members' slots.
 export async function countMembershipsForUser(db: RoomServerDb, userId: string): Promise<number> {
   const rows = await db
     .select({ count: sql<number>`count(*)`.mapWith(Number) })
     .from(roomMember)
-    .where(eq(roomMember.userId, userId));
+    .where(and(eq(roomMember.userId, userId), isOpenRoom(roomMember.roomId)));
 
   return rows[0]?.count ?? 0;
 }
