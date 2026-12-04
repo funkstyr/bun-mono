@@ -28,6 +28,10 @@
       "types": "./dist/card.d.ts",
       "import": "./dist/card.js"
     },
+    "./choice-control": {
+      "types": "./dist/choice-control.d.ts",
+      "import": "./dist/choice-control.js"
+    },
     "./collapsible": {
       "types": "./dist/collapsible.d.ts",
       "import": "./dist/collapsible.js"
@@ -120,6 +124,10 @@
       "types": "./dist/ui-agent.d.ts",
       "import": "./dist/ui-agent.js"
     },
+    "./use-delayed-action": {
+      "types": "./dist/use-delayed-action.d.ts",
+      "import": "./dist/use-delayed-action.js"
+    },
     "./use-is-client": {
       "types": "./dist/use-is-client.d.ts",
       "import": "./dist/use-is-client.js"
@@ -132,7 +140,9 @@
   "scripts": {
     "dev": "tsdown --watch",
     "build": "tsdown",
-    "check-types": "tsc --build"
+    "check-types": "tsc --build",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.23",
@@ -144,10 +154,14 @@
   },
   "devDependencies": {
     "@projects/config": "workspace:*",
+    "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "jsdom": "catalog:",
     "tsdown": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "peerDependencies": {
     "lucide-react": "catalog:",

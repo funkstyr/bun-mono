@@ -1,11 +1,13 @@
-import { useCallback } from "react";
 import type { JSX } from "react";
 
-import { SegmentedControl, SegmentedControlItem } from "@projects/core-ui/segmented-control";
+import { ChoiceControl } from "@projects/core-ui/choice-control";
 
 import type { Side } from "./engine";
 
-const isSide = (value: string): value is Side => value === "X" || value === "O";
+const SIDES: ReadonlyArray<{ value: Side; label: string }> = [
+  { value: "X", label: "X" },
+  { value: "O", label: "O" },
+];
 
 export type SideSelectorProps = {
   value: Side;
@@ -13,19 +15,5 @@ export type SideSelectorProps = {
 };
 
 export function SideSelector({ value, onChange }: SideSelectorProps): JSX.Element {
-  const onValueChange = useCallback(
-    (next: string | null) => {
-      if (next !== null && isSide(next)) {
-        onChange(next);
-      }
-    },
-    [onChange],
-  );
-
-  return (
-    <SegmentedControl aria-label="Side" value={value} onValueChange={onValueChange}>
-      <SegmentedControlItem value="X">X</SegmentedControlItem>
-      <SegmentedControlItem value="O">O</SegmentedControlItem>
-    </SegmentedControl>
-  );
+  return <ChoiceControl aria-label="Side" options={SIDES} value={value} onChange={onChange} />;
 }

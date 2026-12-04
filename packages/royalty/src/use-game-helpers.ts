@@ -2,7 +2,7 @@ import { cardKey } from "./card/card-labels";
 import { ALL_SEATS, dealGame, tributeComplete } from "./engine";
 import type { Card, GameState, Seat, TributeState } from "./engine";
 import { emptyLifetime, emptyRoleCounts, load } from "./storage";
-import type { LifetimeBlob, SessionBlob } from "./storage";
+import type { LifetimeBlob, SessionBlob, SessionSummary } from "./storage";
 import type { StrategyName } from "./strategy";
 
 export type TributeBundle = {
@@ -12,10 +12,26 @@ export type TributeBundle = {
   freshSeed: number;
 };
 
-export type RoyaltyState = {
+type RoyaltyState = {
   session: SessionBlob | null;
   lifetime: LifetimeBlob;
 };
+
+export type PassEvent = { seat: Seat; key: number };
+
+// Everything `useRoyaltyGame` holds; each move is a pure `(HookState) => HookState`.
+export type HookState = RoyaltyState & {
+  lastPassEvent: PassEvent | null;
+  sessionSummary: SessionSummary | null;
+};
+
+export function initialHookState(mode: "play" | "watch"): HookState {
+  return { ...loadInitial(mode), lastPassEvent: null, sessionSummary: null };
+}
+
+export function nextPassEvent(previous: PassEvent | null, seat: Seat): PassEvent {
+  return { seat, key: (previous?.key ?? 0) + 1 };
+}
 
 export function randomSeed(): number {
   return Math.floor(Math.random() * 0x7f_ff_ff_ff);
@@ -97,7 +113,7 @@ export function withTributeUpdated(
   return role === "king" ? { ...bundle, king: next } : { ...bundle, queen: next };
 }
 
-export function loadInitial(mode: "play" | "watch"): RoyaltyState {
+function loadInitial(mode: "play" | "watch"): RoyaltyState {
   if (mode === "watch") {
     return { session: newWatchSession(), lifetime: emptyLifetime() };
   }

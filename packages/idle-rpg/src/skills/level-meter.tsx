@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from "react";
+import { useCallback } from "react";
 import type { JSX } from "react";
 
-import { Meter } from "@projects/core-ui/meter";
+import { Meter, MeterIndicator, MeterTrack } from "@projects/core-ui/meter";
 
 import { SKILL_NAMES } from "../content/skills";
 import type { SkillId } from "../content/skills";
@@ -24,11 +24,6 @@ export function LevelMeter({ skill, xp }: LevelMeterProps): JSX.Element {
     [progress.level, progress.nextLevelXp, xp],
   );
 
-  const barStyle = useMemo(
-    () => ({ width: `${Math.round(progress.fraction * 100)}%` }),
-    [progress.fraction],
-  );
-
   return (
     <Meter
       aria-label={`${SKILL_NAMES[skill]} level`}
@@ -48,9 +43,10 @@ export function LevelMeter({ skill, xp }: LevelMeterProps): JSX.Element {
         </span>
       </div>
 
-      <div className="bg-muted h-1.5 overflow-hidden rounded-full" aria-hidden="true">
-        <div className="bg-primary h-full rounded-full" style={barStyle} />
-      </div>
+      {/* The bar shows XP into the Level; the Meter's value stays the Level. */}
+      <MeterTrack aria-hidden="true">
+        <MeterIndicator fraction={progress.fraction} />
+      </MeterTrack>
     </Meter>
   );
 }

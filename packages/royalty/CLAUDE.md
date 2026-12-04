@@ -9,8 +9,10 @@ src/
 ├── engine.ts, engine.test.ts             # Pure game engine
 ├── scoring.ts, scoring.test.ts           # Pure scoring
 ├── bot.ts                                # AI opponent
-├── use-game.ts, use-game.test.ts         # React hook bridging engine ↔ UI
-├── use-game-helpers.ts
+├── use-game.ts, use-game.test.ts         # React hook bridging engine ↔ UI: state, human moves, wiring
+├── use-game-helpers.ts                   # HookState, PassEvent, new sessions, tribute-bundle helpers
+├── bot-pacing.ts                         # Pure: nextBotStep(session) → { delay, advance }: bot moves, scoring, closing tribute
+├── session-moves.ts                      # Pure: restartSession, endSession
 ├── storage.ts, storage.test.ts           # Persistence
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
 ├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand
@@ -24,7 +26,8 @@ src/
 ├── royalty-agent.test.tsx                # ui-sdk agent plays a turn, reads the table
 ├── styles.css                            # Tailwind @source for the package (exported as ./styles.css)
 ├── seat/                                 # human-seat, opponent-seat, seat-utils
-├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history
+├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history; tribute-moves (human ask/return, TributeView)
+├── strategy/                             # easy, hard bot strategies; quick-plays (the human seat's one-tap plays)
 └── card/
     ├── hand-listbox.tsx, card-face.tsx, card-grid.tsx, card-labels.ts
 ```

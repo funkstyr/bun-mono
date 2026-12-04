@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useDelayedAction } from "@projects/core-ui/use-delayed-action";
+
 import { applyMove, emptyBoard, nextAiMove, status } from "./engine";
 import type { Board, Difficulty, GameStatus, Side } from "./engine";
 import { persistSide, readStats, writeStats } from "./storage";
@@ -32,19 +34,13 @@ export function useTicTacToeGame({
   const gameStatus = status(board);
   const isAiTurn = gameStatus.kind === "playing" && gameStatus.turn === aiSide;
 
-  useEffect(() => {
-    if (!isAiTurn) {
-      return undefined;
-    }
+  // A new action per board (including restart), so a pending AI move never
+  // lands on a board it was not computed for.
+  const aiMove = useCallback(() => {
+    setBoard(applyMove(board, nextAiMove(board, aiSide, difficulty), aiSide));
+  }, [board, aiSide, difficulty]);
 
-    // Re-armed on every board change (including restart), so a pending AI
-    // move never lands on a board it was not computed for.
-    const timer = setTimeout(() => {
-      setBoard(applyMove(board, nextAiMove(board, aiSide, difficulty), aiSide));
-    }, AI_DELAY_MS);
-
-    return () => clearTimeout(timer);
-  }, [board, isAiTurn, aiSide, difficulty]);
+  useDelayedAction(isAiTurn ? AI_DELAY_MS : null, aiMove);
 
   useEffect(() => {
     if (gameStatus.kind === "playing") {

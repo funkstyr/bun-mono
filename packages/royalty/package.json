@@ -75,10 +75,12 @@
     "tailwindcss": "catalog:"
   },
   "unexported": [
+    "src/bot-pacing.ts",
     "src/end-game-overlay.tsx",
     "src/play-log.tsx",
     "src/rules-modal.tsx",
     "src/scoring.ts",
+    "src/session-moves.ts",
     "src/session-summary-modal.tsx",
     "src/storage.ts",
     "src/top-hand.tsx",

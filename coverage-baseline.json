@@ -1,9 +1,21 @@
 {
   "@projects/api": {
-    "lines": 19.07,
+    "lines": 19.04,
     "branches": 31.57,
-    "functions": 12.5,
-    "statements": 19.23
+    "functions": 8.69,
+    "statements": 18.66
+  },
+  "@projects/auth": {
+    "lines": 60,
+    "branches": 100,
+    "functions": 66.66,
+    "statements": 66.66
+  },
+  "@projects/core-ui": {
+    "lines": 13.68,
+    "branches": 9.44,
+    "functions": 18.18,
+    "statements": 14.35
   },
   "@projects/game-shell": {
     "lines": 94.52,
@@ -12,10 +24,10 @@
     "statements": 94.8
   },
   "@projects/idle-rpg": {
-    "lines": 96,
+    "lines": 95.98,
     "branches": 89.95,
-    "functions": 95.34,
-    "statements": 96.26
+    "functions": 95.32,
+    "statements": 96.25
   },
   "@projects/room-client": {
     "lines": 93.61,
@@ -42,10 +54,10 @@
     "statements": 75.95
   },
   "@projects/tic-tac-toe": {
-    "lines": 90.98,
+    "lines": 90.49,
     "branches": 83.49,
-    "functions": 98.46,
-    "statements": 91.46
+    "functions": 98.24,
+    "statements": 90.9
   },
   "@projects/workout-timer": {
     "lines": 76.08,

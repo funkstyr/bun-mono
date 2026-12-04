@@ -6,9 +6,7 @@ import { db } from "@projects/db";
 import * as schema from "@projects/db/schema/auth";
 import { env } from "@projects/env/server";
 
-import { reservedUsernames } from "./reserved-usernames";
-
-const reservedSet = new Set(reservedUsernames.map((w) => w.toLowerCase()));
+import { isReservedUsername } from "./reserved-usernames";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -34,7 +32,7 @@ export const auth = betterAuth({
   },
   plugins: [
     username({
-      usernameValidator: (value) => !reservedSet.has(value.toLowerCase()),
+      usernameValidator: (value) => !isReservedUsername(value),
     }),
   ],
 });

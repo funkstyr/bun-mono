@@ -17,8 +17,8 @@ src/
 ├── use-tictactoe-socket.ts          # Room socket hook (on `@projects/room-client`): board + move/rematch; the app passes its host
 ├── tic-tac-toe-app.tsx              # App shell (subpath-exported)
 ├── tic-tac-toe-agent.test.tsx       # ui-sdk agent picks options and plays (jsdom)
-├── side-selector.tsx                # ui-sdk SegmentedControl
-├── difficulty-selector.tsx          # ui-sdk SegmentedControl
+├── side-selector.tsx                # core-ui ChoiceControl (ui-sdk SegmentedControl)
+├── difficulty-selector.tsx          # core-ui ChoiceControl (ui-sdk SegmentedControl)
 └── styles.css                       # Tailwind @source for the package (exported as ./styles.css)
 ```
 
