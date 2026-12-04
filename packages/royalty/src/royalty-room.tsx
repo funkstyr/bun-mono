@@ -1,4 +1,4 @@
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { ConnectionBadge } from "@projects/room-client/connection-badge";
 import type { RoomConnection } from "@projects/room-client/use-room-socket";
@@ -21,6 +21,8 @@ type RoyaltyRoomProps = {
   onStart: () => void;
   onPlay: (cards: ReadonlyArray<Card>) => void;
   onPass: () => void;
+  // Shown beside the Table, under the play log (the Room's chat).
+  children?: ReactNode;
 };
 
 type Actions = Omit<RoyaltyRoomProps, "table" | "connection">;
@@ -51,7 +53,11 @@ export function RoyaltyRoom({ table, connection, ...actions }: RoyaltyRoomProps)
   );
 }
 
-function TableBody({ table, ...actions }: Actions & { table: StateSnapshotPayload }): JSX.Element {
+function TableBody({
+  table,
+  children,
+  ...actions
+}: Actions & { table: StateSnapshotPayload }): JSX.Element {
   const { mySeat, myHand } = table;
   const me = mySeat === null ? null : table.seats[mySeat];
 
@@ -117,8 +123,10 @@ function TableBody({ table, ...actions }: Actions & { table: StateSnapshotPayloa
         ) : null}
       </div>
 
-      <aside className="w-full lg:sticky lg:top-4 lg:w-72 lg:shrink-0">
+      <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-4 lg:w-72 lg:shrink-0">
         <PlayLog log={table.log} humanSeat={mySeat} />
+
+        {children}
       </aside>
     </div>
   );

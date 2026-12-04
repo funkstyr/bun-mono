@@ -27,6 +27,9 @@ export type RoomBackend = {
   // Absent when the backend has no Lobby: no Visibility, Open games or
   // Quick match.
   lobby?: RoomLobby;
+  // Whether a game Room also carries chat. Chat needs signed-in Members,
+  // so only the Bun server has it.
+  chat?: true;
 };
 
 // Guest Rooms on the Cloudflare rooms-worker: there is no row to create, so
@@ -63,7 +66,7 @@ export function guestRoomBackend(roomHost: string): RoomBackend {
 // Signed-in Rooms on the Bun server: opening one creates its row (which
 // needs a session), and the session cookie identifies the Member. The
 // server knows each Room's kind from its row, so one socketOptionsFor
-// serves every kind. No Lobby yet.
+// serves every kind. No Lobby yet; a Royalty Room there has chat.
 export function serverRoomBackend(
   serverUrl: string,
   createRoom: (kind: RoomKind) => Promise<string>,
@@ -75,5 +78,6 @@ export function serverRoomBackend(
   return {
     openRoom: createRoom,
     socketOptionsFor: () => socketOptionsFor,
+    chat: true,
   };
 }

@@ -87,14 +87,14 @@ describe("useRoomSocket", () => {
       latestSocket().deliver(snapshot([event("chat.message_sent", { text: "hi" }, "u_alice")])),
     );
 
-    expect(result.current).toMatchObject({
-      status: "open",
+    expect(result.current.status).toBe("open");
+    expect(result.current.chat).toMatchObject({
       myUserId: "u_alice",
       myRole: "member",
       spectatorCount: 2,
       members: [alice],
     });
-    expect(result.current.timeline).toHaveLength(1);
+    expect(result.current.chat.timeline).toHaveLength(1);
 
     act(() =>
       latestSocket().deliver(
@@ -102,7 +102,7 @@ describe("useRoomSocket", () => {
       ),
     );
 
-    expect(result.current.timeline.map((e) => e.payload)).toContainEqual({ text: "again" });
+    expect(result.current.chat.timeline.map((e) => e.payload)).toContainEqual({ text: "again" });
   });
 
   it("shows who is typing, and forgets them 3s after their last ping", async () => {
@@ -113,11 +113,11 @@ describe("useRoomSocket", () => {
     act(() => latestSocket().deliver(snapshot([])));
     act(() => latestSocket().deliver(JSON.stringify(event("chat.typing", { userId: "u_bob" }))));
 
-    expect(result.current.typingUserIds).toEqual(["u_bob"]);
+    expect(result.current.chat.typingUserIds).toEqual(["u_bob"]);
 
     await act(() => vi.advanceTimersByTimeAsync(3000));
 
-    expect(result.current.typingUserIds).toEqual([]);
+    expect(result.current.chat.typingUserIds).toEqual([]);
   });
 
   it("shows a send rate-limit rejection as a toast", async () => {
@@ -145,7 +145,7 @@ describe("useRoomSocket", () => {
     act(() => latestSocket().deliver("not json"));
     act(() => latestSocket().deliver(JSON.stringify(event("chat.message_sent", { text: "" }))));
 
-    expect(result.current.timeline).toEqual([]);
+    expect(result.current.chat.timeline).toEqual([]);
     expect(warn).toHaveBeenCalledOnce();
   });
 
@@ -166,16 +166,16 @@ describe("useRoomSocket", () => {
     act(() => latestSocket().deliver(snapshot([])));
 
     expect(result.current.status).toBe("open");
-    expect(result.current.myUserId).toBe("u_alice");
+    expect(result.current.chat.myUserId).toBe("u_alice");
   });
 
   it("sends messages and typing pings the Room can decode, at most one ping per 1.5s", async () => {
     const { result } = await connect();
 
     act(() => {
-      result.current.send("hello");
-      result.current.sendTypingPing();
-      result.current.sendTypingPing();
+      result.current.actions.sendMessage("hello");
+      result.current.actions.sendTypingPing();
+      result.current.actions.sendTypingPing();
     });
 
     const decoded = latestSocket().sent.map((raw) => decodeIntent(raw));

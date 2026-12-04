@@ -12,12 +12,15 @@ src/
 ├── use-open-games.ts      # useOpenGames: the rooms-worker Lobby, polled while the tab is visible
 ├── use-quick-match.ts     # useQuickMatch: longest-waiting public Room, or a fresh public one; the app navigates
 ├── open-game-tables.ts    # Pure Open games filter (full Royalty tables)
+├── use-room-chat.ts       # useRoomChat (a Room's chat state, fed any socket's events), useChatActions (chat intents over its send), chatRejectionCopy
+├── chat-panel.tsx         # <ChatPanel>: timeline, typing indicator and input for a Member, a footer for a Spectator
+├── chat/                  # Internal: room-events (guards), room-store (TanStack Store fold), keyed-timers, message-list, message-input, typing-indicator
 └── styles.css             # Tailwind @source for the package (exported as ./styles.css)
 ```
 
 ## Subpath exports
 
-`./room-endpoint`, `./use-room-socket`, `./connection-badge`, `./use-open-games`, `./use-quick-match`, `./open-game-tables`, `./styles.css`.
+`./room-endpoint`, `./use-room-socket`, `./connection-badge`, `./use-open-games`, `./use-quick-match`, `./open-game-tables`, `./use-room-chat`, `./chat-panel`, `./styles.css`.
 
 ## Commands
 
@@ -30,7 +33,8 @@ src/
 
 ## Conventions
 
-- **No game packages.** Depends on `room-protocol`, `core-ui` and `partysocket` only; games depend on this, never the reverse. Game-specific intents, copy and state live in thin wrappers (`useTicTacToeSocket`, `useRoyaltySocket`, the web chat hook `apps/web/src/components/chat/use-room-socket.ts`).
+- **No game packages.** Depends on `room-protocol`, `core-ui`, `partysocket` and TanStack Store only; games depend on this, never the reverse. Game-specific intents, copy and state live in thin wrappers (`useTicTacToeSocket`, `useRoyaltySocket`, the web chat hook `apps/web/src/components/chat/use-room-socket.ts`).
+- **Chat rides any Room's socket.** `useRoomChat` doesn't open a socket: pass its `onEvent` to the socket hook and the socket's `send` to `useChatActions`. The web Chat Room and the Royalty Room page (`@projects/game-shell`, Bun server only) both do.
 - **Never reads env or routes.** Apps pass the host as `socketOptionsFor` (a stable, module-level function) and navigate in `useQuickMatch`'s `goToRoom`.
 - `useRoomSocket` callbacks (`onEvent`, `rejectionCopy`) are read through `useEffectEvent`, so they needn't be stable; only `slug` and `socketOptionsFor` reopen the socket.
 - `react`, `react-dom`, `tailwindcss`, `@tanstack/react-query` are peerDependencies.

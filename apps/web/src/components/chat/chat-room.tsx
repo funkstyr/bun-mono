@@ -4,33 +4,20 @@ import { Link, useNavigate } from "@tanstack/react-router";
 
 import { Card, CardContent } from "@projects/core-ui/card";
 import { toast } from "@projects/core-ui/toast";
+import { ChatPanel } from "@projects/room-client/chat-panel";
+import type { MemberView } from "@projects/room-client/use-room-chat";
 import { client, queryClient, orpc } from "@/utils/orpc";
 
 import { LeaveRoomDialog } from "./leave-room-dialog";
 import { MemberList } from "./member-list";
-import { MessageInput } from "./message-input";
-import { MessageList } from "./message-list";
-import type { MemberView } from "./room-events";
-import { TypingIndicator } from "./typing-indicator";
 import { useRoomSocket } from "./use-room-socket";
 
 type Props = { slug: string };
 
 export function ChatRoom({ slug }: Props): React.ReactElement {
-  const {
-    status,
-    myUserId,
-    myRole,
-    spectatorReason,
-    sessionExpired,
-    spectatorCount,
-    members,
-    displayNamesByUserId,
-    timeline,
-    typingUserIds,
-    send,
-    sendTypingPing,
-  } = useRoomSocket(slug);
+  const { status, chat, actions } = useRoomSocket(slug);
+
+  const { myUserId, myRole, spectatorReason, sessionExpired, spectatorCount, members } = chat;
 
   const navigate = useNavigate();
 
@@ -77,23 +64,9 @@ export function ChatRoom({ slug }: Props): React.ReactElement {
       {showFullRoomBanner ? <FullRoomBanner members={members} /> : null}
 
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col">
-          <MessageList timeline={timeline} displayNamesByUserId={displayNamesByUserId} />
-
-          {isSpectator ? (
-            <SpectatorFooter slug={slug} anonymous={isAnonymous} />
-          ) : (
-            <>
-              <TypingIndicator
-                typingUserIds={typingUserIds}
-                members={members}
-                myUserId={myUserId}
-              />
-
-              <MessageInput onSend={send} onTyping={sendTypingPing} disabled={status !== "open"} />
-            </>
-          )}
-        </div>
+        <ChatPanel chat={chat} actions={actions} connected={status === "open"}>
+          <SpectatorFooter slug={slug} anonymous={isAnonymous} />
+        </ChatPanel>
 
         <MemberList members={members} myUserId={myUserId} spectatorCount={spectatorCount} />
       </div>

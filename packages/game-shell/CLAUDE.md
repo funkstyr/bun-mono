@@ -46,6 +46,7 @@ src/
 ## Conventions
 
 - **Never reads env or app code.** Apps build their `RoomBackend` (from `VITE_ROOM_HOST`, or the web app's oRPC client) and pass it in; `undefined` means the build has no online play.
+- **`chat` marks a backend whose game Rooms carry chat** (the Bun server). `RoyaltyRoomPage` then shows the Room's chat (`@projects/room-client/chat-panel`) beside the Table, under the play log, on the same socket; guest Rooms have none.
 - **`lobby` undefined hides Lobby UI.** Visibility, Quick match and Open games only render when the backend has a Lobby (guest Rooms). The Bun server has none yet.
 - `socketOptionsFor(kind, visibility)` returns the same function for the same arguments, so Room sockets only reopen on a new slug. Apps create their backend once, at module level.
 - Pages navigate by the paths in `game-routes.ts`, which both apps mount. The package has no registered router, so `Link`/`navigate` targets aren't type-checked here: change a path in both apps and here together.

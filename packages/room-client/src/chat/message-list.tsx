@@ -39,7 +39,15 @@ export function MessageList({ timeline, displayNamesByUserId }: Props): React.Re
   }, [timeline]);
 
   return (
-    <ul ref={ref} className="flex-1 space-y-1 overflow-y-auto px-4 py-2">
+    <ul
+      ref={ref}
+      // A scrolling list takes focus so keyboard users can scroll back
+      // through the messages (axe: scrollable-region-focusable).
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region must be focusable
+      tabIndex={0}
+      aria-label="Messages"
+      className="flex-1 space-y-1 overflow-y-auto px-4 py-2"
+    >
       {timeline.map((entry) => {
         if (isChatMessage(entry)) {
           return (

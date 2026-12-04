@@ -46,6 +46,10 @@ describe("guestRoomBackend", () => {
   it("reads its Lobby from the rooms-worker", () => {
     expect(backend.lobby).toEqual({ roomHost: "https://rooms.example.com" });
   });
+
+  it("has no chat: guests aren't signed-in Members", () => {
+    expect(backend.chat).toBeUndefined();
+  });
 });
 
 describe("serverRoomBackend", () => {
@@ -75,5 +79,9 @@ describe("serverRoomBackend", () => {
     const backend = serverRoomBackend("http://localhost:3000", async () => "x");
 
     expect(backend.lobby).toBeUndefined();
+  });
+
+  it("carries chat in its game Rooms", () => {
+    expect(serverRoomBackend("http://localhost:3000", async () => "x").chat).toBe(true);
   });
 });

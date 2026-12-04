@@ -32,6 +32,14 @@
       "types": "./dist/open-game-tables.d.ts",
       "import": "./dist/open-game-tables.js"
     },
+    "./use-room-chat": {
+      "types": "./dist/use-room-chat.d.ts",
+      "import": "./dist/use-room-chat.js"
+    },
+    "./chat-panel": {
+      "types": "./dist/chat-panel.d.ts",
+      "import": "./dist/chat-panel.js"
+    },
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
@@ -44,6 +52,8 @@
   "dependencies": {
     "@projects/core-ui": "workspace:*",
     "@projects/room-protocol": "workspace:*",
+    "@tanstack/react-store": "^0.11.4",
+    "@tanstack/store": "^0.11.3",
     "arktype": "catalog:",
     "partysocket": "catalog:"
   },
