@@ -12,6 +12,7 @@ src/
 ├── routes.ts        # Pure: Room slug from a `/ws/room/:slug` path, the Lobby path
 ├── room-object.ts   # RoomObject Durable Object: sockets, reducer steps, the one alarm (driver ticks, vacates, Listing refresh)
 ├── room-store.ts    # The object's SQLite tables: meta (founding facts, listing, driver_at, refresh_at), event log (capped per kind, as on the Bun server), vacate
+├── event-log.ts     # Pure: which stored events to prune after a step (room-server's per-kind cap; unit-tested)
 ├── room-loader.ts   # Founds a Room, or rebuilds it from its stored events on wake (room-server's `replayLog`)
 ├── room-listing.ts  # Keeps the Room's Lobby Listing in step (list/delist on change, refresh while listed)
 ├── room-timers.ts   # Pure: which timer the one alarm wakes for, what's due, VACATE_GRACE_MS (unit-tested)

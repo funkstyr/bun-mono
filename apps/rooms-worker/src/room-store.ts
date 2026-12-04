@@ -1,5 +1,5 @@
-import { EVENT_LOG_CAP, prunedPositions } from "@projects/room-server/room-step";
-
+import { eventsToPrune } from "./event-log";
+import type { StoredEventKind } from "./event-log";
 import type { ListingState, Visibility } from "./room-session";
 import type { PendingVacate } from "./room-timers";
 
@@ -17,7 +17,7 @@ type TimerKey = "driver_at" | "refresh_at";
 // (`listing`, and a table's `listing_seats` / `listing_queued`) and two timers: the driver's next tick (`driver_at`) and the
 // Listing's next refresh (`refresh_at`). `event` is the durable log;
 // `vacate` lists Seats to free once their grace runs out. The log is capped
-// per kind by room-server's `prunedPositions`, the rule the Bun host runs.
+// per kind (`eventsToPrune`), the rule the Bun host runs.
 export class RoomStore {
   private readonly sql: SqlStorage;
 
@@ -61,25 +61,19 @@ export class RoomStore {
     this.sql.exec("INSERT INTO event (position, body) VALUES (?, ?)", position, body);
   }
 
-  // Drops each kind's oldest events past its cap; `primary` is the Room's
-  // own kind, which the host's `room.*` events count against. A body that
-  // isn't JSON reads as no kind and is capped with the others like it.
+  // Drops each kind's oldest events past its cap (`eventsToPrune`); `primary`
+  // is the Room's own kind.
   pruneEvents(primary: string): void {
-    // No kind can pass the cap until the whole log does: skip reading kinds.
     const total = this.sql.exec<{ total: number }>("SELECT COUNT(*) AS total FROM event").one();
 
-    if (total.total <= EVENT_LOG_CAP) {
-      return;
-    }
+    const readLog = () =>
+      this.sql
+        .exec<StoredEventKind>(
+          "SELECT position, CASE WHEN json_valid(body) THEN json_extract(body, '$.kind') END AS kind FROM event",
+        )
+        .toArray();
 
-    const log = this.sql
-      .exec<{ position: number; kind: string | null }>(
-        "SELECT position, CASE WHEN json_valid(body) THEN json_extract(body, '$.kind') END AS kind FROM event",
-      )
-      .toArray()
-      .map((row) => ({ position: row.position, kind: row.kind ?? "" }));
-
-    for (const position of prunedPositions(log, primary)) {
+    for (const position of eventsToPrune(total.total, readLog, primary)) {
       this.sql.exec("DELETE FROM event WHERE position = ?", position);
     }
   }
