@@ -103,6 +103,7 @@
     "src/driver-loop.ts",
     "src/room-actor-persistence.ts",
     "src/room-metrics.ts",
-    "src/next-room-lookup.ts"
+    "src/next-room-lookup.ts",
+    "src/recent-events.ts"
   ]
 }

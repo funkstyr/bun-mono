@@ -1,6 +1,7 @@
 import { type } from "arktype";
 
 import { eventEnvelope } from "./envelope";
+import { SNAPSHOT_EVENT_LIMIT } from "./limits";
 
 export const roomMember = type({
   userId: "string >= 1",
@@ -19,7 +20,7 @@ export type SpectatorReason = "membership_cap";
 
 export const roomSnapshotPayload = type({
   members: roomMember.array(),
-  recentEvents: eventEnvelope.array().atMostLength(100),
+  recentEvents: eventEnvelope.array().atMostLength(SNAPSHOT_EVENT_LIMIT),
   spectatorCount: "number.integer >= 0",
   yourRole: "'member' | 'spectator'",
   yourSlot: "(0 <= number.integer < 12) | null",

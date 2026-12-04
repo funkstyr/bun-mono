@@ -10,6 +10,7 @@ import {
   systemOnlyIntent,
 } from "./kinds";
 import type { EventKind, IntentDecodeResult, KnownEvent, KnownIntent, ParseResult } from "./kinds";
+import { SNAPSHOT_EVENT_LIMIT } from "./limits";
 
 function validSendMessageIntent() {
   return {
@@ -289,9 +290,12 @@ describe("decodeEvent — sad paths", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("rejects a malformed room.snapshot payload (recentEvents > 100)", () => {
+  it("rejects a malformed room.snapshot payload (recentEvents past the limit)", () => {
     const base = validRoomSnapshotEvent();
-    const oversized = Array.from({ length: 101 }, () => validMessageSentEvent());
+
+    const oversized = Array.from({ length: SNAPSHOT_EVENT_LIMIT + 1 }, () =>
+      validMessageSentEvent(),
+    );
 
     const result = decodeEvent(
       JSON.stringify({
