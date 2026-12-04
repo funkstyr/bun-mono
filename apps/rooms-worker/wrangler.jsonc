@@ -4,7 +4,8 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
-  // Pages that may open Rooms (exact origins, comma-separated). The Pages
+  // Pages that may open Rooms (origins, comma-separated; `*` stands for one
+  // DNS label, see @projects/room-server/origin). The Pages
   // site answers on both schemes while HTTPS isn't enforced. `bun dev` here
   // overrides this with the local Vite origins.
   "vars": { "ALLOWED_ORIGINS": "https://funkstyr.me,http://funkstyr.me" },
