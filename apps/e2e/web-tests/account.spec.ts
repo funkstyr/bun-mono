@@ -38,6 +38,13 @@ test("changes the display name and password, and revokes another session", async
   await expect(page).toHaveURL(/\/account$/);
   expect(await page.evaluate(() => "beforeSave" in window)).toBe(true);
 
+  // The refetch re-renders the form; it keeps the saved name, not the stale one.
+  await expect(profile).toHaveValue(renamed.name);
+  await expect(page.getByRole("button", { name: "Save profile" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+
   await open(page, "/account");
   await expect(accountMenu(page, renamed)).toBeVisible();
   await expect(profile).toHaveValue(renamed.name);

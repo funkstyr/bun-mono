@@ -112,6 +112,24 @@ test("a saved display name reaches every useSession reader, bypassing the cookie
   expect(server.sessionQueries.at(-1)?.get("disableCookieCache")).toBe("true");
 });
 
+test("a saved profile keeps its values, and Save stays off, after the session refetch", async () => {
+  const server: FakeServer = { name: ada.name, sessionQueries: [] };
+
+  serveSession(server, { renameTo: "Grace Hopper" });
+  await renderAccount(server, ada);
+
+  saveProfile({ name: "Grace Hopper", username: "grace" });
+
+  await vi.waitFor(() =>
+    expect(screen.getByLabelText("Signed in as").textContent).toBe("Grace Hopper"),
+  );
+  expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Grace Hopper");
+  expect(screen.getByLabelText<HTMLInputElement>("Username").value).toBe("grace");
+  expect(screen.getByRole("button", { name: "Save profile" }).getAttribute("aria-disabled")).toBe(
+    "true",
+  );
+});
+
 test("a refused profile update leaves the session's display name unchanged", async () => {
   const server: FakeServer = { name: alan.name, sessionQueries: [] };
 

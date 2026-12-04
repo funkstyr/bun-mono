@@ -63,7 +63,10 @@ export function ProfileSection({ user }: { user: ProfileUser }) {
     onSubmit: async ({ value, formApi }) => {
       try {
         await client.account.updateProfile(value);
-        formApi.reset(value);
+        // Keep the mount-time defaults: the session refetch below re-renders
+        // this form, and useForm treats changed defaults on an untouched form
+        // as new values, which would put the stale `user` back in the inputs.
+        formApi.reset(value, { keepDefaultValues: true });
         toast.success("Profile updated");
         await refetchSession({ query: { disableCookieCache: true } });
       } catch (error) {
