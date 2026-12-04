@@ -19,6 +19,7 @@ import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
 import { CHAT_HISTORY, debounced, receivesEvent, seatNamesToAnnounce } from "./guest-chat";
 import { logEvent } from "./log";
+import { RoomAlarm } from "./room-alarm";
 import { roomKindOf } from "./room-kinds";
 import { RoomListing } from "./room-listing";
 import type { ListedRoom } from "./room-listing";
@@ -36,8 +37,8 @@ import {
 } from "./room-session";
 import type { TableFacts } from "./room-session";
 import { RoomStore } from "./room-store";
-import type { Founding } from "./room-store";
-import { dueVacates, nextAlarmAt, timerDue, VACATE_GRACE_MS } from "./room-timers";
+import type { Founding, SqlUsage } from "./room-store";
+import { dueVacates, timerDue, VACATE_GRACE_MS } from "./room-timers";
 import { roomSlugOf } from "./routes";
 
 function roleOf(viewerId: string | null): "guest" | "spectator" {
@@ -65,6 +66,7 @@ const clock: EventClock = { now: () => Date.now(), nextEventId: () => crypto.ran
 export class RoomObject extends DurableObject<Env> {
   private room: LoadedRoom | null = null;
   private readonly store: RoomStore;
+  private readonly timers: RoomAlarm;
   private readonly listing: RoomListing;
   // Each guest's recent intents, for the kind's send budgets. In memory only:
   // it resets if the object hibernates, which a guest sending fast enough to
@@ -75,8 +77,9 @@ export class RoomObject extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.store = new RoomStore(ctx.storage.sql);
+    this.store = new RoomStore(ctx.storage);
     this.store.migrate();
+    this.timers = new RoomAlarm(ctx.storage);
     this.listing = new RoomListing(this.store, env.LOBBY, (p) => ctx.waitUntil(p));
 
     void ctx.blockConcurrencyWhile(async () => {
@@ -121,7 +124,7 @@ export class RoomObject extends DurableObject<Env> {
     }
 
     // Wakes the driver if the Room was unwatched (it idles with no sockets).
-    if (this.store.timer("driver_at") === null) {
+    if (this.timers.driverIdle()) {
       this.rescheduleDriver();
     }
 
@@ -235,6 +238,8 @@ export class RoomObject extends DurableObject<Env> {
   override async alarm(): Promise<void> {
     const now = clock.now();
 
+    this.timers.fired();
+
     for (const due of dueVacates(this.store.vacates(), now)) {
       this.store.cancelVacate(due.userId);
 
@@ -250,8 +255,8 @@ export class RoomObject extends DurableObject<Env> {
       }
     }
 
-    if (timerDue(this.store.timer("driver_at"), now)) {
-      this.store.setTimer("driver_at", null);
+    if (this.timers.driverDue(now) && this.ctx.getWebSockets().length > 0) {
+      this.timers.setDriver(null);
       this.tickDriver();
     }
 
@@ -277,7 +282,7 @@ export class RoomObject extends DurableObject<Env> {
 
     // Nobody watching: the bots stop until someone connects again.
     if (others.length === 0) {
-      this.store.setTimer("driver_at", null);
+      this.timers.setDriver(null);
     }
 
     const stillHere = others.some((socket) => attachmentOf(socket).viewerId === viewerId);
@@ -316,13 +321,13 @@ export class RoomObject extends DurableObject<Env> {
     const durable = step.events.filter((e) => e.durable);
 
     if (durable.length > 0) {
-      this.ctx.storage.transactionSync(() => {
-        for (const event of durable) {
-          this.store.appendEvent(event.position, JSON.stringify(event));
-        }
+      const stored = durable.map((event) => ({
+        position: event.position,
+        kind: event.kind,
+        body: JSON.stringify(event),
+      }));
 
-        this.store.pruneEvents(room.kindModule.kind);
-      });
+      this.store.appendEvents(stored, room.kindModule.kind);
     }
 
     const { closed, finished, closeSockets } = afterStep(room, step.events);
@@ -394,14 +399,14 @@ export class RoomObject extends DurableObject<Env> {
     const driver = this.room?.kindModule.driver;
 
     if (driver === undefined || this.room === null || this.ctx.getWebSockets().length === 0) {
-      this.store.setTimer("driver_at", null);
+      this.timers.setDriver(null);
 
       return;
     }
 
     const tick = driver.next(this.room.state, driverContext());
 
-    this.store.setTimer("driver_at", tick === null ? null : clock.now() + tick.delayMs);
+    this.timers.setDriver(tick === null ? null : clock.now() + tick.delayMs);
   }
 
   // `closing` is a socket on its way out that may still be reported as open.
@@ -419,21 +424,17 @@ export class RoomObject extends DurableObject<Env> {
     this.listing.sync(listedRoom(this.room), connectedGuestIds, clock.now());
   }
 
-  // Sets the alarm for the earliest pending timer, or clears it.
   private async arm(): Promise<void> {
-    const at = nextAlarmAt({
-      driverAt: this.store.timer("driver_at"),
+    await this.timers.arm({
       refreshAt: this.store.timer("refresh_at"),
       vacates: this.store.vacates(),
     });
+  }
 
-    if (at === null) {
-      await this.ctx.storage.deleteAlarm();
-
-      return;
-    }
-
-    await this.ctx.storage.setAlarm(at);
+  // SQLite rows and alarm writes since this object woke, for tests and
+  // debugging what a Room costs on the Free plan's daily limits.
+  usage(): SqlUsage & { alarmWrites: number } {
+    return { ...this.store.usage(), alarmWrites: this.timers.alarmWrites() };
   }
 
   // Each socket hears the step's events it may (typing only reaches those

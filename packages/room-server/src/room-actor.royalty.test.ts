@@ -68,6 +68,21 @@ async function startRoom(actor: RoomActor): Promise<CapturedConnection> {
   return host;
 }
 
+const CLAIM = { kind: "royalty.claim_seat", payload: {}, intentId: "claim" } as const;
+const RELEASE = { kind: "royalty.release_seat", payload: {}, intentId: "release" } as const;
+
+// Bots deal the next Game only for a Player seated or queued, so the host
+// queues during Game 1 (seated at Game 2's deal) and stands up once Game 2's
+// tribute opens, leaving the bots to play on.
+async function queueForGameTwo(
+  scheduler: ManualScheduler,
+  actor: RoomActor,
+  host: CapturedConnection,
+) {
+  await scheduler.runNext();
+  await actor.submit(host, CLAIM);
+}
+
 async function runTicks(scheduler: ManualScheduler, count: number): Promise<void> {
   for (let i = 0; i < count; i++) {
     // eslint-disable-next-line no-await-in-loop -- ticks are sequential by design
@@ -163,7 +178,8 @@ describe("RoomActor — Royalty Room", () => {
     const actor = makeActor(scheduler);
     const anon = makeConnection("c-anon", null);
     await actor.attach(anon);
-    await startRoom(actor);
+    const host = await startRoom(actor);
+    await queueForGameTwo(scheduler, actor, host);
 
     await runUntil(scheduler, anon, (c) => eventsOfKind(c, "royalty.game_ended").length > 0);
 
@@ -172,6 +188,7 @@ describe("RoomActor — Royalty Room", () => {
     expect(scheduler.pendingDelays()).toEqual([BETWEEN_GAMES_MS]);
 
     await scheduler.runNext();
+    await actor.submit(host, RELEASE);
 
     expect(latestTable(anon)).toMatchObject({ phase: "tribute", tribute: { role: "king" } });
     expect(scheduler.pendingDelays()).toEqual([BOT_ASK_MS]);
@@ -188,6 +205,14 @@ describe("RoomActor — Royalty Room", () => {
     const anon = makeConnection("c-anon", null);
     await first.attach(anon);
     const host = await startRoom(first);
+    await queueForGameTwo(firstScheduler, first, host);
+
+    await runUntil(
+      firstScheduler,
+      anon,
+      (c) => eventsOfKind(c, "royalty.tribute_started").length > 0,
+    );
+    await first.submit(host, RELEASE);
 
     await runUntil(
       firstScheduler,

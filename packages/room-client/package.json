@@ -40,7 +40,11 @@
       "types": "./dist/chat-panel.d.ts",
       "import": "./dist/chat-panel.js"
     },
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./room-wait-notice": {
+      "types": "./dist/room-wait-notice.d.ts",
+      "import": "./dist/room-wait-notice.js"
+    }
   },
   "scripts": {
     "dev": "tsdown --watch",

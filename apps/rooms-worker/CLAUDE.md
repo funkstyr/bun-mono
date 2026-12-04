@@ -11,7 +11,8 @@ src/
 ├── worker.ts        # Entry: checks Origin, routes `WS /ws/room/:slug` to its RoomObject and `GET /lobby[/quick]` to the Lobby
 ├── routes.ts        # Pure: Room slug from a `/ws/room/:slug` path, the Lobby path
 ├── room-object.ts   # RoomObject Durable Object: sockets, reducer steps, the one alarm (driver ticks, vacates, Listing refresh)
-├── room-store.ts    # The object's SQLite tables: meta (founding facts, listing, driver_at, refresh_at), event log (capped per kind, as on the Bun server), vacate
+├── room-store.ts    # The object's SQLite tables: meta (founding facts, listing, refresh_at), event log (capped per kind against an in-memory index, as on the Bun server), vacate; tallies rows read/written
+├── room-alarm.ts    # RoomAlarm: the one alarm, set only when its time changes; the driver's next tick in memory (unit-tested)
 ├── event-log.ts     # Pure: which stored events to prune after a step (room-server's per-kind cap; unit-tested)
 ├── room-loader.ts   # Founds a Room, or rebuilds it from its stored events on wake (room-server's `replayLog`)
 ├── room-listing.ts  # Keeps the Room's Lobby Listing in step (list/delist on change, refresh while listed)
@@ -42,6 +43,7 @@ test/
 ├── lobby.runtime.test.ts       # Listings, seat fill, delisting, an older Lobby's columns
 ├── quick-match.runtime.test.ts # Quick match stops at four human Seats
 ├── room.runtime.test.ts        # A Room rebuilds from its event log after eviction; the log is capped per kind
+├── storage-cost.runtime.test.ts # A bot move's SQLite cost stays within a few rows (`usage()` RPC)
 ├── room-limits.runtime.test.ts # Send budgets; the founding guest closes the Room for everyone, then plays again
 └── guest-chat.runtime.test.ts  # Seated guests chat (everyone reads, typing to the seated); chat history on attach; seat names; seat_required; chat's budget; closed Rooms; chat's own log cap
 ```
@@ -54,7 +56,7 @@ test/
 
 A guest founding a Room may send `?visibility=public`; it is read only on that founding handshake and stored in `meta` (with the slug). A public tic-tac-toe Room is listed in the `LobbyObject` over RPC only while it is waiting for a player: its creator is connected, no other guest is, and the kind's `hasOpenSeat` says the seat is free. A kind with Seats and a queue reports its `fill` (`{ humanSeats, queued }`); a public Royalty table (a kind with a `table` rule) stays listed while any guest is connected and its queue is under the module's `queueCap` (`ROYALTY_QUEUE_CAP`), and its Listing carries the fill (`listingStatus` in `room-session.ts`; Spectators don't count). RoomObject recomputes this from `getWebSockets()` attachments on connect, on close/error and after every move, and calls `list` / `delist` only when what the Lobby shows changes (`lobbyCall`: the status, or a listed table's fill); the last told state is stored in `meta` (`listing`, `listing_seats`, `listing_queued`) so a Room waking from hibernation doesn't repeat itself. Quick match skips tables with four human Seats. The Lobby's `listing` table gained nullable `human_seats` / `queued` columns, added on first load of an older Lobby. A failed Lobby call is logged and never stops play.
 
-Listings expire: one not confirmed within `LISTING_TTL_MS` (10 min) is hidden from `GET /lobby`, and the Lobby's alarm deletes it (the alarm rearms only while Listings exist). A listed Room keeps its Listing alive with its own alarm every `LISTING_REFRESH_MS` (1 min), re-checking that it is still waiting first, so a Room that crashes or loses a Lobby call drops off within the TTL. The Lobby holds at most `MAX_LISTINGS` (500) live Listings; past that, new Rooms are refused (logged as `lobby_full`, retried on the next refresh) and existing ones stay. The rules and constants are in `lobby-directory.ts`. `GET /lobby?kind=` (`tictactoe` or `royalty`) returns `{ rooms: [{ slug, kind, waitingSince, humanSeats?, queued? }] }`, oldest first (the counts only for Royalty), and `GET /lobby/quick?kind=` returns `{ room }`: the one a Quick match joins (the longest-waiting live Listing with a free Seat, or `null`). Both sit behind the same Origin check plus CORS for the asking origin. Domain terms (Visibility, Lobby, Listing) are in `apps/server/CONTEXT.md`.
+Listings expire: one not confirmed within `LISTING_TTL_MS` (10 min) is hidden from `GET /lobby`, and the Lobby's alarm deletes it (the alarm rearms only while Listings exist). A listed Room keeps its Listing alive with its own alarm every `LISTING_REFRESH_MS` (4 min), re-checking that it is still waiting first, so a Room that crashes or loses a Lobby call drops off within the TTL. The Lobby holds at most `MAX_LISTINGS` (500) live Listings; past that, new Rooms are refused (logged as `lobby_full`, retried on the next refresh) and existing ones stay. The rules and constants are in `lobby-directory.ts`. `GET /lobby?kind=` (`tictactoe` or `royalty`) returns `{ rooms: [{ slug, kind, waitingSince, humanSeats?, queued? }] }`, oldest first (the counts only for Royalty), and `GET /lobby/quick?kind=` returns `{ room }`: the one a Quick match joins (the longest-waiting live Listing with a free Seat, or `null`). Both sit behind the same Origin check plus CORS for the asking origin. Domain terms (Visibility, Lobby, Listing) are in `apps/server/CONTEXT.md`.
 
 ## Identity
 
@@ -70,7 +72,16 @@ A Royalty Room takes chat (`chat.*`) beside the Game, over the same socket. Only
 
 ## Timers (Royalty's bots, gone guests, Listing refresh)
 
-A Durable Object has one alarm, so it serves every timer. The bot driver's next tick is stored as `driver_at` in `meta`, a listed Room's next Listing refresh as `refresh_at`; each closed-for-good guest gets a `vacate` row due `VACATE_GRACE_MS` (30s) later, cancelled if they reconnect. The alarm is set for the earliest of these; on waking, due vacates run first (a system `royalty.vacate` gives the Seat back to a bot), then the driver tick, then the Listing re-check and refresh. The driver tick is recomputed from the current state when it fires (any state change reschedules it, so it is the same choice). The driver idles while no socket is connected, as on the Bun server.
+A Durable Object has one alarm, so it serves every timer. The bot driver's next tick is kept in memory only (`RoomAlarm`), a listed Room's next Listing refresh is stored as `refresh_at` in `meta`; each closed-for-good guest gets a `vacate` row due `VACATE_GRACE_MS` (30s) later, cancelled if they reconnect. The alarm is set for the earliest of these; on waking, due vacates run first (a system `royalty.vacate` gives the Seat back to a bot), then the driver tick, then the Listing re-check and refresh. The driver tick is recomputed from the current state when it fires (any state change reschedules it, so it is the same choice). The driver idles while no socket is connected, as on the Bun server. An object that wakes without the driver's tick in memory (after an eviction) ticks it on its next alarm, at worst a moment early. `RoomAlarm` calls `setAlarm` / `deleteAlarm` only when the alarm's time changes.
+
+## Free plan budget
+
+The Worker runs on the Workers Free plan: 100k Durable Object SQLite rows written and 5M read a day, across the account (Previews included). Past either, every Room handshake fails with error 1101 (`Exceeded allowed rows written in Durable Objects free tier.` in `wrangler tail`) until 00:00 UTC. Keep a Room's steady-state costs small:
+
+- A bot move writes its event and the alarm (plus the oldest event's delete once the log is at its cap). Nothing else per move is stored; `storage-cost.runtime.test.ts` holds it to 3 rows.
+- Pruning works from an in-memory index of the log's positions and kinds (filled when the Room loads), so a step never scans the log.
+- Royalty bots deal a new Game only for a seated or queued Player (`@projects/royalty` bot driver).
+- `RoomObject.usage()` (RPC) returns the rows read and written and the alarm writes since the object woke.
 
 ## Play analytics
 

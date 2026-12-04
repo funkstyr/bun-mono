@@ -8,6 +8,7 @@ const CONNECTION_LABEL: Record<RoomConnection, string> = {
   connecting: "Connecting…",
   open: "Live",
   closed: "Reconnecting…",
+  unavailable: "Unavailable",
 };
 
 type ConnectionBadgeProps = { connection: RoomConnection; className?: string };
