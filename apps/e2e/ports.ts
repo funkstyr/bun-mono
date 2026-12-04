@@ -7,14 +7,14 @@ import { fileURLToPath } from "node:url";
 // below; a worktree hashes its path to a base and takes six ports from it;
 // E2E_PORT_BASE=<n> sets the base by hand (n … n+5) in any checkout.
 
-export type E2EPorts = {
+export type E2EPorts = Readonly<{
   static: number;
   roomsSite: number;
   roomsWorker: number;
   server: number;
   web: number;
   inspector: number | undefined;
-};
+}>;
 
 type PortsInput = { checkout: string; isWorktree: boolean; portBase?: string };
 
