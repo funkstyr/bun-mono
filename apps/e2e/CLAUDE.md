@@ -13,6 +13,7 @@ tests/
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock)
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
 ├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts; guests.ts helpers
+├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route
 ├── tic-tac-toe/    # happy-path.spec.ts
 ├── workout-timer/  # happy-path.spec.ts
 └── a11y.ts         # expectNoSeriousA11yViolations: axe scan helper
