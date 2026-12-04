@@ -1,7 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readLastUsedSide, readStats, SIDE_STORAGE_KEY, STATS_STORAGE_KEY } from "./storage";
+import {
+  readLastUsedSide,
+  readStats,
+  SCORES_STORAGE_KEY,
+  SIDE_STORAGE_KEY,
+  STATS_STORAGE_KEY,
+} from "./storage";
 import type { StatsBlob } from "./storage";
 import { useTicTacToeGame } from "./use-game";
 
@@ -51,7 +57,7 @@ describe("useTicTacToeGame", () => {
     expect(result.current.board[1]).toBeNull();
   });
 
-  it("persists the current playerSide to localStorage on each player move", () => {
+  it("persists the current playerSide on each player move", () => {
     const { result: x } = renderHook(() =>
       useTicTacToeGame({ difficulty: "easy", playerSide: "X" }),
     );
@@ -59,9 +65,7 @@ describe("useTicTacToeGame", () => {
     act(() => {
       x.current.onCellClick(4);
     });
-    expect(window.localStorage.getItem(SIDE_STORAGE_KEY)).toBe("X");
-
-    window.localStorage.removeItem(SIDE_STORAGE_KEY);
+    expect(readLastUsedSide()).toBe("X");
 
     const { result: o } = renderHook(() =>
       useTicTacToeGame({ difficulty: "easy", playerSide: "O" }),
@@ -74,7 +78,7 @@ describe("useTicTacToeGame", () => {
     act(() => {
       o.current.onCellClick(firstEmpty);
     });
-    expect(window.localStorage.getItem(SIDE_STORAGE_KEY)).toBe("O");
+    expect(readLastUsedSide()).toBe("O");
   });
 });
 
@@ -109,7 +113,7 @@ describe("useTicTacToeGame stats", () => {
     );
 
     expect(result.current.score).toEqual({ wins: 0, losses: 0, draws: 0 });
-    expect(window.localStorage.getItem(STATS_STORAGE_KEY)).toBeNull();
+    expect(window.localStorage.getItem(SCORES_STORAGE_KEY)).toBeNull();
     expect(readStats()).toEqual<StatsBlob>({
       easy: { wins: 0, losses: 0, draws: 0 },
       medium: { wins: 0, losses: 0, draws: 0 },
@@ -117,7 +121,7 @@ describe("useTicTacToeGame stats", () => {
     });
   });
 
-  it("restores score from a stored blob on initial render", () => {
+  it("restores score from a legacy stats blob on initial render", () => {
     const stored: StatsBlob = {
       easy: { wins: 1, losses: 2, draws: 3 },
       medium: { wins: 4, losses: 5, draws: 6 },
@@ -180,7 +184,7 @@ describe("useTicTacToeGame stats", () => {
     expect(readStats().hard).toEqual({ wins: 0, losses: 0, draws: 0 });
   });
 
-  it("falls back to all-zero scores when the stored blob is the wrong shape", () => {
+  it("falls back to all-zero scores when the legacy blob is the wrong shape", () => {
     window.localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify({ medium: "broken" }));
 
     const { result } = renderHook(() =>
@@ -215,16 +219,16 @@ describe("useTicTacToeGame stats", () => {
 });
 
 describe("readLastUsedSide", () => {
-  it("defaults to X when localStorage has no stored side", () => {
+  it("defaults to X when no side is stored", () => {
     expect(readLastUsedSide()).toBe("X");
   });
 
-  it("restores the previously stored side", () => {
+  it("restores the side stored under the legacy key", () => {
     window.localStorage.setItem(SIDE_STORAGE_KEY, "O");
     expect(readLastUsedSide()).toBe("O");
   });
 
-  it("falls back to X when the stored value is not a recognised side", () => {
+  it("falls back to X when the legacy value is not a recognised side", () => {
     window.localStorage.setItem(SIDE_STORAGE_KEY, "Z");
     expect(readLastUsedSide()).toBe("X");
   });

@@ -1,90 +1,81 @@
-import { type } from "arktype";
+import { perStorage } from "@projects/local-store/browser-storage";
+import type { StorageApi } from "@projects/local-store/browser-storage";
+import { migrateLegacyKey } from "@projects/local-store/legacy-key";
+import { createRowCollection, upsert } from "@projects/local-store/row-collection";
+import type { RowCollection } from "@projects/local-store/row-collection";
 
-import { emptyStore, storedV1Schema, storedV2Schema } from "./schemas";
-import type { SavedSet, StoredV1, StoredV2 } from "./schemas";
+import { legacyLibrary } from "./legacy-storage";
+import { savedSetSchema, savedWorkoutSchema } from "./schemas";
+import type { SavedSet, SavedWorkout } from "./schemas";
 
+export const SETS_STORAGE_KEY = "workout-timer:sets";
+export const WORKOUTS_STORAGE_KEY = "workout-timer:workouts";
+
+// The single blob written before the collections: read once on load, moved in, removed.
 export const STORAGE_KEY = "workout-timer:v1";
 
-function migrateV1ToV2(v1: StoredV1): StoredV2 {
-  const sets: Array<SavedSet> = v1.timers.map((timer) => ({
-    id: timer.id,
-    name: timer.name,
-    createdAt: timer.createdAt,
-    updatedAt: timer.updatedAt,
-    config: timer.sets[0],
-  }));
+export type TimerStore = {
+  sets: RowCollection<SavedSet, string>;
+  workouts: RowCollection<SavedWorkout, string>;
+};
 
-  return { schemaVersion: 2, sets, workouts: [] };
+export type Library = { sets: ReadonlyArray<SavedSet>; workouts: ReadonlyArray<SavedWorkout> };
+
+export function createTimerStore(storage: StorageApi): TimerStore {
+  const store: TimerStore = {
+    sets: createRowCollection<SavedSet, string>({
+      storageKey: SETS_STORAGE_KEY,
+      storage,
+      schema: savedSetSchema,
+    }),
+    workouts: createRowCollection<SavedWorkout, string>({
+      storageKey: WORKOUTS_STORAGE_KEY,
+      storage,
+      schema: savedWorkoutSchema,
+    }),
+  };
+
+  migrateLegacyKey(storage, STORAGE_KEY, (raw) => {
+    const legacy = legacyLibrary(raw);
+
+    for (const set of legacy.sets) {
+      upsert(store.sets, set);
+    }
+
+    for (const workout of legacy.workouts) {
+      upsert(store.workouts, workout);
+    }
+  });
+
+  return store;
 }
 
-const listeners = new Set<() => void>();
+export const timerStore: () => TimerStore = perStorage(createTimerStore);
 
-export function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
+// Rows are copied field by field, so TanStack DB's `$` virtual props stay behind.
 
-  return () => {
-    listeners.delete(listener);
+export function setOf(row: SavedSet): SavedSet {
+  return {
+    id: row.id,
+    name: row.name,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    config: { ...row.config },
   };
 }
 
-function notify(): void {
-  for (const listener of listeners) {
-    listener();
-  }
+export function workoutOf(row: SavedWorkout): SavedWorkout {
+  return {
+    id: row.id,
+    name: row.name,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    prepSec: row.prepSec,
+    repeats: row.repeats,
+    slots: row.slots.map((slot) => ({ setId: slot.setId })),
+  };
 }
 
-function readRaw(): string | null {
-  if (typeof window === "undefined") {
-    return null;
-  }
-
-  try {
-    return window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function loadAndMigrate(): StoredV2 {
-  const raw = readRaw();
-
-  if (raw === null) {
-    return emptyStore();
-  }
-
-  let parsed: unknown;
-
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return emptyStore();
-  }
-
-  const v2 = storedV2Schema(parsed);
-
-  if (!(v2 instanceof type.errors)) {
-    return v2;
-  }
-
-  const v1 = storedV1Schema(parsed);
-
-  if (!(v1 instanceof type.errors)) {
-    return migrateV1ToV2(v1);
-  }
-
-  return emptyStore();
-}
-
-export function saveAll(state: StoredV2): void {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch {
-    return;
-  }
-
-  notify();
+export function readLibrary(store: TimerStore = timerStore()): Library {
+  return { sets: store.sets.toArray.map(setOf), workouts: store.workouts.toArray.map(workoutOf) };
 }

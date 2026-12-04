@@ -48,6 +48,14 @@ test("an impossible value is rolled back instead of loaded", () => {
   expect(readSave(createSaveStore("invalid"))).toEqual(save);
 });
 
+test("a collection whose stored text is garbled is rolled back instead of crashing the load", () => {
+  const save = played("garbled");
+
+  localStorage.setItem("garbled:items", "{not json");
+
+  expect(readSave(createSaveStore("garbled"))).toEqual(save);
+});
+
 test("backdating the Active Action to farm Offline Progress is rolled back", () => {
   const save = played("backdated");
 

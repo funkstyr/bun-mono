@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { SetConfig } from "./schemas";
-import { STORAGE_KEY } from "./storage";
+import { createTimerStore, SETS_STORAGE_KEY } from "./storage";
 import {
   createSet,
   createWorkout,
@@ -16,7 +16,7 @@ import {
   updateWorkout,
   useTimers,
   useWorkouts,
-} from "./use-timers";
+} from "./timer-store";
 
 const tabata: SetConfig = { rounds: 8, activeSec: 20, restSec: 10, prepSec: 5 };
 
@@ -48,7 +48,7 @@ describe("useTimers / useWorkouts", () => {
     const created = mutate(() => createSet({ name: "Tabata", config: tabata }));
 
     expect(result.current.sets).toEqual([created]);
-    expect(window.localStorage.getItem(STORAGE_KEY)).toContain('"Tabata"');
+    expect(window.localStorage.getItem(SETS_STORAGE_KEY)).toContain('"Tabata"');
   });
 
   it("keep the same snapshot across renders while storage is unchanged", () => {
@@ -63,24 +63,19 @@ describe("useTimers / useWorkouts", () => {
     expect(result.current.workouts).toBe(before.workouts);
   });
 
-  it("pick up a write from another tab via the storage event", () => {
+  it("pick up a write made through another store on the same storage", () => {
     const { result } = renderLibrary();
 
     const other = {
-      id: "from-other-tab",
-      name: "Other tab",
+      id: "from-other-store",
+      name: "Other store",
       createdAt: 1,
       updatedAt: 1,
       config: tabata,
     };
 
     act(() => {
-      window.localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ schemaVersion: 2, sets: [other], workouts: [] }),
-      );
-
-      window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY }));
+      createTimerStore(window.localStorage).sets.insert(other);
     });
 
     expect(result.current.sets).toEqual([other]);

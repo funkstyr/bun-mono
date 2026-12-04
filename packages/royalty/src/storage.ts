@@ -1,9 +1,29 @@
-import { ALL_SEATS } from "./engine";
-import type { GameState, Seat, Title, TrickState, TributeState } from "./engine";
+import { type } from "arktype";
+import type { Type } from "arktype";
+
+import { perStorage } from "@projects/local-store/browser-storage";
+import type { StorageApi } from "@projects/local-store/browser-storage";
+import { migrateLegacyKey } from "@projects/local-store/legacy-key";
+import { createRowCollection, remove, upsert } from "@projects/local-store/row-collection";
+import type { RowCollection } from "@projects/local-store/row-collection";
+
+import type { GameState, Seat, Title, TributeState } from "./engine";
+import { legacyStorage } from "./legacy-storage";
+import { deserializeSession, serializeSession, sessionSchema } from "./session-codec";
+import type { SerializedSession } from "./session-codec";
 import type { StrategyName } from "./strategy";
 
+const LIFETIME_STORAGE_KEY = "royalty:lifetime";
+export const SESSION_STORAGE_KEY = "royalty:session";
+
+// The single blob written before the collections: read once on load, moved in, removed.
 export const STORAGE_KEY = "royalty:v1";
+
 const SCHEMA_VERSION = 1;
+
+const LIFETIME_ROW = "lifetime";
+
+const SESSION_ROW = "current";
 
 export type RoleCounts = { king: number; queen: number; third: number; joker: number };
 
@@ -24,7 +44,7 @@ export type SessionSummary = {
   roleCounts: RoleCounts;
 };
 
-type TributeBundleBlob = {
+export type TributeBundleBlob = {
   king: TributeState;
   queen: TributeState;
   fresh: GameState;
@@ -46,6 +66,37 @@ export type RoyaltyStorage = {
   schemaVersion: typeof SCHEMA_VERSION;
   currentSession: SessionBlob | null;
   lifetime: LifetimeBlob;
+};
+
+type LifetimeRow = LifetimeBlob & { id: typeof LIFETIME_ROW };
+
+type SessionRow = { id: typeof SESSION_ROW; session: SerializedSession };
+
+const count = "number.integer >= 0";
+
+const lifetimeRowSchema: Type<LifetimeRow> = type({
+  id: `'${LIFETIME_ROW}'`,
+  gamesPlayed: count,
+  kings: count,
+  queens: count,
+  thirds: count,
+  jokers: count,
+  longestKingStreak: count,
+  longestJokerStreak: count,
+  currentKingStreak: count,
+  currentJokerStreak: count,
+});
+
+const sessionRowSchema: Type<SessionRow> = type({
+  id: `'${SESSION_ROW}'`,
+  session: sessionSchema,
+});
+
+export type RoyaltyStore = {
+  // Lifetime stats, as the single `lifetime` row.
+  lifetime: RowCollection<LifetimeRow, typeof LIFETIME_ROW>;
+  // The Session in progress, as the single `current` row (none between Sessions).
+  session: RowCollection<SessionRow, typeof SESSION_ROW>;
 };
 
 export function emptyLifetime(): LifetimeBlob {
@@ -74,159 +125,74 @@ export function emptyStorage(): RoyaltyStorage {
   };
 }
 
-type SerializedTrick = Omit<TrickState, "passedThisTrick"> & { passedThisTrick: Array<Seat> };
-
-type SerializedGame = Omit<GameState, "trick"> & { trick: SerializedTrick };
-
-type SerializedTribute = Omit<TributeBundleBlob, "fresh"> & { fresh: SerializedGame };
-
-type SerializedSession = Omit<SessionBlob, "game" | "tribute"> & {
-  game: SerializedGame;
-  tribute: SerializedTribute | null;
-};
-
-type SerializedStorage = Omit<RoyaltyStorage, "currentSession"> & {
-  currentSession: SerializedSession | null;
-};
-
-function serializeGame(game: GameState): SerializedGame {
-  return {
-    ...game,
-    trick: {
-      top: game.trick.top,
-      lastPlayer: game.trick.lastPlayer,
-      passedThisTrick: Array.from(game.trick.passedThisTrick),
-    },
+export function createRoyaltyStore(storage: StorageApi): RoyaltyStore {
+  const store: RoyaltyStore = {
+    lifetime: createRowCollection<LifetimeRow, typeof LIFETIME_ROW>({
+      storageKey: LIFETIME_STORAGE_KEY,
+      storage,
+      schema: lifetimeRowSchema,
+    }),
+    session: createRowCollection<SessionRow, typeof SESSION_ROW>({
+      storageKey: SESSION_STORAGE_KEY,
+      storage,
+      schema: sessionRowSchema,
+    }),
   };
+
+  migrateLegacyKey(storage, STORAGE_KEY, (raw) => {
+    const legacy = legacyStorage(raw);
+
+    if (legacy === null) {
+      return;
+    }
+
+    upsert(store.lifetime, { id: LIFETIME_ROW, ...legacy.lifetime });
+
+    if (legacy.session !== null) {
+      upsert(store.session, { id: SESSION_ROW, session: legacy.session });
+    }
+  });
+
+  return store;
 }
 
-function deserializeGame(game: SerializedGame): GameState {
-  return {
-    ...game,
-    trick: {
-      top: game.trick.top,
-      lastPlayer: game.trick.lastPlayer,
-      passedThisTrick: new Set(game.trick.passedThisTrick),
-    },
-  };
-}
-
-function serializeSession(session: SessionBlob): SerializedSession {
-  return {
-    ...session,
-    game: serializeGame(session.game),
-    tribute:
-      session.tribute === null
-        ? null
-        : {
-            ...session.tribute,
-            fresh: serializeGame(session.tribute.fresh),
-          },
-  };
-}
-
-function deserializeSession(session: SerializedSession): SessionBlob {
-  return {
-    ...session,
-    game: deserializeGame(session.game),
-    tribute:
-      session.tribute === null
-        ? null
-        : {
-            ...session.tribute,
-            fresh: deserializeGame(session.tribute.fresh),
-          },
-  };
-}
+const defaultStore = perStorage(createRoyaltyStore);
 
 export function load(): RoyaltyStorage {
-  if (typeof window === "undefined") {
-    return emptyStorage();
-  }
-
-  let raw: string | null;
-
-  try {
-    raw = window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return emptyStorage();
-  }
-
-  if (raw === null) {
-    return emptyStorage();
-  }
-
-  let parsed: unknown;
-
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return emptyStorage();
-  }
-
-  if (!isJsonObject(parsed)) {
-    return emptyStorage();
-  }
-
-  const envelope: ReadonlyMap<string, unknown> = new Map(Object.entries(parsed));
-
-  if (envelope.get("schemaVersion") !== SCHEMA_VERSION) {
-    return emptyStorage();
-  }
-
-  // SAFETY: the blob carries this build's SCHEMA_VERSION tag, and only `save` writes that tag,
-  // always with a SerializedStorage payload. The one field older v1 writes may lack
-  // (`strategies`) is re-checked by hasValidStrategies before the session is used.
-  const stored = parsed as SerializedStorage;
-
-  const session =
-    stored.currentSession === null || stored.currentSession === undefined
-      ? null
-      : hasValidStrategies(stored.currentSession)
-        ? deserializeSession(stored.currentSession)
-        : null;
+  const store = defaultStore();
+  const lifetime = store.lifetime.get(LIFETIME_ROW);
+  const session = store.session.get(SESSION_ROW);
 
   return {
     schemaVersion: SCHEMA_VERSION,
-    currentSession: session,
-    lifetime: { ...emptyLifetime(), ...stored.lifetime },
+    currentSession: session === undefined ? null : deserializeSession(session.session),
+    lifetime: lifetime === undefined ? emptyLifetime() : lifetimeOf(lifetime),
   };
-}
-
-function hasValidStrategies(session: SerializedSession): boolean {
-  const strategies: unknown = session.strategies;
-
-  if (!isJsonObject(strategies)) {
-    return false;
-  }
-
-  const fields: ReadonlyMap<string, unknown> = new Map(Object.entries(strategies));
-
-  return ALL_SEATS.every((seat) => {
-    const value = fields.get(String(seat));
-
-    return value === null || value === "easy" || value === "hard";
-  });
 }
 
 export function save(state: RoyaltyStorage): void {
-  if (typeof window === "undefined") {
-    return;
-  }
+  const store = defaultStore();
 
-  const serialized: SerializedStorage = {
-    schemaVersion: SCHEMA_VERSION,
-    currentSession: state.currentSession === null ? null : serializeSession(state.currentSession),
-    lifetime: state.lifetime,
-  };
+  upsert(store.lifetime, { id: LIFETIME_ROW, ...state.lifetime });
 
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(serialized));
-  } catch {
-    // best-effort persistence
+  if (state.currentSession === null) {
+    remove(store.session, SESSION_ROW);
+  } else {
+    upsert(store.session, { id: SESSION_ROW, session: serializeSession(state.currentSession) });
   }
 }
 
-function isJsonObject(value: unknown): value is object {
-  return value instanceof Object && !Array.isArray(value);
+// Field by field, so the row's id and TanStack DB's `$` virtual props stay behind.
+function lifetimeOf(row: LifetimeRow): LifetimeBlob {
+  return {
+    gamesPlayed: row.gamesPlayed,
+    kings: row.kings,
+    queens: row.queens,
+    thirds: row.thirds,
+    jokers: row.jokers,
+    longestKingStreak: row.longestKingStreak,
+    longestJokerStreak: row.longestJokerStreak,
+    currentKingStreak: row.currentKingStreak,
+    currentJokerStreak: row.currentJokerStreak,
+  };
 }

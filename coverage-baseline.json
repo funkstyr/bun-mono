@@ -24,10 +24,16 @@
     "statements": 94.8
   },
   "@projects/idle-rpg": {
-    "lines": 95.98,
+    "lines": 95.81,
     "branches": 89.95,
-    "functions": 95.32,
-    "statements": 96.25
+    "functions": 95.03,
+    "statements": 96.09
+  },
+  "@projects/local-store": {
+    "lines": 96.66,
+    "branches": 87.09,
+    "functions": 100,
+    "statements": 96.77
   },
   "@projects/room-client": {
     "lines": 93.61,

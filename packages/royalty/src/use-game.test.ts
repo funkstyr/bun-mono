@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BOT_PLAY_MS } from "./engine";
-import { emptyLifetime, save, STORAGE_KEY } from "./storage";
+import { emptyLifetime, save, SESSION_STORAGE_KEY } from "./storage";
 import { useRoyaltyGame } from "./use-game";
 
 const MAX_WATCH_TICK_MS = 60_000;
@@ -85,7 +85,7 @@ describe("useRoyaltyGame", () => {
   it("persists session state to localStorage after mount", () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     renderHook(() => useRoyaltyGame({ mode: "play" }));
-    expect(window.localStorage.getItem(STORAGE_KEY)).not.toBeNull();
+    expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).not.toBeNull();
   });
 
   it("resumes the same game state on remount", () => {
@@ -192,19 +192,19 @@ describe("useRoyaltyGame", () => {
       window.localStorage.clear();
       vi.spyOn(Math, "random").mockReturnValue(0);
       const { result } = renderHook(() => useRoyaltyGame({ mode: "watch" }));
-      expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
 
       act(() => {
         vi.advanceTimersByTime(BOT_PLAY_MS * 4);
       });
       expect(result.current.game!.trick.top).not.toBeNull();
-      expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
     });
 
     it("does not load an existing play-mode session blob", () => {
       vi.spyOn(Math, "random").mockReturnValue(0);
       const play = renderHook(() => useRoyaltyGame({ mode: "play" }));
-      expect(window.localStorage.getItem(STORAGE_KEY)).not.toBeNull();
+      expect(window.localStorage.getItem(SESSION_STORAGE_KEY)).not.toBeNull();
       const playHumanSeat = play.result.current.humanSeat;
       play.unmount();
 

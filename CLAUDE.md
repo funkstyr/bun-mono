@@ -23,6 +23,7 @@ projects/
     ├── env/             # @t3-oss/env-core schemas (./server, ./web, ./native)
     ├── game-shell/      # Game pages + app chrome shared by web and static; RoomBackend seam
     ├── idle-rpg/        # Idle skilling game: pure engine + TanStack DB save + React UI
+    ├── local-store/     # Browser saves: TanStack DB localStorage row collections + one-time legacy-key migration
     ├── room-client/     # Browser Room client: socket hook, endpoint, connection badge, Lobby hooks
     ├── room-protocol/   # arktype schemas for Room intents/events + limits
     ├── room-server/     # Room actor, registry, presence, WS upgrade

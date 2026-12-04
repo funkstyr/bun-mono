@@ -1,131 +1,120 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { storedV2Schema } from "./schemas";
-import type { StoredV1, StoredV2 } from "./schemas";
-import { loadAndMigrate, STORAGE_KEY } from "./storage";
+import type { SavedSet, SavedWorkout, StoredV1, StoredV2 } from "./schemas";
+import { createTimerStore, readLibrary, STORAGE_KEY } from "./storage";
 
-const emptyV2: StoredV2 = { schemaVersion: 2, sets: [], workouts: [] };
+const empty = { sets: [], workouts: [] };
 
-describe("loadAndMigrate", () => {
-  beforeEach(() => {
-    window.localStorage.clear();
+const squats: SavedSet = {
+  id: "id-a",
+  name: "Squats",
+  createdAt: 1_700_000_000_000,
+  updatedAt: 1_700_000_001_000,
+  config: { rounds: 5, activeSec: 30, restSec: 10, prepSec: 5 },
+};
+
+const lunges: SavedSet = {
+  id: "id-b",
+  name: "Lunges",
+  createdAt: 1_700_000_002_000,
+  updatedAt: 1_700_000_003_000,
+  config: { rounds: 3, activeSec: 45, restSec: 15, prepSec: 0 },
+};
+
+const legs: SavedWorkout = {
+  id: "w-1",
+  name: "Legs",
+  createdAt: 1_700_000_004_000,
+  updatedAt: 1_700_000_004_000,
+  prepSec: 10,
+  repeats: 2,
+  slots: [{ setId: "id-b" }, { setId: "id-a" }],
+};
+
+// The blobs `workout-timer:v1` held before the collections.
+const v1: StoredV1 = {
+  schemaVersion: 1,
+  timers: [squats, lunges].map((set) => ({
+    id: set.id,
+    name: set.name,
+    createdAt: set.createdAt,
+    updatedAt: set.updatedAt,
+    sets: [set.config],
+  })),
+};
+
+const v2: StoredV2 = { schemaVersion: 2, sets: [squats, lunges], workouts: [legs] };
+
+function storeLegacy(raw: string): void {
+  window.localStorage.setItem(STORAGE_KEY, raw);
+}
+
+describe("migration from workout-timer:v1", () => {
+  it("starts empty when nothing is stored", () => {
+    expect(readLibrary()).toEqual(empty);
   });
 
-  it("returns empty v2 store when no blob is stored", () => {
-    expect(loadAndMigrate()).toEqual(emptyV2);
+  it("moves a v2 blob's sets and workouts, in order, and removes the old key", () => {
+    storeLegacy(JSON.stringify(v2));
+
+    expect(readLibrary()).toEqual({ sets: [squats, lunges], workouts: [legs] });
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
-  it("returns empty v2 store when the blob is unparseable JSON", () => {
-    window.localStorage.setItem(STORAGE_KEY, "{not json");
-    expect(loadAndMigrate()).toEqual(emptyV2);
+  it("turns a v1 blob's timers into sets", () => {
+    storeLegacy(JSON.stringify(v1));
+
+    expect(readLibrary()).toEqual({ sets: [squats, lunges], workouts: [] });
   });
 
-  it("returns empty v2 store when schemaVersion is higher than current", () => {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ schemaVersion: 99, sets: [] }));
-    expect(loadAndMigrate()).toEqual(emptyV2);
+  it("the migrated library is still there on the next load", () => {
+    storeLegacy(JSON.stringify(v2));
+
+    readLibrary();
+
+    expect(readLibrary(createTimerStore(window.localStorage))).toEqual({
+      sets: [squats, lunges],
+      workouts: [legs],
+    });
   });
 
-  it("migrates a v1 blob into v2 losslessly", () => {
-    const v1: StoredV1 = {
-      schemaVersion: 1,
-      timers: [
-        {
-          id: "id-a",
-          name: "Squats",
-          createdAt: 1_700_000_000_000,
-          updatedAt: 1_700_000_001_000,
-          sets: [{ rounds: 5, activeSec: 30, restSec: 10, prepSec: 5 }],
-        },
-        {
-          id: "id-b",
-          name: "Lunges",
-          createdAt: 1_700_000_002_000,
-          updatedAt: 1_700_000_003_000,
-          sets: [{ rounds: 3, activeSec: 45, restSec: 15, prepSec: 0 }],
-        },
-      ],
-    };
-
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(v1));
-
-    const result = loadAndMigrate();
-
-    expect(result.schemaVersion).toBe(2);
-    expect(result.workouts).toEqual([]);
-    expect(result.sets).toHaveLength(2);
-
-    for (const [i, timer] of v1.timers.entries()) {
-      const set = result.sets[i]!;
-      expect(set.id).toBe(timer.id);
-      expect(set.name).toBe(timer.name);
-      expect(set.createdAt).toBe(timer.createdAt);
-      expect(set.updatedAt).toBe(timer.updatedAt);
-      expect(set.config).toEqual(timer.sets[0]);
-    }
-  });
-
-  it("returns the stored value unchanged for a valid v2 blob", () => {
-    const v2: StoredV2 = {
-      schemaVersion: 2,
-      sets: [
-        {
-          id: "test-id",
-          name: "Test",
-          createdAt: 1_700_000_000_000,
-          updatedAt: 1_700_000_000_000,
-          config: { rounds: 5, activeSec: 30, restSec: 10, prepSec: 5 },
-        },
-      ],
-      workouts: [],
-    };
-
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(v2));
-    expect(loadAndMigrate()).toEqual(v2);
-  });
-
-  it("result always satisfies current v2 arktype schema", () => {
-    const cases: Array<string> = [
-      "garbage",
-      JSON.stringify({ schemaVersion: 99 }),
-      JSON.stringify({ schemaVersion: 1, timers: [] }),
+  it("keeps the valid entries of a blob with one broken set", () => {
+    storeLegacy(
       JSON.stringify({
-        schemaVersion: 1,
-        timers: [
-          {
-            id: "x",
-            name: "x",
-            createdAt: 0,
-            updatedAt: 0,
-            sets: [{ rounds: 5, activeSec: 30, restSec: 10, prepSec: 5 }],
-          },
-        ],
-      }),
-    ];
-
-    for (const raw of cases) {
-      window.localStorage.setItem(STORAGE_KEY, raw);
-      const result = loadAndMigrate();
-      const validated = storedV2Schema(result);
-      expect(validated).toEqual(result);
-    }
-  });
-
-  it("returns empty v2 store when v1 timers fail validation (bounds)", () => {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        schemaVersion: 1,
-        timers: [
-          {
-            id: "x",
-            name: "x",
-            createdAt: 0,
-            updatedAt: 0,
-            sets: [{ rounds: 0, activeSec: 30, restSec: 10, prepSec: 5 }],
-          },
-        ],
+        ...v2,
+        sets: [squats, { ...lunges, config: { ...lunges.config, rounds: 0 } }],
       }),
     );
-    expect(loadAndMigrate()).toEqual(emptyV2);
+
+    expect(readLibrary()).toEqual({ sets: [squats], workouts: [legs] });
+  });
+
+  it("drops text that isn't JSON, and removes it", () => {
+    storeLegacy("{not json");
+
+    expect(readLibrary()).toEqual(empty);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("ignores a blob from an unknown schemaVersion", () => {
+    storeLegacy(JSON.stringify({ schemaVersion: 99, sets: [squats], workouts: [] }));
+
+    expect(readLibrary()).toEqual(empty);
+  });
+});
+
+describe("collections", () => {
+  it("a stored set edited out of bounds is dropped on load, the rest kept", () => {
+    const store = createTimerStore(window.localStorage);
+
+    store.sets.insert(squats);
+
+    store.sets.insert(lunges);
+
+    const raw = window.localStorage.getItem("workout-timer:sets") ?? "";
+
+    window.localStorage.setItem("workout-timer:sets", raw.replace('"rounds":3', '"rounds":0'));
+
+    expect(readLibrary(createTimerStore(window.localStorage)).sets).toEqual([squats]);
   });
 });

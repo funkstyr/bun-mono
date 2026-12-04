@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "@projects/core-ui": "workspace:*",
-    "@tanstack/db": "catalog:",
+    "@projects/local-store": "workspace:*",
     "@tanstack/react-db": "catalog:",
     "arktype": "catalog:"
   },

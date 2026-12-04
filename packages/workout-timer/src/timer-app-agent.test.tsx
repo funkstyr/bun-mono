@@ -5,10 +5,10 @@ import { afterEach, expect, test } from "vitest";
 import { createAgent } from "@projects/core-ui/ui-agent";
 
 import { defaultSetConfig } from "./schemas";
-import { loadAndMigrate } from "./storage";
+import { readLibrary } from "./storage";
 import { TimerApp } from "./timer-app";
 import type { TimerKind, TimerView } from "./timer-app";
-import { createSet } from "./use-timers";
+import { createSet } from "./timer-store";
 
 const agent = createAgent();
 
@@ -58,7 +58,7 @@ test("an agent creates a set from the library", async () => {
 
   expect(result.error?.message).toBeUndefined();
   expect(
-    loadAndMigrate().sets.map((set) => [set.name, set.config.rounds, set.config.activeSec]),
+    readLibrary().sets.map((set) => [set.name, set.config.rounds, set.config.activeSec]),
   ).toEqual([["Tabata", 8, 20]]);
 });
 
@@ -83,7 +83,7 @@ test("an agent builds a workout and reorders its sets", async () => {
 
   expect(result.error?.message).toBeUndefined();
 
-  const { sets, workouts } = loadAndMigrate();
+  const { sets, workouts } = readLibrary();
   const nameOf = new Map(sets.map((set) => [set.id, set.name]));
 
   expect(workouts.map((w) => [w.name, w.slots.map((slot) => nameOf.get(slot.setId))])).toEqual([
@@ -102,7 +102,7 @@ test("an agent cannot delete a set without a person", async () => {
 
   expect(result.ok).toBe(false);
   expect(result.error?.message).toMatch(/person/i);
-  expect(loadAndMigrate().sets).toHaveLength(1);
+  expect(readLibrary().sets).toHaveLength(1);
 });
 
 test("an agent reads the running phase and pauses it", async () => {
