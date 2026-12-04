@@ -30,7 +30,8 @@ src/
 ├── styles.css                            # Tailwind @source for the package (exported as ./styles.css)
 ├── room.ts                               # royaltyRoomKind: the Royalty Room kind's RoomKindModule (server-safe, exported as ./room)
 ├── room-signals.ts                       # RoyaltySignal + royaltySignals(before, after) + isRoyaltySignal: play analytics signals
-├── game-archive.ts                       # GameArchive: one finished Game + its arktype validator + archivePath (YYYY/MM/DD/<slug>-<game>.json)
+├── game-archive.ts                       # GameArchive (v2: + the tribute it was dealt after; v1 still reads): one finished Game, its arktype
+│                                         #   validator, archivedDeal (its starting hands) + archivePath (YYYY/MM/DD/<slug>-<game>.json)
 ├── room-kind/                            # Server-side Room kind: reducer (intent dispatch, deal, replay, seed redaction), types,
 │                                         #   play-log, moves, seating, tribute (ask/return/finish + replay), table (per-recipient
 │                                         #   snapshot), bot-driver, metrics (OTel),
