@@ -6,6 +6,8 @@ import type {
   RoomKindModule,
 } from "@projects/room-protocol/room-kind";
 
+import { kindOf } from "./room-step";
+
 // A Room's state when it takes more than one kind of intent: the Room's own
 // kind's state, and each companion kind's (chat's, in a Royalty Room).
 // Companion states are opaque here: only their own reducer reads them.
@@ -13,14 +15,6 @@ export type DispatchedState<TState> = {
   readonly own: TState;
   readonly companions: ReadonlyMap<RoomKind, unknown>;
 };
-
-// The kind an intent or event belongs to: its name up to the first dot
-// (`chat.send_message` → `chat`). `room.*` belongs to the host.
-function kindOf(name: string): string {
-  const dot = name.indexOf(".");
-
-  return dot === -1 ? name : name.slice(0, dot);
-}
 
 // Joins the kinds' throttles: every kind's send budgets side by side (chat's
 // beside Royalty's), and the one debounced event. One intent in two budgets,
