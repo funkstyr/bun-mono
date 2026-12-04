@@ -12,6 +12,10 @@
       // wrangler.jsonc's `main` is the built dist/worker.js (ADR 0013).
       "entry": ["src/worker.ts"],
     },
+    "apps/web": {
+      // The container's server (apps/web/Dockerfile runs `bun server/main.ts`).
+      "entry": ["server/main.ts"],
+    },
     "apps/server": {
       // bun:test integration suite, run by the `test:bun` script.
       "entry": ["test-bun/**/*.test.ts"],

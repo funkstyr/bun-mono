@@ -6,14 +6,17 @@ name: projects
 services:
   web:
     build:
-      context: ./apps/web
-      dockerfile: Dockerfile
+      # The repo root: web builds its workspace packages too.
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Where the browser reaches the server (baked in at build time).
+        VITE_SERVER_URL: http://localhost:3001
     container_name: projects-web
     ports:
       - "3000:3000"
     environment:
       - NODE_ENV=production
-      - VITE_API_URL=http://server:3001
     restart: unless-stopped
     depends_on:
       - server
