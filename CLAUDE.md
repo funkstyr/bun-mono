@@ -90,7 +90,7 @@ Shared dep versions live in `package.json` → `workspaces.catalog`. Individual 
 - **Architectural decisions**: see `docs/adr/`.
 - **Contributing / community files**: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/` issue + PR templates. `AGENTS.md` points non-Claude agents here.
 - **Claude Code settings**: shared team config (permissions, Stop hook, plugins) lives in `.claude/settings.json`; personal overrides go in the gitignored `.claude/settings.local.json`.
-- **Issues**: tracked on GitHub Issues via the `gh` CLI (see `docs/agents/issue-tracker.md`). PRDs carry the `prd` label; their child slice issues link back via `Parent: #N`.
+- **Issues**: tracked on GitHub Issues via the `gh` CLI (see `docs/agents/issue-tracker.md`). PRDs carry the `prd` label; their child slice issues are sub-issues that also link back via `Parent: #N`. Related PRDs are grouped into sprints (milestones) on the `bun-mono` project board.
 - **Triage labels**: canonical roles `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` (see `docs/agents/triage-labels.md`).
 
 ## Which skill for which step

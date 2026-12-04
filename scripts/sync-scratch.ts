@@ -17,6 +17,7 @@ const issueSchema = z.object({
   body: z.string(),
   state: z.enum(["OPEN", "CLOSED"]),
   labels: z.array(z.object({ name: z.string() })),
+  milestone: z.object({ title: z.string() }).nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   closedAt: z.string().nullable(),
@@ -55,7 +56,7 @@ const fetchAll = async (): Promise<Array<Issue>> => {
     "--limit",
     "1000",
     "--json",
-    "number,title,body,state,labels,createdAt,updatedAt,closedAt",
+    "number,title,body,state,labels,milestone,createdAt,updatedAt,closedAt",
   ]);
 
   return issueListSchema.parse(JSON.parse(out));
@@ -69,6 +70,7 @@ const renderIssue = (issue: Issue): string => {
     `number: ${issue.number}`,
     `state: ${issue.state}`,
     `labels: [${labels.join(", ")}]`,
+    issue.milestone ? `milestone: ${JSON.stringify(issue.milestone.title)}` : null,
     `created_at: ${issue.createdAt}`,
     `updated_at: ${issue.updatedAt}`,
     issue.closedAt ? `closed_at: ${issue.closedAt}` : null,
