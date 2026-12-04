@@ -102,6 +102,13 @@ test("names each seat's Title once a Game is decided", async () => {
   expect(screen.getByText("Next Game starting…")).toBeTruthy();
 });
 
+test("says the game server can't be reached while the table never arrives", () => {
+  render(<RoyaltyRoom table={null} connection="unavailable" {...noActions()} />);
+
+  expect(screen.getByRole("alert").textContent).toMatch(/Can’t reach the game server/);
+  expect(screen.getByRole("status").textContent).toBe("Unavailable");
+});
+
 test("waits for the table, then shows the lobby until the first deal", () => {
   const { rerender } = render(
     <RoyaltyRoom table={null} connection="connecting" {...noActions()} />,

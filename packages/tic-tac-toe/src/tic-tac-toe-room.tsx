@@ -2,6 +2,7 @@ import type { JSX } from "react";
 
 import { Button } from "@projects/core-ui/button";
 import { ConnectionBadge } from "@projects/room-client/connection-badge";
+import { RoomWaitNotice } from "@projects/room-client/room-wait-notice";
 import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { StateSnapshotPayload } from "@projects/room-protocol/tictactoe";
 
@@ -35,7 +36,7 @@ export function TicTacToeRoom({
       </header>
 
       {snapshot === null ? (
-        <p className="text-muted-foreground py-12 text-center text-sm">Connecting to the board…</p>
+        <RoomWaitNotice connection={connection} waiting="Connecting to the board…" />
       ) : (
         <Board snapshot={snapshot} onMove={onMove} onRematch={onRematch} />
       )}

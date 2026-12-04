@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from "react";
 
 import { ConnectionBadge } from "@projects/room-client/connection-badge";
+import { RoomWaitNotice } from "@projects/room-client/room-wait-notice";
 import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
@@ -77,7 +78,9 @@ export function RoyaltyRoom({
         </div>
       </header>
 
-      {table === null ? <Notice text="Connecting to the table…" /> : null}
+      {table === null ? (
+        <RoomWaitNotice connection={connection} waiting="Connecting to the table…" />
+      ) : null}
 
       {table !== null && closed !== null ? (
         <ClosedRoom

@@ -7,8 +7,9 @@ The browser's side of a Room: where its socket goes, the PartySocket lifecycle, 
 ```
 src/
 ├── room-endpoint.ts       # roomSocketOptions (Bun server or rooms-worker guest), storedGuestSecret, newGuestRoomSlug
-├── use-room-socket.ts     # useRoomSocket: socket lifecycle, decoded events, latest snapshot, rejection toasts, send()
-├── connection-badge.tsx   # <ConnectionBadge>: "Connecting…" / "Live" / "Reconnecting…"
+├── use-room-socket.ts     # useRoomSocket: socket lifecycle, decoded events, latest snapshot, rejection toasts, send(); `unavailable` after UNAVAILABLE_AFTER (3) failed tries in a row
+├── connection-badge.tsx   # <ConnectionBadge>: "Connecting…" / "Live" / "Reconnecting…" / "Unavailable"
+├── room-wait-notice.tsx   # <RoomWaitNotice>: a game's waiting line before its first view, or "Can't reach the game server" once unavailable
 ├── use-open-games.ts      # useOpenGames: the rooms-worker Lobby, polled while the tab is visible
 ├── use-quick-match.ts     # useQuickMatch: longest-waiting public Room, or a fresh public one; the app navigates
 ├── open-game-tables.ts    # Pure Open games filter (full Royalty tables)
@@ -20,7 +21,7 @@ src/
 
 ## Subpath exports
 
-`./room-endpoint`, `./use-room-socket`, `./connection-badge`, `./use-open-games`, `./use-quick-match`, `./open-game-tables`, `./use-room-chat`, `./chat-panel`, `./styles.css`.
+`./room-endpoint`, `./use-room-socket`, `./connection-badge`, `./room-wait-notice`, `./use-open-games`, `./use-quick-match`, `./open-game-tables`, `./use-room-chat`, `./chat-panel`, `./styles.css`.
 
 ## Commands
 
@@ -38,4 +39,5 @@ src/
 - **Never reads env or routes.** Apps pass the host as `socketOptionsFor` (a stable, module-level function) and navigate in `useQuickMatch`'s `goToRoom`.
 - `useRoomSocket` callbacks (`onEvent`, `rejectionCopy`) are read through `useEffectEvent`, so they needn't be stable; only `slug` and `socketOptionsFor` reopen the socket.
 - `react`, `react-dom`, `tailwindcss`, `@tanstack/react-query` are peerDependencies.
+- **A refused handshake looks like a drop.** The browser never sees a failed upgrade's HTTP status (the rooms-worker answers 500 with error 1101 once it is over the Workers Free plan's daily limits), so `useRoomSocket` counts closes since the last open: after `UNAVAILABLE_AFTER` in a row the connection is `unavailable`, PartySocket keeps retrying, and the first open sets it back to `open`.
 - Socket tests play the server with `@projects/config/fake-websocket`; Lobby tests stub `fetch`.

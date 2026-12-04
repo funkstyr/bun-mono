@@ -10,6 +10,7 @@ describe("ConnectionBadge", () => {
     ["connecting", "Connecting…"],
     ["open", "Live"],
     ["closed", "Reconnecting…"],
+    ["unavailable", "Unavailable"],
   ] as const)("reads %s as %s", (connection, label) => {
     render(<ConnectionBadge connection={connection} />);
 

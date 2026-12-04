@@ -227,6 +227,35 @@ describe("useRoomSocket", () => {
     expect(result.current.connection).toBe("open");
   });
 
+  it("is unavailable once three tries in a row fail, and live again when one opens", async () => {
+    vi.useFakeTimers();
+
+    const { result } = renderHook(() => useRoomSocket(defaults));
+
+    // The host refuses the first handshake: one failure is only a reconnect.
+    await socketNumber(1);
+    act(() => latestSocket().drop());
+
+    expect(result.current.connection).toBe("closed");
+
+    // Its retries go unanswered too, each timing out (e.g. a host over its
+    // daily limits).
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+
+    expect(openedSockets()).toBeGreaterThanOrEqual(3);
+    expect(result.current.connection).toBe("unavailable");
+
+    // The next try the host answers.
+    const before = openedSockets();
+
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    await vi.waitFor(() => expect(openedSockets()).toBeGreaterThan(before));
+
+    act(() => latestSocket().accept());
+
+    expect(result.current.connection).toBe("open");
+  });
+
   it("keeps reconnecting to a closed Room, so a viewer still learns the next one", async () => {
     vi.useFakeTimers();
 

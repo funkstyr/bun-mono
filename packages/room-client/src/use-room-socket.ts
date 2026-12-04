@@ -8,7 +8,13 @@ import type { KnownEvent } from "@projects/room-protocol/kinds";
 
 import type { RoomSocketOptions } from "./room-endpoint";
 
-export type RoomConnection = "connecting" | "open" | "closed";
+// `closed` is reconnecting after a drop; `unavailable` is still retrying,
+// but tries have failed `UNAVAILABLE_AFTER` times in a row, so the host is
+// down or refusing (e.g. over its daily limits) rather than a blip.
+export type RoomConnection = "connecting" | "open" | "closed" | "unavailable";
+
+// Failed tries in a row (no open between) before the Room is unavailable.
+export const UNAVAILABLE_AFTER = 3;
 
 // An intent as the caller writes it; `send` adds the intent id.
 export type RoomIntent = Omit<IntentEnvelope, "intentId">;
@@ -115,10 +121,17 @@ export function useRoomSocket<K extends EventKind = never>(
     const setConnection = (connection: RoomConnection): void =>
       setView((v) => ({ ...(v.slug === slug ? v : freshView(slug)), connection }));
 
-    const onOpen = (): void => setConnection("open");
+    // Closes since the socket last opened.
+    let failures = 0;
+
+    const onOpen = (): void => {
+      failures = 0;
+      setConnection("open");
+    };
 
     const onClose = (): void => {
-      setConnection("closed");
+      failures += 1;
+      setConnection(failures >= UNAVAILABLE_AFTER ? "unavailable" : "closed");
 
       if (roomFinishedRef.current) {
         socket.close();
