@@ -224,9 +224,6 @@ describe("nextAiMove — Hard", () => {
     expect(violations).toEqual([]);
   });
 
-  // ~50 full minimax searches from an empty board: ~0.25s on a dev machine,
-  // but 6.5s on a 2-core CI runner while turbo runs every package's tests,
-  // so it gets a longer timeout than vitest's 5s default.
   it("never loses a 100-game tournament against a uniformly random opponent", () => {
     // Sanity test for minimax correctness. Slip is disabled here (mocked to
     // > 0.2) so the test is deterministic and isolates minimax behavior;
@@ -275,5 +272,5 @@ describe("nextAiMove — Hard", () => {
     }
 
     expect(losses).toBe(0);
-  }, 30_000);
+  });
 });
