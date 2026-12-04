@@ -20,7 +20,7 @@ projects/
     ├── config/          # Shared tsconfig.base, vitest, tsdown configs
     ├── core-ui/         # ui-sdk wrappers (button, dialog, field, …) + agent bridge
     ├── db/              # drizzle schema + libsql client + db:* scripts
-    ├── env/             # @t3-oss/env-core schemas (./server, ./web, ./native)
+    ├── env/             # @t3-oss/env-core schemas (./server, ./web)
     ├── game-shell/      # Game pages + app chrome shared by web and static; RoomBackend seam
     ├── idle-rpg/        # Idle skilling game: pure engine + TanStack DB save + React UI
     ├── local-store/     # Browser saves: TanStack DB localStorage row collections + one-time legacy-key migration
