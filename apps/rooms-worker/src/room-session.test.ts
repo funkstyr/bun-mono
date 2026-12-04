@@ -37,6 +37,7 @@ const waiting: ListingFacts = {
   hasOpenSeat: true,
   connectedGuestIds: ["g-1"],
   table: null,
+  closed: false,
 };
 
 // A public Royalty table with two Players, two bots, nobody queued.
@@ -73,6 +74,11 @@ describe("listingStatus", () => {
   it("never lists a private Royalty Room, or one nobody is connected to", () => {
     expect(listingStatus({ ...royaltyTable, visibility: "private" })).toBe("delisted");
     expect(listingStatus({ ...royaltyTable, connectedGuestIds: [] })).toBe("delisted");
+  });
+
+  it("never lists a Room its host has closed", () => {
+    expect(listingStatus({ ...royaltyTable, closed: true })).toBe("delisted");
+    expect(listingStatus({ ...waiting, closed: true })).toBe("delisted");
   });
 });
 

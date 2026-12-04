@@ -16,6 +16,7 @@ import { allBotOccupancy } from "../seat-occupancy";
 import { botMove, humanMove } from "./moves";
 import { emptyPlayLog, foldPlayLog } from "./play-log";
 import { claim, release, seatAtNextDeal, start } from "./seating";
+import { EMPTY_TALLY, tallyGame } from "./session-tally";
 import { royaltyTable } from "./table";
 import {
   botTributeMove,
@@ -39,7 +40,7 @@ export type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./types";
 export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltyState> = {
   kind: "royalty",
 
-  initialState(): RoyaltyState {
+  initialState(room): RoyaltyState {
     return {
       occupancy: allBotOccupancy(),
       queue: [],
@@ -49,6 +50,9 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
       rotation: null,
       tribute: null,
       playLog: emptyPlayLog(allBotOccupancy()),
+      host: room.createdBy,
+      closed: false,
+      session: EMPTY_TALLY,
     };
   },
 
@@ -118,6 +122,11 @@ function withoutSeed(
 }
 
 function dispatch(state: RoyaltyState, intent: RoyaltyIntent, ctx: ReducerContext): RoyaltyResult {
+  // A closed Room plays nothing more, and nobody sits down in it.
+  if (state.closed) {
+    return { ok: false, reason: "room_closed" };
+  }
+
   switch (intent.kind) {
     case "royalty.bot_tick": {
       const tick = intent.payload;
@@ -147,6 +156,8 @@ function dispatch(state: RoyaltyState, intent: RoyaltyIntent, ctx: ReducerContex
       return release(state, intent.payload.userId, null, ctx);
     case "royalty.start":
       return start(state, ctx);
+    case "royalty.close_room":
+      return closeRoom(state, ctx);
     default:
       return { ok: false, reason: unsupported(intent) };
   }
@@ -213,12 +224,36 @@ function deal(state: RoyaltyState, seed: number, ctx: ReducerContext): RoyaltyRe
   };
 }
 
+// The host ends the Room for everyone. The hosts close every connection once
+// `room.closed` is out; each viewer's Table then carries their summary.
+function closeRoom(state: RoyaltyState, ctx: ReducerContext): RoyaltyResult {
+  if (ctx.fromUserId !== state.host) {
+    return { ok: false, reason: "not_host" };
+  }
+
+  return {
+    ok: true,
+    state: { ...state, closed: true },
+    emit: [{ ...eventBase(ctx, ctx.fromUserId), kind: "room.closed", payload: {} }],
+  };
+}
+
 // Rebuilds state from the durable log. Moves go back through the engine, so a
 // tampered or stale log can't put an illegal Hand on the table either.
 function replay(state: RoyaltyState, event: KnownEvent): RoyaltyState {
   switch (event.kind) {
+    case "room.closed":
+      return { ...state, closed: true };
     case "royalty.started":
       return { ...state, started: true };
+    case "royalty.game_ended": {
+      // The tally rides on each game_ended whole, so it outlives the early
+      // Games the log prunes. An older host's has none: count this Game.
+      const { session, titles } = event.payload;
+
+      return { ...state, session: session ?? tallyGame(state.session, state.occupancy, titles) };
+    }
+
     case "royalty.seat_changed": {
       const [a, b, c, d] = event.payload.occupancy;
 

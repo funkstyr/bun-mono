@@ -52,17 +52,20 @@ export type ListingFacts = {
   connectedGuestIds: ReadonlyArray<string>;
   // Null for kinds without Seats and a queue (tic-tac-toe).
   table: TableFacts | null;
+  // Closed by its host: nobody can join it any more.
+  closed: boolean;
 };
 
-// A public Room is listed only while someone can still join it. A table
+// A public Room is listed only while someone can still join it, so never
+// once closed. A table
 // with Seats (Royalty) stays listed while anyone is connected and its queue
 // has room: newcomers take a free bot Seat or queue. Any other Room is
 // listed only while waiting for a player: its creator is connected, no
 // other guest has arrived and the seat is free.
 export function listingStatus(facts: ListingFacts): ListingStatus {
-  const { visibility, creatorId, hasOpenSeat, connectedGuestIds, table } = facts;
+  const { visibility, creatorId, hasOpenSeat, connectedGuestIds, table, closed } = facts;
 
-  if (visibility !== "public") {
+  if (visibility !== "public" || closed) {
     return "delisted";
   }
 

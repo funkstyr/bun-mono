@@ -27,8 +27,12 @@ export const royaltyRoomKind: RoomKindModule<RoyaltyState> = {
     intentId,
   }),
 
-  // A bot Seat nobody in the queue is already waiting for.
+  // A bot Seat nobody in the queue is already waiting for, in an open Room.
   hasOpenSeat(state) {
+    if (state.closed) {
+      return false;
+    }
+
     const botSeats = state.occupancy.filter((slot) => slot.kind === "bot").length;
 
     return botSeats > state.queue.length;

@@ -4,7 +4,12 @@ import { DurableObject } from "cloudflare:workers";
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
 import type { ActorIntent, DriverContext } from "@projects/room-protocol/room-kind";
-import { rejectionEnvelope, stepRoom, viewEnvelope } from "@projects/room-server/room-step";
+import {
+  closesRoom,
+  rejectionEnvelope,
+  stepRoom,
+  viewEnvelope,
+} from "@projects/room-server/room-step";
 import type { EventClock, RoomStep } from "@projects/room-server/room-step";
 import {
   createSendRateLimitState,
@@ -146,6 +151,12 @@ export class RoomObject extends DurableObject<Env> {
       return;
     }
 
+    if (this.room.closed) {
+      this.reject(ws, intent.intentId, "room_closed");
+
+      return;
+    }
+
     const limited = rateLimitRejection(
       this.room.kindModule.intentPolicy?.rateLimits ?? [],
       this.sendRateLimit,
@@ -263,10 +274,20 @@ export class RoomObject extends DurableObject<Env> {
       this.store.appendEvent(event.position, JSON.stringify(event));
     }
 
-    this.room = { ...room, state: step.state, nextPosition: step.nextPosition };
+    const closed = room.closed || closesRoom(step.events);
+
+    this.room = { ...room, state: step.state, nextPosition: step.nextPosition, closed };
     this.broadcast(step.events);
     this.rescheduleDriver();
     this.syncListing(null);
+
+    // Everyone has had the closing broadcast and their last view: their
+    // sockets go (clients stop reconnecting on `room.closed`).
+    if (closed && !room.closed) {
+      for (const socket of this.ctx.getWebSockets()) {
+        socket.close(1000, "room_closed");
+      }
+    }
 
     if (step.signals.length > 0) {
       this.ctx.waitUntil(writeSignals(step.signals, this.slug(), this.analyticsSinks()));
@@ -387,13 +408,14 @@ function driverContext(): DriverContext {
 }
 
 function listedRoom(room: LoadedRoom): ListedRoom {
-  const { slug, kind, visibility, creatorId } = room;
+  const { slug, kind, visibility, creatorId, closed } = room;
 
   return {
     slug,
     kind,
     visibility,
     creatorId,
+    closed,
     hasOpenSeat: room.kindModule.hasOpenSeat?.(room.state) ?? false,
     table: tableFacts(room),
   };

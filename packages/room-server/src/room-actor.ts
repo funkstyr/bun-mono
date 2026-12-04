@@ -46,7 +46,14 @@ import type { MemberInfo } from "./member-presence";
 import { persistAndPruneEvent, rehydrateRoom } from "./room-actor-persistence";
 import { defaultRoomMeter, roomMetrics } from "./room-metrics";
 import type { IntentOutcome, RoomMetrics } from "./room-metrics";
-import { rejectionEnvelope, replayLog, serverEvent, stepRoom, viewEnvelope } from "./room-step";
+import {
+  closesRoom,
+  rejectionEnvelope,
+  replayLog,
+  serverEvent,
+  stepRoom,
+  viewEnvelope,
+} from "./room-step";
 import type { EventClock, RoomStep } from "./room-step";
 import { createSendRateLimitState, rateLimitRejection } from "./send-rate-limit";
 import type { SendRateLimitState } from "./send-rate-limit";
@@ -126,6 +133,9 @@ export class RoomActor {
   private recentDurableEvents: Array<EventEnvelope> = [];
   private nextPosition = 0;
   private rehydrated = false;
+  // Set once `room.closed` is out (a Royalty host closed the Room): every
+  // later intent is refused.
+  private closed = false;
   private readonly rehydrateLock = Semaphore.makeUnsafe(1);
 
   constructor(room: RoomRow, kindModule: RoomKindModule, deps: RoomActorDeps) {
@@ -454,6 +464,10 @@ export class RoomActor {
       return rejected("system_only_intent");
     }
 
+    if (this.closed) {
+      return rejected("room_closed");
+    }
+
     const stillAuthorised = await this.revalidateConnection(conn);
 
     if (!stillAuthorised) {
@@ -551,7 +565,21 @@ export class RoomActor {
 
     this.afterStateChange();
 
+    if (closesRoom(step.events)) {
+      this.closeRoom();
+    }
+
     return step;
+  }
+
+  // The Room is over: everyone has had the closing broadcast and their last
+  // view, so their sockets go (clients stop reconnecting on `room.closed`).
+  private closeRoom(): void {
+    this.closed = true;
+
+    for (const conn of this.connections.values()) {
+      conn.close(1000, "room_closed");
+    }
   }
 
   private sinkSignal(signal: RoomSignal): void {
@@ -911,9 +939,10 @@ export class RoomActor {
 
   private async runRehydrate(): Promise<void> {
     const { log, members } = await rehydrateRoom(this.db, this.room);
-    const { state, durableEvents, nextPosition } = replayLog(this.reducer, this.state, log);
+    const { state, durableEvents, nextPosition, closed } = replayLog(this.reducer, this.state, log);
 
     this.state = state;
+    this.closed = closed;
     this.recentDurableEvents = durableEvents.slice(-SNAPSHOT_EVENT_COUNT);
     this.nextPosition = nextPosition;
 

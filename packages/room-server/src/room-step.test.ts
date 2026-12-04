@@ -4,7 +4,7 @@ import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 import type { ActorIntent, KindReducer, RoomRow } from "@projects/room-protocol/room-kind";
 
-import { rejectionEnvelope, replayLog, stepRoom, viewEnvelope } from "./room-step";
+import { closesRoom, rejectionEnvelope, replayLog, stepRoom, viewEnvelope } from "./room-step";
 
 // A tiny kind: each chat message is counted (durable) and announced with a
 // typing blip (transient); "boom" is refused. Its view is the count.
@@ -164,5 +164,27 @@ describe("replayLog", () => {
 
   it("starts an empty log at position 0", () => {
     expect(replayLog(counter, counter.initialState(room), []).nextPosition).toBe(0);
+  });
+});
+
+describe("closesRoom", () => {
+  const closed: KnownEvent = { ...sent(4), kind: "room.closed", payload: {} };
+
+  it("is true once the events include room.closed", () => {
+    expect(closesRoom([sent(0), closed])).toBe(true);
+  });
+
+  it("is false for any other events", () => {
+    expect(closesRoom([sent(0), sent(1)])).toBe(false);
+  });
+
+  it("marks a replayed log that holds room.closed as closed", () => {
+    const log = [
+      { position: 0, event: sent(0) },
+      { position: 1, event: closed },
+    ];
+
+    expect(replayLog(counter, counter.initialState(room), log).closed).toBe(true);
+    expect(replayLog(counter, counter.initialState(room), log.slice(0, 1)).closed).toBe(false);
   });
 });
