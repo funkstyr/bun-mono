@@ -71,6 +71,11 @@ async function startServer(): Promise<void> {
   });
 }
 
+// Setup migrates a fresh DB and cold-imports the whole server, which can
+// pass bun's 5 s hook default on a loaded CI runner (turbo runs every
+// package's tests at once).
+const SETUP_TIMEOUT_MS = 30_000;
+
 beforeAll(async () => {
   // Fresh DB once per file. We can't reset between tests — the libsql client
   // inside `@projects/db` caches its connection at module load, so moving the
@@ -78,7 +83,7 @@ beforeAll(async () => {
   // distinct test user to avoid email-uniqueness collisions.
   await resetDb();
   await startServer();
-});
+}, SETUP_TIMEOUT_MS);
 
 afterAll(async () => {
   await server?.stop(true);

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { user } from "@projects/db/schema/auth";
 import { roomEvent, roomMember } from "@projects/db/schema/room";
 import type { RoomRow } from "@projects/room-protocol/room-kind";
 
@@ -283,6 +284,59 @@ describe("RoomActor.attach — reconnect", () => {
     );
 
     expect(memberOnlineForAlice).toHaveLength(1);
+  });
+
+  it("carries a Member's new display name on member_online and in the snapshot after a rename while away", async () => {
+    const actor = new RoomActor(room, chatRoomKind, {
+      db: testDb,
+      now: () => 1000,
+      nextEventId: makeIdCounter(),
+    });
+
+    const alice1 = makeConnection("c-a1", "alice");
+    await actor.attach(alice1);
+    await actor.detach(alice1);
+
+    const bob = makeConnection("c-b", "bob");
+    await actor.attach(bob);
+    const bobEventsBefore = bob.events.length;
+
+    await testDb.update(user).set({ name: "Alicia" }).where(eq(user.id, "alice"));
+
+    const alice2 = makeConnection("c-a2", "alice");
+    await actor.attach(alice2);
+
+    const onlineForAlice = bob.events
+      .slice(bobEventsBefore)
+      .find((e) => e.kind === "room.member_online" && userIdOf(e) === "alice");
+
+    expect(onlineForAlice?.payload).toMatchObject({ userId: "alice", displayName: "Alicia" });
+
+    const snap = alice2.events.find((e) => e.kind === "room.snapshot")!;
+    const me = snapshotPayload(snap).members.find((m) => m.userId === "alice");
+    expect(me?.displayName).toBe("Alicia");
+  });
+
+  it("keeps the name it knew when a returning Member's user row can't be read", async () => {
+    const actor = new RoomActor(room, chatRoomKind, {
+      db: testDb,
+      now: () => 1000,
+      nextEventId: makeIdCounter(),
+    });
+
+    const bob1 = makeConnection("c-b1", "bob");
+    await actor.attach(bob1);
+    await actor.detach(bob1);
+
+    await testDb.delete(user).where(eq(user.id, "bob"));
+
+    const bob2 = makeConnection("c-b2", "bob");
+    await actor.attach(bob2);
+
+    expect(eventsOfKind(bob2, "room.member_online")[0]?.payload).toMatchObject({
+      userId: "bob",
+      displayName: "Bob",
+    });
   });
 
   it("does not emit a second member_online when the same user opens a second concurrent connection", async () => {

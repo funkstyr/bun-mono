@@ -37,7 +37,7 @@ export function ChatPanel({
         <>
           <TypingIndicator
             typingUserIds={chat.typingUserIds}
-            members={chat.members}
+            displayNamesByUserId={chat.displayNamesByUserId}
             myUserId={chat.myUserId}
           />
 

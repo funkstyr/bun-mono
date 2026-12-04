@@ -54,7 +54,9 @@ function snapshot(recentEvents: Array<EventEnvelope>): string {
 
 // PartySocket opens its WebSocket asynchronously, and again after each drop.
 async function socketNumber(count: number): Promise<void> {
-  await vi.waitFor(() => expect(openedSockets()).toBe(count));
+  // Under waitFor's 1 s default this flakes on a loaded CI runner; stay
+  // inside the test's own 5 s.
+  await vi.waitFor(() => expect(openedSockets()).toBe(count), { timeout: 4000 });
 }
 
 async function connect() {

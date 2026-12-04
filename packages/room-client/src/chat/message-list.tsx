@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { isChatMessage, isMemberJoined } from "./room-events";
 import type { MemberJoinedEvent, MemberLeftEvent, RoomTimelineEntry } from "./room-events";
+import { senderName } from "./sender-name";
 
 type Props = {
   timeline: ReadonlyArray<RoomTimelineEntry>;
@@ -57,7 +58,7 @@ export function MessageList({ timeline, displayNamesByUserId }: Props): React.Re
               </span>
 
               <span className="text-foreground font-medium">
-                {entry.from?.slice(0, 8) ?? "system"}
+                {entry.from === null ? "system" : senderName(entry.from, displayNamesByUserId)}
               </span>
 
               <span>{entry.payload.text}</span>

@@ -71,7 +71,9 @@ async function openRoom(frame: string): Promise<void> {
     </QueryClientProvider>,
   );
 
-  await vi.waitFor(() => expect(openedSockets()).toBe(1));
+  // The socket opens after the router's first render, which can take well
+  // over waitFor's 1 s default on a loaded CI runner.
+  await vi.waitFor(() => expect(openedSockets()).toBe(1), { timeout: 4000 });
 
   act(() => latestSocket().accept());
   act(() => latestSocket().deliver(frame));

@@ -8,6 +8,17 @@ const chatOf = (page: Page) => page.getByRole("region", { name: "Room chat" });
 
 const messageOf = (page: Page) => chatOf(page).getByLabel("Message", { exact: true });
 
+// The chat's line for `text`: who sent it, then the text.
+const lineOf = (page: Page, text: string) =>
+  chatOf(page).getByRole("listitem").filter({ hasText: text });
+
+// A guest is named by their Seat, never by an id fragment or as gone.
+async function expectNoUnnamedSenders(page: Page): Promise<void> {
+  await expect(chatOf(page).getByText(/\bg-[0-9a-f]{4}/)).toHaveCount(0);
+  await expect(chatOf(page).getByText("Former member")).toHaveCount(0);
+  await expect(chatOf(page).getByText(/Someone is typing/)).toHaveCount(0);
+}
+
 test("two seated guests chat beside the Royalty Table; a guest without a Seat reads along", async ({
   browser,
 }) => {
@@ -31,7 +42,8 @@ test("two seated guests chat beside the Royalty Table; a guest without a Seat re
   await messageOf(north).fill("good luck, table");
   await chatOf(north).getByRole("button", { name: "Send" }).click();
 
-  await expect(chatOf(east).getByText("good luck, table")).toBeVisible();
+  await expect(lineOf(east, "good luck, table")).toContainText("North");
+  await expect(lineOf(north, "good luck, table")).toContainText("North");
   await expectNoSeriousA11yViolations(east, "guest Royalty Room chat, watching");
 
   await east.getByRole("button", { name: "Take a seat" }).click();
@@ -39,11 +51,21 @@ test("two seated guests chat beside the Royalty Table; a guest without a Seat re
 
   await messageOf(east).fill("gg");
 
-  await expect(chatOf(north).getByText(/is typing…/)).toBeVisible();
+  await expect(chatOf(north).getByText("East is typing…")).toBeVisible();
 
   await chatOf(east).getByRole("button", { name: "Send" }).click();
 
-  await expect(chatOf(north).getByText("gg", { exact: true })).toBeVisible();
+  await expect(lineOf(north, "gg")).toContainText("East");
+
+  // East stands up: their old message keeps their Seat name.
+  await east.getByRole("button", { name: "Leave seat" }).click();
+  await expect(messageOf(east)).toBeDisabled();
+  await expect(lineOf(north, "gg")).toContainText("East");
+  await expect(lineOf(east, "gg")).toContainText("East");
+
+  for (const page of [north, east]) {
+    await expectNoUnnamedSenders(page);
+  }
 
   // The Game still takes its own intents over the same socket.
   await north.getByRole("button", { name: "Deal the first Game" }).click();

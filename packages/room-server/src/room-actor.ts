@@ -191,6 +191,11 @@ export class RoomActor {
       return;
     }
 
+    // A returning Member may have renamed themselves while away. Read their
+    // name before anything below, which runs without yielding until the
+    // presence update, so a leave can't slip in between.
+    const currentName = await this.nameIfComingOnline(conn.userId);
+
     let existing = this.members.get(conn.userId);
 
     if (existing === undefined) {
@@ -221,13 +226,15 @@ export class RoomActor {
     this.trackConnectionForUser(conn, conn.userId);
 
     if (!wasOnline) {
-      this.members.set(conn.userId, { ...existing, lastSeenAt: null });
+      const displayName = currentName ?? existing.displayName;
+      this.members.set(conn.userId, { ...existing, displayName, lastSeenAt: null });
       // Persist lastSeenAt=null so a future cold-start reads "currently
       // online" correctly until the next detach overwrites it.
       await setMemberLastSeen(this.db, this.room.id, conn.userId, null);
       this.emitTransient("room.member_online", {
         userId: conn.userId,
         slot: existing.slot,
+        displayName,
       });
     }
 
@@ -758,6 +765,20 @@ export class RoomActor {
     return info;
   }
 
+  // The current name of a Member about to come back online, which their
+  // member_online carries to everyone in the Room. Null for anyone else
+  // (a newcomer's join already carries a fresh name), and for an unreadable
+  // or empty name, so the one the Room knows stands.
+  private async nameIfComingOnline(userId: string): Promise<string | null> {
+    if (!this.members.has(userId) || this.isUserOnline(userId)) {
+      return null;
+    }
+
+    const name = await loadDisplayName(this.db, userId);
+
+    return name === "" ? null : name;
+  }
+
   // Short-circuits before the DB count: an existing Member of this Room isn't acquiring a new Membership.
   private async isUnderMembershipCap(userId: string): Promise<boolean> {
     if (this.members.has(userId)) {
@@ -840,6 +861,7 @@ export class RoomActor {
       this.emitTransient("room.member_online", {
         userId,
         slot: allocated.slot,
+        displayName: allocated.displayName,
       });
     }
 

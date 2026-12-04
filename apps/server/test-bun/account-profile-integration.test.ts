@@ -41,6 +41,11 @@ process.env["NODE_ENV"] = "test";
 
 let server: ReturnType<typeof Bun.serve> | null = null;
 
+// Setup migrates a fresh DB and cold-imports the whole server, which can
+// pass bun's 5 s hook default on a loaded CI runner (turbo runs every
+// package's tests at once).
+const SETUP_TIMEOUT_MS = 30_000;
+
 beforeAll(async () => {
   rmSync(tmpDir, { recursive: true, force: true });
   mkdirSync(tmpDir, { recursive: true });
@@ -54,7 +59,7 @@ beforeAll(async () => {
     fetch: mod.default.fetch,
     websocket: mod.default.websocket,
   });
-});
+}, SETUP_TIMEOUT_MS);
 
 afterAll(async () => {
   await server?.stop(true);

@@ -147,3 +147,46 @@ test("the timeline tells of Members joining and leaving", () => {
   expect(screen.getByText("— Bob left the Room")).toBeTruthy();
   expect(screen.getByText("— slot 3's slot reopened after 24h idle")).toBeTruthy();
 });
+
+function said(from: string, text: string, position: number): RoomChat["timeline"][number] {
+  return {
+    kind: "chat.message_sent",
+    payload: { text },
+    id: `m-${from}-${position}`,
+    ts: 0,
+    position,
+    from,
+    durable: true,
+  };
+}
+
+function chatWith(
+  timeline: RoomChat["timeline"],
+  displayNamesByUserId: RoomChat["displayNamesByUserId"],
+): RoomChat {
+  return { ...chat, typingUserIds: [], timeline, displayNamesByUserId };
+}
+
+function renderTimeline(timeline: RoomChat["timeline"], names: RoomChat["displayNamesByUserId"]) {
+  render(
+    <ChatPanel chat={chatWith(timeline, names)} actions={memberActions} connected>
+      {null}
+    </ChatPanel>,
+  );
+}
+
+test("each message names its sender by display name, not by user id", () => {
+  renderTimeline([said("user-bob-0123456789", "good luck", 0)], {
+    "user-bob-0123456789": "Bob",
+  });
+
+  expect(screen.getByText("Bob")).toBeTruthy();
+  expect(screen.queryByText("user-bob")).toBeNull();
+});
+
+test("a sender the Room no longer remembers reads as a former member", () => {
+  renderTimeline([said("user-gone-0123456789", "bye", 0)], {});
+
+  expect(screen.getByText("Former member")).toBeTruthy();
+  expect(screen.queryByText(/user-gon/)).toBeNull();
+});

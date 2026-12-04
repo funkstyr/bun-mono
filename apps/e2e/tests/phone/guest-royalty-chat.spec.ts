@@ -30,5 +30,9 @@ testInEachTheme("a guest Royalty Room's chat fits a phone, seated or not", async
 
   await chat.getByRole("button", { name: "Send" }).click();
 
-  await expect(chat.getByText("hello from a phone")).toBeVisible();
+  const line = chat.getByRole("listitem").filter({ hasText: "hello from a phone" });
+
+  // The founding guest takes the first free Seat, North: chat names them by it.
+  await expect(line).toContainText("North");
+  await expect(line).not.toContainText(/g-[0-9a-f]{4}|Former member/);
 });
