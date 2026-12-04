@@ -48,10 +48,10 @@
     "statements": 100
   },
   "@projects/room-server": {
-    "lines": 89.56,
-    "branches": 82.47,
-    "functions": 88.35,
-    "statements": 89.6
+    "lines": 92,
+    "branches": 85.57,
+    "functions": 91.28,
+    "statements": 91.98
   },
   "@projects/royalty": {
     "lines": 75.72,
