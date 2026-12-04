@@ -61,7 +61,7 @@ afterAll(async () => {
   await server?.stop(true);
 });
 
-function signUp(name: string): ReturnType<typeof signUpAt> {
+function signUp(name: string): Promise<{ email: string; device: Device }> {
   return signUpAt(BASE_URL, name);
 }
 

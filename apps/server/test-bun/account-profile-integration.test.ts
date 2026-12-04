@@ -88,6 +88,9 @@ describe("account.updateProfile", () => {
       });
 
       expect(result).toEqual({ ok: true });
+
+      // The forwarding itself: with the app's cookie cache off, the session
+      // read below would see the new name either way.
       expect(cookieNames(device.lastSetCookies)).toContain("better-auth.session_token");
       expect(await sessionName(device)).toBe("Pat Renamed");
     },
