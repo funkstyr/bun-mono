@@ -24,7 +24,9 @@ import { resolve as resolvePath } from "node:path";
 import type { AppRouter } from "@projects/api/routers/index";
 import { applyMigrations } from "@projects/db/test-migrate";
 
-const TEST_PORT = 3987;
+import { freePort } from "./free-port";
+
+const TEST_PORT = await freePort();
 
 const here = import.meta.dirname;
 

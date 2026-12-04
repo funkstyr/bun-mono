@@ -17,7 +17,9 @@ import { resolve as resolvePath } from "node:path";
 import type { AppRouter } from "@projects/api/routers/index";
 import { applyMigrations } from "@projects/db/test-migrate";
 
-const TEST_PORT = 3988;
+import { freePort } from "./free-port";
+
+const TEST_PORT = await freePort();
 
 const here = import.meta.dirname;
 const tmpDir = resolvePath(here, "..", ".vitest-tmp-cap");
