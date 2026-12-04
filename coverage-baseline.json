@@ -12,22 +12,22 @@
     "statements": 66.66
   },
   "@projects/core-ui": {
-    "lines": 13.68,
+    "lines": 15.26,
     "branches": 9.44,
-    "functions": 18.18,
-    "statements": 14.35
+    "functions": 21.59,
+    "statements": 15.89
   },
   "@projects/game-shell": {
-    "lines": 94.52,
-    "branches": 79.06,
-    "functions": 98.18,
-    "statements": 94.8
+    "lines": 95.53,
+    "branches": 81.81,
+    "functions": 98.64,
+    "statements": 95.74
   },
   "@projects/idle-rpg": {
-    "lines": 95.81,
-    "branches": 89.95,
-    "functions": 95.03,
-    "statements": 96.09
+    "lines": 95.83,
+    "branches": 90.53,
+    "functions": 95.09,
+    "statements": 96.11
   },
   "@projects/local-store": {
     "lines": 96.66,
@@ -54,33 +54,33 @@
     "statements": 91.98
   },
   "@projects/royalty": {
-    "lines": 75.72,
-    "branches": 69,
-    "functions": 73.89,
-    "statements": 75.95
+    "lines": 88.08,
+    "branches": 81.94,
+    "functions": 86.34,
+    "statements": 87.87
   },
   "@projects/tic-tac-toe": {
-    "lines": 90.49,
-    "branches": 83.49,
-    "functions": 98.24,
-    "statements": 90.9
+    "lines": 94.57,
+    "branches": 85.52,
+    "functions": 98.79,
+    "statements": 94.78
   },
   "@projects/workout-timer": {
-    "lines": 76.08,
-    "branches": 56.45,
-    "functions": 75.17,
-    "statements": 75.2
+    "lines": 80.55,
+    "branches": 62.78,
+    "functions": 77.53,
+    "statements": 79.36
   },
   "rooms-worker": {
-    "lines": 21.16,
-    "branches": 32.74,
-    "functions": 31.62,
-    "statements": 22.41
+    "lines": 21.22,
+    "branches": 33.33,
+    "functions": 33.63,
+    "statements": 22.47
   },
   "web": {
-    "lines": 42.39,
-    "branches": 28.61,
-    "functions": 47.66,
-    "statements": 43.72
+    "lines": 48.23,
+    "branches": 34.44,
+    "functions": 52.42,
+    "statements": 49.58
   }
 }
