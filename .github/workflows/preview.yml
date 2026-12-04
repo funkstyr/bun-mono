@@ -77,7 +77,7 @@ jobs:
           fi
 
       # Event fields go through env, never into the script. A PR's removal
-      # runs only if it was ever deployed, i.e. it has the Preview comment.
+      # runs only if its Preview comment shows one that hasn't been removed.
       - if: steps.creds.outputs.ready == 'true'
         name: Decide
         id: decide
@@ -113,12 +113,12 @@ jobs:
             esac
 
             if [ "$action" = remove ]; then
-              has_comment=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
-                --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- preview-environment -->"))) | .id' \
+              live=$(gh api --paginate "repos/$REPO/issues/$pr/comments" \
+                --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- preview-environment -->")) and (.body | contains("<!-- preview-removed -->") | not)) | .id' \
                 | head -n 1)
 
-              if [ -z "$has_comment" ]; then
-                echo "PR #$pr never had a Preview; nothing to delete."
+              if [ -z "$live" ]; then
+                echo "PR #$pr has no Preview up; nothing to delete."
                 action=none
               fi
             fi

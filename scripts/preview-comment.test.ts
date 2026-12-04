@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { PREVIEW_COMMENT_MARKER, previewComment } from "./preview-comment";
+import { PREVIEW_COMMENT_MARKER, PREVIEW_REMOVED_MARKER, previewComment } from "./preview-comment";
 import { previewUrls } from "./preview-name";
 
 const urls = previewUrls({ pr: 157 }, "acme");
@@ -58,6 +58,16 @@ describe("previewComment", () => {
     expect(body).toMatch(/removed/i);
     expect(body).toContain(urls.name);
     expect(body).not.toContain(urls.static);
+  });
+
+  test("only a removed Preview carries the removed marker", () => {
+    expect(previewComment({ status: "removed", urls })).toContain(PREVIEW_REMOVED_MARKER);
+    expect(previewComment({ status: "deployed", sha, urls, deployments: {} })).not.toContain(
+      PREVIEW_REMOVED_MARKER,
+    );
+    expect(previewComment({ status: "failed", sha, urls, runUrl: "https://run" })).not.toContain(
+      PREVIEW_REMOVED_MARKER,
+    );
   });
 
   test("a removed Preview says how to deploy it again", () => {

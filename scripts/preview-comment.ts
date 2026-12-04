@@ -14,6 +14,10 @@ import { previewUrls } from "./preview-name";
 
 export const PREVIEW_COMMENT_MARKER = "<!-- preview-environment -->";
 
+// Also in a removed Preview's comment, so the workflow can tell that closing
+// the PR has nothing left to delete.
+export const PREVIEW_REMOVED_MARKER = "<!-- preview-removed -->";
+
 type PreviewUrls = ReturnType<typeof previewUrls>;
 
 type PreviewCommentState =
@@ -40,7 +44,7 @@ export function previewComment(state: PreviewCommentState): string {
   const heading = `${PREVIEW_COMMENT_MARKER}\n## Preview \`${state.urls.name}\``;
 
   if (state.status === "removed") {
-    return `${heading}\n\nThis Preview (site, Rooms and Lobby) was removed. Add the \`preview\` label or run the Preview workflow on this branch to deploy it again.\n`;
+    return `${heading}\n${PREVIEW_REMOVED_MARKER}\n\nThis Preview (site, Rooms and Lobby) was removed. Add the \`preview\` label or run the Preview workflow on this branch to deploy it again.\n`;
   }
 
   if (state.status === "failed") {
