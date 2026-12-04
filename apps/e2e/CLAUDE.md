@@ -14,7 +14,7 @@ tests/
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock), woodcutting.spec.ts (chop oak; a smithed axe speeds it up)
 ├── phone/          # 375px layouts, light + dark: royalty, royalty-chat (signed-in app, `baseURL` WEB_URL), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
-├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts; guests.ts helpers
+├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark); guests.ts helpers
 ├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route
 ├── tic-tac-toe/    # happy-path.spec.ts
 ├── workout-timer/  # happy-path.spec.ts
