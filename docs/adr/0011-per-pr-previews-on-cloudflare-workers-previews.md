@@ -4,7 +4,7 @@ status: accepted
 
 # Per-PR Previews on Cloudflare Workers Previews
 
-A branch or pull request can be hosted as a temporary **Preview**: the static site (`apps/static`) and, from #162, the rooms-worker, each running as a [Cloudflare Workers Preview](https://developers.cloudflare.com/workers/previews/) named after the PR (`pr-<N>`) or branch (`br-<sanitized>`, see `scripts/preview-name.ts`). The static site's Previews run on a new Worker, `projects-static` (`apps/static/wrangler.jsonc`). It is assets-only and is only ever deployed with `wrangler preview`, never `wrangler deploy`. Production doesn't change: the site stays on GitHub Pages (ADR-0006), and the rooms-worker keeps deploying from `main` (ADR-0010). `bun preview` / `bun preview:delete` handle a developer's branch; a PR workflow (#163) handles pull requests. The PRD is #157.
+A branch or pull request can be hosted as a temporary **Preview**: the static site (`apps/static`) and, from #162, the rooms-worker, each running as a [Cloudflare Workers Preview](https://developers.cloudflare.com/workers/previews/) named after the PR (`pr-<N>`) or branch (`br-<sanitized>`, see `scripts/preview-name.ts`). The static site's Previews run on a new Worker, `projects-static` (`apps/static/wrangler.jsonc`). It is assets-only and is only ever deployed with `wrangler preview`, never `wrangler deploy`. Production doesn't change: the site stays on GitHub Pages (ADR-0006), and the rooms-worker keeps deploying from `main` (ADR-0010). `bun preview` / `bun preview:delete` handle a developer's branch; the Preview workflow (#163) handles pull requests on request. The PRD is #157.
 
 This supplements ADR-0006 and ADR-0010; it supersedes neither.
 
@@ -27,5 +27,6 @@ This supplements ADR-0006 and ADR-0010; it supersedes neither.
 - **Preview URLs are public**, like the production site. workers.dev sends `X-Robots-Tag: noindex`.
 - **Bindings that aren't Durable Objects are shared with production unless the `previews` block names other resources**, and vars aren't inherited. The rooms-worker's Previews write Game archives to `royalty-games-preview` and play analytics to `royalty_play_preview` (#162).
 - **Each rooms-worker Preview accepts only its own static Preview's origin.** It's deployed with `--var ALLOWED_ORIGINS:<that URL>`, and the config's default is empty, so it refuses everything. A wildcard covering every Preview site was considered and rejected, because it would let one PR's site open another PR's Rooms.
+- **Previews are opt-in, not one per PR.** The `preview` label deploys a PR, and it redeploys on every push while the label is on. A manual workflow run deploys any branch once. Most PRs need no hosted check, so deploying every one would spend CI time and Preview slots (100 per Worker on the Free plan) for nothing.
 - **Previews don't expire on their own**: whatever creates them must delete them (`bun preview:delete`, the PR workflow on close).
 - **Running `bun preview` needs** `CLOUDFLARE_WORKERS_SUBDOMAIN` and a Cloudflare login (`wrangler login`, or an API token as in CI).

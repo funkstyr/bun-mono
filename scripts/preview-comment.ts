@@ -2,7 +2,7 @@
 /**
  * The one PR comment the Preview workflow keeps up to date (ADR-0011): where
  * a PR's Preview is, which commit it's built from, a failed deploy, or that
- * it was removed when the PR closed. The workflow finds the comment by
+ * it was removed (label taken off, or PR closed). The workflow finds the comment by
  * `PREVIEW_COMMENT_MARKER` and edits it in place.
  *
  * CLI (the workflow): prints the body for `PREVIEW_STATUS` (deployed, failed,
@@ -40,7 +40,7 @@ export function previewComment(state: PreviewCommentState): string {
   const heading = `${PREVIEW_COMMENT_MARKER}\n## Preview \`${state.urls.name}\``;
 
   if (state.status === "removed") {
-    return `${heading}\n\nThis PR is closed, so its Preview (site, Rooms and Lobby) was removed.\n`;
+    return `${heading}\n\nThis Preview (site, Rooms and Lobby) was removed. Add the \`preview\` label or run the Preview workflow on this branch to deploy it again.\n`;
   }
 
   if (state.status === "failed") {
@@ -65,7 +65,7 @@ export function previewComment(state: PreviewCommentState): string {
     row("Site", state.urls.static, state.deployments.static),
     row("Rooms", state.urls.rooms, state.deployments.rooms),
     "",
-    "<sub>Updated on every push; removed when the PR closes.</sub>",
+    "<sub>Pushes redeploy it while this PR has the `preview` label; otherwise run the Preview workflow again. Removed when the label comes off or the PR closes.</sub>",
     "",
   ].join("\n");
 }

@@ -95,12 +95,14 @@ function shortHash(value: string): string {
   return hash.toString(36).padStart(HASH_LENGTH, "0").slice(-HASH_LENGTH);
 }
 
-// CLI (the PR Preview workflow): `PR_NUMBER=157 CLOUDFLARE_WORKERS_SUBDOMAIN=acme
-// bun scripts/preview-name.ts >> "$GITHUB_OUTPUT"` writes `name=`, `rooms=`
-// and `static=` lines.
+// CLI (the Preview workflow): writes `name=`, `rooms=` and `static=` lines
+// for `$GITHUB_OUTPUT`, for `PR_NUMBER` when set, else `PREVIEW_BRANCH`, on
+// `CLOUDFLARE_WORKERS_SUBDOMAIN`.
 if (import.meta.main) {
+  const pr = process.env["PR_NUMBER"];
+
   const urls = previewUrls(
-    { pr: Number(process.env["PR_NUMBER"]) },
+    pr ? { pr: Number(pr) } : { branch: process.env["PREVIEW_BRANCH"] ?? "" },
     process.env["CLOUDFLARE_WORKERS_SUBDOMAIN"] ?? "",
   );
 

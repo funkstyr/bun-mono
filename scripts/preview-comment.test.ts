@@ -59,4 +59,8 @@ describe("previewComment", () => {
     expect(body).toContain(urls.name);
     expect(body).not.toContain(urls.static);
   });
+
+  test("a removed Preview says how to deploy it again", () => {
+    expect(previewComment({ status: "removed", urls })).toContain("`preview` label");
+  });
 });
