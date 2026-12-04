@@ -60,6 +60,10 @@
       "types": "./dist/idle-page.d.ts",
       "import": "./dist/idle-page.js"
     },
+    "./projects-grid": {
+      "types": "./dist/projects-grid.d.ts",
+      "import": "./dist/projects-grid.js"
+    },
     "./use-document-title": {
       "types": "./dist/use-document-title.d.ts",
       "import": "./dist/use-document-title.js"

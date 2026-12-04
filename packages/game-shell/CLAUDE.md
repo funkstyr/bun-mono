@@ -19,7 +19,9 @@ src/
 ├── timer-page.tsx            # TimerPage: workout timer, screen kept in the URL
 ├── idle-page.tsx             # IdlePage: idle RPG (client-only)
 ├── app-shell.tsx             # AppShell: theme, header over main, toaster, ui-sdk agent
-├── nav-header.tsx            # NavHeader({ home, links, trailing }): skip link, primary nav, theme toggle
+├── nav-header.tsx            # NavHeader({ home, links, trailing }): skip link, primary nav (current page underlined), theme toggle
+├── projects-grid.tsx         # ProjectsGrid: the home-page launcher, one card per game or tool
+├── launcher/                 # project-card.tsx, project-art.tsx (ProjectsGrid's cards and SVG art)
 ├── rooms-unavailable.tsx     # "Online play isn't available here" (unexported)
 ├── game-routes.ts            # Room page paths both apps mount (unexported)
 ├── lobby/                    # open-games.tsx, visibility-selector.tsx
@@ -29,7 +31,7 @@ src/
 
 ## Subpath exports
 
-`./app-shell`, `./nav-header`, `./room-backend`, `./room-search`, `./open-room-page`, `./tic-tac-toe-room-page`, `./royalty-room-page`, `./tic-tac-toe-page`, `./tic-tac-toe-search`, `./royalty-page`, `./timer-page`, `./timer-search`, `./idle-page`, `./use-document-title`, `./styles.css`.
+`./app-shell`, `./nav-header`, `./room-backend`, `./room-search`, `./open-room-page`, `./tic-tac-toe-room-page`, `./royalty-room-page`, `./tic-tac-toe-page`, `./tic-tac-toe-search`, `./royalty-page`, `./timer-page`, `./timer-search`, `./idle-page`, `./projects-grid`, `./use-document-title`, `./styles.css`.
 
 ## Commands
 

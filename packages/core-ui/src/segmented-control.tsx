@@ -25,7 +25,8 @@ function SegmentedControlItem({
       className={cn(
         buttonVariants({ variant: "outline", size: "sm" }),
         sdkStateClassName,
-        "data-checked:bg-primary data-checked:text-primary-foreground data-checked:border-primary data-checked:hover:bg-primary/80",
+        // `dark:` repeats the checked fill: the outline variant's `dark:bg-input/30` would win otherwise.
+        "data-checked:bg-primary data-checked:text-primary-foreground data-checked:border-primary data-checked:hover:bg-primary/85 data-checked:hover:text-primary-foreground dark:data-checked:bg-primary dark:data-checked:border-primary dark:data-checked:hover:bg-primary/85",
         className,
       )}
       {...props}

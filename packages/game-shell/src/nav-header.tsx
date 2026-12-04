@@ -6,6 +6,10 @@ const ACTIVE_PROPS = { "aria-current": "page" } as const;
 const EXACT_ACTIVE_OPTIONS = { exact: true } as const;
 const PREFIX_ACTIVE_OPTIONS = { exact: false } as const;
 
+// Sections are muted until current; the current one is underlined in the brand color.
+const SECTION_LINK_CLASS =
+  "text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:decoration-primary rounded-sm py-1 underline-offset-[0.4em] transition-colors decoration-2 aria-[current=page]:underline focus-visible:outline-ring focus-visible:outline-2";
+
 export type NavLink = { to: string; label: string };
 
 type NavHeaderProps = {
@@ -20,7 +24,7 @@ type NavHeaderProps = {
 // The app's top bar: skip link, primary nav, theme toggle.
 export function NavHeader({ home, links, trailing }: NavHeaderProps): React.ReactElement {
   return (
-    <header>
+    <header className="bg-background/85 supports-backdrop-filter:bg-background/70 sticky top-0 z-40 border-b backdrop-blur">
       <a
         href="#main-content"
         className="focus:bg-background focus:text-foreground focus:outline-ring sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:px-3 focus:py-2 focus:shadow focus:outline-2"
@@ -37,7 +41,7 @@ export function NavHeader({ home, links, trailing }: NavHeaderProps): React.Reac
             to={home.to}
             activeOptions={EXACT_ACTIVE_OPTIONS}
             activeProps={ACTIVE_PROPS}
-            className="font-semibold tracking-tight"
+            className="hover:text-primary aria-[current=page]:text-primary focus-visible:outline-ring rounded-sm font-semibold tracking-tight transition-colors focus-visible:outline-2"
           >
             {home.label}
           </Link>
@@ -45,7 +49,13 @@ export function NavHeader({ home, links, trailing }: NavHeaderProps): React.Reac
           <span aria-hidden className="bg-border h-4 w-px shrink-0 sm:h-5" />
 
           {links.map(({ to, label }) => (
-            <Link key={to} to={to} activeOptions={PREFIX_ACTIVE_OPTIONS} activeProps={ACTIVE_PROPS}>
+            <Link
+              key={to}
+              to={to}
+              activeOptions={PREFIX_ACTIVE_OPTIONS}
+              activeProps={ACTIVE_PROPS}
+              className={SECTION_LINK_CLASS}
+            >
               {label}
             </Link>
           ))}
@@ -57,8 +67,6 @@ export function NavHeader({ home, links, trailing }: NavHeaderProps): React.Reac
           {trailing}
         </div>
       </div>
-
-      <hr />
     </header>
   );
 }
