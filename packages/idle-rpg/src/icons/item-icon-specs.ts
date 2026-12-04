@@ -145,4 +145,13 @@ export const ITEM_ICONS: Readonly<Record<ItemId, ItemIconSpec>> = {
   "raw-anglerfish": raw("anglerfish", "#6b5a4a"),
   "cooked-anglerfish": cooked("anglerfish", "#a8744a"),
   "oak-log": raw("log", "#9a6a3c"),
+  "birch-log": raw("log", "#e9e4d4"),
+  "willow-log": raw("log", "#8c9a5b"),
+  "maple-log": raw("log", "#c0562f"),
+  "chestnut-log": raw("log", "#7a4a2a"),
+  "yew-log": raw("log", "#5c3a2e"),
+  "redwood-log": raw("log", "#a33b2b"),
+  "ebony-log": raw("log", "#2b2420"),
+  "ironbark-log": raw("log", "#6d727a"),
+  "starwood-log": raw("log", "#7e9ce8"),
 };

@@ -34,6 +34,15 @@ export type ActionId =
   | "cook-shark"
   | "cook-anglerfish"
   | "chop-oak"
+  | "chop-birch"
+  | "chop-willow"
+  | "chop-maple"
+  | "chop-chestnut"
+  | "chop-yew"
+  | "chop-redwood"
+  | "chop-ebony"
+  | "chop-ironbark"
+  | "chop-starwood"
   | `smelt-${BarMetal}-bar`
   | `smith-${Metal}-${Gear}`;
 

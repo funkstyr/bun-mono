@@ -244,6 +244,30 @@ test("an agent chops oak and reads its logs and Woodcutting level", async () => 
   expect(entry("Active Action: Chop oak")).toBeDefined();
 });
 
+test("a locked tree's Start stays focusable and says which Level unlocks it", async () => {
+  render(<IdleRpgApp store={createSaveStore("idle-rpg-test-locked-tree")} />);
+
+  await advance(20);
+
+  await agent.act({ steps: [{ ref: "Skills", action: "setValue", args: ["woodcutting"] }] });
+
+  await advance(20);
+
+  const willow = screen.getByRole("button", { name: "Start Chop willow" });
+  const pressed = await agent.act({ steps: [{ ref: "Start Chop willow", action: "press" }] });
+
+  expect(willow.getAttribute("aria-disabled")).toBe("true");
+  expect(document.getElementById(willow.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+    "Locked until Level 10",
+  );
+  expect(pressed.error).toBeDefined();
+  expect(entry("Active Action: Chop willow")).toBeUndefined();
+
+  willow.focus();
+
+  expect(document.activeElement).toBe(willow);
+});
+
 test("an agent catches shrimp, cooks it, and reads both counts", async () => {
   render(<IdleRpgApp store={createSaveStore("idle-rpg-test-shrimp")} />);
 
