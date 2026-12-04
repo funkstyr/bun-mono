@@ -20,7 +20,7 @@ const BLOCKING: ReadonlySet<Impact> = new Set(["serious", "critical"]);
 
 // Dialogs and sheets fade in; scanning mid-transition reads half-transparent
 // text as low contrast. Wait for every finite animation to settle first.
-async function settleAnimations(page: Page) {
+export async function settleAnimations(page: Page) {
   await page.evaluate(async () => {
     const finite = document
       .getAnimations()

@@ -32,8 +32,20 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: "rooms/**",
+      testIgnore: ["rooms/**", "phone/**"],
       use: { ...devices["Desktop Chrome"] },
+    },
+    // A 375px-wide touch phone (coarse pointer, so core-ui's 44px targets apply) in Chromium.
+    {
+      name: "phone",
+      testMatch: "phone/**/*.spec.ts",
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 375, height: 740 },
+        deviceScaleFactor: 2,
+        isMobile: true,
+        hasTouch: true,
+      },
     },
     {
       name: "rooms",

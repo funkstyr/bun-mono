@@ -128,6 +128,30 @@
     @apply font-sans;
   }
 
+  /* Touch screens: every control is at least 44px each way (WCAG 2.5.5), however compact its
+     size class. Zero specificity, so a utility can still override it where a control needs to. */
+  @media (pointer: coarse) {
+    :where(
+      button,
+      select,
+      input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+      [role="button"],
+      [role="option"],
+      [role="menuitem"],
+      [role="menuitemradio"],
+      [role="menuitemcheckbox"],
+      nav a[href]
+    ) {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+    }
+
+    :where(nav a[href]) {
+      display: inline-flex;
+      align-items: center;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

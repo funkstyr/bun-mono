@@ -84,10 +84,16 @@ export function RoyaltyApp(): JSX.Element {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
-      <header className="flex w-full items-center justify-between">
-        <h1 className="text-2xl font-semibold">Royalty</h1>
-        <div className="flex items-center gap-2">
-          <span className="text-muted-foreground text-xs">Game {session.gameCount}</span>
+      <header className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-2xl font-semibold">Royalty</h1>
+
+          <span className="text-muted-foreground text-xs whitespace-nowrap">
+            Game {session.gameCount}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           <RulesModal />
           <Button onClick={restart} size="sm" variant="outline">
             Restart

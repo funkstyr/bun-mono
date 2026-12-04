@@ -51,7 +51,7 @@ function DialogContent({
         {showClose ? (
           <DialogClosePrimitive
             aria-label="Close"
-            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-3 right-3 inline-flex size-6 items-center justify-center rounded-none outline-none focus-visible:ring-1"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute top-3 right-3 inline-flex size-6 items-center justify-center rounded-none outline-none focus-visible:ring-1 pointer-coarse:top-1 pointer-coarse:right-1"
           >
             <XIcon aria-hidden="true" className="size-4" />
           </DialogClosePrimitive>
@@ -62,7 +62,12 @@ function DialogContent({
 }
 
 function DialogHeader({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("flex flex-col gap-1 pr-8 text-left", className)} {...props} />;
+  return (
+    <div
+      className={cn("flex flex-col gap-1 pr-8 text-left pointer-coarse:pr-10", className)}
+      {...props}
+    />
+  );
 }
 
 function DialogFooter({ className, ...props }: ComponentProps<"div">) {

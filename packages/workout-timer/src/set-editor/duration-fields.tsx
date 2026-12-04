@@ -18,7 +18,7 @@ export function DurationFieldset({
 
       <p className="text-muted-foreground text-xs/relaxed">{hint}</p>
 
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-2">{children}</div>
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">{children}</div>
     </fieldset>
   );
 }

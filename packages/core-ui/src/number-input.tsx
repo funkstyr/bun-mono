@@ -20,7 +20,8 @@ type NumberInputProps = Omit<
   controlClassName?: string | undefined;
 };
 
-// A stepper: − [value] +. The step buttons repeat while held and stop at min/max.
+// A stepper: − [value] +. The step buttons repeat while held and stop at min/max. On touch
+// screens the steps grow to 44px (styles.css) and the value narrows, so two still fit a phone row.
 function NumberInput({ className, controlClassName, step = 1, ...props }: NumberInputProps) {
   const stepButtonClassName = cn(
     buttonVariants({ variant: "outline", size: "icon-sm" }),
@@ -34,7 +35,9 @@ function NumberInput({ className, controlClassName, step = 1, ...props }: Number
           <MinusIcon aria-hidden="true" />
         </NumberInputDecrement>
 
-        <NumberInputControl className={cn(inputClassName, "w-16 text-center", controlClassName)} />
+        <NumberInputControl
+          className={cn(inputClassName, "w-16 text-center pointer-coarse:w-12", controlClassName)}
+        />
 
         <NumberInputIncrement aria-label={`Increase by ${step}`} className={stepButtonClassName}>
           <PlusIcon aria-hidden="true" />
