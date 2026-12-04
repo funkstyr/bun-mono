@@ -4,7 +4,7 @@ Thanks for your interest. This repo is worked on by both humans and AI coding ag
 
 ## Setup
 
-See [README.md → First-time setup](README.md#first-time-setup). In short: `bun install`, copy `apps/server/.env.example` to `apps/server/.env`, then `bun dev`.
+See [README.md → First-time setup](README.md#first-time-setup). In short: `bun install`, copy `apps/server/.env.example` to `apps/server/.env` (set a random `BETTER_AUTH_SECRET`), `bun db:init`, then `bun dev`. Every environment variable, including the `VITE_*` build vars and the Cloudflare ones for Previews, is listed in [README.md → Environment variables](README.md#environment-variables).
 
 Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md` of each workspace you touch. They hold the conventions, commands, and gotchas. Domain vocabulary lives in [`CONTEXT-MAP.md`](CONTEXT-MAP.md) → per-context `CONTEXT.md`; architectural decisions live in [`docs/adr/`](docs/adr/).
 
@@ -25,7 +25,7 @@ Before changing code, read the root [`CLAUDE.md`](CLAUDE.md) and the `CLAUDE.md`
 4. **Run the full gate** before opening a PR:
 
    ```bash
-   bun check   # check-types → lint → format → test → build → doctor
+   bun check   # types → lint → format → knip → sherif → check:* → test → build → doctor → db:check
    ```
 
    CI runs the same checks ([ADR-0001](docs/adr/0001-ci-cd-quality-gates.md)), except React Doctor: in CI it is the advisory `react-doctor.yml` workflow, which comments on the PR but never fails it. `bun fix` applies the mechanical lint and format fixes.
