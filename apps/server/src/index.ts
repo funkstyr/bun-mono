@@ -35,6 +35,7 @@ import { startTtlSweeper } from "@projects/room-server/ttl";
 import {
   authoriseRoomUpgrade,
   buildAuthRevalidator,
+  closeAllRoomConnections,
   onRoomClose,
   onRoomMessage,
   onRoomOpen,
@@ -255,15 +256,29 @@ app.get("/", (c) => {
 // importing it for tests, type-checking, or doc generation must not spin
 // up a background timer.
 if (import.meta.main) {
-  startTtlSweeper(iterateActors);
+  const sweeper = startTtlSweeper(iterateActors);
   observeActiveRooms();
 
-  // A SIGTERM listener replaces the default exit, so flush, then exit.
-  process.once("SIGTERM", () => {
-    void reportFailure("telemetry: shutdown failed", shutdownTelemetry()).finally(() =>
-      process.exit(0),
-    );
-  });
+  // A signal listener replaces the default exit, so wind down, then exit.
+  // Closing the Rooms records every Member as offline (1001: clients
+  // reconnect); otherwise they'd stay "online" in the db and never be swept.
+  let shuttingDown = false;
+
+  const shutdown = (): void => {
+    if (shuttingDown) {
+      return;
+    }
+
+    shuttingDown = true;
+    sweeper.stop();
+
+    void reportFailure("rooms: shutdown failed", closeAllRoomConnections(1001, "server_shutdown"))
+      .then(() => reportFailure("telemetry: shutdown failed", shutdownTelemetry()))
+      .finally(() => process.exit(0));
+  };
+
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
 }
 
 export default {

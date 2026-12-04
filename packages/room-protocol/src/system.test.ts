@@ -179,9 +179,9 @@ describe("intentRejectedPayload", () => {
     expect(result instanceof type.errors).toBe(false);
   });
 
-  it("rejects empty intentId", () => {
-    const result = intentRejectedPayload({ intentId: "", reason: "x" });
-    expect(result instanceof type.errors).toBe(true);
+  it("accepts an empty intentId, sent when the frame was too broken to read one", () => {
+    const result = intentRejectedPayload({ intentId: "", reason: "invalid_json" });
+    expect(result instanceof type.errors).toBe(false);
   });
 
   it("rejects empty reason", () => {

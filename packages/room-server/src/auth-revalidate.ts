@@ -72,9 +72,11 @@ export class SessionRevalidator {
         session === null || session.userId !== expectedUserId ? "lost" : "valid",
       ),
       Effect.catchTag("AuthLookupFailed", (e) =>
-        Effect.logError("revalidateAuth failed; treating session as still valid", e.cause).pipe(
-          Effect.as<SessionCheck>("valid"),
-        ),
+        Effect.sync((): SessionCheck => {
+          console.error("revalidateAuth failed; treating session as still valid", e.cause);
+
+          return "valid";
+        }),
       ),
       Effect.provideService(ConnectionRevalidator, revalidate),
     );

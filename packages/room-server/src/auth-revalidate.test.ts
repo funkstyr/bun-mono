@@ -59,9 +59,15 @@ describe("SessionRevalidator", () => {
         .mockRejectedValueOnce(new Error("db down"))
         .mockResolvedValueOnce({ userId: "alice" });
 
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
       expect(yield* sessions.check("c-1", "alice", revalidate)).toBe("valid");
       expect(yield* sessions.check("c-1", "alice", revalidate)).toBe("valid");
       expect(revalidate).toHaveBeenCalledTimes(2);
+      expect(errSpy).toHaveBeenCalledOnce();
+      expect(errSpy.mock.calls[0]?.[1]).toEqual(new Error("db down"));
+
+      errSpy.mockRestore();
     }),
   );
 

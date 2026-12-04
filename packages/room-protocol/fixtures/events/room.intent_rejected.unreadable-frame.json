@@ -1,0 +1,12 @@
+{
+  "kind": "room.intent_rejected",
+  "payload": {
+    "intentId": "",
+    "reason": "invalid_json"
+  },
+  "id": "rej-6b1e0c52-3f4a-4d8b-9c1e-2a7f5d0b8e13",
+  "ts": 1796300000000,
+  "position": 0,
+  "from": null,
+  "durable": false
+}

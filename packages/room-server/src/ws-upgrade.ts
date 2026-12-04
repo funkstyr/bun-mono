@@ -90,7 +90,7 @@ export type WsSend = (raw: string) => void;
 
 export type WsClose = (code: number, reason: string) => void;
 
-type ConnEntry = { conn: Connection; roomId: string };
+type ConnEntry = { conn: Connection; slug: string };
 
 const connByConnectionId = new Map<string, ConnEntry>();
 
@@ -117,7 +117,7 @@ export async function onRoomOpen(
     revalidateAuth,
   };
 
-  connByConnectionId.set(ctx.connectionId, { conn, roomId: found.row.id });
+  connByConnectionId.set(ctx.connectionId, { conn, slug: ctx.slug });
 
   await found.actor.attach(conn);
 }
@@ -181,6 +181,27 @@ export function onRoomClose(ctx: RoomUpgradeContext, deps: RegistryDeps = {}): v
   // try/catch. The cost on failure is a tiny memory leak in the
   // actor's `connections` map until the actor is GC'd, not a crash.
   void detachQuietly(ctx.slug, deps, entry.conn);
+}
+
+// For a graceful shutdown: closes every open Room socket and waits until each
+// Member is detached. Detaching writes `last_seen_at`; a Member left at null
+// would look online forever and never be reclaimed by the TTL sweep. Each
+// entry is dropped first, so the socket's own close event detaches nothing.
+export async function closeAllRoomConnections(
+  code: number,
+  reason: string,
+  deps: RegistryDeps = {},
+): Promise<void> {
+  const open = [...connByConnectionId.values()];
+
+  connByConnectionId.clear();
+
+  await Promise.all(
+    open.map(async ({ conn, slug }) => {
+      conn.close(code, reason);
+      await detachQuietly(slug, deps, conn);
+    }),
+  );
 }
 
 async function detachQuietly(slug: string, deps: RegistryDeps, conn: Connection): Promise<void> {
