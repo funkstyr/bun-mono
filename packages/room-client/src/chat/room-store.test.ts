@@ -467,7 +467,7 @@ describe("display names", () => {
     expect(store.state.members.find((m) => m.userId === "bob")?.displayName).toBe("Bob");
   });
 
-  it("names a guest announced only by coming online, since guest Rooms have no joins", () => {
+  it("names any user id the Room announces coming online with a name, a guest's included", () => {
     const store = createRoomStore();
     applyEvent(store, snapshot([], [], null, "spectator"));
     applyEvent(store, {

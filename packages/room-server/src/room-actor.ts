@@ -190,8 +190,12 @@ export class RoomActor {
       return;
     }
 
+    // A returning Member may have renamed themselves while away. Read their
+    // name before anything below, which runs without yielding until the
+    // presence update, so a leave can't slip in between.
+    const currentName = await this.nameIfComingOnline(conn.userId);
+
     let existing = this.members.get(conn.userId);
-    const isNewMember = existing === undefined;
 
     if (existing === undefined) {
       // Snapshot reason lets the client prompt "leave one first" instead of sitting silently as a read-only Spectator.
@@ -221,10 +225,7 @@ export class RoomActor {
     this.trackConnectionForUser(conn, conn.userId);
 
     if (!wasOnline) {
-      const displayName = isNewMember
-        ? existing.displayName
-        : await this.currentDisplayName(conn.userId, existing);
-
+      const displayName = currentName ?? existing.displayName;
       this.members.set(conn.userId, { ...existing, displayName, lastSeenAt: null });
       // Persist lastSeenAt=null so a future cold-start reads "currently
       // online" correctly until the next detach overwrites it.
@@ -776,10 +777,18 @@ export class RoomActor {
     return info;
   }
 
-  // A returning Member's name as it is now: they may have renamed themselves
-  // while away. Their member_online carries it to everyone in the Room.
-  private async currentDisplayName(userId: string, info: MemberInfo): Promise<string> {
-    return (await loadDisplayName(this.db, userId)) ?? info.displayName;
+  // The current name of a Member about to come back online, which their
+  // member_online carries to everyone in the Room. Null for anyone else
+  // (a newcomer's join already carries a fresh name), and for an unreadable
+  // or empty name, so the one the Room knows stands.
+  private async nameIfComingOnline(userId: string): Promise<string | null> {
+    if (!this.members.has(userId) || this.isUserOnline(userId)) {
+      return null;
+    }
+
+    const name = await loadDisplayName(this.db, userId);
+
+    return name === "" ? null : name;
   }
 
   // Short-circuits before the DB count: an existing Member of this Room isn't acquiring a new Membership.
