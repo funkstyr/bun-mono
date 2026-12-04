@@ -8,7 +8,6 @@ import { ThemeSection } from "@/components/account/theme-section";
 import { getUser } from "@/functions/get-user";
 
 export const Route = createFileRoute("/account")({
-  head: () => ({ meta: [{ title: "Account" }] }),
   component: RouteComponent,
   beforeLoad: async () => {
     const session = await getUser();
@@ -20,6 +19,7 @@ export const Route = createFileRoute("/account")({
       redirect({ to: "/login", throw: true });
     }
   },
+  head: () => ({ meta: [{ title: "Account" }] }),
 });
 
 function RouteComponent() {

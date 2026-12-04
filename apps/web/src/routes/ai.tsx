@@ -11,8 +11,8 @@ import { AiEmptyState } from "@/components/ai/ai-empty-state";
 import { AiMessage } from "@/components/ai/ai-message";
 
 export const Route = createFileRoute("/ai")({
-  head: () => ({ meta: [{ title: "AI Chat" }] }),
   component: RouteComponent,
+  head: () => ({ meta: [{ title: "AI Chat" }] }),
 });
 
 function RouteComponent() {
