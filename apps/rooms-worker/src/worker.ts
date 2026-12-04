@@ -1,5 +1,3 @@
-import "./arktype-config";
-
 import { isAllowedOrigin, parseAllowedOrigins } from "@projects/room-server/origin";
 
 import { LOBBY_NAME } from "./lobby-object";

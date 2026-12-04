@@ -1,7 +1,20 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "projects-rooms",
-  "main": "src/worker.ts",
+  // Built by scripts/build.ts, which precompiles arktype; wrangler runs it
+  // before dev, deploy, Previews and the runtime tests. `dev` rebuilds when
+  // this Worker's source or a workspace package it bundles is rebuilt.
+  "main": "dist/worker.js",
+  "build": {
+    "command": "bun run build",
+    "watch_dir": [
+      "src",
+      "../../packages/room-protocol/dist",
+      "../../packages/room-server/dist",
+      "../../packages/royalty/dist",
+      "../../packages/tic-tac-toe/dist",
+    ],
+  },
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   // Pages that may open Rooms (origins, comma-separated; `*` stands for one
