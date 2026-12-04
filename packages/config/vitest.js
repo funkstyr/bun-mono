@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, mergeConfig } from "vitest/config";
 
@@ -13,6 +15,33 @@ const uiSdkSetupFile = fileURLToPath(new URL("./vitest-setup-ui-sdk.ts", import.
 // times longer there than locally. Locally the 5s default keeps hangs quick
 // to notice.
 const testTimeout = process.env.CI ? 20_000 : 5000;
+
+/**
+ * In GitHub Actions Vitest adds its `github-actions` reporter, which writes a
+ * job summary titled "Vitest Test Report" for every workspace. Title it with
+ * the workspace's package name (turbo runs vitest from the workspace dir) so
+ * the summaries can be told apart. Elsewhere the key is left out: even an
+ * undefined `reporters` replaces Vitest's defaults and silences the run.
+ *
+ * @type {Pick<TestConfig, "reporters">}
+ */
+const reporterConfig =
+  process.env.GITHUB_ACTIONS === "true"
+    ? {
+        reporters: [
+          "default",
+          ["github-actions", { jobSummary: { title: `Vitest: ${workspaceName()}` } }],
+        ],
+      }
+    : {};
+
+/** @returns {string} */
+function workspaceName() {
+  /** @type {{ name?: string }} */
+  const pkg = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8"));
+
+  return pkg.name ?? basename(process.cwd());
+}
 
 /**
  * v8 coverage for `vitest run --coverage` (each workspace's `coverage`
@@ -47,6 +76,7 @@ export function nodePreset(overrides = {}) {
     test: {
       environment: "node",
       coverage,
+      ...reporterConfig,
       testTimeout,
       ...overrides,
     },
@@ -63,6 +93,7 @@ export function browserPreset(overrides = {}) {
       environment: "jsdom",
       setupFiles: [browserSetupFile],
       coverage,
+      ...reporterConfig,
       testTimeout,
       ...overrides,
     },
