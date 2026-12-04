@@ -10,6 +10,7 @@ export const Route = createFileRoute("/login")({
   component: RouteComponent,
   // A Standard Schema: the schema drops an unusable `redirect`, never rejects.
   validateSearch: loginSearchSchema,
+  head: () => ({ meta: [{ title: "Sign in" }] }),
 });
 
 function RouteComponent() {

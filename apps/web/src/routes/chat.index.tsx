@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { isDefinedError } from "@orpc/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { ChevronRightIcon, MessagesSquareIcon } from "lucide-react";
 
 import { Button } from "@projects/core-ui/button";
 import { Card, CardContent } from "@projects/core-ui/card";
@@ -102,9 +103,17 @@ function RouteComponent(): React.ReactElement {
       </ul>
 
       {rooms.data?.length === 0 && (
-        <p className="text-muted-foreground text-sm">
-          You haven&apos;t joined any rooms yet — create one to get started.
-        </p>
+        <Card className="items-center gap-2 py-10 text-center">
+          <span className="bg-primary/10 text-primary grid size-12 place-items-center rounded-full">
+            <MessagesSquareIcon aria-hidden="true" className="size-6" />
+          </span>
+
+          <p className="text-sm font-medium">No rooms yet</p>
+
+          <p className="text-muted-foreground max-w-xs text-sm">
+            Create a Room, then share its link so others can join the conversation.
+          </p>
+        </Card>
       )}
 
       <CapDialog
@@ -126,15 +135,23 @@ function RoomRow({ room }: RoomRowProps): React.ReactElement {
 
   return (
     <li>
-      <Card>
-        <CardContent className="flex items-center justify-between">
-          <Link to="/chat/r/$slug" params={params} className="font-medium">
+      <Card className="hover:ring-primary/40 relative transition-shadow">
+        <CardContent className="flex items-center gap-3">
+          <MessagesSquareIcon aria-hidden="true" className="text-primary size-4 shrink-0" />
+
+          <Link
+            to="/chat/r/$slug"
+            params={params}
+            className="flex-1 text-sm font-medium after:absolute after:inset-0"
+          >
             {room.name ?? `Room ${room.slug.slice(0, 6)}`}
           </Link>
 
-          <span className="text-muted-foreground text-sm">
+          <span className="text-muted-foreground text-xs">
             {room.memberCount} member{room.memberCount === 1 ? "" : "s"}
           </span>
+
+          <ChevronRightIcon aria-hidden="true" className="text-muted-foreground size-4" />
         </CardContent>
       </Card>
     </li>

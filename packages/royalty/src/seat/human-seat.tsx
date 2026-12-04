@@ -9,6 +9,8 @@ import { HandListbox } from "../card/hand-listbox";
 import { beats, classifyHand, enumerateLegalPlays } from "../engine";
 import type { Card, Hand, Seat } from "../engine";
 import { playKey, quickPlaysFrom } from "../strategy/quick-plays";
+import { SeatBadge } from "./seat-badge";
+import { SEAT_NAME } from "./seat-utils";
 
 type HumanSeatProps = {
   seat: Seat;
@@ -108,8 +110,9 @@ export function HumanSeat({
       ].join(" ")}
     >
       <header className="flex items-center justify-between">
-        <span className="text-sm font-medium">
-          You (Seat {seat})
+        <span className="flex items-center gap-1.5 text-sm font-medium">
+          <SeatBadge seat={seat} />
+          You
           {finished ? <span className="text-muted-foreground ml-2 text-xs">finished</span> : null}
         </span>
 
@@ -169,7 +172,7 @@ function HandStatus({
   const goal =
     top === null
       ? "Lead any hand"
-      : `Beat ${handLabel(top)} ${top.cards.map(cardText).join(" ")} (Seat ${lastPlayer})`;
+      : `Beat ${handLabel(top)} ${top.cards.map(cardText).join(" ")} (${lastPlayer === null ? "" : SEAT_NAME[lastPlayer]})`;
 
   return (
     <>

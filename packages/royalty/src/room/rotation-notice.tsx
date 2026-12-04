@@ -2,6 +2,8 @@ import type { JSX } from "react";
 
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
+import { SEAT_NAME } from "../seat/seat-utils";
+
 type RotationNoticeProps = {
   rotation: NonNullable<StateSnapshotPayload["rotation"]>;
 };
@@ -18,12 +20,12 @@ export function RotationNotice({ rotation }: RotationNoticeProps): JSX.Element {
 
 function rotationLine({ seat, viewer }: RotationNoticeProps["rotation"]): string {
   if (viewer === "in") {
-    return `You took Seat ${seat} from the last Game's Joker. Your first Game is safe.`;
+    return `You took the ${SEAT_NAME[seat]} Seat from the last Game's Joker. Your first Game is safe.`;
   }
 
   if (viewer === "out") {
-    return `You finished Joker and gave up Seat ${seat}. You're back in the queue.`;
+    return `You finished Joker and gave up the ${SEAT_NAME[seat]} Seat. You're back in the queue.`;
   }
 
-  return `Seat ${seat} rotated: the last Game's Joker went to the queue and the next Player sat down.`;
+  return `The ${SEAT_NAME[seat]} Seat rotated: the last Game's Joker went to the queue and the next Player sat down.`;
 }

@@ -4,6 +4,8 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@projects/cor
 
 import { cardKey, handLabel, isRedSuit, rankLabel, SUIT_LABEL } from "./card/card-labels";
 import type { LogEntry, Seat } from "./engine";
+import { SeatBadge } from "./seat/seat-badge";
+import { seatName } from "./seat/seat-utils";
 
 type PlayLogProps = {
   log: ReadonlyArray<LogEntry>;
@@ -31,11 +33,9 @@ export function PlayLog({ log, humanSeat }: PlayLogProps): JSX.Element {
             {log.toReversed().map((entry) => (
               <li key={entry.tick} className="flex flex-wrap items-center gap-1.5">
                 <span className="text-muted-foreground w-6 tabular-nums">{entry.tick + 1}.</span>
-                <span className="shrink-0">
-                  Seat {entry.seat}
-                  {entry.seat === humanSeat ? (
-                    <span className="text-muted-foreground ml-1">(you)</span>
-                  ) : null}
+                <span className="flex shrink-0 items-center gap-1">
+                  <SeatBadge seat={entry.seat} size="sm" />
+                  {seatName(entry.seat, humanSeat)}
                 </span>
 
                 {entry.action === "pass" ? (

@@ -19,6 +19,7 @@ export const Route = createFileRoute("/account")({
       redirect({ to: "/login", throw: true });
     }
   },
+  head: () => ({ meta: [{ title: "Account" }] }),
 });
 
 function RouteComponent() {

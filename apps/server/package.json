@@ -13,8 +13,8 @@
     "load": "bun load-test/run.ts"
   },
   "dependencies": {
-    "@ai-sdk/devtools": "^1.0.91",
-    "@ai-sdk/google": "^4.0.130",
+    "@ai-sdk/devtools": "^1.0.94",
+    "@ai-sdk/google": "^4.0.132",
     "@hono/otel": "^1.4.1",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/context-async-hooks": "catalog:",
@@ -47,7 +47,7 @@
     "@vitest/coverage-v8": "catalog:",
     "@vitest/ui": "catalog:",
     "jsdom": "catalog:",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.8",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

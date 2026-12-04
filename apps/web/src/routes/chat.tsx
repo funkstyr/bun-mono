@@ -6,6 +6,7 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 // requirement.
 export const Route = createFileRoute("/chat")({
   component: RouteComponent,
+  head: () => ({ meta: [{ title: "Chat" }] }),
 });
 
 function RouteComponent(): React.ReactElement {

@@ -102,12 +102,27 @@ function EndGameBanner({ status, playerSide }: EndGameBannerProps): JSX.Element 
 
 function ScoreLine({ score }: { score: Score }): JSX.Element {
   return (
-    <p aria-label="Score" className="text-muted-foreground text-xs tabular-nums">
-      <span>W {score.wins}</span>
-      <span className="mx-2">·</span>
-      <span>L {score.losses}</span>
-      <span className="mx-2">·</span>
-      <span>D {score.draws}</span>
-    </p>
+    <dl aria-label="Score" className="flex gap-2 text-xs tabular-nums">
+      <Stat term="Wins" value={score.wins} className="text-emerald-700 dark:text-emerald-400" />
+      <Stat term="Losses" value={score.losses} className="text-destructive" />
+      <Stat term="Draws" value={score.draws} className="text-muted-foreground" />
+    </dl>
+  );
+}
+
+function Stat({
+  term,
+  value,
+  className,
+}: {
+  term: string;
+  value: number;
+  className: string;
+}): JSX.Element {
+  return (
+    <div className="bg-muted flex items-baseline gap-1.5 rounded-full px-3 py-1">
+      <dt className="text-muted-foreground">{term}</dt>
+      <dd className={`font-semibold ${className}`}>{value}</dd>
+    </div>
   );
 }

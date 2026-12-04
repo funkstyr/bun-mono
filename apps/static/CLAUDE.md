@@ -10,7 +10,7 @@ src/
 ├── routeTree.gen.ts        # GENERATED — do not edit
 ├── index.css               # Tailwind entry: imports each package's styles.css
 ├── routes/                 # Thin file routes around @projects/game-shell pages; __root wires AppShell + NavHeader
-└── components/             # PWA update prompt, project cards/art, room-backend.ts (guest RoomBackend or undefined)
+└── components/             # PWA update prompt, room-backend.ts (guest RoomBackend or undefined)
 ```
 
 ## Commands

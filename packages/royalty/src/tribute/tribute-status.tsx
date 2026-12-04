@@ -3,15 +3,13 @@ import type { JSX } from "react";
 import { Meter } from "@projects/core-ui/meter";
 
 import type { Seat } from "../engine";
+import { seatName } from "../seat/seat-utils";
 import type { TributeView } from "../use-game";
 
 type TributeStatusProps = {
   tribute: TributeView;
   humanSeat: Seat | null;
 };
-
-const seatName = (seat: Seat, humanSeat: Seat | null): string =>
-  seat === humanSeat ? `Seat ${seat} (you)` : `Seat ${seat}`;
 
 // The tribute header doubles as a meter of cards received, so an agent reads who asks whom
 // and how far along it is.

@@ -77,10 +77,13 @@ function TableBody({ table, ...actions }: Actions & { table: StateSnapshotPayloa
                 finished={seat.finished}
                 passing={seat.passed}
                 titles={table.titles}
+                you={seat.seat === mySeat}
               />
-              <span className="text-muted-foreground text-center text-xs">
-                {occupantLabel(seat.occupant, seat.seat === mySeat)}
-              </span>
+              {seat.seat === mySeat ? null : (
+                <span className="text-muted-foreground text-center text-xs">
+                  {occupantLabel(seat.occupant)}
+                </span>
+              )}
 
               {(seat.protectedGames ?? 0) > 0 ? (
                 <span className="text-center text-xs font-medium">Safe this Game</span>
@@ -92,7 +95,7 @@ function TableBody({ table, ...actions }: Actions & { table: StateSnapshotPayloa
         {table.phase === "waiting" ? (
           <Notice text="Waiting in the lobby. Bots fill any empty Seat once the Game is dealt." />
         ) : (
-          <TopHand top={table.top} lastPlayer={table.lastPlayer} />
+          <TopHand top={table.top} lastPlayer={table.lastPlayer} viewerSeat={mySeat} />
         )}
 
         {table.phase === "between_games" ? (
@@ -121,14 +124,7 @@ function TableBody({ table, ...actions }: Actions & { table: StateSnapshotPayloa
   );
 }
 
-function occupantLabel(
-  occupant: StateSnapshotPayload["seats"][number]["occupant"],
-  mine: boolean,
-): string {
-  if (mine) {
-    return "You";
-  }
-
+function occupantLabel(occupant: StateSnapshotPayload["seats"][number]["occupant"]): string {
   return occupant.kind === "human" ? "Player" : "Bot";
 }
 

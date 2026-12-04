@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { useIsClient } from "@projects/core-ui/use-is-client";
 
@@ -29,11 +29,30 @@ export function TicTacToeApp({ difficulty, onDifficultyChange }: TicTacToeAppPro
     <div className="mx-auto flex w-full max-w-md flex-col items-center gap-6 px-4 py-8">
       <h1 className="text-2xl font-semibold">Tic-tac-toe</h1>
 
-      <DifficultySelector value={difficulty} onChange={onDifficultyChange} />
+      <div className="flex flex-wrap items-end justify-center gap-x-6 gap-y-3">
+        <Setting label="Difficulty">
+          <DifficultySelector value={difficulty} onChange={onDifficultyChange} />
+        </Setting>
 
-      <SideSelector value={playerSide} onChange={setChosenSide} />
+        <Setting label="Play as">
+          <SideSelector value={playerSide} onChange={setChosenSide} />
+        </Setting>
+      </div>
 
       <Game key={`${difficulty}-${playerSide}`} difficulty={difficulty} playerSide={playerSide} />
+    </div>
+  );
+}
+
+// A visible caption over a control; the control carries its own accessible name.
+function Setting({ label, children }: { label: string; children: ReactNode }): JSX.Element {
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <span aria-hidden="true" className="text-muted-foreground text-xs font-medium">
+        {label}
+      </span>
+
+      {children}
     </div>
   );
 }

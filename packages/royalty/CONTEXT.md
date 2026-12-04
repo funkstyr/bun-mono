@@ -105,6 +105,10 @@ The card-transfer phase that occurs after a game ends and before the next game s
 
 _Avoid_: "exchange" (suggests symmetric trade — it is not), "tax" (different game's term)
 
+**Seat name**:
+The UI names each of the four Seats by position: Seat 0 **North**, 1 **East**, 2 **South**, 3 **West**, and the viewer's own Seat **You**. The name belongs to the Seat, not whoever sits in it, so it reads the same for a bot and a Player. Code keeps the numeric `Seat`; only the UI says North/East/South/West.
+_Avoid_: "Seat 2" in UI copy; player-like names for bots (they'd suggest an identity a Seat doesn't have)
+
 **Rotation** (multiplayer Rooms):
 When every Seat holds a human Player and someone is waiting in the queue, the **Joker** of the Game that just ended gives up their Seat to the longest-waiting queued Player before the next deal. Rotation counts whole Games, never Tricks.
 

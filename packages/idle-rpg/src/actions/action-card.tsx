@@ -9,6 +9,7 @@ import { ITEM_NAMES } from "../content/items";
 import type { StartRefusal } from "../engine/engine";
 import { formatSeconds } from "../format";
 import { ActionIcon } from "../icons/item-icon";
+import { LockIcon } from "../icons/lock-icon";
 import { actionTitle } from "./action-title";
 
 type ActionCardProps = {
@@ -43,7 +44,10 @@ export function ActionCard({
   const locked = refusal?.kind === "level";
 
   return (
-    <Card size="sm" className={running ? "ring-primary" : locked ? "opacity-60" : undefined}>
+    <Card
+      size="sm"
+      className={running ? "ring-primary ring-2" : locked ? "bg-muted/40" : undefined}
+    >
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <ActionIcon action={action} className="size-6 shrink-0" />
@@ -76,21 +80,41 @@ export function ActionCard({
             <dd>Level {action.levelRequirement}</dd>
           </dl>
 
-          <Button
-            type="button"
-            size="sm"
-            disabled={running || refusal !== null}
-            focusableWhenDisabled
-            aria-label={`Start ${action.name}`}
-            aria-describedby={refusal === null ? undefined : reasonId}
-            onClick={handleStart}
-          >
-            Start
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            {locked ? (
+              <span
+                aria-hidden="true"
+                className="bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.65rem] font-semibold"
+              >
+                <LockIcon className="size-3" />
+                Lv {refusal.level}
+              </span>
+            ) : null}
+
+            <Button
+              type="button"
+              size="sm"
+              variant={locked ? "outline" : "default"}
+              disabled={running || refusal !== null}
+              focusableWhenDisabled
+              aria-label={`Start ${action.name}`}
+              aria-describedby={refusal === null ? undefined : reasonId}
+              onClick={handleStart}
+            >
+              Start
+            </Button>
+          </div>
         </div>
 
         {refusal === null ? null : (
-          <p id={reasonId} className="text-muted-foreground text-xs">
+          <p
+            id={reasonId}
+            className={
+              locked
+                ? "text-muted-foreground text-xs"
+                : "text-xs font-medium text-amber-700 dark:text-amber-400"
+            }
+          >
             {refusalLabel(refusal)}
           </p>
         )}

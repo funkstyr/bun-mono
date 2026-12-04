@@ -1,4 +1,4 @@
-import { cleanup, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { AppShell } from "./app-shell";
@@ -38,6 +38,21 @@ describe("NavHeader", () => {
     expect(screen.getByRole("link", { name: "Skip to main content" }).getAttribute("href")).toBe(
       "#main-content",
     );
+  });
+
+  it("lists the sections in a menu too, the current one marked", async () => {
+    await renderInRouter(() => <NavHeader home={HOME} links={LINKS} />, "/royalty/m");
+
+    fireEvent.click(screen.getByRole("button", { name: "Sections" }));
+
+    const menu = await screen.findByRole("menu");
+    const royalty = within(menu).getByRole("menuitem", { name: "Royalty" });
+
+    expect(royalty.getAttribute("aria-current")).toBe("page");
+    expect(royalty.getAttribute("href")).toBe("/royalty");
+    expect(
+      within(menu).getByRole("menuitem", { name: "Workouts" }).getAttribute("aria-current"),
+    ).toBeNull();
   });
 
   it("shows the app's own controls at the end", async () => {

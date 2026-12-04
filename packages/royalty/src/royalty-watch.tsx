@@ -74,7 +74,7 @@ function VisualViewer(): JSX.Element {
           {tribute ? (
             <TributeReadout tribute={tribute} />
           ) : (
-            <TopHand top={game.trick.top} lastPlayer={game.trick.lastPlayer} />
+            <TopHand top={game.trick.top} lastPlayer={game.trick.lastPlayer} viewerSeat={null} />
           )}
         </div>
 
