@@ -89,6 +89,7 @@
         "@types/bun": "catalog:",
         "@vitest/coverage-v8": "catalog:",
         "@vitest/ui": "catalog:",
+        "better-auth": "catalog:",
         "jsdom": "catalog:",
         "tsdown": "^0.23.8",
         "typescript": "catalog:",
