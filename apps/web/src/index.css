@@ -4,4 +4,5 @@
 @import "@projects/tic-tac-toe/styles.css";
 @import "@projects/royalty/styles.css";
 @import "@projects/room-client/styles.css";
+@import "@projects/game-shell/styles.css";
 @source "../node_modules/streamdown/dist/*.js";

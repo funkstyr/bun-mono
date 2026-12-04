@@ -10,6 +10,8 @@ import type { LobbyKind, OpenGame } from "@projects/room-client/use-open-games";
 import type { QuickMatch } from "@projects/room-client/use-quick-match";
 import { TableFill } from "@projects/royalty/table-fill";
 
+import { ROOM_ROUTE } from "../game-routes";
+
 // "just now" / "2 min" — how long a Room has been listed.
 function waitedFor(since: number, now: number): string {
   const minutes = Math.floor((now - since) / 60_000);
@@ -86,7 +88,7 @@ function OpenGameRow({ room, kind, now }: OpenGameRowProps): React.ReactElement 
           <TableFill humanSeats={room.humanSeats ?? 0} queued={room.queued ?? 0} />
         </span>
 
-        <Link to="/royalty/m/$slug" params={params} className={join}>
+        <Link to={ROOM_ROUTE.royalty} params={params} className={join}>
           {isFullTable(room) ? "Watch" : "Join"}
         </Link>
       </li>
@@ -97,7 +99,7 @@ function OpenGameRow({ room, kind, now }: OpenGameRowProps): React.ReactElement 
     <li className="flex items-center justify-between gap-3 px-3 py-2">
       <span className="text-sm">Tic-tac-toe · waiting {waitedFor(room.waitingSince, now)}</span>
 
-      <Link to="/tic-tac-toe/m/$slug" params={params} className={join}>
+      <Link to={ROOM_ROUTE.tictactoe} params={params} className={join}>
         Join
       </Link>
     </li>

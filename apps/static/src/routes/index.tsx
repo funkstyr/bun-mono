@@ -1,8 +1,8 @@
-import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { buttonVariants } from "@projects/core-ui/button-variants";
 import { CardFooter } from "@projects/core-ui/card";
+import { useDocumentTitle } from "@projects/game-shell/use-document-title";
 
 import { IdleRpgArt, RoyaltyArt, TicTacToeArt, WorkoutTimerArt } from "../components/project-art";
 import { ProjectCard, ProjectHero, ProjectInfo } from "../components/project-card";
@@ -21,9 +21,7 @@ const TIMER_TAGS = ["Fitness", "Intervals", "Offline"] as const;
 const IDLE_TAGS = ["Idle", "Skilling", "Saves locally"] as const;
 
 function RouteComponent() {
-  useEffect(() => {
-    document.title = "Projects";
-  }, []);
+  useDocumentTitle("Projects");
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pt-6 pb-16 sm:pt-8">
@@ -58,11 +56,17 @@ function RouteComponent() {
           </ProjectHero>
 
           <ProjectInfo title="Royalty" tags={ROYALTY_TAGS}>
-            Four-player shedding card game. You vs. three bots; or watch four bots play in{" "}
-            <Link to="/royalty/watch" className="underline underline-offset-2">
-              Watch mode
-            </Link>
-            .
+            Four-player shedding card game. You vs. three bots.
+            {import.meta.env.DEV && (
+              <>
+                {" "}
+                Dev build:{" "}
+                <Link to="/royalty/watch" className="underline underline-offset-2">
+                  Watch mode
+                </Link>
+                .
+              </>
+            )}
           </ProjectInfo>
 
           <CardFooter className="mt-auto">

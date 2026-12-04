@@ -1,30 +1,31 @@
-import { useEffect } from "react";
 import { Outlet, createRootRoute } from "@tanstack/react-router";
 
-import { ThemeProvider } from "@projects/core-ui/theme-provider";
-import { Toaster } from "@projects/core-ui/toaster";
-import { startUiAgent } from "@projects/core-ui/ui-agent";
+import { AppShell } from "@projects/game-shell/app-shell";
+import { NavHeader } from "@projects/game-shell/nav-header";
 
-import Header from "../components/header";
 import PwaUpdate from "../components/pwa-update";
+
+const HOME = { to: "/", label: "Projects" } as const;
+
+const LINKS = [
+  { to: "/tic-tac-toe", label: "Tic-tac-toe" },
+  { to: "/royalty", label: "Royalty" },
+  { to: "/timer", label: "Workouts" },
+  { to: "/idle", label: "Idle" },
+] as const;
+
+const HEADER = <NavHeader home={HOME} links={LINKS} />;
+
+const EXTRAS = <PwaUpdate />;
 
 export const Route = createRootRoute({
   component: RootComponent,
 });
 
 function RootComponent() {
-  useEffect(() => startUiAgent({ exposeOnWindow: import.meta.env.DEV }), []);
-
   return (
-    <ThemeProvider>
-      <div className="grid min-h-svh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr]">
-        <Header />
-        <main id="main-content" tabIndex={-1} className="outline-none">
-          <Outlet />
-        </main>
-      </div>
-      <Toaster />
-      <PwaUpdate />
-    </ThemeProvider>
+    <AppShell header={HEADER} extras={EXTRAS} exposeAgentOnWindow={import.meta.env.DEV}>
+      <Outlet />
+    </AppShell>
   );
 }

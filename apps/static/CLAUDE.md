@@ -9,8 +9,8 @@ src/
 ├── main.tsx                # Vite entry
 ├── routeTree.gen.ts        # GENERATED — do not edit
 ├── index.css               # Tailwind entry: imports each package's styles.css
-├── routes/                 # File-based routes (royalty.*, tic-tac-toe.*, timer)
-└── components/             # PWA update prompt, header, tic-tac-toe guest-Room host
+├── routes/                 # Thin file routes around @projects/game-shell pages; __root wires AppShell + NavHeader
+└── components/             # PWA update prompt, project cards/art, room-backend.ts (guest RoomBackend or undefined)
 ```
 
 ## Commands
@@ -25,7 +25,8 @@ src/
 
 - **Vite base path is `/projects/`** — Playwright (`apps/e2e`) hits `http://localhost:4173/projects/`. If you change the base, update `apps/e2e/playwright.config.ts` in lockstep.
 - `src/routeTree.gen.ts` is generated; never hand-edit.
-- **Lobby logic lives in `@projects/room-client`** (`useOpenGames`, `useQuickMatch`, the Open games filter), tested there with a stubbed `fetch`. This app keeps the components (`open-games.tsx`) and does the navigation (`useQuickMatch`'s `goToRoom`).
+- **Game pages live in `@projects/game-shell`** (shared with `apps/web`), Lobby UI included; Lobby logic is in `@projects/room-client`. Route files only pass search, params and `roomBackend`.
+- **`/royalty/watch` is dev-only**: the route lazy-imports Watch mode under `import.meta.env.DEV` and is Not Found in production builds (the sim never reaches `dist/`). The home page's Watch link is dev-only too.
 - This app deliberately has **no auth/server dependency** — game routes share the same components as `apps/web` but render standalone. If a route needs auth, it belongs in `apps/web`.
 - **Online tic-tac-toe and Royalty** (`/tic-tac-toe/m/*`, `/royalty/m/*`) play guest Rooms on the Cloudflare `apps/rooms-worker`, set at build time by `VITE_ROOM_HOST` (the Pages workflow reads the `VITE_ROOM_HOST` repo variable). Unset, those routes say online play isn't available and the solo page hides its link.
 - PWA service worker via `vite-plugin-pwa`; bump version in `vite.config.ts` when shipping cache-busting changes.

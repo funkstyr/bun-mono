@@ -96,6 +96,7 @@
       "dependencies": {
         "@projects/core-ui": "workspace:*",
         "@projects/env": "workspace:*",
+        "@projects/game-shell": "workspace:*",
         "@projects/idle-rpg": "workspace:*",
         "@projects/room-client": "workspace:*",
         "@projects/royalty": "workspace:*",
@@ -105,7 +106,6 @@
         "@tanstack/react-query": "^5.108.4",
         "@tanstack/react-router": "^1.170.46",
         "@tanstack/router-plugin": "^1.170.0",
-        "arktype": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
         "tailwindcss": "catalog:",
@@ -132,6 +132,7 @@
         "@projects/api": "workspace:*",
         "@projects/core-ui": "workspace:*",
         "@projects/env": "workspace:*",
+        "@projects/game-shell": "workspace:*",
         "@projects/idle-rpg": "workspace:*",
         "@projects/room-client": "workspace:*",
         "@projects/room-protocol": "workspace:*",
@@ -278,6 +279,39 @@
         "@types/bun": "catalog:",
         "tsdown": "catalog:",
         "typescript": "catalog:",
+      },
+    },
+    "packages/game-shell": {
+      "name": "@projects/game-shell",
+      "version": "0.0.0",
+      "dependencies": {
+        "@projects/core-ui": "workspace:*",
+        "@projects/idle-rpg": "workspace:*",
+        "@projects/room-client": "workspace:*",
+        "@projects/royalty": "workspace:*",
+        "@projects/tic-tac-toe": "workspace:*",
+        "@projects/workout-timer": "workspace:*",
+        "arktype": "catalog:",
+      },
+      "devDependencies": {
+        "@projects/config": "workspace:*",
+        "@tanstack/react-query": "^5.108.4",
+        "@tanstack/react-router": "^1.170.46",
+        "@testing-library/react": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "@vitest/coverage-v8": "catalog:",
+        "jsdom": "catalog:",
+        "tsdown": "catalog:",
+        "typescript": "catalog:",
+        "vitest": "catalog:",
+      },
+      "peerDependencies": {
+        "@tanstack/react-query": "^5.108.4",
+        "@tanstack/react-router": "^1.170.46",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "tailwindcss": "catalog:",
       },
     },
     "packages/idle-rpg": {
@@ -1270,6 +1304,8 @@
     "@projects/db": ["@projects/db@workspace:packages/db"],
 
     "@projects/env": ["@projects/env@workspace:packages/env"],
+
+    "@projects/game-shell": ["@projects/game-shell@workspace:packages/game-shell"],
 
     "@projects/idle-rpg": ["@projects/idle-rpg@workspace:packages/idle-rpg"],
 

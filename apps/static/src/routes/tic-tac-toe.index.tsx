@@ -1,57 +1,15 @@
-import { useCallback, useEffect } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { type } from "arktype";
+import { createFileRoute } from "@tanstack/react-router";
 
-import type { Difficulty } from "@projects/tic-tac-toe/engine";
-import { TicTacToeApp } from "@projects/tic-tac-toe/tic-tac-toe-app";
-import { guestRoomHost } from "@/components/rooms/guest-rooms";
+import { TicTacToePage } from "@projects/game-shell/tic-tac-toe-page";
+import { validateTicTacToeSearch } from "@projects/game-shell/tic-tac-toe-search";
 
-const ticTacToeSearchSchema = type({
-  "difficulty?": "'easy' | 'medium' | 'hard' | undefined",
-});
-
-type TicTacToeSearch = { difficulty: Difficulty };
+import { roomBackend } from "../components/room-backend";
 
 export const Route = createFileRoute("/tic-tac-toe/")({
   component: RouteComponent,
-  validateSearch: (search): TicTacToeSearch => {
-    const parsed = ticTacToeSearchSchema(search);
-
-    if (parsed instanceof type.errors) {
-      return { difficulty: "easy" };
-    }
-
-    return { difficulty: parsed.difficulty ?? "easy" };
-  },
+  validateSearch: validateTicTacToeSearch,
 });
 
-function RouteComponent() {
-  const { difficulty } = Route.useSearch();
-  const navigate = useNavigate({ from: "/tic-tac-toe/" });
-
-  useEffect(() => {
-    document.title = "Tic-tac-toe — Project Showcase";
-  }, []);
-
-  const handleDifficultyChange = useCallback(
-    (next: Difficulty) => {
-      void navigate({
-        to: "/tic-tac-toe",
-        search: () => ({ difficulty: next }),
-      });
-    },
-    [navigate],
-  );
-
-  return (
-    <div className="flex flex-col items-center">
-      <TicTacToeApp difficulty={difficulty} onDifficultyChange={handleDifficultyChange} />
-
-      {guestRoomHost !== undefined && (
-        <Link to="/tic-tac-toe/m" className="text-muted-foreground pb-8 text-sm underline">
-          Play a friend online
-        </Link>
-      )}
-    </div>
-  );
+function RouteComponent(): React.ReactElement {
+  return <TicTacToePage search={Route.useSearch()} backend={roomBackend} />;
 }

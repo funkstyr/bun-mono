@@ -18,6 +18,7 @@
     "@projects/api": "workspace:*",
     "@projects/core-ui": "workspace:*",
     "@projects/env": "workspace:*",
+    "@projects/game-shell": "workspace:*",
     "@projects/idle-rpg": "workspace:*",
     "@projects/room-client": "workspace:*",
     "@projects/room-protocol": "workspace:*",

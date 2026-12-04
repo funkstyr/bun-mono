@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { RoyaltyApp } from "@projects/royalty/royalty-app";
+import { RoyaltyPage } from "@projects/game-shell/royalty-page";
+import { roomBackend } from "@/components/rooms/room-endpoint";
 
 export const Route = createFileRoute("/royalty/")({
   component: RouteComponent,
 });
 
-function RouteComponent() {
-  return <RoyaltyApp />;
+function RouteComponent(): React.ReactElement {
+  return <RoyaltyPage backend={roomBackend} />;
 }
