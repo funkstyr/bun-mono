@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import { guests, newRoomSlug, playUntilGameEnds } from "./guests";
+import { expectNoSeriousA11yViolations } from "../a11y";
+import { expectNoHorizontalOverflow } from "../phone/layout";
+import { guests, newRoomSlug, playTributeUntilDealt, playUntilGameEnds } from "./guests";
 
 test("two guests sit, bots fill the rest, and the Game is played to the end", async ({
   browser,
@@ -97,4 +99,58 @@ test("a public table shows its seat fill in Open games, and Hide full tables hid
   await looking.getByRole("button", { name: "Hide full tables" }).click();
 
   await expect(row).toHaveCount(0);
+});
+
+test("after Game 1 the table holds the tribute, which everyone watches, before Game 2 is dealt", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+
+  const slug = newRoomSlug();
+  const [alice] = await guests(browser, 1);
+
+  // A Spectator on a phone, to watch the tribute grid at 375px.
+  const phone = await browser.newContext({
+    viewport: { width: 375, height: 812 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  const watcher = await phone.newPage();
+
+  if (alice === undefined) {
+    throw new Error("no guest");
+  }
+
+  await alice.goto(`royalty/m/${slug}`);
+  await alice.getByRole("button", { name: "Take a seat" }).click();
+  await alice.getByRole("button", { name: "Deal the first Game" }).click();
+  await watcher.goto(`royalty/m/${slug}`);
+
+  await playUntilGameEnds([alice], Date.now() + 150_000);
+
+  // The tribute replaces the table: the King asks first, on the 4×13 grid.
+  for (const page of [alice, watcher]) {
+    await expect(page.getByText(/^(King|Queen) tribute$/)).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page
+        .getByRole("group", { name: /^Cards (to ask for|the asker can ask for)$/ })
+        .getByRole("button"),
+    ).toHaveCount(52);
+  }
+
+  await expectNoHorizontalOverflow(watcher, "Royalty Room tribute");
+  await expectNoSeriousA11yViolations(watcher, "Royalty Room tribute");
+
+  // Every ask is shown to the watcher as a hit or a miss.
+  await expect(watcher.getByRole("button", { name: / (received|missed)$/ }).first()).toBeVisible({
+    timeout: 15_000,
+  });
+
+  await playTributeUntilDealt(alice, Date.now() + 60_000);
+
+  await expect(alice.getByRole("listbox", { name: /^Your hand/ }).getByRole("option")).toHaveCount(
+    13,
+  );
+  await expect(alice.getByText("Game 2", { exact: true })).toBeVisible();
 });
