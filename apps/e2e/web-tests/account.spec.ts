@@ -25,11 +25,26 @@ test("changes the display name and password, and revokes another session", async
   const profile = page.getByLabel("Name", { exact: true });
 
   await profile.fill(renamed.name);
+
+  // A full page load would drop this marker.
+  await page.evaluate(() => Object.assign(window, { beforeSave: true }));
   await page.getByRole("button", { name: "Save profile" }).click();
 
   await expect(toasts.getByText("Profile updated")).toBeVisible();
 
-  // The header's session isn't refetched in place; a fresh load shows the new name.
+  // The header's session is refreshed in place: no reload, no navigation.
+  await expect(accountMenu(page, renamed)).toBeVisible();
+  await expect(accountMenu(page, renamed)).toHaveText(renamed.name);
+  await expect(page).toHaveURL(/\/account$/);
+  expect(await page.evaluate(() => "beforeSave" in window)).toBe(true);
+
+  // The refetch re-renders the form; it keeps the saved name, not the stale one.
+  await expect(profile).toHaveValue(renamed.name);
+  await expect(page.getByRole("button", { name: "Save profile" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+
   await open(page, "/account");
   await expect(accountMenu(page, renamed)).toBeVisible();
   await expect(profile).toHaveValue(renamed.name);
@@ -84,4 +99,25 @@ test("changes the display name and password, and revokes another session", async
 
   await signIn(page, user.username, newPassword);
   await expect(page.getByText(`Welcome back, ${renamed.name}`)).toBeVisible();
+});
+
+test("a taken username leaves the header's display name unchanged", async ({ page, browser }) => {
+  const user = newUser("Dora");
+  const other = newUser("Ezra");
+
+  const otherDevice = await browser.newContext();
+
+  await signUp(await otherDevice.newPage(), other);
+  await otherDevice.close();
+
+  await signUp(page, user);
+  await open(page, "/account");
+
+  await page.getByLabel("Name", { exact: true }).fill(`${user.name} Renamed`);
+  await page.getByLabel("Username", { exact: true }).fill(other.username);
+  await page.getByRole("button", { name: "Save profile" }).click();
+
+  await expect(page.getByText("That username is already taken")).toBeVisible();
+  await expect(accountMenu(page, user)).toBeVisible();
+  await expect(accountMenu(page, user)).toHaveText(user.name);
 });

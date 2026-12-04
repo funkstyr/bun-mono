@@ -54,14 +54,21 @@ export function ProfileSection({ user }: { user: ProfileUser }) {
     username: user.displayUsername ?? user.username ?? "",
   };
 
+  // Refetching through the store (not a detached getSession) updates every
+  // useSession reader, like the header's user menu.
+  const { refetch: refetchSession } = authClient.useSession();
+
   const form = useForm({
     defaultValues: initial,
     onSubmit: async ({ value, formApi }) => {
       try {
         await client.account.updateProfile(value);
-        formApi.reset(value);
+        // Keep the mount-time defaults: the session refetch below re-renders
+        // this form, and useForm treats changed defaults on an untouched form
+        // as new values, which would put the stale `user` back in the inputs.
+        formApi.reset(value, { keepDefaultValues: true });
         toast.success("Profile updated");
-        await authClient.getSession({ query: { disableCookieCache: true } });
+        await refetchSession({ query: { disableCookieCache: true } });
       } catch (error) {
         if (error instanceof ORPCError) {
           if (isFieldError(error.data) && error.data.field === "username") {

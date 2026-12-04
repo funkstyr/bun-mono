@@ -20,7 +20,7 @@ tests/
 web-tests/
 ├── users.ts        # newUser (unique per call), open (waits for hydration), signUp, signIn
 ├── auth.spec.ts    # sign up → sign out → sign in
-├── account.spec.ts # display name, password, revoke another session
+├── account.spec.ts # display name (header refreshes in place; taken username), password, revoke another session
 └── chat.spec.ts    # two signed-in users chat in a Room
 web-stack.ts        # webServer entries + env for the `web` project
 ```
