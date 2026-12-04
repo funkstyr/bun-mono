@@ -7,6 +7,7 @@ import type { KnownEvent } from "@projects/room-protocol/kinds";
 
 import { loadMembers } from "./member-presence";
 import type { MemberInfo } from "./member-presence";
+import type { LoggedEvent } from "./room-step";
 import type { RoomServerDb, RoomRow } from "./types";
 
 const EVENT_LOG_CAP = 500;
@@ -14,14 +15,12 @@ const EVENT_LOG_CAP = 500;
 type RoomEventRow = typeof roomEvent.$inferSelect;
 
 export type RehydratedRoom = {
-  durableEvents: ReadonlyArray<KnownEvent>;
-  nextPosition: number;
+  log: Array<LoggedEvent>;
   members: ReadonlyMap<string, MemberInfo>;
 };
 
-// Loads every durable event for the room plus the current member set.
-// Returns *all* durable events; the caller (RoomActor) slices the tail it
-// wants for its snapshot cache.
+// Loads the Room's whole event log, oldest first, plus the current member
+// set. The caller (RoomActor) replays the log with `replayLog`.
 export async function rehydrateRoom(db: RoomServerDb, room: RoomRow): Promise<RehydratedRoom> {
   const rows = await db
     .select()
@@ -29,24 +28,10 @@ export async function rehydrateRoom(db: RoomServerDb, room: RoomRow): Promise<Re
     .where(eq(roomEvent.roomId, room.id))
     .orderBy(roomEvent.position);
 
-  const durableEvents: Array<KnownEvent> = [];
-
-  for (const row of rows) {
-    const event = rowToDurableEvent(row);
-
-    if (event === null) {
-      continue;
-    }
-
-    durableEvents.push(event);
-  }
-
-  const lastRow = rows.at(-1);
-  const nextPosition = lastRow === undefined ? 0 : lastRow.position + 1;
-
+  const log = rows.map((row) => ({ position: row.position, event: rowToDurableEvent(row) }));
   const members = await loadMembers(db, room.id);
 
-  return { durableEvents, nextPosition, members };
+  return { log, members };
 }
 
 // Append a durable event and prune the room's log to EVENT_LOG_CAP rows

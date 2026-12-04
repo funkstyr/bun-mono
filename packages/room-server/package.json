@@ -40,6 +40,10 @@
       "types": "./dist/room-actor.d.ts",
       "import": "./dist/room-actor.js"
     },
+    "./room-step": {
+      "types": "./dist/room-step.d.ts",
+      "import": "./dist/room-step.js"
+    },
     "./room-registry": {
       "types": "./dist/room-registry.d.ts",
       "import": "./dist/room-registry.js"

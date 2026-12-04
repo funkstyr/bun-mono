@@ -3,7 +3,7 @@ import type { LibSQLDatabase } from "drizzle-orm/libsql";
 import type * as authSchema from "@projects/db/schema/auth";
 import type * as roomSchema from "@projects/db/schema/room";
 import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
-import type { KnownEvent } from "@projects/room-protocol/kinds";
+import type { KnownEvent, KnownIntent } from "@projects/room-protocol/kinds";
 
 import type { RoyaltySignal } from "./royalty-signals";
 
@@ -94,3 +94,15 @@ export type DriverTick<TIntent> = { delayMs: number; intent: TIntent };
 export type RoomDriver<TState, TIntent> = {
   next(state: TState, ctx: DriverContext): DriverTick<TIntent> | null;
 };
+
+// Every intent a host hands to a reducer. `room.leave` is the host's own.
+export type ActorIntent = Exclude<KnownIntent, { kind: "room.leave" }>;
+
+// A kind's reducer typed only at the envelope level, as the hosts hold it.
+export type KindReducer<TState> = RoomReducer<ActorIntent, EventEnvelope, TState>;
+
+// The hosts are kind-agnostic: they hold whichever kind's reducer (and
+// driver) the Room's kind picks, typed at `unknown` state.
+export type ActorReducer = KindReducer<unknown>;
+
+export type ActorDriver = RoomDriver<unknown, ActorIntent>;

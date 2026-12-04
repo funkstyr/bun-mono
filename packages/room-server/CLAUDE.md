@@ -9,7 +9,8 @@ Domain terms and locked-in rules are defined in `apps/server/CONTEXT.md`. Protoc
 ```
 src/
 ├── room-actor.ts              # RoomActor: attach/detach, intent → reducer → event broadcast, caps, spectators
-├── room-actor-persistence.ts  # Event log write/replay, rehydrate on first attach
+├── room-actor-persistence.ts  # Event log write, log + members load on first attach
+├── room-step.ts               # Pure, shared with the rooms-worker: one reducer step (stepRoom), view/rejection/server envelopes, replayLog
 ├── room-registry.ts           # Slug → actor lookup/creation (getOrCreateActorBySlug)
 ├── ws-upgrade.ts              # Bun WS upgrade + message routing into the actor
 ├── chat-reducer.ts            # Reducer for the "chat" Room kind
@@ -43,7 +44,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 ## Subpath exports
 
-`./types`, `./slug`, `./tictactoe-reducer`, `./royalty-reducer`, `./royalty-archive`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-registry`, `./ttl`, `./origin`, `./ws-upgrade`. `chat-reducer.ts` and `room-actor-persistence.ts` are internal (`unexported`): nothing outside the package imports them.
+`./types`, `./slug`, `./tictactoe-reducer`, `./royalty-reducer`, `./royalty-archive`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-step`, `./room-registry`, `./ttl`, `./origin`, `./ws-upgrade`. `chat-reducer.ts` and `room-actor-persistence.ts` are internal (`unexported`): nothing outside the package imports them.
 
 ## Commands
 
@@ -60,6 +61,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 - **Drivers feed a Room synthetic intents** (Royalty's bots) through the same reducer path, as `fromUserId: "system"`. They tick only while a connection is attached. Intents marked `systemOnlyIntent` in the protocol are rejected from connections (`system_only_intent`).
 - **Royalty Rooms open in a lobby.** Nothing is dealt until someone sends `royalty.start`, so friends can take Seats first. A claim between Games takes a free bot Seat at once; mid-Game, or when every Seat is human, it queues the Player (cap `ROYALTY_QUEUE_CAP`, then `queue_full`), and the queue takes bot Seats at the next deal (nobody inherits a bot's hand). **Rotation** (`seatAtDeal` in `@projects/royalty/seat-occupancy`): with every Seat human, the last Game's Joker gives their Seat to the queue's front and goes to its back, unless it was their first Game in the Seat (`seatedAtGame`). It's recorded on the deal's durable `seat_changed` (`rotation`), and each viewer's Table shows it (`rotation`, `protectedGames`). A reducer may set `memberCap` (default `ROOM_MEMBER_CAP`, 4); Royalty sets `ROYALTY_MEMBER_CAP` (12) so signed-in Players can fill the queue. Member slots run 0 to that cap. A release hands the Seat to a bot at once. **Disconnect grace:** when a Member's last connection closes, the actor waits `VACATE_GRACE_MS` (30s, shared with the rooms-worker) and then sends the reducer's `vacateIntent` as `system`, freeing their Seat or queue spot; reconnecting first cancels it. **Leaving the Room** (`room.leave`, WS or oRPC) frees it at once the same way and cancels any pending grace: a former Member never holds a Seat. The Game waits on an absent Player's turn during the grace. Kinds without `vacateIntent` start no grace. Tribute is skipped in Rooms for now (#55): the King simply leads the next Game.
 - Reducer steps run under the actor's dispatch lock, so a driver tick and a Member intent never interleave.
+- **One step, two hosts.** `room-step.ts` is the pure half of a step that the actor and the rooms-worker's Durable Object both run: `stepRoom` (reducer → positioned events + signals), `viewEnvelope` / `rejectionEnvelope` / `serverEvent`, and `replayLog` (rebuild state and the next position from the stored log). Keep it free of I/O: the worker bundles it into workerd.
 - Time is injected (`now: () => number`) everywhere; tests drive clocks, never sleep.
 - Tests run against real temp libsql databases built from the `@projects/db` schema, not mocks.
 - **Telemetry uses only `@opentelemetry/api`** (no-op until an app registers an SDK). The actor takes an optional `meter` dep; tests pass one from `_metrics-test-utils.ts` and read data points back. `observeActiveRooms()` registers the active-Rooms gauge; the app calls it once.

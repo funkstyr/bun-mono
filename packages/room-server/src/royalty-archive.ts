@@ -45,6 +45,16 @@ export function buildGameArchive(
   };
 }
 
+// Where a Game's archive is filed, relative to the archive root:
+// `YYYY/MM/DD/<slug>-<gameNumber>.json`, by the UTC day it ended. Both hosts
+// write this layout (the Bun server under ROYALTY_ARCHIVE_DIR, the
+// rooms-worker under its R2 prefix) and `bun analytics:royalty-games` reads it.
+export function archivePath(slug: string, archive: GameArchive): string {
+  const day = new Date(archive.endedAt).toISOString().slice(0, 10).replaceAll("-", "/");
+
+  return `${day}/${slug}-${archive.gameNumber}.json`;
+}
+
 const seat = type("0 | 1 | 2 | 3");
 const title = type("'king' | 'queen' | 'third' | 'joker'");
 

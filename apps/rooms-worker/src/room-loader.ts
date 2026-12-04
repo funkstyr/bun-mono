@@ -1,5 +1,6 @@
 import { decodeEvent } from "@projects/room-protocol/kinds";
-import type { KnownEvent } from "@projects/room-protocol/kinds";
+import { replayLog } from "@projects/room-server/room-step";
+import type { LoggedEvent } from "@projects/room-server/room-step";
 import type { RoomRow } from "@projects/room-server/types";
 
 import { roomKindOf, runtimeFor } from "./room-kinds";
@@ -45,22 +46,15 @@ export function loadRoom(store: RoomStore, objectId: string): LoadedRoom | null 
     return null;
   }
 
-  const events: Array<KnownEvent> = [];
-  let nextPosition = 0;
-
-  for (const row of store.events()) {
+  const log = store.events().map((row): LoggedEvent => {
     const parsed = decodeEvent(row.body);
 
-    if (parsed.ok) {
-      events.push(parsed.value);
-    }
-
-    nextPosition = row.position + 1;
-  }
+    return { position: row.position, event: parsed.ok ? parsed.value : null };
+  });
 
   const runtime = runtimeFor(kind);
   const initial = runtime.reducer.initialState(roomRow(objectId, creatorId, kind));
-  const state = runtime.reducer.rehydrate(initial, events);
+  const { state, nextPosition } = replayLog(runtime.reducer, initial, log);
   const slug = meta.get("slug") ?? null;
   const visibility = visibilityOf(meta.get("visibility"));
 

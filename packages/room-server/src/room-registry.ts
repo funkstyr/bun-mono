@@ -6,11 +6,11 @@ import { room as roomTable } from "@projects/db/schema/room";
 import { royaltyBotDriver } from "./bot-driver";
 import { chatReducer } from "./chat-reducer";
 import { RoomActor } from "./room-actor";
-import type { ActorDriver, ActorReducer, RoomActorDeps, SignalSink } from "./room-actor";
+import type { RoomActorDeps, SignalSink } from "./room-actor";
 import { defaultRoomMeter } from "./room-metrics";
 import { royaltyReducer } from "./royalty-reducer";
 import { tictactoeReducer } from "./tictactoe-reducer";
-import type { RoomKind, RoomServerDb, RoomRow } from "./types";
+import type { ActorDriver, ActorReducer, RoomKind, RoomServerDb, RoomRow } from "./types";
 
 // What runs a Room of each kind. Chat and tic-tac-toe are purely
 // Member-driven; Royalty has bots, driven while anyone is connected.

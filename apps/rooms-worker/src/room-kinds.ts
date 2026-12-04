@@ -1,12 +1,11 @@
 import { royaltyBotDriver } from "@projects/room-server/bot-driver";
-import type { ActorIntent } from "@projects/room-server/room-actor";
 import { royaltyReducer } from "@projects/room-server/royalty-reducer";
 import type { RoyaltyState } from "@projects/room-server/royalty-reducer";
 import { tictactoeReducer } from "@projects/room-server/tictactoe-reducer";
 import type { TicTacToeState } from "@projects/room-server/tictactoe-reducer";
-import type { RoomDriver } from "@projects/room-server/types";
+import type { ActorIntent, KindReducer, RoomDriver } from "@projects/room-server/types";
 
-import type { KindReducer, SeatFill } from "./room-session";
+import type { SeatFill } from "./room-session";
 
 // What the Worker needs to host one Room kind: its reducer; whether a game
 // still has a Seat for a newcomer (which keeps a public Room listed); the

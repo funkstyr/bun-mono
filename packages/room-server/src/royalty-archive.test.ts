@@ -5,7 +5,12 @@ import { applyPlay, classifyHand, dealGame, finalTitles } from "@projects/royalt
 import type { GameState } from "@projects/royalty/engine";
 
 import { RoyaltyTable } from "./_royalty-test-utils";
-import { buildGameArchive, gameArchive, GAME_ARCHIVE_VERSION } from "./royalty-archive";
+import {
+  archivePath,
+  buildGameArchive,
+  gameArchive,
+  GAME_ARCHIVE_VERSION,
+} from "./royalty-archive";
 import type { GameArchive } from "./royalty-archive";
 
 function finishedArchive(leave = false): GameArchive {
@@ -71,5 +76,13 @@ describe("buildGameArchive", () => {
 
     expect(gameArchive(archive)).not.toBeInstanceOf(type.errors);
     expect(gameArchive(seedless)).toBeInstanceOf(type.errors);
+  });
+});
+
+describe("archivePath", () => {
+  it("files a Game under the UTC day it ended, named by Room slug and Game number", () => {
+    const archive = { ...finishedArchive(), gameNumber: 4, endedAt: Date.UTC(2026, 11, 3, 23, 59) };
+
+    expect(archivePath("abc", archive)).toBe("2026/12/03/abc-4.json");
   });
 });
