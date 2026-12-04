@@ -2,7 +2,7 @@ import { type } from "arktype";
 import { expect, test } from "vitest";
 
 import { MAX_LEVEL } from "../progression/xp-curve";
-import { ACTIONS } from "./catalog";
+import { ACTIONS, actionsForSkill } from "./catalog";
 import { ITEM_IDS } from "./items";
 import { SKILL_IDS } from "./skills";
 
@@ -86,9 +86,41 @@ function levelsFor(skill: string): ReadonlyArray<number> {
 test("each Skill has Actions at every Tier Level", () => {
   expect(levelsFor("mining")).toEqual([1, 10, 15, 22, 30, 45, 60, 75, 90]);
   expect(levelsFor("fishing")).toEqual([1, 8, 15, 22, 30, 40, 50, 62, 75, 88]);
-  expect(levelsFor("woodcutting")).toEqual([1]);
+  expect(levelsFor("woodcutting")).toEqual([1, 10, 15, 22, 30, 45, 60, 75, 90]);
   expect(levelsFor("cooking")).toEqual([1, 8, 15, 22, 30, 40, 50, 62, 75, 88]);
   expect(ACTIONS.filter((a) => a.id.startsWith("smelt-")).map((a) => a.levelRequirement)).toEqual([
     1, 10, 15, 22, 30, 45, 60, 75, 90,
   ]);
+});
+
+const TREES = actionsForSkill("woodcutting");
+
+test("Woodcutting has ten trees, each chopping one log of its own and nothing else", () => {
+  const logs = TREES.map((tree) => tree.outputs.map((s) => s.item));
+
+  expect(TREES).toHaveLength(10);
+  expect(TREES.every((tree) => tree.skill === "woodcutting" && tree.inputs.length === 0)).toBe(
+    true,
+  );
+  expect(logs.every((out) => out.length === 1)).toBe(true);
+  expect(new Set(logs.flat()).size).toBe(TREES.length);
+  expect(TREES.every((tree) => tree.outputs[0]?.count === 1)).toBe(true);
+});
+
+// A tree's [Level Requirement, interval, XP]; trees sharing a Level are equals.
+const climb = TREES.map((tree) => [tree.levelRequirement, tree.intervalMs, tree.xp] as const);
+
+test("higher Woodcutting trees need a higher Level, take longer and give more XP", () => {
+  const steps = climb.slice(1).map(([level, ms, xp], i) => {
+    const [prevLevel, prevMs, prevXp] = climb[i] ?? [0, 0, 0];
+
+    return level === prevLevel ? ms === prevMs && xp === prevXp : ms > prevMs && xp > prevXp;
+  });
+
+  expect(climb[0]).toEqual([1, 3000, 5]);
+  expect(climb.map(([level]) => level)).toEqual(
+    climb.map(([level]) => level).toSorted((a, b) => a - b),
+  );
+  expect(steps.every(Boolean)).toBe(true);
+  expect(climb.at(-1)?.[1]).toBe(9000);
 });

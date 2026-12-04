@@ -96,6 +96,15 @@ export const ITEM_IDS = [
   "raw-anglerfish",
   "cooked-anglerfish",
   "oak-log",
+  "birch-log",
+  "willow-log",
+  "maple-log",
+  "chestnut-log",
+  "yew-log",
+  "redwood-log",
+  "ebony-log",
+  "ironbark-log",
+  "starwood-log",
 ] as const;
 
 export type ItemId = (typeof ITEM_IDS)[number];
@@ -197,4 +206,13 @@ export const ITEM_NAMES: Readonly<Record<ItemId, string>> = {
   "raw-anglerfish": "Raw anglerfish",
   "cooked-anglerfish": "Cooked anglerfish",
   "oak-log": "Oak log",
+  "birch-log": "Birch log",
+  "willow-log": "Willow log",
+  "maple-log": "Maple log",
+  "chestnut-log": "Chestnut log",
+  "yew-log": "Yew log",
+  "redwood-log": "Redwood log",
+  "ebony-log": "Ebony log",
+  "ironbark-log": "Ironbark log",
+  "starwood-log": "Starwood log",
 };

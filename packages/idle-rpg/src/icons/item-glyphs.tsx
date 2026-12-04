@@ -98,7 +98,6 @@ export function LobsterGlyph({ color }: GlyphProps): JSX.Element {
   );
 }
 
-// Rising steam marks cooked food.
 // A cut log lying on its side: bark tinted with the tree's colour, pale end grain.
 export function LogGlyph({ color }: GlyphProps): JSX.Element {
   return (
@@ -112,6 +111,7 @@ export function LogGlyph({ color }: GlyphProps): JSX.Element {
   );
 }
 
+// Rising steam marks cooked food.
 export function SteamGlyph(): JSX.Element {
   return (
     <path

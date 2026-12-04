@@ -11,6 +11,15 @@ testInEachTheme("the Idle RPG Action grid fits a phone with full-size controls",
 
   await expect(page.getByRole("progressbar", { name: "Active Action: Chop oak" })).toBeVisible();
 
+  // Every tree above Level 1 is locked; its Start stays focusable and names the Level.
+  const starwood = page.getByRole("button", { name: "Start Chop starwood" });
+
+  await starwood.focus();
+
+  await expect(starwood).toBeFocused();
+  await expect(starwood).toHaveAttribute("aria-disabled", "true");
+  await expect(starwood).toHaveAccessibleDescription("Locked until Level 90");
+
   await expectNoHorizontalOverflow(page, "Woodcutting with an Active Action");
   await expectTapTargets(page.getByRole("main"), "Woodcutting with an Active Action");
 
