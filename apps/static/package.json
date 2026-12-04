@@ -32,6 +32,7 @@
   },
   "devDependencies": {
     "@projects/config": "workspace:*",
+    "@tanstack/redact": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "^6.3.0",

@@ -35,6 +35,7 @@ Run package builds first if you're starting cold: `bun build:packages` (handled 
 - `__root.tsx` renders `AppShell` + `NavHeader` from `@projects/game-shell`; `UserMenu` is the header's `trailing`.
 - `/royalty/watch` (Watch mode + sim panel) only exists in dev: it lazy-imports under `import.meta.env.DEV` and is Not Found in production builds.
 - Auth client is `better-auth` via `lib/auth-client.ts`; server runs in `apps/server`.
+- **Runs on TanStack Redact, not React**, in the browser and SSR: `redact()` in `vite.config.ts` swaps `react`/`react-dom` at build time, and `ssr.noExternal: true` lets it reach server deps (ADR-0012). Vitest still runs on React, so only `apps/e2e` covers the shipped runtime.
 - Env schema is `@projects/env/web` — add new public vars there.
 
 ## House style

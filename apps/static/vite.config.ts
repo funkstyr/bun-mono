@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { redact } from "@tanstack/redact/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { writeFileSync, readFileSync } from "node:fs";
@@ -12,6 +13,11 @@ import { VitePWA } from "vite-plugin-pwa";
 // basepath (via `import.meta.env.BASE_URL`), the Pages 404 redirect and the
 // PWA scope all follow it. A `VITE_` name so Turbo's build cache keys on it.
 const BASE = normalizeBase(process.env["VITE_BASE_PATH"] ?? "/projects/");
+
+// SAFETY: @tanstack/redact/vite types its plugin factory as `any`, but it
+// returns an array of named Vite plugins (`redact`, `redact:canonical-imports`, …).
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the factory is typed `any` upstream
+const redactPlugins = redact() as Array<Plugin>;
 
 const REDIRECT_SCRIPT = `<script>
   // Single Page Apps for GitHub Pages — https://github.com/rafgraph/spa-github-pages — MIT
@@ -51,6 +57,7 @@ export default defineConfig({
     tailwindcss(),
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     viteReact(),
+    ...redactPlugins,
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
