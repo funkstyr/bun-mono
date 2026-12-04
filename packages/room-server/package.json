@@ -85,6 +85,7 @@
     "src/_test-utils.ts",
     "src/actor-clock.ts",
     "src/auth-revalidate.ts",
+    "src/kind-dispatch.ts",
     "src/chat-reducer.ts",
     "src/chat-kind.ts",
     "src/driver-loop.ts",

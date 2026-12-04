@@ -2,7 +2,12 @@ import { useCallback } from "react";
 
 import type { RoomSocketOptions } from "@projects/room-client/room-endpoint";
 import { useRoomSocket } from "@projects/room-client/use-room-socket";
-import type { RoomConnection } from "@projects/room-client/use-room-socket";
+import type {
+  RejectionCopy,
+  RoomConnection,
+  RoomIntent,
+} from "@projects/room-client/use-room-socket";
+import type { KnownEvent } from "@projects/room-protocol/kinds";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import type { Card } from "./engine";
@@ -18,6 +23,15 @@ export type RoyaltyActions = {
 export type UseRoyaltySocket = RoyaltyActions & {
   connection: RoomConnection;
   table: StateSnapshotPayload | null;
+  // Any other intent over the same socket (the Room's chat).
+  send: (intent: RoomIntent) => void;
+};
+
+// What else shares the Room's socket (its chat): every event, and copy for
+// its own rejections, consulted before the Royalty copy.
+export type RoyaltySocketExtras = {
+  onEvent?: (event: KnownEvent) => void;
+  rejectionCopy?: RejectionCopy;
 };
 
 const REJECTION_COPY = new Map([
@@ -35,7 +49,7 @@ const REJECTION_COPY = new Map([
   ["no_game_in_progress", "No Game is being played right now."],
 ]);
 
-function rejectionCopy(reason: string): string {
+function royaltyRejectionCopy(reason: string): string {
   return REJECTION_COPY.get(reason) ?? `Move rejected (${reason}).`;
 }
 
@@ -48,12 +62,14 @@ function rejectionCopy(reason: string): string {
 export function useRoyaltySocket(
   slug: string,
   socketOptionsFor: (slug: string) => RoomSocketOptions,
+  extras: RoyaltySocketExtras = {},
 ): UseRoyaltySocket {
   const room = useRoomSocket({
     slug,
     socketOptionsFor,
     snapshotKind: "royalty.state_snapshot",
-    rejectionCopy,
+    rejectionCopy: (reason) => extras.rejectionCopy?.(reason) ?? royaltyRejectionCopy(reason),
+    ...(extras.onEvent && { onEvent: extras.onEvent }),
   });
 
   const { send } = room;
@@ -71,5 +87,14 @@ export function useRoyaltySocket(
     [send],
   );
 
-  return { connection: room.connection, table: room.snapshot, claim, release, start, play, pass };
+  return {
+    connection: room.connection,
+    table: room.snapshot,
+    send,
+    claim,
+    release,
+    start,
+    play,
+    pass,
+  };
 }

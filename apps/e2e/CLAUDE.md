@@ -25,7 +25,8 @@ web-tests/
 ├── auth.spec.ts    # sign up → sign out → sign in
 ├── account.spec.ts # display name (header refreshes in place; taken username), password, revoke another session
 ├── chat.spec.ts    # two signed-in users chat in a Room
-└── a11y-themes.spec.ts # Signed-out and signed-in pages scanned in light and dark
+├── a11y-themes.spec.ts # Signed-out and signed-in pages scanned in light and dark
+└── royalty-chat.spec.ts # two signed-in Players chat beside a Royalty Table (typing too)
 web-stack.ts        # webServer entries + env for the `web` project
 ```
 

@@ -1,4 +1,4 @@
-import type { MemberView } from "./room-events";
+import type { MemberView } from "@projects/room-client/use-room-chat";
 
 type Props = {
   members: ReadonlyArray<MemberView>;

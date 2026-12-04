@@ -185,4 +185,34 @@ describe("useRoyaltySocket", () => {
       "royalty.release_seat",
     ]);
   });
+
+  it("shares the socket with the Room's chat: its events, its intents, its rejection copy", async () => {
+    render(<Toaster />);
+
+    const onEvent = vi.fn<(event: KnownEvent) => void>();
+
+    const rejectionCopy = (reason: string): string | null =>
+      reason === "rate_limit_send_message" ? "Slow down." : null;
+
+    const { result } = renderHook(() =>
+      useRoyaltySocket("roy1", socketOptions, { onEvent, rejectionCopy }),
+    );
+
+    await socketNumber(1);
+
+    act(() => latestSocket().accept());
+    act(() => result.current.send({ kind: "chat.send_message", payload: { text: "gg" } }));
+    act(() => latestSocket().deliver(frame("chat.message_sent", { text: "gg" }, true)));
+    act(() =>
+      latestSocket().deliver(
+        frame("room.intent_rejected", { intentId: "i1", reason: "rate_limit_send_message" }),
+      ),
+    );
+
+    const [sent] = latestSocket().sent.map((raw) => decodeIntent(raw));
+
+    expect(sent?.ok && sent.value.kind).toBe("chat.send_message");
+    expect(onEvent.mock.calls.map(([event]) => event.kind)).toContain("chat.message_sent");
+    expect(await screen.findByText("Slow down.")).toBeTruthy();
+  });
 });
