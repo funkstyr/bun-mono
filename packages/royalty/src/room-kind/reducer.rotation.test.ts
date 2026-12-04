@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
 
+import { decide } from "../bot";
 import { enumerateLegalPlays, finalTitles, gameIsOver } from "../engine";
 import type { Seat } from "../engine";
 import type { Occupancy } from "../seat-occupancy";
+import { currentRoleAndTribute, effectiveAskerHand } from "../tribute/tribute-bundle";
+import type { TributeBundle } from "../tribute/tribute-bundle";
 import { makeIdCounter, makeRoom } from "./_room-test-utils";
 import { royaltyReducer } from "./reducer";
 import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./reducer";
@@ -29,12 +32,51 @@ function apply(step: Step, intent: RoyaltyIntent, from: string): Step {
   return { state: result.state, events: [...step.events, ...result.emit] };
 }
 
+// Deals the next Game: after Game 1 that runs its tribute first, each asker
+// playing the easy strategy.
 function deal(step: Step, seed: number): Step {
-  return apply(
+  let next = apply(
     step,
     { kind: "royalty.bot_tick", payload: { action: "deal", seed }, intentId: "i" },
     "system",
   );
+
+  for (let n = 0; n < 20 && next.state.tribute !== null; n++) {
+    next = tributeMove(next, next.state.tribute.bundle);
+  }
+
+  return next;
+}
+
+function tributeMove(step: Step, bundle: TributeBundle): Step {
+  const { tribute: current } = currentRoleAndTribute(bundle)!;
+  const slot = step.state.occupancy[current.asker];
+  const hand = effectiveAskerHand(bundle.fresh, current);
+
+  if (slot.kind !== "human") {
+    throw new Error("a bot Seat at an all-human table");
+  }
+
+  const move =
+    current.phase === "ask"
+      ? decide({ phase: "tribute-ask", strategy: "easy", state: current, askerHand: hand })
+      : decide({ phase: "tribute-return", strategy: "easy", state: current, giverHand: hand });
+
+  const intent: RoyaltyIntent =
+    move.kind === "ask"
+      ? { kind: "royalty.tribute_ask", payload: { card: move.card }, intentId: "i" }
+      : {
+          kind: "royalty.tribute_return",
+          payload: { cards: move.kind === "return" ? [...move.cards] : [] },
+          intentId: "i",
+        };
+
+  return apply(step, intent, slot.userId);
+}
+
+// The kinds a deal emitted, leaving out its tribute's.
+function dealKinds(step: Step): Array<string> {
+  return step.events.map((e) => e.kind).filter((kind) => !kind.startsWith("royalty.tribute_"));
 }
 
 // Every Player plays their lowest legal Hand, or passes, until the Game ends.
@@ -97,7 +139,7 @@ describe("royaltyReducer — Rotation", () => {
     const afterOne = playOut(fivePlayers());
     const dealt = deal({ state: afterOne.state, events: [] }, 12);
 
-    expect(dealt.events.map((e) => e.kind)).toEqual(["royalty.game_started"]);
+    expect(dealKinds(dealt)).toEqual(["royalty.game_started"]);
     expect(dealt.state.queue).toEqual(["e"]);
   });
 
@@ -108,10 +150,7 @@ describe("royaltyReducer — Rotation", () => {
 
     const dealt = deal({ state: afterTwo.state, events: [] }, 13);
 
-    expect(dealt.events.map((e) => e.kind)).toEqual([
-      "royalty.seat_changed",
-      "royalty.game_started",
-    ]);
+    expect(dealKinds(dealt)).toEqual(["royalty.seat_changed", "royalty.game_started"]);
     expect(dealt.events[0]?.payload).toMatchObject({
       queue: [out],
       rotation: { seat: joker, out, in: "e" },
@@ -134,6 +173,24 @@ describe("royaltyReducer — Rotation", () => {
     });
     expect(tableFor(state, other).rotation).toEqual({ seat: joker, viewer: "other" });
     expect(tableFor(state, null).rotation).toEqual({ seat: joker, viewer: "other" });
+  });
+
+  it("the Player rotated in pays the Joker's tribute, and sees the Rotation from its start", () => {
+    const afterTwo = playOut(deal(playOut(fivePlayers()), 12));
+    const joker = jokerSeat(afterTwo);
+
+    const { state } = apply(
+      afterTwo,
+      { kind: "royalty.bot_tick", payload: { action: "deal", seed: 13 }, intentId: "i" },
+      "system",
+    );
+
+    expect(tableFor(state, "e")).toMatchObject({
+      phase: "tribute",
+      mySeat: joker,
+      rotation: { seat: joker, viewer: "in" },
+      tribute: { role: "king", target: joker },
+    });
   });
 
   it("the Table marks a Seat protected during its Player's first Game", () => {
@@ -162,7 +219,7 @@ describe("royaltyReducer — Rotation", () => {
     const state = { ...afterThree.state, occupancy };
     const dealt = deal({ state, events: [] }, 14);
 
-    expect(dealt.events.map((e) => e.kind)).toEqual(["royalty.game_started"]);
+    expect(dealKinds(dealt)).toEqual(["royalty.game_started"]);
     expect(dealt.state.occupancy).toEqual(state.occupancy);
     expect(tableFor(dealt.state, null).rotation).toBeNull();
   });

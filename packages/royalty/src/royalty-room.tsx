@@ -6,11 +6,14 @@ import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import type { Card } from "./engine";
 import { PlayLog } from "./play-log";
+import { roomTributeView } from "./room/room-tribute";
 import { RotationNotice } from "./room/rotation-notice";
 import { SeatControls } from "./room/seat-controls";
 import { HumanSeat } from "./seat/human-seat";
 import { OpponentSeat } from "./seat/opponent-seat";
 import { TopHand } from "./top-hand";
+import { TributePanel } from "./tribute/tribute-panel";
+import { TributeReadout } from "./tribute/tribute-readout";
 
 type RoyaltyRoomProps = {
   // The latest Table the Room sent this viewer, or null before the first one.
@@ -21,6 +24,9 @@ type RoyaltyRoomProps = {
   onStart: () => void;
   onPlay: (cards: ReadonlyArray<Card>) => void;
   onPass: () => void;
+  // Tribute, between Games: ask for one card, or return cards.
+  onAsk: (card: Card) => void;
+  onReturn: (cards: ReadonlyArray<Card>) => void;
   // Shown beside the Table, under the play log (the Room's chat).
   children?: ReactNode;
 };
@@ -61,6 +67,9 @@ function TableBody({
   const { mySeat, myHand } = table;
   const me = mySeat === null ? null : table.seats[mySeat];
 
+  // The tribute replaces the table and your hand, as in solo.
+  const tribute = roomTributeView(table);
+
   return (
     <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col items-center gap-6">
@@ -98,17 +107,34 @@ function TableBody({
           ))}
         </div>
 
+        {tribute === null ? null : mySeat === null ? (
+          <TributeReadout tribute={tribute} />
+        ) : (
+          <TributePanel
+            tribute={tribute}
+            humanSeat={mySeat}
+            onAsk={actions.onAsk}
+            onReturn={actions.onReturn}
+          />
+        )}
+
         {table.phase === "waiting" ? (
           <Notice text="Waiting in the lobby. Bots fill any empty Seat once the Game is dealt." />
-        ) : (
+        ) : null}
+
+        {table.phase === "playing" || table.phase === "between_games" ? (
           <TopHand top={table.top} lastPlayer={table.lastPlayer} viewerSeat={mySeat} />
-        )}
+        ) : null}
 
         {table.phase === "between_games" ? (
           <p className="text-muted-foreground text-sm">Next Game starting…</p>
         ) : null}
 
-        {me !== null && me !== undefined && mySeat !== null && myHand !== null ? (
+        {tribute === null &&
+        me !== null &&
+        me !== undefined &&
+        mySeat !== null &&
+        myHand !== null ? (
           <HumanSeat
             seat={mySeat}
             hand={myHand}

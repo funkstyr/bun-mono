@@ -3,16 +3,27 @@ import { type } from "arktype";
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 import type { ReducerContext, RoomReducer } from "@projects/room-protocol/room-kind";
-import { gameStartedPayload } from "@projects/room-protocol/royalty";
+import {
+  gameStartedPayload,
+  tributeReturnedPayload,
+  tributeStartedPayload,
+} from "@projects/room-protocol/royalty";
 
-import { ALL_SEATS, applyPlay, classifyHand, dealGame, finalTitles, gameIsOver } from "../engine";
-import type { GameState, Seat } from "../engine";
+import { applyPlay, classifyHand, dealGame, gameIsOver } from "../engine";
+import type { Seat } from "../engine";
 import { royaltySignals } from "../room-signals";
 import { allBotOccupancy } from "../seat-occupancy";
 import { botMove, humanMove } from "./moves";
 import { emptyPlayLog, foldPlayLog } from "./play-log";
 import { claim, release, seatAtNextDeal, start } from "./seating";
 import { royaltyTable } from "./table";
+import {
+  botTributeMove,
+  finishTribute,
+  humanTributeMove,
+  newTribute,
+  replayTributeMove,
+} from "./tribute";
 import { eventBase } from "./types";
 import type {
   RoyaltyEvent,
@@ -20,6 +31,7 @@ import type {
   RoyaltyIntent,
   RoyaltyResult,
   RoyaltyState,
+  RoyaltyTributeStartedEvent,
 } from "./types";
 
 export type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./types";
@@ -35,6 +47,7 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
       gameNumber: 0,
       game: null,
       rotation: null,
+      tribute: null,
       playLog: emptyPlayLog(allBotOccupancy()),
     };
   },
@@ -65,35 +78,67 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
     return { kind: "royalty.state_snapshot", payload: royaltyTable(state, viewerUserId) };
   },
 
+  // Server-only fields never leave: deal seeds, and which cards a tribute
+  // returned (only the two Seats involved see those, in their hands).
   redact(event): EventEnvelope {
-    if (event.kind !== "royalty.game_started") {
-      return event;
+    switch (event.kind) {
+      case "royalty.game_started":
+        return withoutSeed(event, gameStartedPayload(event.payload));
+      case "royalty.tribute_started":
+        return withoutSeed(event, tributeStartedPayload(event.payload));
+      case "royalty.tribute_returned": {
+        const returned = tributeReturnedPayload(event.payload);
+
+        if (returned instanceof type.errors) {
+          return event;
+        }
+
+        const { cards: _cards, ...wire } = returned;
+
+        return { ...event, payload: wire };
+      }
+
+      default:
+        return event;
     }
-
-    const started = gameStartedPayload(event.payload);
-
-    if (started instanceof type.errors) {
-      return event;
-    }
-
-    const { seed: _seed, ...wire } = started;
-
-    return { ...event, payload: wire };
   },
 };
+
+function withoutSeed(
+  event: EventEnvelope,
+  payload: { seed?: number } | InstanceType<typeof type.errors>,
+): EventEnvelope {
+  if (payload instanceof type.errors) {
+    return event;
+  }
+
+  const { seed: _seed, ...wire } = payload;
+
+  return { ...event, payload: wire };
+}
 
 function dispatch(state: RoyaltyState, intent: RoyaltyIntent, ctx: ReducerContext): RoyaltyResult {
   switch (intent.kind) {
     case "royalty.bot_tick": {
       const tick = intent.payload;
 
-      return tick.action === "deal" ? deal(state, tick.seed, ctx) : botMove(state, tick, ctx);
+      if (tick.action === "deal") {
+        return deal(state, tick.seed, ctx);
+      }
+
+      return tick.action === "ask" || tick.action === "return"
+        ? botTributeMove(state, tick, ctx)
+        : botMove(state, tick, ctx);
     }
 
     case "royalty.play_hand":
       return humanMove(state, intent.payload, ctx);
     case "royalty.pass":
       return humanMove(state, "pass", ctx);
+    case "royalty.tribute_ask":
+      return humanTributeMove(state, { kind: "ask", card: intent.payload.card }, ctx);
+    case "royalty.tribute_return":
+      return humanTributeMove(state, { kind: "return", cards: intent.payload.cards }, ctx);
     case "royalty.claim_seat":
       return claim(state, ctx);
     case "royalty.release_seat":
@@ -122,16 +167,37 @@ function logged(
   return { ...after, playLog };
 }
 
+// Deals the next Game. After a finished Game this opens its tribute instead,
+// on this seed; the Game starts once the tribute is done. Seats change here,
+// so a Player rotated in pays the Joker's tribute from their fresh hand.
 function deal(state: RoyaltyState, seed: number, ctx: ReducerContext): RoyaltyResult {
+  if (state.tribute !== null) {
+    return { ok: false, reason: "tribute_in_progress" };
+  }
+
   if (state.game !== null && !gameIsOver(state.game)) {
     return { ok: false, reason: "game_in_progress" };
   }
 
   const seated = seatAtNextDeal(state, ctx);
   const before = seated?.state ?? state;
+  const emit: Array<RoyaltyEvent> = seated === null ? [] : [seated.event];
 
-  const opener = before.game === null ? "three-of-clubs-holder" : kingOf(before.game);
-  const game = dealGame(seed, opener);
+  if (before.game !== null) {
+    const started: RoyaltyTributeStartedEvent = {
+      ...eventBase(ctx, null),
+      kind: "royalty.tribute_started",
+      payload: { gameNumber: before.gameNumber + 1, seed },
+    };
+
+    return {
+      ok: true,
+      state: { ...before, tribute: newTribute(before.game, seed) },
+      emit: [...emit, started],
+    };
+  }
+
+  const game = dealGame(seed, "three-of-clubs-holder");
   const gameNumber = before.gameNumber + 1;
 
   const started: RoyaltyGameStartedEvent = {
@@ -140,9 +206,11 @@ function deal(state: RoyaltyState, seed: number, ctx: ReducerContext): RoyaltyRe
     payload: { gameNumber, opener: game.turn, seed },
   };
 
-  const emit: Array<RoyaltyEvent> = seated === null ? [started] : [seated.event, started];
-
-  return { ok: true, state: { ...before, started: true, gameNumber, game }, emit };
+  return {
+    ok: true,
+    state: { ...before, started: true, gameNumber, game },
+    emit: [...emit, started],
+  };
 }
 
 // Rebuilds state from the durable log. Moves go back through the engine, so a
@@ -172,10 +240,39 @@ function replay(state: RoyaltyState, event: KnownEvent): RoyaltyState {
       };
     }
 
-    case "royalty.game_started": {
-      const { gameNumber, opener, seed } = event.payload;
+    case "royalty.tribute_started": {
+      const { seed } = event.payload;
+      const game = state.game;
 
-      return seed === undefined
+      return seed === undefined || game === null || !gameIsOver(game)
+        ? state
+        : { ...state, tribute: newTribute(game, seed) };
+    }
+
+    case "royalty.tribute_asked": {
+      const { role, seat, card } = event.payload;
+
+      return replayTributeMove(state, role, seat, { kind: "ask", card });
+    }
+
+    case "royalty.tribute_returned": {
+      const { role, seat, cards } = event.payload;
+
+      return cards === undefined
+        ? state
+        : replayTributeMove(state, role, seat, { kind: "return", cards });
+    }
+
+    case "royalty.game_started": {
+      const { gameNumber, opener, seed, afterTribute } = event.payload;
+
+      // The Game a tribute led into: deal it with the cards as exchanged.
+      if (state.tribute !== null && state.game !== null) {
+        return { ...finishTribute(state, state.game, state.tribute), started: true, gameNumber };
+      }
+
+      // Its tribute was pruned from the log: dealing it plain would be wrong.
+      return seed === undefined || afterTribute === true
         ? state
         : { ...state, started: true, gameNumber, game: dealGame(seed, opener) };
     }
@@ -199,12 +296,6 @@ function replayMove(
   action: Parameters<typeof applyPlay>[2],
 ): RoyaltyState {
   return state.game === null ? state : { ...state, game: applyPlay(state.game, seat, action) };
-}
-
-function kingOf(game: GameState): Seat {
-  const titles = finalTitles(game);
-
-  return ALL_SEATS.find((seat) => titles?.[seat] === "king") ?? game.turn;
 }
 
 // Another kind's intent routed here (the actor is kind-agnostic).

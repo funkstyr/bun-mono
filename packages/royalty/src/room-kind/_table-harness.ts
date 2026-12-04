@@ -2,6 +2,8 @@ import type { RoomSignal, ReducerResult } from "@projects/room-protocol/room-kin
 
 import { decide } from "../bot";
 import { gameIsOver } from "../engine";
+import { currentRoleAndTribute, effectiveAskerHand } from "../tribute/tribute-bundle";
+import type { TributeBundle } from "../tribute/tribute-bundle";
 import { royaltyBotDriver } from "./bot-driver";
 import { royaltyReducer } from "./reducer";
 import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./reducer";
@@ -75,6 +77,12 @@ export class RoyaltyTable {
   step(): void {
     const game = this.state.game;
 
+    if (this.state.tribute !== null) {
+      this.tributeStep(this.state.tribute.bundle);
+
+      return;
+    }
+
     if (game === null || gameIsOver(game)) {
       throw new Error("no game in progress");
     }
@@ -82,16 +90,7 @@ export class RoyaltyTable {
     const slot = this.state.occupancy[game.turn];
 
     if (slot.kind === "bot") {
-      const next = royaltyBotDriver.next(this.state, {
-        random: () => 0.5,
-        nextIntentId: () => "d",
-      });
-
-      if (next === null) {
-        throw new Error("driver stalled");
-      }
-
-      this.mustSend(next.intent);
+      this.driverStep();
 
       return;
     }
@@ -108,6 +107,50 @@ export class RoyaltyTable {
     }
   }
 
+  // One tribute ask or return: the driver for bots, the easy strategy for humans.
+  private tributeStep(bundle: TributeBundle): void {
+    const active = currentRoleAndTribute(bundle);
+
+    if (active === null) {
+      throw new Error("no tribute in progress");
+    }
+
+    const current = active.tribute;
+    const slot = this.state.occupancy[current.asker];
+
+    if (slot.kind === "bot") {
+      this.driverStep();
+
+      return;
+    }
+
+    const hand = effectiveAskerHand(bundle.fresh, current);
+
+    const move =
+      current.phase === "ask"
+        ? decide({ phase: "tribute-ask", strategy: "easy", state: current, askerHand: hand })
+        : decide({ phase: "tribute-return", strategy: "easy", state: current, giverHand: hand });
+
+    if (move.kind === "ask") {
+      this.mustSend({ kind: "royalty.tribute_ask", payload: { card: move.card } }, slot.userId);
+    } else if (move.kind === "return") {
+      this.mustSend(
+        { kind: "royalty.tribute_return", payload: { cards: [...move.cards] } },
+        slot.userId,
+      );
+    }
+  }
+
+  private driverStep(): void {
+    const next = royaltyBotDriver.next(this.state, { random: () => 0.5, nextIntentId: () => "d" });
+
+    if (next === null) {
+      throw new Error("driver stalled");
+    }
+
+    this.mustSend(next.intent);
+  }
+
   stepUntil(stop: (table: RoyaltyTable) => boolean): void {
     for (let n = 0; n < 1000 && !stop(this); n++) {
       this.step();
@@ -115,7 +158,17 @@ export class RoyaltyTable {
   }
 
   playOut(): void {
-    this.stepUntil((table) => table.state.game !== null && gameIsOver(table.state.game));
+    this.stepUntil(
+      (table) =>
+        table.state.tribute === null && table.state.game !== null && gameIsOver(table.state.game),
+    );
+  }
+
+  // Deals the next Game: straight away for the first, through the tribute
+  // (played out) after that.
+  dealAndTribute(seed: number): void {
+    this.deal(seed);
+    this.stepUntil((table) => table.state.tribute === null);
   }
 
   // The durable events so far, as `rehydrate` would read them from the log.

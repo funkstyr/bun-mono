@@ -4,10 +4,10 @@ import { Meter } from "@projects/core-ui/meter";
 
 import type { Seat } from "../engine";
 import { seatName } from "../seat/seat-utils";
-import type { TributeView } from "../use-game";
+import type { ShownTribute } from "./tribute-bundle";
 
 type TributeStatusProps = {
-  tribute: TributeView;
+  tribute: ShownTribute;
   humanSeat: Seat | null;
 };
 

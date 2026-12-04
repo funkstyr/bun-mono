@@ -89,7 +89,7 @@ describe("play log", () => {
 
     table.playOut();
     table.claim("u2");
-    table.deal(SEED + 1);
+    table.dealAndTribute(SEED + 1);
     table.step();
     table.step();
 

@@ -60,6 +60,17 @@ export const passPayload = type({});
 
 export type PassPayload = typeof passPayload.infer;
 
+// Tribute (between Games, from the second on): the asker (King, then Queen)
+// names one card at a time, then returns as many cards as they received.
+// Like a move, the asker's Seat comes from who sent it.
+export const tributeAskPayload = type({ card: royaltyCard });
+
+export type TributeAskPayload = typeof tributeAskPayload.infer;
+
+export const tributeReturnPayload = type({ cards: royaltyCard.array().atMostLength(2) });
+
+export type TributeReturnPayload = typeof tributeReturnPayload.infer;
+
 // System-only: the host frees the Seat of a Player who has gone (e.g. their
 // last connection closed and didn't come back), so the Game never stalls.
 export const vacatePayload = type({ userId: "string >= 1" });
@@ -71,16 +82,21 @@ export type VacatePayload = typeof vacatePayload.infer;
 // carries the shuffle seed so the reducer stays pure.
 export const botTickPayload = type({ action: "'deal'", seed: "number.integer" })
   .or({ action: "'play'", seat, cards: royaltyCard.array().atLeastLength(1) })
-  .or({ action: "'pass'", seat });
+  .or({ action: "'pass'", seat })
+  .or({ action: "'ask'", seat, card: royaltyCard })
+  .or({ action: "'return'", seat, cards: royaltyCard.array().atMostLength(2) });
 
 export type BotTickPayload = typeof botTickPayload.infer;
 
 // `seed` is server-only: it deals every hand, so the actor strips it before
 // the event leaves the server. The durable copy keeps it for rehydration.
+// `afterTribute` marks a Game dealt with its tribute's cards exchanged, so a
+// replay whose tribute was pruned from the log can't deal it unexchanged.
 export const gameStartedPayload = type({
   gameNumber: "number.integer >= 1",
   opener: seat,
   "seed?": "number.integer",
+  "afterTribute?": "true",
 });
 
 export type GameStartedPayload = typeof gameStartedPayload.infer;
@@ -96,6 +112,46 @@ export type PassedPayload = typeof passedPayload.infer;
 export const gameEndedPayload = type({ gameNumber: "number.integer >= 1", titles });
 
 export type GameEndedPayload = typeof gameEndedPayload.infer;
+
+const tributeRole = type("'king' | 'queen'");
+
+// Durable: a finished Game's tribute began, on the deal for `gameNumber`.
+// `seed` deals that Game's hands, so like game_started's it is server-only:
+// the actor strips it before the event leaves the server.
+export const tributeStartedPayload = type({
+  gameNumber: "number.integer >= 2",
+  "seed?": "number.integer",
+});
+
+export type TributeStartedPayload = typeof tributeStartedPayload.infer;
+
+// Durable and public (a miss is announced to the whole table): one ask, then
+// its hit or miss. `seat` asked `target` for `card`.
+const tributeAttempt = type({ role: tributeRole, seat, target: seat, card: royaltyCard });
+
+export const tributeAskedPayload = tributeAttempt;
+
+export type TributeAskedPayload = typeof tributeAskedPayload.infer;
+
+export const tributeHitPayload = tributeAttempt;
+
+export type TributeHitPayload = typeof tributeHitPayload.infer;
+
+export const tributeMissPayload = tributeAttempt;
+
+export type TributeMissPayload = typeof tributeMissPayload.infer;
+
+// Durable: the asker returned `count` cards to their target. Which cards is
+// private to the two of them, so `cards` is server-only, like a deal seed.
+export const tributeReturnedPayload = type({
+  role: tributeRole,
+  seat,
+  target: seat,
+  count: "0 <= number.integer <= 2",
+  "cards?": royaltyCard.array().atMostLength(2),
+});
+
+export type TributeReturnedPayload = typeof tributeReturnedPayload.infer;
 
 // Durable: the lobby closed and dealing began. Carries nothing; replay only
 // needs to know it happened.
@@ -136,10 +192,24 @@ const logEntry = type({
   action: "'pass'",
 });
 
+// The tribute in progress: whose ask it is (`whoseAsk`, the King or Queen),
+// whom they ask, and every attempt so far. Attempts are public; hands aren't.
+const tributeView = type({
+  role: tributeRole,
+  whoseAsk: seat,
+  target: seat,
+  step: "'ask' | 'return'",
+  asksUsed: "number.integer >= 0",
+  askCap: "number.integer >= 1",
+  cardsToReceive: "number.integer >= 0",
+  returnsRemaining: "number.integer >= 0",
+  previousAttempts: royaltyCard.and({ hit: "boolean" }).array(),
+});
+
 // The Table as one recipient sees it: card counts for every seat, but card
 // contents only in `myHand`, and only for the recipient's own seat.
 export const stateSnapshotPayload = type({
-  phase: "'waiting' | 'playing' | 'between_games'",
+  phase: "'waiting' | 'playing' | 'between_games' | 'tribute'",
   gameNumber: "number.integer >= 0",
   turn: seat.or("null"),
   seats: seatView.array().exactlyLength(4),
@@ -158,6 +228,9 @@ export const stateSnapshotPayload = type({
   // The Rotation at this Game's deal, as this recipient sees it: whether they
   // took the Seat (`in`), gave it up (`out`), or watched (`other`).
   "rotation?": type({ seat, viewer: "'in' | 'out' | 'other'" }).or("null"),
+  // Set in the `tribute` phase; `myHand` then holds the recipient's cards
+  // for the next Game as the tribute has left them so far.
+  "tribute?": tributeView.or("null"),
 });
 
 export type StateSnapshotPayload = typeof stateSnapshotPayload.infer;

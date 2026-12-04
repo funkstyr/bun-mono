@@ -53,3 +53,41 @@ export async function playUntilGameEnds(seated: ReadonlyArray<Page>, until: numb
 
   return playUntilGameEnds(seated, until);
 }
+
+// Plays a seated guest's part in the tribute until the next Game is dealt:
+// asks for the first card it may when it's their ask, returns the first cards
+// it may when it's their return. Bots ask and return on their own.
+export async function playTributeUntilDealt(page: Page, until: number): Promise<void> {
+  const hand = page.getByRole("listbox", { name: /^Your hand/ }).getByRole("option");
+
+  if ((await hand.count()) === 13 && !(await page.getByText(/ tribute$/).isVisible())) {
+    return;
+  }
+
+  if (Date.now() > until) {
+    throw new Error("the tribute didn't end in time");
+  }
+
+  const ask = page.getByRole("button", { name: /^Ask for / }).and(page.locator(":enabled"));
+
+  if ((await ask.count()) > 0) {
+    await ask.first().click();
+  } else if (await page.getByRole("listbox", { name: /^Cards to return/ }).isVisible()) {
+    await returnCards(page);
+  }
+
+  await page.waitForTimeout(STEP_MS);
+
+  return playTributeUntilDealt(page, until);
+}
+
+async function returnCards(page: Page): Promise<void> {
+  const options = page.getByRole("listbox", { name: /^Cards to return/ }).getByRole("option");
+  const submit = page.getByRole("button", { name: /^Return \(/ });
+
+  for (let n = 0; n < 2 && !(await submit.isEnabled()); n++) {
+    await options.nth(n).click();
+  }
+
+  await submit.click();
+}

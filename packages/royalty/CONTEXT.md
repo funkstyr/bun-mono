@@ -11,7 +11,7 @@ Two play modes, sharing one engine and one bot dispatcher, each on its own route
 
 These two modes are frontend-only — no backend, no auth, no DB writes. Same architectural shape as `packages/tic-tac-toe`: a pure-functions engine package, a React hook owning state and pacing, a top-level app component, and thin public routes.
 
-**Multiplayer** (routes: `/royalty/m`, `/royalty/m/:slug`) is a `royalty` Room kind, not part of this package's runtime: the reducer in `packages/room-server` wraps this engine and bots, and runs on the Bun server for signed-in Members (ADR-0007) or on the Cloudflare `apps/rooms-worker` for guests (ADR-0010). Seats, the queue and **Rotation** below apply there; Room terms are in `apps/server/CONTEXT.md`.
+**Multiplayer** (routes: `/royalty/m`, `/royalty/m/:slug`) is a `royalty` Room kind, not part of this package's runtime: the reducer in `packages/room-server` wraps this engine and bots, and runs on the Bun server for signed-in Members (ADR-0007) or on the Cloudflare `apps/rooms-worker` for guests (ADR-0010). Seats, the queue and **Rotation** below apply there; Room terms are in `apps/server/CONTEXT.md`. The **Tribute** runs there too, between Games from the second on, driven by the server: the asker (King, then Queen) asks and returns as in solo, and every ask, hit and miss is public to Players and Spectators alike; only hands (and which cards were returned) stay private.
 
 **Two strategy tiers.** Each seat has its own assigned **strategy module** (`easy` or `hard`), selected by the bot dispatcher at decision time. The engine itself is strategy-agnostic.
 

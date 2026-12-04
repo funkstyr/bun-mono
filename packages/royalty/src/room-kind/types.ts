@@ -13,11 +13,19 @@ import type {
   SeatChangedPayload,
   StartedPayload,
   StartPayload,
+  TributeAskedPayload,
+  TributeAskPayload,
+  TributeHitPayload,
+  TributeMissPayload,
+  TributeReturnedPayload,
+  TributeReturnPayload,
+  TributeStartedPayload,
   VacatePayload,
 } from "@projects/room-protocol/royalty";
 
-import type { GameState } from "../engine";
+import type { Card, GameState } from "../engine";
 import type { Occupancy, Rotation } from "../seat-occupancy";
+import type { TributeBundle, TributeRole } from "../tribute/tribute-bundle";
 import type { PlayLog } from "./play-log";
 
 type Intent<K extends string, P> = IntentEnvelope & { kind: K; payload: P };
@@ -33,6 +41,8 @@ export type RoyaltyIntent =
   | Intent<"royalty.start", StartPayload>
   | Intent<"royalty.play_hand", PlayHandPayload>
   | Intent<"royalty.pass", PassPayload>
+  | Intent<"royalty.tribute_ask", TributeAskPayload>
+  | Intent<"royalty.tribute_return", TributeReturnPayload>
   | Intent<"royalty.vacate", VacatePayload>;
 
 export type RoyaltyGameStartedEvent = Event<"royalty.game_started", GameStartedPayload>;
@@ -47,13 +57,35 @@ type RoyaltyStartedEvent = Event<"royalty.started", StartedPayload>;
 
 export type RoyaltySeatChangedEvent = Event<"royalty.seat_changed", SeatChangedPayload>;
 
+export type RoyaltyTributeStartedEvent = Event<"royalty.tribute_started", TributeStartedPayload>;
+
+type RoyaltyTributeAskedEvent = Event<"royalty.tribute_asked", TributeAskedPayload>;
+
+type RoyaltyTributeHitEvent = Event<"royalty.tribute_hit", TributeHitPayload>;
+
+type RoyaltyTributeMissEvent = Event<"royalty.tribute_miss", TributeMissPayload>;
+
+type RoyaltyTributeReturnedEvent = Event<"royalty.tribute_returned", TributeReturnedPayload>;
+
 export type RoyaltyEvent =
+  | RoyaltyTributeStartedEvent
+  | RoyaltyTributeAskedEvent
+  | RoyaltyTributeHitEvent
+  | RoyaltyTributeMissEvent
+  | RoyaltyTributeReturnedEvent
   | RoyaltyGameStartedEvent
   | RoyaltyHandPlayedEvent
   | RoyaltyPassedEvent
   | RoyaltyGameEndedEvent
   | RoyaltyStartedEvent
   | RoyaltySeatChangedEvent;
+
+// One ask in a tribute, in the order asked; `role` says whose tribute.
+type TributeAttempt = { role: TributeRole; card: Card; hit: boolean };
+
+// The tribute between the last Game (`game`, finished) and the next, dealt
+// from `bundle.freshSeed`. `attempts` keeps the asks in order for the Table.
+export type RoomTribute = { bundle: TributeBundle; attempts: ReadonlyArray<TributeAttempt> };
 
 // `game` is the current Game, or the last one once it is decided (it stays
 // until the next deal so the King can lead it). `gameNumber` counts deals.
@@ -67,6 +99,8 @@ export type RoyaltyState = {
   gameNumber: number;
   game: GameState | null;
   rotation: (Rotation & { gameNumber: number }) | null;
+  // Set from the deal after a finished Game until the next Game starts.
+  tribute: RoomTribute | null;
   // The current Game as it happened, for analytics and the Game archive.
   playLog: PlayLog;
 };

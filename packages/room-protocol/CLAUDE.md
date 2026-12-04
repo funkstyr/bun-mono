@@ -13,7 +13,7 @@ src/
 ├── chat.ts            # chat.* payloads (send_message, message_sent, typing)
 ├── member-events.ts   # member_joined / left / online / offline payloads
 ├── room-intents.ts    # Room-level intents (leave)
-├── royalty.ts         # royalty.* payloads (Player intents, bot_tick, vacate, game_started/ended, hand_played, passed, seat_changed, state_snapshot Table)
+├── royalty.ts         # royalty.* payloads (Player intents incl. tribute_ask/return, bot_tick, vacate, game_started/ended, hand_played, passed, seat_changed, tribute_started/asked/hit/miss/returned, state_snapshot Table)
 ├── tictactoe.ts       # tictactoe.* payloads (move, rematch, moved, game_started, state_snapshot board)
 ├── system.ts          # room_snapshot, intent_rejected, RoomMember
 ├── room-kind.ts       # ROOM_KINDS / RoomKind and the kind ↔ host contract: RoomReducer, RoomDriver, signals, RoomKindModule (types only)

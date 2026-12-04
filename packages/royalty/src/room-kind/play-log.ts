@@ -34,20 +34,42 @@ type LoggedVacate = {
   ts: number;
 };
 
+// One asker's side of a tribute: the cards they received from their target
+// and the cards they returned.
+type TributeExchange = {
+  asker: Seat;
+  target: Seat;
+  received: ReadonlyArray<Card>;
+  returned: ReadonlyArray<Card>;
+};
+
+// The tribute a Game was dealt after: its seed's hands, with these exchanges
+// applied (King's, then Queen's), are the hands the Game started from.
+export type GameTribute = { king: TributeExchange; queen: TributeExchange };
+
+type TributeRole = keyof GameTribute;
+
 export type GameLog = {
   gameNumber: number;
   seed: number;
   opener: Seat;
   startedAt: number;
   dealt: readonly [DealtSlot, DealtSlot, DealtSlot, DealtSlot];
+  // Null for a Game dealt straight from its seed (the first).
+  tribute: GameTribute | null;
   moves: ReadonlyArray<LoggedMove>;
   vacates: ReadonlyArray<LoggedVacate>;
 };
 
-export type PlayLog = { seating: Occupancy; game: GameLog | null };
+// `tribute` is the tribute under way, for the Game it will deal.
+export type PlayLog = {
+  seating: Occupancy;
+  game: GameLog | null;
+  tribute: Partial<GameTribute> | null;
+};
 
 export function emptyPlayLog(seating: Occupancy): PlayLog {
-  return { seating, game: null };
+  return { seating, game: null, tribute: null };
 }
 
 // `gameBefore` is the engine state before the event was applied (null if none).
@@ -68,7 +90,7 @@ export function foldPlayLog(
     }
 
     case "royalty.game_started": {
-      const { gameNumber, opener, seed } = event.payload;
+      const { gameNumber, opener, seed, afterTribute } = event.payload;
 
       if (seed === undefined) {
         return log;
@@ -76,11 +98,45 @@ export function foldPlayLog(
 
       const [a, b, c, d] = log.seating;
       const dealt = [dealtSlot(a), dealtSlot(b), dealtSlot(c), dealtSlot(d)] as const;
+      const tribute = afterTribute === true ? completed(log.tribute) : null;
 
       return {
         ...log,
-        game: { gameNumber, seed, opener, startedAt: event.ts, dealt, moves: [], vacates: [] },
+        tribute: null,
+        game: {
+          gameNumber,
+          seed,
+          opener,
+          startedAt: event.ts,
+          dealt,
+          tribute,
+          moves: [],
+          vacates: [],
+        },
       };
+    }
+
+    case "royalty.tribute_started":
+      return { ...log, tribute: {} };
+    case "royalty.tribute_hit": {
+      const { role, seat, target, card } = event.payload;
+
+      return exchanged(log, role, seat, target, (x) => ({ ...x, received: [...x.received, card] }));
+    }
+
+    case "royalty.tribute_miss": {
+      const { role, seat, target } = event.payload;
+
+      return exchanged(log, role, seat, target, (x) => x);
+    }
+
+    case "royalty.tribute_returned": {
+      const { role, seat, target, cards } = event.payload;
+
+      return exchanged(log, role, seat, target, (x) => ({
+        ...x,
+        returned: [...x.returned, ...(cards ?? [])],
+      }));
     }
 
     case "royalty.hand_played":
@@ -90,6 +146,30 @@ export function foldPlayLog(
     default:
       return log;
   }
+}
+
+// Records one step of `role`'s exchange in the tribute under way.
+function exchanged(
+  log: PlayLog,
+  role: TributeRole,
+  asker: Seat,
+  target: Seat,
+  step: (exchange: TributeExchange) => TributeExchange,
+): PlayLog {
+  if (log.tribute === null) {
+    return log;
+  }
+
+  const exchange = log.tribute[role] ?? { asker, target, received: [], returned: [] };
+
+  return { ...log, tribute: { ...log.tribute, [role]: step(exchange) } };
+}
+
+function completed(tribute: Partial<GameTribute> | null): GameTribute | null {
+  const king = tribute?.king;
+  const queen = tribute?.queen;
+
+  return king === undefined || queen === undefined ? null : { king, queen };
 }
 
 function dealtSlot(slot: Slot): DealtSlot {
@@ -126,7 +206,7 @@ function seatChanged(
     }
   }
 
-  return { seating: occupancy, game: { ...game, vacates } };
+  return { ...log, seating: occupancy, game: { ...game, vacates } };
 }
 
 function moved(

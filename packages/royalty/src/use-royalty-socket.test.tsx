@@ -177,6 +177,8 @@ describe("useRoyaltySocket", () => {
       result.current.play([{ rank: 7, suit: "H" }]);
       result.current.pass();
       result.current.release();
+      result.current.ask({ rank: "2", suit: "H" });
+      result.current.giveBack([{ rank: 3, suit: "C" }]);
     });
 
     const decoded = latestSocket().sent.map((raw) => decodeIntent(raw));
@@ -187,6 +189,8 @@ describe("useRoyaltySocket", () => {
       "royalty.play_hand",
       "royalty.pass",
       "royalty.release_seat",
+      "royalty.tribute_ask",
+      "royalty.tribute_return",
     ]);
   });
 

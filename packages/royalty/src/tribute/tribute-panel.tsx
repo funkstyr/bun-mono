@@ -2,13 +2,13 @@ import type { JSX } from "react";
 
 import { CardGrid } from "../card/card-grid";
 import type { Card, Seat } from "../engine";
-import type { TributeView } from "../use-game";
 import { AskHistory } from "./ask-history";
 import { ReturnSelector } from "./return-selector";
+import type { ShownTribute } from "./tribute-bundle";
 import { TributeStatus } from "./tribute-status";
 
 type TributePanelProps = {
-  tribute: TributeView;
+  tribute: ShownTribute;
   humanSeat: Seat;
   onAsk: (card: Card) => void;
   onReturn: (cards: ReadonlyArray<Card>) => void;

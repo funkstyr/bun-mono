@@ -12,9 +12,12 @@ function move(seat: 0 | 1 | 2 | 3, by: "human" | "bot", action: "play" | "pass")
     : { seat, by, action, cards: [THREE], handType: "single", phase: "lead", ts: 0 };
 }
 
-function archive(overrides: Partial<GameArchive>): GameArchive {
+type CurrentArchive = Extract<GameArchive, { version: 2 }>;
+
+function archive(overrides: Partial<CurrentArchive>): CurrentArchive {
   return {
-    version: 1,
+    version: 2,
+    tribute: null,
     gameNumber: 1,
     seed: 1,
     opener: 0,
@@ -75,12 +78,20 @@ describe("summarizeArchives", () => {
 });
 
 describe("readArchive", () => {
-  it("reads a valid v1 archive", () => {
-    const game = archive({});
+  it("reads a valid v1 archive, from before Rooms had a tribute", () => {
+    const { tribute: _tribute, ...game } = archive({});
 
-    expect(readArchive(JSON.stringify({ slug: "abcd1234", ...game }))).toMatchObject({
+    expect(readArchive(JSON.stringify({ slug: "abcd1234", ...game, version: 1 }))).toMatchObject({
+      version: 1,
       gameNumber: game.gameNumber,
     });
+  });
+
+  it("reads a v2 archive of a Game dealt after a tribute", () => {
+    const exchange = { asker: 0, target: 3, received: [THREE], returned: [THREE] } as const;
+    const game = archive({ gameNumber: 2, tribute: { king: exchange, queen: exchange } });
+
+    expect(readArchive(JSON.stringify(game))).toMatchObject({ version: 2, tribute: game.tribute });
   });
 
   it("returns null for a half-written file instead of throwing", () => {

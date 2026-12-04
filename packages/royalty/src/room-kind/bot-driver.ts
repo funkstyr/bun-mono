@@ -1,8 +1,16 @@
 import type { DriverContext, DriverTick, RoomDriver } from "@projects/room-protocol/room-kind";
 
 import { decide } from "../bot";
-import { BETWEEN_GAMES_MS, BOT_PASS_MS, BOT_PLAY_MS, gameIsOver } from "../engine";
-import type { RoyaltyBotTickIntent, RoyaltyIntent, RoyaltyState } from "./types";
+import {
+  BETWEEN_GAMES_MS,
+  BOT_ASK_MS,
+  BOT_PASS_MS,
+  BOT_PLAY_MS,
+  BOT_RETURN_MS,
+  gameIsOver,
+} from "../engine";
+import { currentRoleAndTribute, effectiveAskerHand } from "../tribute/tribute-bundle";
+import type { RoomTribute, RoyaltyBotTickIntent, RoyaltyIntent, RoyaltyState } from "./types";
 
 // Deal seeds span the engine shuffle's 31-bit range.
 const SEED_RANGE = 2 ** 31;
@@ -18,6 +26,10 @@ export const royaltyBotDriver: RoomDriver<RoyaltyState, RoyaltyIntent> = {
     // A Room waits in its lobby until someone starts it.
     if (game === null) {
       return state.started ? tick(0, { action: "deal", seed: seedFrom(ctx) }, ctx) : null;
+    }
+
+    if (state.tribute !== null) {
+      return tributeTick(state, state.tribute, ctx);
     }
 
     if (gameIsOver(game)) {
@@ -44,6 +56,58 @@ export const royaltyBotDriver: RoomDriver<RoyaltyState, RoyaltyIntent> = {
     return null;
   },
 };
+
+// A bot asker's next ask or return, chosen and paced as solo's
+// `nextTributeStep` does; null while a Player's ask or return is awaited.
+function tributeTick(
+  state: RoyaltyState,
+  { bundle }: RoomTribute,
+  ctx: DriverContext,
+): DriverTick<RoyaltyIntent> | null {
+  const active = currentRoleAndTribute(bundle);
+
+  if (active === null) {
+    return null;
+  }
+
+  const current = active.tribute;
+  const seat = current.asker;
+  const slot = state.occupancy[seat];
+
+  if (slot.kind !== "bot") {
+    return null;
+  }
+
+  const hand = effectiveAskerHand(bundle.fresh, current);
+
+  if (current.phase === "ask") {
+    const move = decide({
+      phase: "tribute-ask",
+      strategy: slot.strategy,
+      state: current,
+      askerHand: hand,
+    });
+
+    return move.kind === "ask"
+      ? tick(BOT_ASK_MS, { action: "ask", seat, card: move.card }, ctx)
+      : null;
+  }
+
+  const move = decide({
+    phase: "tribute-return",
+    strategy: slot.strategy,
+    state: current,
+    giverHand: hand,
+  });
+
+  if (move.kind !== "return") {
+    return null;
+  }
+
+  const delayMs = BOT_RETURN_MS * Math.max(move.cards.length, 1);
+
+  return tick(delayMs, { action: "return", seat, cards: [...move.cards] }, ctx);
+}
 
 function tick(
   delayMs: number,
