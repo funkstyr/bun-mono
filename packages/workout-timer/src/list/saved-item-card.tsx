@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { MoreVerticalIcon } from "lucide-react";
+import { MoreVerticalIcon, PlayIcon } from "lucide-react";
 
 import { Button } from "@projects/core-ui/button";
-import { Card, CardContent, CardTitle } from "@projects/core-ui/card";
+import { Card, CardTitle } from "@projects/core-ui/card";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@projects/core-ui/menu";
 
 export type SavedItemCardProps = {
@@ -23,21 +23,25 @@ export function SavedItemCard({
   onDelete,
 }: SavedItemCardProps) {
   return (
-    <Card className="hover:bg-accent/40 focus-within:ring-ring relative transition-colors focus-within:ring-2">
+    <Card className="hover:ring-primary/40 focus-within:ring-ring relative flex-row items-center gap-3 px-4 transition-shadow focus-within:ring-2">
+      <div className="min-w-0 flex-1 space-y-1">
+        <CardTitle className="truncate text-base">{name}</CardTitle>
+
+        {children}
+      </div>
+
+      {/* The Start button's hit area stretches over the whole card, so tapping anywhere starts it. */}
       <Button
-        variant="ghost"
+        size="sm"
         onClick={onStart}
         aria-label={`Start ${name}`}
-        className="block h-auto w-full p-0 text-left font-normal whitespace-normal hover:bg-transparent focus-visible:ring-0"
+        className="after:absolute after:inset-0 focus-visible:ring-0"
       >
-        <CardContent className="space-y-1 pr-10">
-          <CardTitle className="text-base">{name}</CardTitle>
-
-          {children}
-        </CardContent>
+        <PlayIcon aria-hidden="true" />
+        Start
       </Button>
 
-      <div className="absolute top-2 right-2">
+      <div className="relative z-10">
         <Menu>
           <MenuTrigger variant="ghost" size="icon-sm" aria-label={`More actions for ${name}`}>
             <MoreVerticalIcon aria-hidden="true" />

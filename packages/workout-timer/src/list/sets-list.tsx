@@ -1,14 +1,15 @@
 import { useCallback, useMemo } from "react";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, TimerIcon } from "lucide-react";
 
 import { Button } from "@projects/core-ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@projects/core-ui/card";
+import { CardDescription } from "@projects/core-ui/card";
 import { toast } from "@projects/core-ui/toast";
 
-import { formatMmSs } from "../format";
 import type { SavedSet } from "../schemas";
 import type { TimerAppNavigate } from "../timer-app";
 import { deleteSet, duplicateSet, restoreSet, useTimers, useWorkouts } from "../timer-store";
+import { setSummary } from "../workout/set-summary";
+import { EmptyState } from "./empty-state";
 import { SavedItemCard } from "./saved-item-card";
 
 export function SetsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
@@ -88,13 +89,13 @@ export function SetsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
 
   if (sorted.length === 0) {
     return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
-          <CardTitle>No saved sets yet</CardTitle>
-          <CardDescription>Create one to get started.</CardDescription>
-          {createButton}
-        </CardContent>
-      </Card>
+      <EmptyState
+        icon={TimerIcon}
+        title="No saved sets yet"
+        description="A set is rounds of active time and rest, like 8 rounds of 0:20 on, 0:10 off."
+      >
+        {createButton}
+      </EmptyState>
     );
   }
 
@@ -135,8 +136,7 @@ function SetCard({
   onDuplicate: (id: string) => void;
   onDelete: (set: SavedSet) => void;
 }) {
-  const config = set.config;
-  const summary = `${config.rounds} rounds · ${formatMmSs(config.activeSec)} active / ${formatMmSs(config.restSec)} rest`;
+  const summary = setSummary(set);
 
   const usedInLabel =
     usedInCount > 0 ? `Used in ${usedInCount} workout${usedInCount === 1 ? "" : "s"}` : null;

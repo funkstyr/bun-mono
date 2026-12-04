@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from "react";
-import { PlusIcon } from "lucide-react";
+import { ListOrderedIcon, PlusIcon } from "lucide-react";
 
 import { Button } from "@projects/core-ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@projects/core-ui/card";
+import { CardDescription } from "@projects/core-ui/card";
 import { toast } from "@projects/core-ui/toast";
 
-import { computeWorkoutDuration, formatMmSs } from "../format";
+import { computeWorkoutDuration } from "../format";
 import type { SavedSet, SavedWorkout } from "../schemas";
 import type { TimerAppNavigate } from "../timer-app";
 import {
@@ -15,7 +15,11 @@ import {
   useTimers,
   useWorkouts,
 } from "../timer-store";
+import { workoutSummary } from "../workout/workout-summary";
+import { EmptyState } from "./empty-state";
 import { SavedItemCard } from "./saved-item-card";
+
+const WORKOUT_STEPS = ["Create a set", "Build a workout", "Press start"] as const;
 
 export function WorkoutsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
   const workouts = useWorkouts();
@@ -77,13 +81,14 @@ export function WorkoutsList({ onNavigate }: { onNavigate: TimerAppNavigate }) {
 
   if (sorted.length === 0) {
     return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-8 text-center">
-          <CardTitle>No workouts yet</CardTitle>
-          <CardDescription>Build one to chain your sets together.</CardDescription>
-          {createButton}
-        </CardContent>
-      </Card>
+      <EmptyState
+        icon={ListOrderedIcon}
+        title="No workouts yet"
+        description="A workout runs your sets back to back, as many passes as you like."
+        steps={WORKOUT_STEPS}
+      >
+        {createButton}
+      </EmptyState>
     );
   }
 
@@ -130,7 +135,12 @@ function WorkoutCard({
   );
 
   const durationMs = useMemo(() => computeWorkoutDuration(workout, resolved), [workout, resolved]);
-  const summary = `${workout.slots.length} sets · ${workout.repeats} passes · ~${formatMmSs(Math.round(durationMs / 1000))}`;
+
+  const summary = workoutSummary({
+    setCount: workout.slots.length,
+    repeats: workout.repeats,
+    durationMs,
+  });
 
   const handleStart = useCallback(() => onStart(workout.id), [onStart, workout.id]);
   const handleEdit = useCallback(() => onEdit(workout.id), [onEdit, workout.id]);

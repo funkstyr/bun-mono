@@ -22,8 +22,10 @@ src/
 ├── timer-app-agent.test.tsx          # ui-sdk agent drives the whole app (jsdom)
 ├── form/                             # @tanstack/react-form helpers
 │   ├── field-error.tsx, form-utils.ts, name-text-field.tsx, number-field.tsx
-├── list/                             # Library tabs, saved cards, sets/workouts lists
-├── workout/                          # Workout editor, slot rows, nested set picker
+├── list/                             # Library heading + tabs, saved cards, sets/workouts lists, empty-state
+│                                     # (icon disc + title + line + optional steps, as in the other games)
+├── workout/                          # Workout editor, slot rows, nested set picker; set-summary / workout-summary
+│                                     # (the one-line labels on saved cards and slots)
 ├── set-editor/                       # Set/round editor dialog
 │   ├── editor-sheet.tsx, duration-fields.tsx, validators.ts
 ├── styles.css                        # Tailwind @source + CSS vars (exported as ./styles.css)
@@ -53,6 +55,7 @@ src/
 - Drag-and-drop reordering uses `@dnd-kit/*`. Each slot's actions menu (Move up / Move down / Remove) does the same without dragging, for keyboard users and agents.
 - **Controls are ui-sdk** (`core-ui` wrappers: `button`, `dialog`, `tabs`, `menu`, `number-input`, `toggle`, `progress`), so the agent bridge can operate every screen. Keep names unique: duration fields are "Active Minutes" etc. via an `sr-only` prefix. The countdown ring and total line are `Progress` parts: their `aria-label` carries the phase and round, their value the time. The drag handle is the one plain `<button>`.
 - **Saves follow ADR 0008** via `@projects/local-store`: `workout-timer:sets` and `workout-timer:workouts`, one row per saved set/workout, checked against `savedSetSchema` / `savedWorkoutSchema` on load (a bad row is dropped, the rest kept). On first load `createTimerStore` moves the old `workout-timer:v1` blob (v1 timers or v2 sets + workouts, each entry validated alone) in and removes it. Change saved data only through `timer-store.ts`.
-- Forms use `@tanstack/react-form` + helpers in `src/form/`.
+- Forms use `@tanstack/react-form` + helpers in `src/form/`. `NumberField` takes an optional `description` (a `FieldDescription` hint read with the input).
+- Colours come from core-ui tokens. The phase colours in `styles.css` are the exception: rest is `--primary`; prep and active stay green and red, at 3:1 or better for the large phase label and the ring. Icon-only runner controls get a visible caption under them (`aria-hidden`; the button keeps its name).
 - `react`, `react-dom`, `tailwindcss`, `lucide-react` are peerDependencies.
 - Audio + wake-lock are browser-only — guard with feature detection, never assume availability.
