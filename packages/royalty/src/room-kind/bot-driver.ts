@@ -1,8 +1,8 @@
 import type { DriverContext, DriverTick, RoomDriver } from "@projects/room-protocol/room-kind";
-import { decide } from "@projects/royalty/bot";
-import { BETWEEN_GAMES_MS, BOT_PASS_MS, BOT_PLAY_MS, gameIsOver } from "@projects/royalty/engine";
 
-import type { RoyaltyBotTickIntent, RoyaltyIntent, RoyaltyState } from "./royalty-types";
+import { decide } from "../bot";
+import { BETWEEN_GAMES_MS, BOT_PASS_MS, BOT_PLAY_MS, gameIsOver } from "../engine";
+import type { RoyaltyBotTickIntent, RoyaltyIntent, RoyaltyState } from "./types";
 
 // Deal seeds span the engine shuffle's 31-bit range.
 const SEED_RANGE = 2 ** 31;

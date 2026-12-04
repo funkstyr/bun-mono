@@ -4,6 +4,7 @@ import { VACATE_GRACE_MS } from "@projects/room-protocol/limits";
 import type { RoomRow } from "@projects/room-protocol/room-kind";
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
+import { royaltyRoomKind } from "@projects/royalty/room";
 
 import {
   eventsOfKind,
@@ -16,7 +17,6 @@ import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
 import { chatRoomKind } from "./chat-kind";
 import { RoomActor } from "./room-actor";
-import { royaltyRoomKind } from "./royalty-kind";
 
 // A signed-in Player whose last connection drops keeps their Seat (or queue
 // spot) for VACATE_GRACE_MS; past it, the Room frees it with `royalty.vacate`,

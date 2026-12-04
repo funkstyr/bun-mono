@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { RoomSignal, ReducerContext } from "@projects/room-protocol/room-kind";
 
-import { makeIdCounter, makeRoom } from "./_room-actor-test-utils";
-import { tictactoeReducer } from "./tictactoe-reducer";
-import type { TicTacToeEvent, TicTacToeIntent, TicTacToeState } from "./tictactoe-reducer";
+import { makeIdCounter, makeRoom } from "./_room-test-utils";
+import { tictactoeReducer } from "./reducer";
+import type { TicTacToeEvent, TicTacToeIntent, TicTacToeState } from "./reducer";
 
 function ctx(fromUserId: string): ReducerContext {
   return { now: () => 100, nextEventId: makeIdCounter(), fromUserId };

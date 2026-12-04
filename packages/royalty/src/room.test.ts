@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { RoyaltyTable } from "./_royalty-test-utils";
-import { royaltyRoomKind } from "./royalty-kind";
+import { royaltyRoomKind } from "./room";
+import { RoyaltyTable } from "./room-kind/_table-harness";
 
 describe("royaltyRoomKind", () => {
   it("a fresh table has bot Seats open and nobody seated or queued", () => {

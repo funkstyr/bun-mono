@@ -12,7 +12,7 @@ describe("roomKindOf", () => {
 });
 
 describe("moduleFor", () => {
-  it("hands back the shared module for a hosted kind", () => {
+  it("hands back each hosted kind's module from its game package", () => {
     expect(moduleFor("royalty").kind).toBe("royalty");
     expect(moduleFor("tictactoe").kind).toBe("tictactoe");
   });

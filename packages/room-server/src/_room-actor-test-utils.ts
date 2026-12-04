@@ -38,17 +38,6 @@ export function makeConnection(
   return conn;
 }
 
-export function makeRoom(): RoomRow {
-  return {
-    id: "room-1",
-    slug: "slug-1",
-    kind: "chat",
-    name: null,
-    createdBy: "alice",
-    createdAt: 0,
-  };
-}
-
 export function makeIntent(text: string, intentId: string): ChatIntent {
   return {
     kind: "chat.send_message",
@@ -98,6 +87,17 @@ export function messageText(ev: EventEnvelope): string {
 
 export function userIdOf(ev: EventEnvelope): string {
   return userIdPayload.assert(ev.payload).userId;
+}
+
+function makeRoom(): RoomRow {
+  return {
+    id: "room-1",
+    slug: "slug-1",
+    kind: "chat",
+    name: null,
+    createdBy: "alice",
+    createdAt: 0,
+  };
 }
 
 export async function setupRoomTest(): Promise<{ testDb: TestDb; room: RoomRow }> {

@@ -1,11 +1,11 @@
 import type { GameSignal, RoomSignal } from "@projects/room-protocol/room-kind";
-import { ALL_SEATS, finalTitles } from "@projects/royalty/engine";
-import type { GameState, HandType, Seat, Title } from "@projects/royalty/engine";
 
-import { buildGameArchive } from "./royalty-archive";
-import type { GameArchive } from "./royalty-archive";
-import type { DealtSlot, GameLog } from "./royalty-play-log";
-import type { RoyaltyState } from "./royalty-types";
+import { ALL_SEATS, finalTitles } from "./engine";
+import type { GameState, HandType, Seat, Title } from "./engine";
+import { buildGameArchive } from "./game-archive";
+import type { GameArchive } from "./game-archive";
+import type { DealtSlot, GameLog } from "./room-kind/play-log";
+import type { RoyaltyState } from "./room-kind/types";
 
 // What a Royalty step tells analytics: a pure diff of the play log before and
 // after the step. Only `handle` calls it, so a rehydrate never re-reports.

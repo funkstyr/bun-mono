@@ -1,6 +1,6 @@
 import type { Attributes, Counter, Histogram, Meter } from "@opentelemetry/api";
 
-import type { RoyaltySignal } from "./royalty-signals";
+import type { RoyaltySignal } from "../room-signals";
 
 // OTel instruments for how people play Royalty, fed by `RoyaltySignal`s.
 // Labels are small fixed sets; player ids, seeds and slugs never become labels.

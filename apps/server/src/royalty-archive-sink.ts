@@ -2,8 +2,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import type { SignalSink } from "@projects/room-server/room-actor";
-import { archivePath } from "@projects/room-server/royalty-archive";
-import { isRoyaltySignal } from "@projects/room-server/royalty-signals";
+import { archivePath } from "@projects/royalty/game-archive";
+import { isRoyaltySignal } from "@projects/royalty/room-signals";
 
 type Write = (path: string, body: string) => Promise<void>;
 

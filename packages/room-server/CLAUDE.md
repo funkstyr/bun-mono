@@ -12,25 +12,12 @@ src/
 ├── room-actor-persistence.ts  # Event log write, log + members load on first attach
 ├── room-step.ts               # Pure, shared with the rooms-worker: one reducer step (stepRoom), view/rejection/server envelopes, replayLog
 ├── room-registry.ts           # Slug → actor lookup/creation (getOrCreateActorBySlug)
-├── room-kinds.ts              # RoomKind → RoomKindModule: the one registry both hosts read
+├── room-kinds.ts              # RoomKind → RoomKindModule: chat built in; the app registers game kinds at startup (registerRoomKinds)
 ├── ws-upgrade.ts              # Bun WS upgrade + message routing into the actor
 ├── chat-kind.ts               # chatRoomKind: chat's reducer + intent policy (send budget, typing debounce)
 ├── chat-reducer.ts            # Reducer for the "chat" Room kind
-├── royalty-kind.ts            # royaltyRoomKind: reducer, bot driver, vacate, Member cap, open-seat and table rules, metrics hook
-├── tictactoe-kind.ts          # tictactoeRoomKind: reducer + open-seat rule
-├── royalty-reducer.ts         # Reducer for the "royalty" Room kind: intent dispatch, deal, replay, seed redaction
-├── royalty-types.ts           # Royalty intents/events/state + eventBase
-├── royalty-play-log.ts        # The current Game as it happened (dealt seating, moves, vacates): one fold for live steps and rehydrate
-├── royalty-archive.ts         # GameArchive: one finished Game (seed, seating, every move, vacates, titles) + its arktype validator
-├── royalty-signals.ts         # RoyaltySignal + royaltySignals(before, after): seat dealt, human moves, vacates, seat results, Game archive; isRoyaltySignal
-├── royalty-moves.ts           # Bot and Player moves through the engine (Seat from the sender, never the wire)
-├── royalty-seating.ts         # Lobby start, Seat claim/release/vacate, queued Players seated at the deal
-├── royalty-table.ts           # Per-recipient Royalty Table (royalty.state_snapshot payload)
-├── tictactoe-reducer.ts       # Reducer for the "tictactoe" Room kind: wraps @projects/tic-tac-toe/engine; X = creator, first other mover claims O; rematch swaps sides
-├── bot-driver.ts              # RoomDriver choosing Royalty bot ticks at solo pace
 ├── driver-loop.ts             # One pending driver tick per Room; ScheduleFn (setTimeout or a test's manual scheduler)
 ├── room-metrics.ts            # OpenTelemetry instruments (connections, joins, intents, latency, events, games) labelled by Room kind
-├── royalty-metrics.ts         # OTel instruments for Royalty play (moves, decision time, seat results, dealt/vacated Seats)
 ├── member-presence.ts         # Member rows, online/offline, slot allocation
 ├── auth-revalidate.ts         # Per-connection better-auth session re-check cache
 ├── actor-clock.ts             # Bridges the actor's injected `now` into Effect's Clock
@@ -40,15 +27,14 @@ src/
 ├── origin.ts                  # Pure: allowed-origin list parsing + exact-match WS handshake check (Bun server and rooms-worker)
 ├── types.ts                   # The Bun host's own shapes: RoomServerDb, Connection, AuthRevalidator (kind types are in room-protocol/room-kind)
 └── _test-utils.ts, _room-actor-test-utils.ts,
-    _metrics-test-utils.ts,
-    _royalty-test-utils.ts     # Temp-DB, actor, in-memory meter and hand-driven Royalty table harnesses for tests
+    _metrics-test-utils.ts     # Temp-DB, actor and in-memory meter harnesses for tests
 ```
 
-Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
+Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`. The game-kind ones (`royalty`, `tictactoe`, `disconnect-grace`, `metrics`, `signal-sink`) run the real modules from `@projects/royalty/room` and `@projects/tic-tac-toe/room`, which is why those two are devDependencies; nothing in `src/` outside tests imports a game.
 
 ## Subpath exports
 
-`./types`, `./slug`, `./tictactoe-reducer`, `./royalty-reducer`, `./royalty-archive`, `./bot-driver`, `./member-presence`, `./room-actor`, `./room-step`, `./room-kinds`, `./royalty-signals`, `./room-registry`, `./ttl`, `./origin`, `./ws-upgrade`. `chat-reducer.ts` and `room-actor-persistence.ts` are internal (`unexported`): nothing outside the package imports them.
+`./types`, `./slug`, `./member-presence`, `./room-actor`, `./room-step`, `./room-kinds`, `./room-registry`, `./ttl`, `./origin`, `./ws-upgrade`. `chat-reducer.ts` and `room-actor-persistence.ts` are internal (`unexported`): nothing outside the package imports them.
 
 ## Commands
 
@@ -61,7 +47,7 @@ Actor tests are split by behaviour: `room-actor.<behaviour>.test.ts`.
 
 ## Conventions
 
-- **New Room kinds plug in as a `RoomKindModule`** (`@projects/room-protocol/room-kind`): a reducer (`RoomReducer`) plus only the rules the kind has — `driver`, `vacate`, `memberCap`, `hasOpenSeat` / `table` (rooms-worker Lobby), `intentPolicy` (per-Member send budget, debounced event), `metrics` (instruments for its own `KindSignal`s). Adding a kind: add it to `ROOM_KINDS` and its payloads to the protocol, write `<kind>-kind.ts` following `chat-kind.ts` / `royalty-kind.ts`, and add it to `room-kinds.ts` (typed by `RoomKind`, so a missing module fails to compile); the rooms-worker hosts it once it's in that Worker's `HOSTED` list. The actor and the Worker read nothing kind-specific beyond the module. The actor stays kind-agnostic; redaction of private payloads (e.g. Royalty hands) is the reducer's job: `view` builds each recipient's state event (sent on attach and after every change), `redact` strips server-only fields (the Royalty deal seed) from events before any client sees them.
+- **New Room kinds plug in as a `RoomKindModule`** (`@projects/room-protocol/room-kind`): a reducer (`RoomReducer`) plus only the rules the kind has — `driver`, `vacate`, `memberCap`, `hasOpenSeat` / `table` (rooms-worker Lobby), `intentPolicy` (per-Member send budget, debounced event), `metrics` (instruments for its own `KindSignal`s). **Adding a game kind:** (1) add it to `ROOM_KINDS` and its payloads to `@projects/room-protocol` (with wire fixtures); (2) in the game's package, write the reducer under `src/room-kind/` and the module in `src/room.ts`, exported as `./room` (server-safe: no React or DOM imports reachable from it; follow `@projects/royalty/room`); (3) register it in `apps/server/src/index.ts` (`registerRoomKinds`) and, for guest Rooms, add it to `hosted` in `apps/rooms-worker/src/room-kinds.ts`. A Room of an unregistered kind throws on first use. This package never imports a game: chat (`chat-kind.ts`) is its only built-in kind. The actor and the Worker read nothing kind-specific beyond the module. The actor stays kind-agnostic; redaction of private payloads (e.g. Royalty hands) is the reducer's job: `view` builds each recipient's state event (sent on attach and after every change), `redact` strips server-only fields (the Royalty deal seed) from events before any client sees them.
 - **Drivers feed a Room synthetic intents** (Royalty's bots) through the same reducer path, as `fromUserId: "system"`. They tick only while a connection is attached. Intents marked `systemOnlyIntent` in the protocol are rejected from connections (`system_only_intent`).
 - **Royalty Rooms open in a lobby.** Nothing is dealt until someone sends `royalty.start`, so friends can take Seats first. A claim between Games takes a free bot Seat at once; mid-Game, or when every Seat is human, it queues the Player (cap `ROYALTY_QUEUE_CAP`, then `queue_full`), and the queue takes bot Seats at the next deal (nobody inherits a bot's hand). **Rotation** (`seatAtDeal` in `@projects/royalty/seat-occupancy`): with every Seat human, the last Game's Joker gives their Seat to the queue's front and goes to its back, unless it was their first Game in the Seat (`seatedAtGame`). It's recorded on the deal's durable `seat_changed` (`rotation`), and each viewer's Table shows it (`rotation`, `protectedGames`). A kind module may set `memberCap` (default `ROOM_MEMBER_CAP`, 4); Royalty sets `ROYALTY_MEMBER_CAP` (12) so signed-in Players can fill the queue. Member slots run 0 to that cap. A release hands the Seat to a bot at once. **Disconnect grace:** when a Member's last connection closes, the actor waits `VACATE_GRACE_MS` (30s, shared with the rooms-worker) and then sends the kind module's `vacate` intent as `system`, freeing their Seat or queue spot; reconnecting first cancels it. **Leaving the Room** (`room.leave`, WS or oRPC) frees it at once the same way and cancels any pending grace: a former Member never holds a Seat. The Game waits on an absent Player's turn during the grace. Kinds without `vacate` start no grace. Tribute is skipped in Rooms for now (#55): the King simply leads the next Game.
 - Reducer steps run under the actor's dispatch lock, so a driver tick and a Member intent never interleave.

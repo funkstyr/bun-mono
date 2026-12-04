@@ -1,9 +1,10 @@
 import { type } from "arktype";
+import type { Type } from "arktype";
 
 import { royaltyCard } from "@projects/room-protocol/royalty";
-import type { Seat, Title } from "@projects/royalty/engine";
 
-import type { GameLog, LoggedMove } from "./royalty-play-log";
+import type { Seat, Title } from "./engine";
+import type { GameLog, LoggedMove } from "./room-kind/play-log";
 
 // One finished Game, written once at its end: the deal seed, who sat where,
 // every move by every Seat (bots included) and the titles. Replaying the
@@ -82,7 +83,7 @@ const vacate = type({
 });
 
 // Validates an archive read back from storage (readers never trust the file).
-export const gameArchive = type({
+export const gameArchive: Type<GameArchive> = type({
   version: "1",
   gameNumber: "number.integer >= 1",
   seed: "number.integer",

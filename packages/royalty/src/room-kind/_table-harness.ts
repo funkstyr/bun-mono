@@ -1,10 +1,10 @@
 import type { RoomSignal, ReducerResult } from "@projects/room-protocol/room-kind";
-import { decide } from "@projects/royalty/bot";
-import { gameIsOver } from "@projects/royalty/engine";
 
+import { decide } from "../bot";
+import { gameIsOver } from "../engine";
 import { royaltyBotDriver } from "./bot-driver";
-import { royaltyReducer } from "./royalty-reducer";
-import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./royalty-reducer";
+import { royaltyReducer } from "./reducer";
+import type { RoyaltyEvent, RoyaltyIntent, RoyaltyState } from "./reducer";
 
 const STEP_MS = 1000;
 

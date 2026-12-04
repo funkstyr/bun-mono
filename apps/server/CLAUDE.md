@@ -53,4 +53,4 @@ bun load --kind royalty --profile realistic
 - `import "./telemetry"` must stay the **first** import in `index.ts`: the metrics API has no proxy, so a meter fetched before the SDK registers is a no-op forever.
 - The SIGTERM handler flushes telemetry and then calls `process.exit` — registering a SIGTERM listener disables the default exit, so don't drop that call.
 - libsql client lives in `@projects/db`; this app composes it via `@projects/api` context.
-- The realtime **Room** primitive is implemented in `@projects/room-server`. This app only wires the WS upgrade route (`/ws/room/:slug`) — add Room-actor-backed features there, not here.
+- The realtime **Room** primitive is implemented in `@projects/room-server`. This app only wires the WS upgrade route (`/ws/room/:slug`) and registers the game Room kinds (`registerRoomKinds` in `index.ts`) — add Room-actor-backed features there, not here.

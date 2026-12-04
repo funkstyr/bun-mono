@@ -1,14 +1,24 @@
 import { describe, expect, it } from "vitest";
 
-import { ROOM_KINDS } from "@projects/room-protocol/room-kind";
+import type { RoomKindModule } from "@projects/room-protocol/room-kind";
 
-import { roomKindModule } from "./room-kinds";
+import { chatRoomKind } from "./chat-kind";
+import { registerRoomKinds, roomKindModule } from "./room-kinds";
+
+const tictactoe: RoomKindModule = { kind: "tictactoe", reducer: { ...chatRoomKind.reducer } };
 
 describe("roomKindModule", () => {
-  it("files each kind's module under its own kind", () => {
-    for (const kind of ROOM_KINDS) {
-      expect(roomKindModule(kind).kind).toBe(kind);
-      expect(roomKindModule(kind).reducer.kind).toBe(kind);
-    }
+  it("hosts chat without any registration", () => {
+    expect(roomKindModule("chat")).toBe(chatRoomKind);
+  });
+
+  it("refuses a game kind until the app registers it", () => {
+    expect(() => roomKindModule("royalty")).toThrow(/royalty/);
+  });
+
+  it("returns a registered kind's module", () => {
+    registerRoomKinds([tictactoe]);
+
+    expect(roomKindModule("tictactoe")).toBe(tictactoe);
   });
 });

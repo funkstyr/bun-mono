@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { GameArchive } from "@projects/room-server/royalty-archive";
-import type { RoyaltySignal } from "@projects/room-server/royalty-signals";
+import type { GameArchive } from "@projects/royalty/game-archive";
+import type { RoyaltySignal } from "@projects/royalty/room-signals";
 
 import { royaltyArchiveSink } from "./royalty-archive-sink";
 

@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import type { ReducerContext } from "@projects/room-protocol/room-kind";
 
-import { makeIdCounter, makeRoom } from "./_room-actor-test-utils";
-import { tictactoeRoomKind } from "./tictactoe-kind";
-import type { TicTacToeIntent, TicTacToeState } from "./tictactoe-reducer";
+import { tictactoeRoomKind } from "./room";
+import { makeIdCounter, makeRoom } from "./room-kind/_room-test-utils";
+import type { TicTacToeIntent, TicTacToeState } from "./room-kind/reducer";
 
 const { reducer } = tictactoeRoomKind;
 

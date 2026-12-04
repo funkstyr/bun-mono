@@ -14,27 +14,28 @@ import type {
   RematchPayload,
   StateSnapshotPayload,
 } from "@projects/room-protocol/tictactoe";
-import { applyMove, emptyBoard, status } from "@projects/tic-tac-toe/engine";
-import type { Board, Side } from "@projects/tic-tac-toe/engine";
 
-export type TicTacToeMoveIntent = IntentEnvelope & {
+import { applyMove, emptyBoard, status } from "../engine";
+import type { Board, Side } from "../engine";
+
+type TicTacToeMoveIntent = IntentEnvelope & {
   kind: "tictactoe.move";
   payload: MovePayload;
 };
 
-export type TicTacToeRematchIntent = IntentEnvelope & {
+type TicTacToeRematchIntent = IntentEnvelope & {
   kind: "tictactoe.rematch";
   payload: RematchPayload;
 };
 
 export type TicTacToeIntent = TicTacToeMoveIntent | TicTacToeRematchIntent;
 
-export type TicTacToeMovedEvent = EventEnvelope & {
+type TicTacToeMovedEvent = EventEnvelope & {
   kind: "tictactoe.moved";
   payload: MovedPayload;
 };
 
-export type TicTacToeGameStartedEvent = EventEnvelope & {
+type TicTacToeGameStartedEvent = EventEnvelope & {
   kind: "tictactoe.game_started";
   payload: GameStartedPayload;
 };
@@ -43,7 +44,7 @@ export type TicTacToeEvent = TicTacToeMovedEvent | TicTacToeGameStartedEvent;
 
 // X is the Room's creator; O stays open until another Member moves on O's
 // turn. Sides swap on every rematch, and X always opens.
-export type Players = { X: string; O: string | null };
+type Players = { X: string; O: string | null };
 
 // `startedAt` is when the current game's first move landed (null before it),
 // so a finished game can report how long it took.

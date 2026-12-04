@@ -1,23 +1,26 @@
 import type { RoomKindModule } from "@projects/room-protocol/room-kind";
-import { roomKindModule } from "@projects/room-server/room-kinds";
+import { royaltyRoomKind } from "@projects/royalty/room";
+import { tictactoeRoomKind } from "@projects/tic-tac-toe/room";
 
-// The Room kinds this Worker hosts. Each kind's module (reducer, driver,
-// vacate, open-seat and table rules) comes from the registry the Bun host
-// reads too; chat isn't hosted here (it needs signed-in Members).
-const HOSTED = ["tictactoe", "royalty"] as const;
+// The Room kinds this Worker hosts, registered from their game packages
+// (the same modules the Bun server registers). Chat isn't hosted here: it
+// needs signed-in Members. Typed at `unknown` state: the RoomObject only
+// ever hands a kind back the state its own reducer produced.
+const hosted = {
+  tictactoe: tictactoeRoomKind,
+  royalty: royaltyRoomKind,
+} satisfies Record<string, RoomKindModule>;
 
-export type WorkerRoomKind = (typeof HOSTED)[number];
+export type WorkerRoomKind = keyof typeof hosted;
 
 function isWorkerRoomKind(value: string): value is WorkerRoomKind {
-  return HOSTED.some((kind) => kind === value);
+  return Object.hasOwn(hosted, value);
 }
 
 export function roomKindOf(value: string | null): WorkerRoomKind | null {
   return value !== null && isWorkerRoomKind(value) ? value : null;
 }
 
-// Typed at `unknown` state: the RoomObject only ever hands a kind back the
-// state its own reducer produced.
 export function moduleFor(kind: WorkerRoomKind): RoomKindModule {
-  return roomKindModule(kind);
+  return hosted[kind];
 }

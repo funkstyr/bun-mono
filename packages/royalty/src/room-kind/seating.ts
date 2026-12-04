@@ -1,11 +1,11 @@
 import type { ReducerContext } from "@projects/room-protocol/room-kind";
-import { ALL_SEATS, finalTitles, gameIsOver } from "@projects/royalty/engine";
-import type { GameState, Seat } from "@projects/royalty/engine";
-import { claimSeat, releaseSeat, seatAtDeal } from "@projects/royalty/seat-occupancy";
-import type { Rotation, Seating, SeatingResult } from "@projects/royalty/seat-occupancy";
 
-import { eventBase } from "./royalty-types";
-import type { RoyaltyResult, RoyaltySeatChangedEvent, RoyaltyState } from "./royalty-types";
+import { ALL_SEATS, finalTitles, gameIsOver } from "../engine";
+import type { GameState, Seat } from "../engine";
+import { claimSeat, releaseSeat, seatAtDeal } from "../seat-occupancy";
+import type { Rotation, Seating, SeatingResult } from "../seat-occupancy";
+import { eventBase } from "./types";
+import type { RoyaltyResult, RoyaltySeatChangedEvent, RoyaltyState } from "./types";
 
 // Seat claims, releases and the lobby. Occupancy changes go out as a durable
 // `seat_changed` carrying the whole seating, so replay just adopts it.
