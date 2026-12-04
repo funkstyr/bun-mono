@@ -15,20 +15,36 @@ src/
 ├── lib/auth-client.ts      # better-auth client
 ├── utils/orpc.ts           # oRPC client wiring
 └── functions/get-user.ts   # Server functions
+server/
+├── main.ts                 # Production server (the container's CMD): Bun serves its default { port, fetch }
+└── static-first.ts         # staticFirst: dist/client files (hashed /assets/ cached for good), else the SSR handler
 ```
 
 ## Commands
 
-| Command                        | Purpose              |
-| ------------------------------ | -------------------- |
-| `bun --filter web dev`         | Vite dev server      |
-| `bun --filter web build`       | Production build     |
-| `bun --filter web serve`       | Preview built bundle |
-| `bun --filter web check-types` | tsc                  |
+| Command                        | Purpose                                                                   |
+| ------------------------------ | ------------------------------------------------------------------------- |
+| `bun --filter web dev`         | Vite dev server                                                           |
+| `bun --filter web build`       | Production build                                                          |
+| `bun --filter web serve`       | Preview built bundle                                                      |
+| `bun --filter web start`       | Production server over the build (`server/main.ts`, `PORT`, default 3000) |
+| `bun --filter web check-types` | tsc                                                                       |
 
 Run package builds first if you're starting cold: `bun build:packages` (handled automatically by root `bun dev`).
 
-**No container image.** Nothing deploys this app: `vite build` writes `dist/client` (assets) and `dist/server/server.js` (an SSR fetch handler, not a listening server), and `bun --filter web serve` (`vite preview`) serves both, as `apps/e2e` does. The scaffold's `Dockerfile` and root `docker-compose.yml` never matched this build and were removed (#212); a self-hosted image would need a repo-root context, a Turbo build of `web`, and a small server over `dist/server/server.js` + `dist/client`.
+## Container image
+
+For local Docker/k8s stacks (Cloudflare hosts the static site and Rooms; nothing in CI deploys this image). `vite build` writes `dist/client` (assets) and `dist/server/server.js` (TanStack Start's SSR `{ fetch }` handler, not a listening server). `server/main.ts` serves both with Bun. The SSR bundle inlines its dependencies (`ssr.noExternal`), so the runner image has no `node_modules`.
+
+```sh
+docker build -f apps/web/Dockerfile --build-arg VITE_SERVER_URL=http://localhost:3001 -t projects-web .
+docker run -p 3000:3000 projects-web
+```
+
+- **Build from the repo root** (`.dockerignore` there): web's workspace packages are built in the image with `turbo build --filter=web`. `docker-compose.yml`'s `web` service does the same.
+- **`VITE_*` are build args**, baked into the bundle (`VITE_SERVER_URL`: where the browser reaches `apps/server`; `VITE_ROOM_HOST`: the rooms-worker, for guest Rooms). Setting them at `docker run` does nothing.
+- `bun install --ignore-scripts` in the image: the root `postinstall` (`lefthook install`) needs git.
+- Pages that ask `apps/server` for the session (e.g. `/chat`) answer 500 when it's unreachable, as under `vite preview`.
 
 ## Gotchas
 
