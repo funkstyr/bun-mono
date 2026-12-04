@@ -3,19 +3,23 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { createAgent } from "@projects/core-ui/ui-agent";
 
+import { seedMathRandom } from "./_test-utils";
 import { RoyaltyWatch } from "./royalty-watch";
 
 const agent = createAgent();
 
-// Frozen timers: no bot moves while the test reads the table, so it (and the
-// coverage it records) is the same on every machine.
+// Frozen timers and a seeded deal: no bot moves while the test reads the
+// table, and the same table every run, so it (and the coverage it records) is
+// the same on every machine.
 beforeEach(() => {
   vi.useFakeTimers();
+  seedMathRandom(1);
 });
 
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
 });

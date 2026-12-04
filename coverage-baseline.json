@@ -55,9 +55,9 @@
   },
   "@projects/royalty": {
     "lines": 92.9,
-    "branches": 87.5,
-    "functions": 94.25,
-    "statements": 92.71
+    "branches": 87.79,
+    "functions": 94.46,
+    "statements": 92.76
   },
   "@projects/tic-tac-toe": {
     "lines": 94.57,

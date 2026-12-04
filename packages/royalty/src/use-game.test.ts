@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { seedMathRandom } from "./_test-utils";
 import { BOT_PLAY_MS } from "./engine";
 import { emptyLifetime, save, SESSION_STORAGE_KEY } from "./storage";
 import { useRoyaltyGame } from "./use-game";
@@ -8,8 +9,10 @@ import { useRoyaltyGame } from "./use-game";
 const MAX_WATCH_TICK_MS = 60_000;
 
 describe("useRoyaltyGame", () => {
+  // Seeded deals and Seat; a test that needs a particular one overrides it.
   beforeEach(() => {
     vi.useFakeTimers();
+    seedMathRandom(1);
   });
 
   afterEach(() => {
