@@ -282,6 +282,23 @@ test("with a bronze pickaxe, Mining cards show the shortened interval and the To
   expect(screen.getByText("Tool")).toBeDefined();
 });
 
+test("with an iron axe, Woodcutting cards show the shortened interval", async () => {
+  render(<IdleRpgApp store={storeHolding("idle-rpg-test-axe", { "iron-axe": 1 })} />);
+
+  await advance(20);
+
+  await agent.act({ steps: [{ ref: "Skills", action: "setValue", args: ["woodcutting"] }] });
+
+  await advance(20);
+
+  const oakCard = screen
+    .getByRole("button", { name: "Start Chop oak" })
+    .closest("[data-slot=card]");
+
+  expect(oakCard?.textContent).toContain("2.4 s");
+  expect(entry("Iron axe in inventory")?.value).toBe(1);
+});
+
 function ironStart(): HTMLElement {
   return screen.getByRole("button", { name: "Start Mine iron ore" });
 }

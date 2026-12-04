@@ -26,6 +26,13 @@ export const TOOLS: ReadonlyArray<Tool> = [
   { item: "adamant-harpoon", skill: "fishing", tier: 5, speedBonus: 0.5 },
   { item: "orichalcum-harpoon", skill: "fishing", tier: 6, speedBonus: 0.6 },
   { item: "starmetal-harpoon", skill: "fishing", tier: 7, speedBonus: 0.7 },
+  { item: "bronze-axe", skill: "woodcutting", tier: 1, speedBonus: 0.1 },
+  { item: "iron-axe", skill: "woodcutting", tier: 2, speedBonus: 0.2 },
+  { item: "steel-axe", skill: "woodcutting", tier: 3, speedBonus: 0.3 },
+  { item: "mithril-axe", skill: "woodcutting", tier: 4, speedBonus: 0.4 },
+  { item: "adamant-axe", skill: "woodcutting", tier: 5, speedBonus: 0.5 },
+  { item: "orichalcum-axe", skill: "woodcutting", tier: 6, speedBonus: 0.6 },
+  { item: "starmetal-axe", skill: "woodcutting", tier: 7, speedBonus: 0.7 },
 ];
 
 const TOOL_ITEMS: ReadonlySet<ItemId> = new Set(TOOLS.map((tool) => tool.item));

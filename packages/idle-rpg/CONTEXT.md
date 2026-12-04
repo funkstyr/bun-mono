@@ -69,7 +69,7 @@ A stackable resource (e.g. copper ore, bronze bar, raw shrimp, cooked shrimp, oa
 _Avoid_: Resource, material, loot
 
 **Tool**:
-An **Item** made by Smithing that shortens the interval of every **Action** in one gathering **Skill** (pickaxe → Mining, harpoon → Fishing).
+An **Item** made by Smithing that shortens the interval of every **Action** in one gathering **Skill** (pickaxe → Mining, harpoon → Fishing, axe → Woodcutting).
 _Avoid_: Gear, equipment, upgrade
 
 **Best Tool**:
@@ -82,7 +82,7 @@ _Avoid_: Equipped tool, active tool
 - An **Action** may consume **Items** produced by an **Action** in another **Skill** (Mining → Smithing, Fishing → Cooking)
 - An **Action** has exactly one **Level Requirement** in its own **Skill**
 - A **Completion** is deterministic: the same **Action** always consumes and grants the same Items and XP (no failure chance in v1)
-- Smithing produces **Tools**; Mining and Fishing each use at most one **Best Tool**; Cooking and Smithing use none in v1. A Tool of Tier _n_ shortens intervals by _n_ × 10%
+- Smithing produces **Tools**; Mining, Fishing and Woodcutting each use at most one **Best Tool**; Cooking and Smithing use none in v1. A Tool of Tier _n_ shortens intervals by _n_ × 10%
 - **Tools** are the only thing that changes an **Action**'s interval — **Levels** never do
 - There is at most one **Active Action** at a time
 - **Offline Progress** is a batch of **Completions** of the **Active Action**, computed by exactly the same rule that credits Completions while the player watches; online and offline differ only in batch size
@@ -108,7 +108,7 @@ _Avoid_: Merge, sync error
 
 ## Future direction
 
-Combat (v2+) is the intended sink for cooked food and smithed arms and armour (swords, shields, helmets, legs, chestplates); a later crafting Skill for silver and gold bars; a later Skill (Firemaking, Fletching or similar) for logs. Until then, these are deliberate dead ends. Axes become Woodcutting Tools in a later slice of PRD #78; until then they are dead ends too.
+Combat (v2+) is the intended sink for cooked food and smithed arms and armour (swords, shields, helmets, legs, chestplates); a later crafting Skill for silver and gold bars; a later Skill (Firemaking, Fletching or similar) for logs. Until then, these are deliberate dead ends.
 
 ## Flagged ambiguities
 
