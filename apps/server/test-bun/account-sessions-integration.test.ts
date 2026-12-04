@@ -20,8 +20,9 @@ import {
 import { applyMigrations } from "@projects/db/test-migrate";
 
 import { cookieHeader, hashHeavyTimeoutMs, password, signUp, storeCookies } from "./account-device";
+import { freePort } from "./free-port";
 
-const TEST_PORT = 3991;
+const TEST_PORT = await freePort();
 const BASE_URL = `http://localhost:${TEST_PORT}`;
 
 const testDir = import.meta.dirname;

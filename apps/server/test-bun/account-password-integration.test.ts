@@ -21,8 +21,9 @@ import {
   signUp as signUpAt,
 } from "./account-device";
 import type { Device } from "./account-device";
+import { freePort } from "./free-port";
 
-const TEST_PORT = 3989;
+const TEST_PORT = await freePort();
 const BASE_URL = `http://localhost:${TEST_PORT}`;
 
 const here = import.meta.dirname;
