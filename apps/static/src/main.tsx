@@ -9,7 +9,8 @@ import { routeTree } from "./routeTree.gen";
 
 const router = createRouter({
   routeTree,
-  basepath: "/projects",
+  // Vite's base (`/projects/` on Pages, `/` on a Preview), set in vite.config.ts.
+  basepath: import.meta.env.BASE_URL,
   scrollRestoration: true,
   defaultPreloadStaleTime: 0,
   defaultNotFoundComponent: () => <div>Not Found</div>,

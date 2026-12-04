@@ -1,6 +1,6 @@
 # apps/static
 
-Standalone Vite SPA that hosts the game/timer packages (`royalty`, `tic-tac-toe`, `workout-timer`) without the server-backed auth flow. Deployed as a static bundle (GitHub Pages-style; baseURL `/projects/`).
+Standalone Vite SPA that hosts the game/timer packages (`royalty`, `tic-tac-toe`, `workout-timer`) without the server-backed auth flow. Deployed as a static bundle on GitHub Pages (baseURL `/projects/`); branches and PRs can also be hosted as Previews on the `projects-static` Worker (ADR-0011).
 
 ## Layout
 
@@ -15,15 +15,18 @@ src/
 
 ## Commands
 
-| Command                     | Purpose                          |
-| --------------------------- | -------------------------------- |
-| `bun --filter static dev`   | Vite dev server                  |
-| `bun --filter static build` | Production build                 |
-| `bun --filter static serve` | Preview built bundle (port 4173) |
+| Command                                         | Purpose                                                                                  |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `bun --filter static dev`                       | Vite dev server                                                                          |
+| `bun --filter static build`                     | Production build                                                                         |
+| `bun --filter static serve`                     | Preview built bundle (port 4173)                                                         |
+| `bun --filter static preview:deploy --name <n>` | `wrangler preview` of `dist/` (use root `bun preview`, which builds with base `/` first) |
+| `bun --filter static preview:delete --name <n>` | Delete that Preview                                                                      |
 
 ## Gotchas
 
-- **Vite base path is `/projects/`** — Playwright (`apps/e2e`) hits `http://localhost:4173/projects/`. If you change the base, update `apps/e2e/playwright.config.ts` in lockstep.
+- **Vite base path comes from `VITE_BASE_PATH`, default `/projects/`.** Vite's `base`, the router `basepath` (`import.meta.env.BASE_URL`), the Pages 404 redirect and the PWA `scope`/`start_url` all follow it; a Preview builds with `/`. Playwright (`apps/e2e`) hits `http://localhost:4173/projects/`. If you change the default, update `apps/e2e/playwright.config.ts` in lockstep.
+- **`wrangler.jsonc` is the Preview-only Worker `projects-static`** (assets from `dist/`, SPA not-found handling). Deploy it only with `wrangler preview` via root `bun preview` / `bun preview:delete`, never `wrangler deploy`: production is GitHub Pages.
 - `src/routeTree.gen.ts` is generated; never hand-edit.
 - **Game pages live in `@projects/game-shell`** (shared with `apps/web`), Lobby UI included; Lobby logic is in `@projects/room-client`. Route files only pass search, params and `roomBackend`.
 - **`/royalty/watch` is dev-only**: the route lazy-imports Watch mode under `import.meta.env.DEV` and is Not Found in production builds (the sim never reaches `dist/`). The home page's Watch link is dev-only too.

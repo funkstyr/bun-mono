@@ -7,9 +7,15 @@ import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+// Where the site is served from: `/projects/` on GitHub Pages (the default,
+// also what e2e and `serve` use), `/` on a Preview. Vite's base, the router's
+// basepath (via `import.meta.env.BASE_URL`), the Pages 404 redirect and the
+// PWA scope all follow it. A `VITE_` name so Turbo's build cache keys on it.
+const BASE = normalizeBase(process.env["VITE_BASE_PATH"] ?? "/projects/");
+
 const REDIRECT_SCRIPT = `<script>
   // Single Page Apps for GitHub Pages — https://github.com/rafgraph/spa-github-pages — MIT
-  var pathSegmentsToKeep = 1;
+  var pathSegmentsToKeep = ${BASE.split("/").filter(Boolean).length};
   var l = window.location;
   l.replace(
     l.protocol + '//' + l.hostname + (l.port ? ':' + l.port : '') +
@@ -19,6 +25,12 @@ const REDIRECT_SCRIPT = `<script>
     l.hash
   );
 </script>`;
+
+function normalizeBase(base: string): string {
+  const trimmed = base.replaceAll(/^\/+|\/+$/g, "");
+
+  return trimmed === "" ? "/" : `/${trimmed}/`;
+}
 
 function spaGithubPagesFallback(): Plugin {
   return {
@@ -34,7 +46,7 @@ function spaGithubPagesFallback(): Plugin {
 }
 
 export default defineConfig({
-  base: "/projects/",
+  base: BASE,
   plugins: [
     tailwindcss(),
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
@@ -48,9 +60,9 @@ export default defineConfig({
         short_name: "Projects",
         description:
           "Project Showcase: static builds of the monorepo apps (royalty, tic-tac-toe, workout timer, idle RPG).",
-        id: "/projects/",
-        start_url: "/projects/",
-        scope: "/projects/",
+        id: BASE,
+        start_url: BASE,
+        scope: BASE,
         display: "standalone",
         background_color: "#0a0a0a",
         theme_color: "#0a0a0a",
