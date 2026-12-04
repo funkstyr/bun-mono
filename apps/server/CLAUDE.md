@@ -51,6 +51,6 @@ bun load --kind royalty --profile realistic
 - oRPC routers live in `packages/api/src/routers/`, not here. This app composes them.
 - Env schema is `@projects/env/server` — add new server vars there.
 - `import "./telemetry"` must stay the **first** import in `index.ts`: the metrics API has no proxy, so a meter fetched before the SDK registers is a no-op forever.
-- The SIGTERM handler flushes telemetry and then calls `process.exit` — registering a SIGTERM listener disables the default exit, so don't drop that call.
+- The SIGTERM/SIGINT handler stops the TTL sweeper, closes every Room socket (1001) and waits for each Member to be recorded offline (`closeAllRoomConnections`), flushes telemetry, then calls `process.exit` — registering a signal listener disables the default exit, so don't drop that call. Without the Room close, Members connected at shutdown keep `last_seen_at = null` and are never TTL-swept.
 - libsql client lives in `@projects/db`; this app composes it via `@projects/api` context.
 - The realtime **Room** primitive is implemented in `@projects/room-server`. This app only wires the WS upgrade route (`/ws/room/:slug`) and registers the game Room kinds (`registerRoomKinds` in `index.ts`) — add Room-actor-backed features there, not here.
