@@ -27,7 +27,7 @@
     },
     {
       "pattern": "packages/api/src/routers/account.ts",
-      "reason": "oRPC handlers that call better-auth's server API, which needs a live db and server env (module mocking is banned by anti-slop/no-module-mocking): covered by apps/server's bun:test integration suite (test-bun/account-password-integration.test.ts), which v8 coverage can't see; the handlers' own logic is tested in lib/ (validate-username, parse-user-agent, change-password, forward-set-cookies)"
+      "reason": "oRPC handlers that call better-auth's server API, which needs a live db and server env (module mocking is banned by anti-slop/no-module-mocking): covered by apps/server's bun:test integration suite (test-bun/account-password-integration.test.ts, test-bun/account-profile-integration.test.ts), which v8 coverage can't see; the handlers' own logic is tested in lib/ (validate-username, parse-user-agent, change-password, update-profile, forward-set-cookies)"
     },
     {
       "pattern": "packages/api/src/context.ts",

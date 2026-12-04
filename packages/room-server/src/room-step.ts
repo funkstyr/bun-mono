@@ -7,6 +7,14 @@ import type { ActorIntent, RoomSignal, KindReducer } from "@projects/room-protoc
 // everything here runs (and is tested) without either. Nothing here may
 // import I/O: the rooms-worker bundles it into workerd.
 
+// The kind an intent or event belongs to: its name up to the first dot
+// (`chat.send_message` → `chat`). `room.*` belongs to the host.
+export function kindOf(name: string): string {
+  const dot = name.indexOf(".");
+
+  return dot === -1 ? name : name.slice(0, dot);
+}
+
 // Where a host's event ids and timestamps come from.
 export type EventClock = { now: () => number; nextEventId: () => string };
 
@@ -152,4 +160,51 @@ export function replayLog<TState>(
     nextPosition,
     closed: closesRoom(durableEvents),
   };
+}
+
+// How many events of each kind a Room's stored log keeps.
+export const EVENT_LOG_CAP = 500;
+
+// What pruning reads of one stored event.
+export type LogEntry = { position: number; kind: string };
+
+// Which of the Room's per-kind logs an event counts against, or null for one
+// that is never pruned. The host's `room.*` events count against the Room's
+// own kind (`primary`), so a Room of one kind is capped as it always was.
+// `room.closed` counts against none: dropping it would reopen a closed Room.
+function logOf(kind: string, primary: string): string | null {
+  if (kind === "room.closed") {
+    return null;
+  }
+
+  const owner = kindOf(kind);
+
+  return owner === "room" ? primary : owner;
+}
+
+// The positions to delete, oldest first, so that each kind's log keeps its
+// newest `cap` events: chat in a Royalty Room can't push out the Game's
+// events, nor a Game the chat. Positions stay monotonic; the newest event
+// is always kept, so the next position replayed from the log doesn't move.
+export function prunedPositions(
+  log: Iterable<LogEntry>,
+  primary: string,
+  cap: number = EVENT_LOG_CAP,
+): Array<number> {
+  const byLog = new Map<string, Array<number>>();
+
+  for (const { position, kind } of [...log].toSorted((a, b) => a.position - b.position)) {
+    const owner = logOf(kind, primary);
+
+    if (owner !== null) {
+      const positions = byLog.get(owner) ?? [];
+
+      positions.push(position);
+      byLog.set(owner, positions);
+    }
+  }
+
+  return [...byLog.values()]
+    .flatMap((positions) => positions.slice(0, Math.max(0, positions.length - cap)))
+    .toSorted((a, b) => a - b);
 }

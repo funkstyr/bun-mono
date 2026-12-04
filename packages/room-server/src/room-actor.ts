@@ -984,7 +984,7 @@ export class RoomActor {
   }
 
   private async persistAndPrune(ev: EventEnvelope): Promise<void> {
-    await persistAndPruneEvent(this.db, this.room.id, ev);
+    await persistAndPruneEvent(this.db, this.room.id, this.kindModule.kind, ev);
     this.metrics.eventRecorded(ev.kind);
   }
 

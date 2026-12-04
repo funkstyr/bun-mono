@@ -11,7 +11,8 @@ src/
 ├── worker.ts        # Entry: checks Origin, routes `WS /ws/room/:slug` to its RoomObject and `GET /lobby[/quick]` to the Lobby
 ├── routes.ts        # Pure: Room slug from a `/ws/room/:slug` path, the Lobby path
 ├── room-object.ts   # RoomObject Durable Object: sockets, reducer steps, the one alarm (driver ticks, vacates, Listing refresh)
-├── room-store.ts    # The object's SQLite tables: meta (founding facts, listing, driver_at, refresh_at), event log, vacate
+├── room-store.ts    # The object's SQLite tables: meta (founding facts, listing, driver_at, refresh_at), event log (capped per kind, as on the Bun server), vacate
+├── event-log.ts     # Pure: which stored events to prune after a step (room-server's per-kind cap; unit-tested)
 ├── room-loader.ts   # Founds a Room, or rebuilds it from its stored events on wake (room-server's `replayLog`)
 ├── room-listing.ts  # Keeps the Room's Lobby Listing in step (list/delist on change, refresh while listed)
 ├── room-timers.ts   # Pure: which timer the one alarm wakes for, what's due, VACATE_GRACE_MS (unit-tested)
@@ -39,7 +40,7 @@ test/
 ├── tsconfig.json    # Node + Bun types for the tests (src/ has Workers types)
 ├── lobby.runtime.test.ts       # Listings, seat fill, delisting, an older Lobby's columns
 ├── quick-match.runtime.test.ts # Quick match stops at four human Seats
-├── room.runtime.test.ts        # A Room rebuilds from its event log after eviction
+├── room.runtime.test.ts        # A Room rebuilds from its event log after eviction; the log is capped per kind
 └── room-limits.runtime.test.ts # Send budgets; the founding guest closes the Room for everyone
 ```
 

@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
 import type { RoomRow } from "@projects/room-protocol/room-kind";
+import { royaltyRoomKind } from "@projects/royalty/room";
 
 import {
   makeConnection,
   makeIdCounter,
   makeIntent,
+  makeManualScheduler,
   rejectionPayload,
   setupRoomTest,
   snapshotPayload,
@@ -17,6 +19,7 @@ import type { TestDb } from "./_test-utils";
 import { chatRoomKind } from "./chat-kind";
 import { countMembershipsForUser } from "./member-presence";
 import { RoomActor } from "./room-actor";
+import { registerRoomKinds, roomKindModule } from "./room-kinds";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -119,6 +122,84 @@ describe("RoomActor — 10-Membership soft cap on WS attach", () => {
     const newEvents = alice.events.slice(before);
     expect(newEvents.map((e) => e.kind)).toEqual(["room.intent_rejected"]);
     expect(rejectionPayload(newEvents[0]!).reason).toBe("membership_cap");
+  });
+});
+
+// Alice at the cap: one Royalty Room she hosts plus `MEMBERSHIP_CAP - 1` Chat Rooms.
+async function fillCapWithHostedRoyaltyRoom(): Promise<RoomRow> {
+  const royaltyRoom: RoomRow = {
+    id: "room-royalty",
+    slug: "slug-royalty",
+    kind: "royalty",
+    name: null,
+    createdBy: "alice",
+    createdAt: 0,
+  };
+
+  await seedRoom(testDb, royaltyRoom.id, royaltyRoom.slug, "alice", "royalty");
+  await testDb.run(sql`
+    INSERT INTO room_member (room_id, user_id, slot_index, joined_at, last_seen_at)
+    VALUES (${royaltyRoom.id}, 'alice', 0, ${Date.now()}, NULL)
+  `);
+
+  for (let i = 0; i < MEMBERSHIP_CAP - 1; i++) {
+    const roomId = `room-cap-${i}`;
+    // eslint-disable-next-line no-await-in-loop -- ordering of fixture inserts is fine
+    await seedRoom(testDb, roomId, `cap-${i}`, "alice");
+    // eslint-disable-next-line no-await-in-loop -- ordering of fixture inserts is fine
+    await testDb.run(sql`
+      INSERT INTO room_member (room_id, user_id, slot_index, joined_at, last_seen_at)
+      VALUES (${roomId}, 'alice', 0, ${Date.now()}, NULL)
+    `);
+  }
+
+  return royaltyRoom;
+}
+
+async function hostClosesRoom(royaltyRoom: RoomRow): Promise<void> {
+  registerRoomKinds([royaltyRoomKind]);
+
+  const actor = new RoomActor(royaltyRoom, roomKindModule("royalty"), {
+    db: testDb,
+    now: () => 1000,
+    nextEventId: makeIdCounter(),
+    schedule: makeManualScheduler().schedule,
+    random: () => 0.25,
+  });
+
+  const host = makeConnection("c-host", "alice");
+  await actor.attach(host);
+  await actor.submit(host, { kind: "royalty.close_room", payload: {}, intentId: "close" });
+
+  expect(host.events.some((e) => e.kind === "room.closed")).toBe(true);
+}
+
+describe("RoomActor — a closed Room frees its Members' cap slot", () => {
+  it("no longer counts a closed Room toward the cap", async () => {
+    const royaltyRoom = await fillCapWithHostedRoyaltyRoom();
+    expect(await countMembershipsForUser(testDb, "alice")).toBe(MEMBERSHIP_CAP);
+
+    await hostClosesRoom(royaltyRoom);
+
+    expect(await countMembershipsForUser(testDb, "alice")).toBe(MEMBERSHIP_CAP - 1);
+  });
+
+  it("lets a Member at the cap join a new Room once one of theirs is closed", async () => {
+    const royaltyRoom = await fillCapWithHostedRoyaltyRoom();
+    await hostClosesRoom(royaltyRoom);
+
+    const actor = new RoomActor(room, chatRoomKind, {
+      db: testDb,
+      now: () => 1000,
+      nextEventId: makeIdCounter(),
+    });
+
+    const alice = makeConnection("c-a", "alice");
+    await actor.attach(alice);
+
+    const snap = snapshotPayload(alice.events.find((e) => e.kind === "room.snapshot")!);
+    expect(snap.yourRole).toBe("member");
+    expect(snap.reason).toBeUndefined();
   });
 });
 

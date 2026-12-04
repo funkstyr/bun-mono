@@ -94,6 +94,19 @@ async function signup(name: string): Promise<{ userId: string; cookie: string }>
   return { userId: body.user.id, cookie };
 }
 
+// Appends the durable `room.closed` to a Room's log, as a host's close does.
+// Through the server's own `db`: Bun runs every test-bun file in one process,
+// so `@projects/db` may hold another file's DATABASE_URL.
+async function markClosed(slug: string): Promise<void> {
+  const { db } = await import("@projects/db");
+
+  await db.$client.execute({
+    sql: `INSERT INTO room_event (room_id, position, id, kind, from_user_id, payload, ts)
+          SELECT id, 0, 'closed-' || slug, 'room.closed', NULL, '{}', 1000 FROM room WHERE slug = ?`,
+    args: [slug],
+  });
+}
+
 function rpcClient(cookie: string): RouterClient<AppRouter> {
   const link = new RPCLink({
     url: `http://localhost:${TEST_PORT}/rpc`,
@@ -139,6 +152,38 @@ describe("room.create — 10-Membership soft cap + room.leave", () => {
     const { slug: newSlug } = await client.room.create({ kind: "chat" });
     expect(newSlug).toBeTruthy();
     expect(newSlug).not.toBe(leaveSlug);
+  });
+
+  it("a closed Room frees its cap slot and leaves room.list and the cap error's Memberships", async () => {
+    const b = await signup("bob-closed");
+    const client = rpcClient(b.cookie);
+
+    const slugs: Array<string> = [];
+
+    for (let i = 0; i < 10; i++) {
+      // eslint-disable-next-line no-await-in-loop -- one-at-a-time is fine for a fixture loop
+      const { slug } = await client.room.create({ kind: "chat" });
+      slugs.push(slug);
+    }
+
+    const closedSlug = slugs[0]!;
+    await markClosed(closedSlug);
+
+    const listed = await client.room.list();
+    expect(listed.map((r) => r.slug)).not.toContain(closedSlug);
+    expect(listed).toHaveLength(9);
+
+    // The closed Room's slot is free: Bob, at the cap before, can open another.
+    await client.room.create({ kind: "chat" });
+
+    const { error: capError } = await safe(client.room.create({ kind: "chat" }));
+
+    if (!isDefinedError(capError)) {
+      throw new Error("expected a defined MEMBERSHIP_CAP_EXCEEDED error");
+    }
+
+    expect(capError.data.memberships).toHaveLength(10);
+    expect(capError.data.memberships.map((m) => m.slug)).not.toContain(closedSlug);
   });
 
   it("room.leave rejects callers who are not a Member of the Room", async () => {

@@ -45,7 +45,7 @@
         "@projects/room-protocol#build"
       ],
       "cache": false,
-      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH"],
+      "passThroughEnv": ["PLAYWRIGHT_BROWSERS_PATH", "E2E_PORT_BASE"],
       "outputs": ["playwright-report/**", "test-results/**"]
     },
     "dev": {
