@@ -25,7 +25,7 @@ src/
 
 ## Gotchas
 
-- **Vite base path comes from `VITE_BASE_PATH`, default `/projects/`.** Vite's `base`, the router `basepath` (`import.meta.env.BASE_URL`), the Pages 404 redirect and the PWA `scope`/`start_url` all follow it; a Preview builds with `/`. Playwright (`apps/e2e`) hits `http://localhost:4173/projects/`. If you change the default, update `apps/e2e/playwright.config.ts` in lockstep.
+- **Vite base path comes from `VITE_BASE_PATH`, default `/projects/`.** Vite's `base`, the router `basepath` (`import.meta.env.BASE_URL`), the Pages 404 redirect and the PWA `scope`/`start_url` all follow it; a Preview builds with `/`. Playwright (`apps/e2e`) hits `http://localhost:4173/projects/`. If you change the default, update `apps/e2e/playwright.config.ts` in lockstep. Asset hrefs in `index.html` are root-relative (`/favicon.png`) so Vite rewrites them against the base; a `./` href resolves against the current route and 404s on deep routes.
 - **`wrangler.jsonc` is the Preview-only Worker `projects-static`** (assets from `dist/`, SPA not-found handling). Deploy it only with `wrangler preview` via root `bun preview` / `bun preview:delete`, never `wrangler deploy`: production is GitHub Pages.
 - `src/routeTree.gen.ts` is generated; never hand-edit.
 - **Game pages live in `@projects/game-shell`** (shared with `apps/web`), Lobby UI included; Lobby logic is in `@projects/room-client`. Route files only pass search, params and `roomBackend`.
