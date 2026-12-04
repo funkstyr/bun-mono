@@ -8,9 +8,9 @@ import {
   primaryKey,
 } from "drizzle-orm/sqlite-core";
 
-import { user } from "./auth";
+import type { RoomKind } from "@projects/room-protocol/room-kind";
 
-export type RoomKind = "chat" | "royalty" | "tictactoe";
+import { user } from "./auth";
 
 export const room = sqliteTable("room", {
   id: text("id").primaryKey(),

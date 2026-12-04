@@ -17,6 +17,12 @@ import type {
   MemberOnlinePayload,
 } from "@projects/room-protocol/member-events";
 import type {
+  ActorIntent,
+  RoomKindModule,
+  RoomRow,
+  RoomSignal,
+} from "@projects/room-protocol/room-kind";
+import type {
   RoomMember,
   RoomSnapshotPayload,
   SpectatorReason,
@@ -45,23 +51,9 @@ import type { EventClock, RoomStep } from "./room-step";
 import { createSendRateLimitState, tryRecordSend } from "./send-rate-limit";
 import type { SendRateLimitState } from "./send-rate-limit";
 import { TTL_MS } from "./ttl";
-import type {
-  ActorDriver,
-  ActorIntent,
-  ActorReducer,
-  Connection,
-  GameSignal,
-  RoomRow,
-  RoomServerDb,
-} from "./types";
+import type { ActorReducer, Connection, RoomServerDb } from "./types";
 
 const SNAPSHOT_EVENT_COUNT = 100;
-
-// Per-Member-per-Room rate limit on chat.typing broadcasts. A typing_ping
-// received within this window of the previous broadcast for the same Member
-// is accepted silently — no broadcast, no rejection. The client mirrors this
-// to avoid wasted intents, but the server is authoritative.
-const TYPING_DEBOUNCE_MS = 1500;
 
 const tracer = trace.getTracer("@projects/room-server");
 
@@ -75,8 +67,7 @@ export type RoomActorDeps = {
   db: RoomServerDb;
   now?: () => number;
   nextEventId?: () => string;
-  // Feeds the Room synthetic intents (Royalty's bots) while anyone is connected.
-  driver?: ActorDriver;
+  // Runs the kind's driver ticks and vacate graces.
   schedule?: ScheduleFn;
   random?: () => number;
   // Where the Room's OpenTelemetry metrics go; the global meter by default.
@@ -86,7 +77,7 @@ export type RoomActorDeps = {
   signalSink?: SignalSink;
 };
 
-export type SignalSink = (signal: GameSignal, room: { slug: string }) => void;
+export type SignalSink = (signal: RoomSignal, room: { slug: string }) => void;
 
 type PromoteResult = { ok: true } | { ok: false; reason: "room_full" | SpectatorReason };
 
@@ -101,6 +92,9 @@ type SystemEventPayloads = {
 
 export class RoomActor {
   private readonly room: RoomRow;
+  // The Room kind's module: its reducer and the rules the actor applies
+  // around it (driver, vacate, Member cap, intent throttles, metrics).
+  private readonly kindModule: RoomKindModule;
   private readonly reducer: ActorReducer;
   private readonly db: RoomServerDb;
   private readonly now: () => number;
@@ -111,12 +105,12 @@ export class RoomActor {
   private readonly members = new Map<string, MemberInfo>();
   // Connection ids attached without a slot — anonymous Spectators and authenticated joiners who found the Room full.
   private readonly spectators = new Set<string>();
-  // Last `chat.typing` broadcast timestamp per Member, for server-side debounce.
-  private readonly lastTypingAt = new Map<string, number>();
+  // Last broadcast of the kind's debounced event per Member (chat typing).
+  private readonly lastDebouncedAt = new Map<string, number>();
   private readonly sessions = new SessionRevalidator();
   private readonly clock: Clock.Clock;
-  // Rolling-window timestamps of `chat.send_message` intents per Member, for
-  // the send-rate limit. Pruned in place on each check.
+  // Rolling-window timestamps of the kind's rate-limited intent per Member
+  // (chat messages), for the send-rate limit. Pruned in place on each check.
   private readonly sendRateLimit: SendRateLimitState = createSendRateLimitState();
   private readonly admissionLock = Semaphore.makeUnsafe(1);
   // Serialises reducer steps, so a driver tick and a Member intent never
@@ -134,23 +128,24 @@ export class RoomActor {
   private rehydrated = false;
   private readonly rehydrateLock = Semaphore.makeUnsafe(1);
 
-  constructor(room: RoomRow, reducer: ActorReducer, deps: RoomActorDeps) {
+  constructor(room: RoomRow, kindModule: RoomKindModule, deps: RoomActorDeps) {
     this.room = room;
-    this.reducer = reducer;
+    this.kindModule = kindModule;
+    this.reducer = kindModule.reducer;
     this.db = deps.db;
     this.now = deps.now ?? (() => Date.now());
     this.nextEventId = deps.nextEventId ?? generateEventId;
     this.eventClock = { now: this.now, nextEventId: this.nextEventId };
-    this.state = reducer.initialState(room);
+    this.state = this.reducer.initialState(room);
     this.clock = clockFromNow(this.now);
-    this.metrics = roomMetrics(deps.meter ?? defaultRoomMeter(), room.kind);
+    this.metrics = roomMetrics(deps.meter ?? defaultRoomMeter(), kindModule);
     this.signalSink = deps.signalSink;
     this.schedule = deps.schedule ?? scheduleWithTimeout;
     this.driverLoop =
-      deps.driver === undefined
+      kindModule.driver === undefined
         ? null
         : new DriverLoop({
-            driver: deps.driver,
+            driver: kindModule.driver,
             schedule: this.schedule,
             random: deps.random ?? Math.random,
             nextIntentId: this.nextEventId,
@@ -304,9 +299,7 @@ export class RoomActor {
   // the reducer like any other intent. Reconnecting first cancels it. A
   // Player with neither is refused (`not_seated`) and nothing happens.
   private startVacateGrace(userId: string): void {
-    const vacateIntent = this.reducer.vacateIntent;
-
-    if (vacateIntent === undefined) {
+    if (this.kindModule.vacate === undefined) {
       return;
     }
 
@@ -319,7 +312,7 @@ export class RoomActor {
         return;
       }
 
-      await this.dispatch(vacateIntent(userId, this.nextEventId()), SYSTEM_USER_ID);
+      await this.dispatchVacate(userId);
     }, VACATE_GRACE_MS);
 
     this.vacateTimers.set(userId, cancel);
@@ -415,10 +408,16 @@ export class RoomActor {
     this.vacateTimers.get(userId)?.();
     this.vacateTimers.delete(userId);
 
-    const vacateIntent = this.reducer.vacateIntent;
+    await this.dispatchVacate(userId);
+  }
 
-    if (vacateIntent !== undefined) {
-      await this.dispatch(vacateIntent(userId, this.nextEventId()), SYSTEM_USER_ID);
+  // The kind's system intent freeing `userId`'s Seat or queue spot, if the
+  // kind has Seats.
+  private async dispatchVacate(userId: string): Promise<void> {
+    const intent = this.kindModule.vacate?.(userId, this.nextEventId());
+
+    if (intent !== undefined) {
+      await this.dispatch(intent, SYSTEM_USER_ID);
     }
   }
 
@@ -467,11 +466,14 @@ export class RoomActor {
       return rejected(member.reason);
     }
 
+    const limited = this.kindModule.intentPolicy?.rateLimited;
+
     if (
-      intent.kind === "chat.send_message" &&
+      limited !== undefined &&
+      intent.kind === limited.intentKind &&
       !tryRecordSend(this.sendRateLimit, member.userId, this.now())
     ) {
-      return rejected("rate_limit_send_message");
+      return rejected(limited.reason);
     }
 
     const result = await this.dispatch(intent, member.userId);
@@ -508,12 +510,18 @@ export class RoomActor {
       return step;
     }
 
+    const debounced = this.kindModule.intentPolicy?.debounced;
+
     for (const ev of step.events) {
-      // Server-side debounce for typing broadcasts. The reducer is pure; the
-      // debounce map lives on the actor and is consulted before broadcast
-      // so a swallowed ping consumes nothing — no position increment, no
-      // listener wakeup.
-      if (ev.kind === "chat.typing" && !this.shouldEmitTyping(fromUserId)) {
+      // Server-side debounce of the kind's debounced event (chat typing).
+      // The reducer is pure; the debounce map lives on the actor and is
+      // consulted before broadcast so a swallowed ping consumes nothing — no
+      // position increment, no listener wakeup.
+      if (
+        debounced !== undefined &&
+        ev.kind === debounced.eventKind &&
+        !this.shouldEmitDebounced(fromUserId, debounced.ms)
+      ) {
         continue;
       }
 
@@ -544,7 +552,7 @@ export class RoomActor {
     return step;
   }
 
-  private sinkSignal(signal: GameSignal): void {
+  private sinkSignal(signal: RoomSignal): void {
     try {
       this.signalSink?.(signal, { slug: this.room.slug });
     } catch (error) {
@@ -576,15 +584,15 @@ export class RoomActor {
     }
   }
 
-  private shouldEmitTyping(fromUserId: string): boolean {
+  private shouldEmitDebounced(fromUserId: string, windowMs: number): boolean {
     const now = this.now();
-    const last = this.lastTypingAt.get(fromUserId);
+    const last = this.lastDebouncedAt.get(fromUserId);
 
-    if (last !== undefined && now - last < TYPING_DEBOUNCE_MS) {
+    if (last !== undefined && now - last < windowMs) {
       return false;
     }
 
-    this.lastTypingAt.set(fromUserId, now);
+    this.lastDebouncedAt.set(fromUserId, now);
 
     return true;
   }
@@ -703,7 +711,7 @@ export class RoomActor {
       takenSlots.add(info.slot);
     }
 
-    const slot = allocateSlot(takenSlots, this.reducer.memberCap ?? ROOM_MEMBER_CAP);
+    const slot = allocateSlot(takenSlots, this.kindModule.memberCap ?? ROOM_MEMBER_CAP);
 
     if (slot === null) {
       return null;

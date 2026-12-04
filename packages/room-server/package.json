@@ -40,6 +40,14 @@
       "types": "./dist/room-actor.d.ts",
       "import": "./dist/room-actor.js"
     },
+    "./room-kinds": {
+      "types": "./dist/room-kinds.d.ts",
+      "import": "./dist/room-kinds.js"
+    },
+    "./royalty-signals": {
+      "types": "./dist/royalty-signals.d.ts",
+      "import": "./dist/royalty-signals.js"
+    },
     "./room-step": {
       "types": "./dist/room-step.d.ts",
       "import": "./dist/room-step.js"
@@ -99,6 +107,9 @@
     "src/actor-clock.ts",
     "src/auth-revalidate.ts",
     "src/chat-reducer.ts",
+    "src/chat-kind.ts",
+    "src/royalty-kind.ts",
+    "src/tictactoe-kind.ts",
     "src/driver-loop.ts",
     "src/room-actor-persistence.ts",
     "src/room-metrics.ts",
@@ -106,7 +117,6 @@
     "src/royalty-moves.ts",
     "src/royalty-play-log.ts",
     "src/royalty-seating.ts",
-    "src/royalty-signals.ts",
     "src/royalty-table.ts",
     "src/royalty-types.ts",
     "src/send-rate-limit.ts"

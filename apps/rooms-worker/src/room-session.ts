@@ -1,4 +1,4 @@
-import { ROYALTY_QUEUE_CAP } from "@projects/room-protocol/limits";
+import type { SeatFill } from "@projects/room-protocol/room-kind";
 
 // The pure half of a Room hosted in a Durable Object: guest identity and the
 // Lobby Listing rules. One reducer step and its envelopes are shared with the
@@ -39,9 +39,9 @@ export function visibilityOf(value: string | null | undefined): Visibility {
 
 export type ListingStatus = "listed" | "delisted";
 
-// How full a table with Seats is, as the Lobby shows it: human Seats out of
-// four, and Players queued behind them. Counts only, never who.
-export type SeatFill = { humanSeats: number; queued: number };
+// A table with Seats and a queue as it stands: its fill and its kind's
+// queue cap (`RoomKindModule.table`).
+export type TableFacts = { fill: SeatFill; queueCap: number };
 
 export type ListingFacts = {
   visibility: Visibility;
@@ -51,7 +51,7 @@ export type ListingFacts = {
   // aren't guests and are left out.
   connectedGuestIds: ReadonlyArray<string>;
   // Null for kinds without Seats and a queue (tic-tac-toe).
-  fill: SeatFill | null;
+  table: TableFacts | null;
 };
 
 // A public Room is listed only while someone can still join it. A table
@@ -60,14 +60,16 @@ export type ListingFacts = {
 // listed only while waiting for a player: its creator is connected, no
 // other guest has arrived and the seat is free.
 export function listingStatus(facts: ListingFacts): ListingStatus {
-  const { visibility, creatorId, hasOpenSeat, connectedGuestIds, fill } = facts;
+  const { visibility, creatorId, hasOpenSeat, connectedGuestIds, table } = facts;
 
   if (visibility !== "public") {
     return "delisted";
   }
 
-  if (fill !== null) {
-    return connectedGuestIds.length > 0 && fill.queued < ROYALTY_QUEUE_CAP ? "listed" : "delisted";
+  if (table !== null) {
+    const queueHasRoom = table.fill.queued < table.queueCap;
+
+    return connectedGuestIds.length > 0 && queueHasRoom ? "listed" : "delisted";
   }
 
   const creatorHere = connectedGuestIds.includes(creatorId);

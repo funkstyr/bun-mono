@@ -1,8 +1,7 @@
 import { metrics } from "@opentelemetry/api";
 import type { Counter, Histogram, Meter, UpDownCounter } from "@opentelemetry/api";
 
-import { royaltyInstruments } from "./royalty-metrics";
-import type { GameSignal, RoomKind } from "./types";
+import type { RoomKindModule, RoomSignal } from "@projects/room-protocol/room-kind";
 
 // OpenTelemetry instruments for one Room. The library only touches
 // `@opentelemetry/api`: with no SDK registered every call is a no-op, and the
@@ -86,18 +85,22 @@ export type RoomMetrics = {
   connectionClosed: () => void;
   intentHandled: (intentKind: string, result: IntentOutcome, durationMs: number) => void;
   eventRecorded: (eventKind: string) => void;
-  gameSignalled: (signal: GameSignal) => void;
+  gameSignalled: (signal: RoomSignal) => void;
 };
 
 export function defaultRoomMeter(): Meter {
   return metrics.getMeter(METER_NAME);
 }
 
-// The instruments, pre-labelled with one Room's kind.
-export function roomMetrics(meter: Meter, kind: RoomKind): RoomMetrics {
+// The instruments, pre-labelled with one Room's kind. Signals of the kind's
+// own (beyond the shared game lifecycle) go to its `metrics` hook, if any.
+export function roomMetrics(
+  meter: Meter,
+  kindModule: Pick<RoomKindModule, "kind" | "metrics">,
+): RoomMetrics {
   const instruments = instrumentsFor(meter);
-  const royalty = royaltyInstruments(meter);
-  const base = { "room.kind": kind };
+  const kindMetrics = kindModule.metrics?.(meter);
+  const base = { "room.kind": kindModule.kind };
 
   return {
     connectionOpened: (role) => {
@@ -129,7 +132,7 @@ export function roomMetrics(meter: Meter, kind: RoomKind): RoomMetrics {
       }
 
       if (signal.kind !== "game_finished") {
-        royalty.record(signal, base);
+        kindMetrics?.(signal, base);
 
         return;
       }

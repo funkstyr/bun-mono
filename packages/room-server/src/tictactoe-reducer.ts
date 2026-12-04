@@ -1,6 +1,13 @@
 import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 import type {
+  GameSignal,
+  ReducerContext,
+  ReducerResult,
+  RoomReducer,
+  RoomView,
+} from "@projects/room-protocol/room-kind";
+import type {
   GameStartedPayload,
   MovedPayload,
   MovePayload,
@@ -9,8 +16,6 @@ import type {
 } from "@projects/room-protocol/tictactoe";
 import { applyMove, emptyBoard, status } from "@projects/tic-tac-toe/engine";
 import type { Board, Side } from "@projects/tic-tac-toe/engine";
-
-import type { GameSignal, ReducerContext, ReducerResult, RoomReducer, RoomView } from "./types";
 
 export type TicTacToeMoveIntent = IntentEnvelope & {
   kind: "tictactoe.move";

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import type { RoomDriver } from "@projects/room-protocol/room-kind";
+
 import { makeManualScheduler } from "./_room-actor-test-utils";
 import { DriverLoop } from "./driver-loop";
-import type { RoomDriver } from "./types";
 
 const everySecond: RoomDriver<number, string> = {
   next: (state) => ({ delayMs: 1000, intent: `tick-${state}` }),

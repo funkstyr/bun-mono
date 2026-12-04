@@ -2,7 +2,7 @@ import { type } from "arktype";
 
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import type { KnownEvent } from "@projects/room-protocol/kinds";
-import { ROYALTY_MEMBER_CAP } from "@projects/room-protocol/limits";
+import type { ReducerContext, RoomReducer } from "@projects/room-protocol/room-kind";
 import { gameStartedPayload } from "@projects/room-protocol/royalty";
 import {
   ALL_SEATS,
@@ -28,7 +28,6 @@ import type {
   RoyaltyResult,
   RoyaltyState,
 } from "./royalty-types";
-import type { ReducerContext, RoomReducer } from "./types";
 
 export type {
   RoyaltyBotTickIntent,
@@ -39,9 +38,6 @@ export type {
 
 export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltyState> = {
   kind: "royalty",
-
-  // A Member for every Seat and every queue spot (ROYALTY_QUEUE_CAP).
-  memberCap: ROYALTY_MEMBER_CAP,
 
   initialState(): RoyaltyState {
     return {
@@ -76,12 +72,6 @@ export const royaltyReducer: RoomReducer<RoyaltyIntent, RoyaltyEvent, RoyaltySta
 
     return { ...result, state: next, signals: royaltySignals(state, next) };
   },
-
-  vacateIntent: (userId, intentId): RoyaltyIntent => ({
-    kind: "royalty.vacate",
-    payload: { userId },
-    intentId,
-  }),
 
   view(state, viewerUserId) {
     return { kind: "royalty.state_snapshot", payload: royaltyTable(state, viewerUserId) };

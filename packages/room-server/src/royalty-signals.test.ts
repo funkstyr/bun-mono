@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import type { RoomSignal } from "@projects/room-protocol/room-kind";
+
 import { RoyaltyTable } from "./_royalty-test-utils";
 import { royaltyReducer } from "./royalty-reducer";
-import { royaltySignals } from "./royalty-signals";
-import type { GameSignal } from "./types";
+import { isRoyaltySignal, royaltySignals } from "./royalty-signals";
 
 function seatedTable(): RoyaltyTable {
   const table = new RoyaltyTable();
@@ -14,7 +15,7 @@ function seatedTable(): RoyaltyTable {
   return table;
 }
 
-function newSignals(table: RoyaltyTable, act: () => void): Array<GameSignal> {
+function newSignals(table: RoyaltyTable, act: () => void): Array<RoomSignal> {
   const before = table.signals.length;
 
   act();
@@ -148,5 +149,16 @@ describe("royaltySignals", () => {
     const table = seatedTable();
 
     expect(royaltySignals(table.state, table.state)).toEqual([]);
+  });
+});
+
+describe("isRoyaltySignal", () => {
+  it("picks Royalty's own signals out of every kind's", () => {
+    const table = seatedTable();
+    const kinds = table.signals.filter((s) => isRoyaltySignal(s)).map((s) => s.kind);
+
+    expect(kinds).toContain("royalty.seat_dealt");
+    expect(kinds).not.toContain("game_started");
+    expect(isRoyaltySignal({ kind: "tictactoe.moved" })).toBe(false);
   });
 });

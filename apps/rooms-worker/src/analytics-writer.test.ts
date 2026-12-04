@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import type { GameArchive } from "@projects/room-server/royalty-archive";
-import type { GameSignal } from "@projects/room-server/types";
+import type { RoyaltySignal } from "@projects/room-server/royalty-signals";
 
 import { archiveKeyFor, dataPointFor, writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
 
-const PASS: GameSignal = {
+const PASS: RoyaltySignal = {
   kind: "royalty.move",
   seat: 2,
   playerId: "g-abc",
@@ -21,7 +21,7 @@ const PASS: GameSignal = {
   humanSeats: 2,
 };
 
-const RESULT: GameSignal = {
+const RESULT: RoyaltySignal = {
   kind: "royalty.seat_result",
   seat: 1,
   occupant: "bot",
@@ -53,6 +53,8 @@ const ARCHIVE: GameArchive = {
   vacates: [],
   titles: { 0: "king", 1: "queen", 2: "third", 3: "joker" },
 };
+
+const ARCHIVED: RoyaltySignal = { kind: "royalty.game_archived", archive: ARCHIVE };
 
 type Fake = {
   sinks: AnalyticsSinks;
@@ -114,7 +116,7 @@ describe("dataPointFor", () => {
 
   it("sends game_started, game_finished and archives nowhere", () => {
     expect(dataPointFor({ kind: "game_started" }, "room-a")).toBeNull();
-    expect(dataPointFor({ kind: "royalty.game_archived", archive: ARCHIVE }, "room-a")).toBeNull();
+    expect(dataPointFor(ARCHIVED, "room-a")).toBeNull();
   });
 });
 
@@ -122,7 +124,7 @@ describe("writeSignals", () => {
   it("puts one archive per finished Game under its UTC end date", async () => {
     const fake = fakeSinks();
 
-    await writeSignals([{ kind: "royalty.game_archived", archive: ARCHIVE }], "room-a", fake.sinks);
+    await writeSignals([ARCHIVED], "room-a", fake.sinks);
 
     expect(archiveKeyFor("room-a", ARCHIVE)).toBe("royalty/v1/2026/12/03/room-a-4.json");
     expect(fake.puts).toHaveLength(1);
@@ -142,13 +144,7 @@ describe("writeSignals", () => {
   it("logs and swallows a throwing data point and a rejected put", async () => {
     const fake = fakeSinks({ throwPoint: true, rejectPut: true });
 
-    await expect(
-      writeSignals(
-        [PASS, { kind: "royalty.game_archived", archive: ARCHIVE }],
-        "room-a",
-        fake.sinks,
-      ),
-    ).resolves.toBeUndefined();
+    await expect(writeSignals([PASS, ARCHIVED], "room-a", fake.sinks)).resolves.toBeUndefined();
     expect(fake.logs).toEqual(["analytics_write_failed", "archive_write_failed"]);
   });
 });

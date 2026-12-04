@@ -1,4 +1,5 @@
 import type { EventEnvelope, IntentEnvelope } from "@projects/room-protocol/envelope";
+import type { ReducerContext, ReducerResult } from "@projects/room-protocol/room-kind";
 import type {
   BotTickPayload,
   ClaimSeatPayload,
@@ -18,7 +19,6 @@ import type { GameState } from "@projects/royalty/engine";
 import type { Occupancy, Rotation } from "@projects/royalty/seat-occupancy";
 
 import type { PlayLog } from "./royalty-play-log";
-import type { ReducerContext, ReducerResult } from "./types";
 
 type Intent<K extends string, P> = IntentEnvelope & { kind: K; payload: P };
 

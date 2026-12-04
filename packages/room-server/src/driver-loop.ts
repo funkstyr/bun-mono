@@ -1,4 +1,4 @@
-import type { RoomDriver } from "./types";
+import type { RoomDriver } from "@projects/room-protocol/room-kind";
 
 // Runs `run` after `delayMs`; returns a cancel. The default is setTimeout;
 // tests inject a manual scheduler and fire ticks themselves.

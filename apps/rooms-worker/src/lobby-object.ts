@@ -1,10 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 
+import type { SeatFill } from "@projects/room-protocol/room-kind";
+
 import { delist, list, LISTING_TTL_MS, openListings, prune, quickMatch } from "./lobby-directory";
 import type { Listing, OpenRoom } from "./lobby-directory";
 import { roomKindOf } from "./room-kinds";
 import type { WorkerRoomKind } from "./room-kinds";
-import type { SeatFill } from "./room-session";
 
 // The one name every caller addresses the Lobby by.
 export const LOBBY_NAME = "lobby";

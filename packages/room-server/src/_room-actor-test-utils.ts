@@ -2,6 +2,7 @@ import { type } from "arktype";
 
 import { messageSentPayload } from "@projects/room-protocol/chat";
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 import { intentRejectedPayload, roomSnapshotPayload } from "@projects/room-protocol/system";
 import type { IntentRejectedPayload, RoomSnapshotPayload } from "@projects/room-protocol/system";
 
@@ -9,7 +10,7 @@ import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
 import type { ChatIntent } from "./chat-reducer";
 import type { ScheduleFn } from "./driver-loop";
-import type { AuthRevalidator, Connection, RoomRow } from "./types";
+import type { AuthRevalidator, Connection } from "./types";
 
 export type CapturedConnection = Connection & { events: Array<EventEnvelope>; closed: boolean };
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { VACATE_GRACE_MS } from "@projects/room-protocol/limits";
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
@@ -13,11 +14,9 @@ import {
 import type { CapturedConnection, ManualScheduler } from "./_room-actor-test-utils";
 import { createTestDb, seedRoom, seedUser } from "./_test-utils";
 import type { TestDb } from "./_test-utils";
-import { royaltyBotDriver } from "./bot-driver";
-import { chatReducer } from "./chat-reducer";
+import { chatRoomKind } from "./chat-kind";
 import { RoomActor } from "./room-actor";
-import { royaltyReducer } from "./royalty-reducer";
-import type { RoomRow } from "./types";
+import { royaltyRoomKind } from "./royalty-kind";
 
 // A signed-in Player whose last connection drops keeps their Seat (or queue
 // spot) for VACATE_GRACE_MS; past it, the Room frees it with `royalty.vacate`,
@@ -48,11 +47,10 @@ beforeEach(async () => {
 });
 
 function makeActor(): RoomActor {
-  return new RoomActor(room, royaltyReducer, {
+  return new RoomActor(room, royaltyRoomKind, {
     db: testDb,
     now: () => 1000,
     nextEventId: makeIdCounter(),
-    driver: royaltyBotDriver,
     schedule: scheduler.schedule,
     random: () => 0.25,
   });
@@ -148,7 +146,7 @@ describe("RoomActor — disconnect grace for a Royalty Room", () => {
     const chatRoom: RoomRow = { ...room, id: "room-c", slug: "slug-c", kind: "chat" };
     await seedRoom(testDb, chatRoom.id, chatRoom.slug, chatRoom.createdBy, "chat");
 
-    const actor = new RoomActor(chatRoom, chatReducer, {
+    const actor = new RoomActor(chatRoom, chatRoomKind, {
       db: testDb,
       now: () => 1000,
       schedule: scheduler.schedule,

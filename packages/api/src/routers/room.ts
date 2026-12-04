@@ -6,8 +6,9 @@ import { customAlphabet } from "nanoid";
 
 import { db } from "@projects/db";
 import { room, roomMember } from "@projects/db/schema/room";
-import type { RoomKind } from "@projects/db/schema/room";
 import { MEMBERSHIP_CAP } from "@projects/room-protocol/limits";
+import { ROOM_KINDS } from "@projects/room-protocol/room-kind";
+import type { RoomKind } from "@projects/room-protocol/room-kind";
 import { countMembershipsForUser } from "@projects/room-server/member-presence";
 import { getOrCreateActorBySlug } from "@projects/room-server/room-registry";
 import { generateSlugWithRetry } from "@projects/room-server/slug";
@@ -25,7 +26,7 @@ const roomsCreated = metrics.getMeter("@projects/api").createCounter("room.creat
 });
 
 export const createInput = type({
-  kind: '"chat" | "royalty" | "tictactoe"',
+  kind: type.enumerated(...ROOM_KINDS),
   "name?": "string <= 60",
 });
 

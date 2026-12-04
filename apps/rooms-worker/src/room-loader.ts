@@ -1,18 +1,18 @@
 import { decodeEvent } from "@projects/room-protocol/kinds";
+import type { RoomKindModule, RoomRow } from "@projects/room-protocol/room-kind";
 import { replayLog } from "@projects/room-server/room-step";
 import type { LoggedEvent } from "@projects/room-server/room-step";
-import type { RoomRow } from "@projects/room-server/types";
 
-import { roomKindOf, runtimeFor } from "./room-kinds";
-import type { KindRuntime, WorkerRoomKind } from "./room-kinds";
+import { moduleFor, roomKindOf } from "./room-kinds";
+import type { WorkerRoomKind } from "./room-kinds";
 import { visibilityOf } from "./room-session";
 import type { Visibility } from "./room-session";
 import type { Founding, RoomStore } from "./room-store";
 
-// A Room in memory: its kind's runtime, the reducer state and the founding
+// A Room in memory: its kind's module, the reducer state and the founding
 // facts. `slug` is null for Rooms founded before it was stored.
 export type LoadedRoom = {
-  runtime: KindRuntime;
+  kindModule: RoomKindModule;
   state: unknown;
   nextPosition: number;
   kind: WorkerRoomKind;
@@ -29,10 +29,11 @@ export function foundRoom(
 ): LoadedRoom {
   store.found(founding);
 
-  const runtime = runtimeFor(founding.kind);
-  const state = runtime.reducer.initialState(roomRow(objectId, founding.creatorId, founding.kind));
+  const kindModule = moduleFor(founding.kind);
+  const row = roomRow(objectId, founding.creatorId, founding.kind);
+  const state = kindModule.reducer.initialState(row);
 
-  return { ...founding, runtime, state, nextPosition: 0 };
+  return { ...founding, kindModule, state, nextPosition: 0 };
 }
 
 // Rebuilds the Room from its stored events; null when it was never founded.
@@ -52,13 +53,13 @@ export function loadRoom(store: RoomStore, objectId: string): LoadedRoom | null 
     return { position: row.position, event: parsed.ok ? parsed.value : null };
   });
 
-  const runtime = runtimeFor(kind);
-  const initial = runtime.reducer.initialState(roomRow(objectId, creatorId, kind));
-  const { state, nextPosition } = replayLog(runtime.reducer, initial, log);
+  const kindModule = moduleFor(kind);
+  const initial = kindModule.reducer.initialState(roomRow(objectId, creatorId, kind));
+  const { state, nextPosition } = replayLog(kindModule.reducer, initial, log);
   const slug = meta.get("slug") ?? null;
   const visibility = visibilityOf(meta.get("visibility"));
 
-  return { runtime, state, nextPosition, kind, creatorId, slug, visibility };
+  return { kindModule, state, nextPosition, kind, creatorId, slug, visibility };
 }
 
 function roomRow(objectId: string, creatorId: string, kind: WorkerRoomKind): RoomRow {

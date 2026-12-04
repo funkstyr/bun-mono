@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { roomEvent } from "@projects/db/schema/room";
+import type { RoomRow } from "@projects/room-protocol/room-kind";
 
 import {
   makeConnection,
@@ -12,9 +13,8 @@ import {
   snapshotPayload,
 } from "./_room-actor-test-utils";
 import type { TestDb } from "./_test-utils";
-import { chatReducer } from "./chat-reducer";
+import { chatRoomKind } from "./chat-kind";
 import { RoomActor } from "./room-actor";
-import type { RoomRow } from "./types";
 
 let testDb: TestDb;
 let room: RoomRow;
@@ -36,7 +36,7 @@ describe("RoomActor — rehydration", () => {
       ts: 0,
     });
 
-    const actor = new RoomActor(room, chatReducer, {
+    const actor = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 100,
       nextEventId: makeIdCounter(),
@@ -54,7 +54,7 @@ describe("RoomActor — rehydration", () => {
   });
 
   it("a fresh actor on the same DB replays prior chat events and reconstructs members", async () => {
-    const first = new RoomActor(room, chatReducer, {
+    const first = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 100,
       nextEventId: makeIdCounter(),
@@ -66,7 +66,7 @@ describe("RoomActor — rehydration", () => {
     await first.submit(c1, makeIntent("two", "i-2"));
     await first.detach(c1);
 
-    const second = new RoomActor(room, chatReducer, {
+    const second = new RoomActor(room, chatRoomKind, {
       db: testDb,
       now: () => 200,
       nextEventId: makeIdCounter(),

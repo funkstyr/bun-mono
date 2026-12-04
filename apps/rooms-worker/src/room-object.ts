@@ -3,9 +3,9 @@ import { DurableObject } from "cloudflare:workers";
 
 import type { EventEnvelope } from "@projects/room-protocol/envelope";
 import { decodeIntent, systemOnlyIntent } from "@projects/room-protocol/kinds";
+import type { ActorIntent, DriverContext } from "@projects/room-protocol/room-kind";
 import { rejectionEnvelope, stepRoom, viewEnvelope } from "@projects/room-server/room-step";
 import type { EventClock, RoomStep } from "@projects/room-server/room-step";
-import type { ActorIntent, DriverContext } from "@projects/room-server/types";
 
 import { writeSignals } from "./analytics-writer";
 import type { AnalyticsSinks } from "./analytics-writer";
@@ -16,6 +16,7 @@ import type { ListedRoom } from "./room-listing";
 import { foundRoom, loadRoom } from "./room-loader";
 import type { LoadedRoom } from "./room-loader";
 import { guestPlayerId, isGuestSecret, slugFor, visibilityOf } from "./room-session";
+import type { TableFacts } from "./room-session";
 import { RoomStore } from "./room-store";
 import { dueVacates, nextAlarmAt, timerDue, VACATE_GRACE_MS } from "./room-timers";
 import { roomSlugOf } from "./routes";
@@ -158,14 +159,15 @@ export class RoomObject extends DurableObject<Env> {
   // bots, then the driver's tick, then the Listing refresh.
   override async alarm(): Promise<void> {
     const now = clock.now();
-    const vacate = this.room?.runtime.vacate;
 
     for (const due of dueVacates(this.store.vacates(), now)) {
       this.store.cancelVacate(due.userId);
 
+      const intent = this.room?.kindModule.vacate?.(due.userId, crypto.randomUUID());
+
       // A rejection (they'd already left their Seat) needs nothing more.
-      if (vacate !== undefined) {
-        const step = this.apply(vacate(due.userId, crypto.randomUUID()), SYSTEM);
+      if (intent !== undefined) {
+        const step = this.apply(intent, SYSTEM);
 
         if (step?.ok === true) {
           logEvent("seat_vacated", { slug: this.slug() });
@@ -205,7 +207,7 @@ export class RoomObject extends DurableObject<Env> {
 
     const stillHere = others.some((socket) => attachmentOf(socket).viewerId === viewerId);
 
-    if (viewerId !== null && !stillHere && this.room?.runtime.vacate !== undefined) {
+    if (viewerId !== null && !stillHere && this.room?.kindModule.vacate !== undefined) {
       this.store.scheduleVacate(viewerId, clock.now() + VACATE_GRACE_MS);
     }
 
@@ -222,7 +224,7 @@ export class RoomObject extends DurableObject<Env> {
     }
 
     const step = stepRoom(
-      room.runtime.reducer,
+      room.kindModule.reducer,
       room.state,
       intent,
       fromUserId,
@@ -269,7 +271,7 @@ export class RoomObject extends DurableObject<Env> {
   // Feeds the driver's chosen intent in now. The state hasn't moved since the
   // tick was scheduled (any change reschedules it), so this is that choice.
   private tickDriver(): void {
-    const driver = this.room?.runtime.driver;
+    const driver = this.room?.kindModule.driver;
 
     if (driver === undefined || this.room === null) {
       return;
@@ -283,7 +285,7 @@ export class RoomObject extends DurableObject<Env> {
   }
 
   private rescheduleDriver(): void {
-    const driver = this.room?.runtime.driver;
+    const driver = this.room?.kindModule.driver;
 
     if (driver === undefined || this.room === null || this.ctx.getWebSockets().length === 0) {
       this.store.setTimer("driver_at", null);
@@ -343,8 +345,8 @@ export class RoomObject extends DurableObject<Env> {
       return;
     }
 
-    const { runtime, state, nextPosition } = this.room;
-    const view = viewEnvelope(runtime.reducer, state, viewerId, nextPosition, clock);
+    const { kindModule, state, nextPosition } = this.room;
+    const view = viewEnvelope(kindModule.reducer, state, viewerId, nextPosition, clock);
 
     if (view !== null) {
       ws.send(JSON.stringify(view));
@@ -370,13 +372,20 @@ function listedRoom(room: LoadedRoom): ListedRoom {
     kind,
     visibility,
     creatorId,
-    hasOpenSeat: room.runtime.hasOpenSeat(room.state),
-    fill: room.runtime.fill?.(room.state) ?? null,
+    hasOpenSeat: room.kindModule.hasOpenSeat?.(room.state) ?? false,
+    table: tableFacts(room),
   };
 }
 
+// A table with Seats and a queue (Royalty): its fill now and its queue cap.
+function tableFacts(room: LoadedRoom): TableFacts | null {
+  const table = room.kindModule.table;
+
+  return table === undefined ? null : { fill: table.fill(room.state), queueCap: table.queueCap };
+}
+
 function redactFor(room: LoadedRoom | null, event: EventEnvelope): EventEnvelope {
-  return room?.runtime.reducer.redact?.(event) ?? event;
+  return room?.kindModule.reducer.redact?.(event) ?? event;
 }
 
 // Attachments survive hibernation as structured clones; a socket accepted by

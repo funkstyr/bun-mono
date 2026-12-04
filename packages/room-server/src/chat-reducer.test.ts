@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import type { ReducerContext } from "@projects/room-protocol/room-kind";
+
 import { userIdOf } from "./_room-actor-test-utils";
 import { chatReducer } from "./chat-reducer";
 import type { ChatIntent, ChatState } from "./chat-reducer";
-import type { ReducerContext } from "./types";
 
 function makeCtx(overrides: Partial<ReducerContext> = {}): ReducerContext {
   let i = 0;
