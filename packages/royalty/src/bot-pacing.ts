@@ -22,10 +22,11 @@ import {
   currentRoleAndTribute,
   effectiveAskerHand,
   effectiveTargetHand,
-  nextPassEvent,
   withTributeUpdated,
-} from "./use-game-helpers";
-import type { HookState, TributeBundle } from "./use-game-helpers";
+} from "./tribute/tribute-bundle";
+import type { TributeBundle } from "./tribute/tribute-bundle";
+import { nextPassEvent } from "./use-game-helpers";
+import type { HookState } from "./use-game-helpers";
 
 // The next thing the table does on its own (a bot's move, scoring a finished Game,
 // closing a finished tribute), and how long it waits first. `advance` re-checks
