@@ -123,6 +123,10 @@ function newDevice(): Device {
 
 const password = "password123";
 
+// Each sign-up, sign-in and password change hashes a password (~1 s apiece on CI), so these tests
+// run past bun's 5 s default.
+const hashHeavyTimeoutMs = 20_000;
+
 async function signUp(name: string): Promise<{ email: string; device: Device }> {
   const email = `${name}@test.local`;
   const device = newDevice();
@@ -141,54 +145,62 @@ async function signIn(email: string, withPassword: string): Promise<Device> {
 }
 
 describe("account.changePassword", () => {
-  it("keeps this device signed in and signs every other device out", async () => {
-    const { email, device } = await signUp("pat-change");
-    const otherDevice = await signIn(email, password);
-    const newPassword = `${password}-changed`;
+  it(
+    "keeps this device signed in and signs every other device out",
+    async () => {
+      const { email, device } = await signUp("pat-change");
+      const otherDevice = await signIn(email, password);
+      const newPassword = `${password}-changed`;
 
-    const result = await device.rpc.account.changePassword({
-      currentPassword: password,
-      newPassword,
-    });
+      const result = await device.rpc.account.changePassword({
+        currentPassword: password,
+        newPassword,
+      });
 
-    expect(result).toEqual({ ok: true });
+      expect(result).toEqual({ ok: true });
 
-    const sessions = await device.rpc.account.listSessions();
+      const sessions = await device.rpc.account.listSessions();
 
-    expect(sessions).toHaveLength(1);
-    expect(sessions[0]?.isCurrent).toBe(true);
+      expect(sessions).toHaveLength(1);
+      expect(sessions[0]?.isCurrent).toBe(true);
 
-    const { error } = await safe(otherDevice.rpc.account.listSessions());
+      const { error } = await safe(otherDevice.rpc.account.listSessions());
 
-    if (!(error instanceof ORPCError)) {
-      throw new Error("expected the other device's call to be refused");
-    }
+      if (!(error instanceof ORPCError)) {
+        throw new Error("expected the other device's call to be refused");
+      }
 
-    expect(error.code).toBe("UNAUTHORIZED");
+      expect(error.code).toBe("UNAUTHORIZED");
 
-    // Throws unless the new password signs in.
-    await signIn(email, newPassword);
-  });
+      // Throws unless the new password signs in.
+      await signIn(email, newPassword);
+    },
+    hashHeavyTimeoutMs,
+  );
 
-  it("refuses a wrong current password with the currentPassword field error", async () => {
-    const { device } = await signUp("pat-wrong");
+  it(
+    "refuses a wrong current password with the currentPassword field error",
+    async () => {
+      const { device } = await signUp("pat-wrong");
 
-    const { error } = await safe(
-      device.rpc.account.changePassword({
-        currentPassword: "not-my-password",
-        newPassword: "whatever-new-1",
-      }),
-    );
+      const { error } = await safe(
+        device.rpc.account.changePassword({
+          currentPassword: "not-my-password",
+          newPassword: "whatever-new-1",
+        }),
+      );
 
-    if (!(error instanceof ORPCError)) {
-      throw new Error("expected an ORPCError from changePassword");
-    }
+      if (!(error instanceof ORPCError)) {
+        throw new Error("expected an ORPCError from changePassword");
+      }
 
-    expect(error.code).toBe("BAD_REQUEST");
-    expect(error.data).toEqual({ field: "currentPassword", reason: "invalid" });
+      expect(error.code).toBe("BAD_REQUEST");
+      expect(error.data).toEqual({ field: "currentPassword", reason: "invalid" });
 
-    const sessions = await device.rpc.account.listSessions();
+      const sessions = await device.rpc.account.listSessions();
 
-    expect(sessions).toHaveLength(1);
-  });
+      expect(sessions).toHaveLength(1);
+    },
+    hashHeavyTimeoutMs,
+  );
 });
