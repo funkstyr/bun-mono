@@ -123,4 +123,5 @@ test("an agent reads the running phase and pauses it", async () => {
 
   expect(paused.error?.message).toBeUndefined();
   expect(screen.getByText("Paused")).toBeTruthy();
+  expect(screen.getByText("Resume")).toBeTruthy();
 });

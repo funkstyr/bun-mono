@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import type { ReactNode } from "react";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import {
   PauseIcon,
@@ -20,6 +21,7 @@ import { formatMmSs } from "../format";
 import type { TimerEngineControls } from "../use-timer-engine";
 import {
   pauseButtonStyle,
+  controlSlotStyle,
   pausedLabelStyle,
   pauseIconStyle,
   phaseColor,
@@ -222,42 +224,63 @@ function TransportControls({
   );
 
   return (
-    <div className="flex items-center" style={rhythmGapStyle}>
-      <Button
-        variant="outline"
-        size="lg"
-        aria-label="Reset workout"
-        onClick={controls.reset}
-        style={sideButtonStyle}
-      >
-        <RotateCcwIcon aria-hidden="true" style={sideIconStyle} />
-      </Button>
+    <div className="flex" style={rhythmGapStyle}>
+      <Captioned caption="Reset">
+        <Button
+          variant="outline"
+          size="lg"
+          aria-label="Reset workout"
+          onClick={controls.reset}
+          style={sideButtonStyle}
+        >
+          <RotateCcwIcon aria-hidden="true" style={sideIconStyle} />
+        </Button>
+      </Captioned>
 
-      <Toggle
-        variant="default"
-        size="lg"
-        className="rounded-full"
-        aria-label="Pause workout"
-        pressed={isPaused}
-        onPressedChange={onPausedChange}
-        style={pauseButtonStyle}
-      >
-        {isPaused ? (
-          <PlayIcon aria-hidden="true" style={pauseIconStyle} />
-        ) : (
-          <PauseIcon aria-hidden="true" style={pauseIconStyle} />
-        )}
-      </Toggle>
+      <Captioned caption={isPaused ? "Resume" : "Pause"}>
+        <Toggle
+          variant="default"
+          size="lg"
+          className="rounded-full"
+          aria-label="Pause workout"
+          pressed={isPaused}
+          onPressedChange={onPausedChange}
+          style={pauseButtonStyle}
+        >
+          {isPaused ? (
+            <PlayIcon aria-hidden="true" style={pauseIconStyle} />
+          ) : (
+            <PauseIcon aria-hidden="true" style={pauseIconStyle} />
+          )}
+        </Toggle>
+      </Captioned>
 
-      <Button
-        variant="outline"
-        size="lg"
-        aria-label="Skip phase"
-        onClick={controls.skip}
-        style={sideButtonStyle}
-      >
-        <SkipForwardIcon aria-hidden="true" style={sideIconStyle} />
-      </Button>
+      <Captioned caption="Skip">
+        <Button
+          variant="outline"
+          size="lg"
+          aria-label="Skip phase"
+          onClick={controls.skip}
+          style={sideButtonStyle}
+        >
+          <SkipForwardIcon aria-hidden="true" style={sideIconStyle} />
+        </Button>
+      </Captioned>
+    </div>
+  );
+}
+
+// A visible word under an icon button; the button carries its own accessible name.
+function Captioned({ caption, children }: { caption: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      <div className="grid place-items-center" style={controlSlotStyle}>
+        {children}
+      </div>
+
+      <span aria-hidden="true" className="text-muted-foreground text-xs font-medium">
+        {caption}
+      </span>
     </div>
   );
 }

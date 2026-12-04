@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { ReactNode } from "react";
 
-import { Field, FieldError, FieldLabel } from "@projects/core-ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@projects/core-ui/field";
 import { NumberInput } from "@projects/core-ui/number-input";
 
 import { firstStringError } from "./form-utils";
@@ -16,6 +16,8 @@ export type NumberFieldApi = {
 export type NumberFieldProps = {
   field: NumberFieldApi;
   label: ReactNode;
+  // A short hint under the input, read with it by screen readers.
+  description?: string;
   step: number;
   min: number;
   max: number;
@@ -28,6 +30,7 @@ export type NumberFieldProps = {
 export function NumberField({
   field,
   label,
+  description,
   step,
   min,
   max,
@@ -55,6 +58,8 @@ export function NumberField({
         min={min}
         max={max}
       />
+
+      {description === undefined ? null : <FieldDescription>{description}</FieldDescription>}
 
       {showError && errorMsg !== undefined ? <FieldError match>{errorMsg}</FieldError> : null}
     </Field>

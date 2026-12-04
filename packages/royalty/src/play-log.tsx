@@ -2,7 +2,7 @@ import type { JSX } from "react";
 
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@projects/core-ui/collapsible";
 
-import { cardKey, handLabel, isRedSuit, rankLabel, SUIT_LABEL } from "./card/card-labels";
+import { cardKey, handLabel, rankLabel, SUIT_LABEL, suitClassName } from "./card/card-labels";
 import type { LogEntry, Seat } from "./engine";
 import { SeatBadge } from "./seat/seat-badge";
 import { seatName } from "./seat/seat-utils";
@@ -52,7 +52,7 @@ export function PlayLog({ log, humanSeat }: PlayLogProps): JSX.Element {
                           key={cardKey(c)}
                           className={[
                             "border-border bg-background inline-flex items-center rounded border px-1 text-[10px] font-semibold",
-                            isRedSuit(c.suit) ? "text-red-600" : "text-foreground",
+                            suitClassName(c.suit),
                           ].join(" ")}
                         >
                           {rankLabel(c.rank)}

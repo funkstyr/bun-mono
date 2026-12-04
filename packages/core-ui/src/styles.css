@@ -21,7 +21,7 @@
   --muted-foreground: oklch(0.47 0.02 277);
   --accent: oklch(0.95 0.03 277);
   --accent-foreground: oklch(0.38 0.16 277);
-  --destructive: oklch(0.58 0.22 27);
+  --destructive: oklch(0.53 0.2 27);
   --border: oklch(0.915 0.01 277);
   --input: oklch(0.9 0.012 277);
   --ring: oklch(0.58 0.2 277);
@@ -126,6 +126,30 @@
   }
   html {
     @apply font-sans;
+  }
+
+  /* Touch screens: every control is at least 44px each way (WCAG 2.5.5), however compact its
+     size class. Zero specificity, so a utility can still override it where a control needs to. */
+  @media (pointer: coarse) {
+    :where(
+      button,
+      select,
+      input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+      [role="button"],
+      [role="option"],
+      [role="menuitem"],
+      [role="menuitemradio"],
+      [role="menuitemcheckbox"],
+      nav a[href]
+    ) {
+      min-block-size: 44px;
+      min-inline-size: 44px;
+    }
+
+    :where(nav a[href]) {
+      display: inline-flex;
+      align-items: center;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

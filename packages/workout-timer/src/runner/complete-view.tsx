@@ -1,3 +1,5 @@
+import { CheckIcon } from "lucide-react";
+
 import { Button } from "@projects/core-ui/button";
 
 import { formatMmSs } from "../format";
@@ -15,7 +17,13 @@ export function CompleteView({ elapsedMs, heading, onRepeat, onDone }: CompleteV
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="flex flex-1 flex-col items-center justify-center gap-8 px-4 text-center">
-        <div className="text-5xl font-bold tracking-wide">DONE</div>
+        <div className="flex flex-col items-center gap-4">
+          <span className="bg-primary/10 text-primary grid size-16 place-items-center rounded-full">
+            <CheckIcon aria-hidden="true" className="size-8" />
+          </span>
+
+          <div className="text-5xl font-bold tracking-wide">DONE</div>
+        </div>
 
         <div className="flex flex-col items-center gap-3">
           <div className="text-xl font-semibold">{heading}</div>

@@ -5,7 +5,7 @@ import { Button } from "@projects/core-ui/button";
 
 import { RANK_ORDER, SUIT_ORDER } from "../engine";
 import type { Card } from "../engine";
-import { cardKey, cardText, isRedSuit, rankLabel, SUIT_LABEL } from "./card-labels";
+import { cardKey, cardText, isRedSuit, rankLabel, SUIT_LABEL, suitClassName } from "./card-labels";
 
 type CardGridProps = {
   askerHand: ReadonlyArray<Card>;
@@ -117,11 +117,21 @@ const CELL_NAME: Record<CellState, (card: string) => string> = {
 
 const CELL_CLASS: Record<CellState, string> = {
   received: "border-green-500 bg-green-100 text-green-800",
-  missed: "border-red-300 bg-red-50 text-red-600 line-through",
+  missed: "border-red-300 bg-red-50 text-red-700 line-through",
   dim: "border-border text-muted-foreground bg-muted opacity-50",
   open: "bg-background border-border hover:bg-accent",
   shown: "border-border bg-background",
 };
+
+// Received and missed cells keep their light green / red fill in dark mode too, so their red
+// suits stay red-700; every other cell is on a themed surface.
+function redSuitClassName(state: CellState, suit: Card["suit"]): string {
+  if (!isRedSuit(suit) || state === "missed") {
+    return "";
+  }
+
+  return state === "received" ? "text-red-700" : suitClassName(suit);
+}
 
 type GridCellProps = {
   card: Card;
@@ -153,9 +163,10 @@ function GridCell({
       onClick={handleClick}
       aria-label={CELL_NAME[state](cardText(card))}
       className={[
-        "flex h-10 w-full flex-col items-center justify-center gap-0 rounded border p-0 text-xs font-semibold transition disabled:opacity-100",
+        // 13 rank columns can't each be 44px wide on a phone: let cells shrink (still 44px tall).
+        "flex h-10 w-full flex-col items-center justify-center gap-0 rounded border p-0 text-xs font-semibold transition disabled:opacity-100 pointer-coarse:min-w-0",
         CELL_CLASS[state],
-        isRedSuit(card.suit) && state !== "missed" ? "text-red-600" : "",
+        redSuitClassName(state, card.suit),
       ].join(" ")}
     >
       <span>{rankLabel(card.rank)}</span>

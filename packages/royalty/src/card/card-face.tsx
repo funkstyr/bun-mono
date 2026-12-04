@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
 import type { Card } from "../engine";
-import { isRedSuit, rankLabel, SUIT_LABEL } from "./card-labels";
+import { rankLabel, SUIT_LABEL, suitClassName } from "./card-labels";
 
 type CardFaceProps = {
   card: Card;
@@ -9,7 +9,7 @@ type CardFaceProps = {
 };
 
 export function CardFace({ card, compact = false }: CardFaceProps): JSX.Element {
-  const color = isRedSuit(card.suit) ? "text-red-600" : "text-foreground";
+  const color = suitClassName(card.suit);
 
   if (compact) {
     return (

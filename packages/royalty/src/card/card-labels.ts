@@ -24,6 +24,15 @@ export function isRedSuit(suit: Suit): boolean {
   return suit === "D" || suit === "H";
 }
 
+// red-600 measured 4.1:1 on the dark background and 3.5:1 on a selected card; these clear 4.5:1
+// on the page, a card, a selected card and the hover accent, in both themes.
+const RED_SUIT_CLASS = "text-red-700 dark:text-red-400";
+
+// The text colour for a card's rank and suit on a themed (light or dark) surface.
+export function suitClassName(suit: Suit): string {
+  return isRedSuit(suit) ? RED_SUIT_CLASS : "text-foreground";
+}
+
 export const rankLabel: (rank: Rank) => string = String;
 
 export function handLabel(hand: Hand): string {

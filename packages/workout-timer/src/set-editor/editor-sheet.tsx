@@ -168,16 +168,32 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
           </form.Field>
 
           <form.Field name="rounds" validators={roundsValidators}>
-            {(field) => <NumberField field={field} label="Rounds" step={1} min={1} max={99} />}
+            {(field) => (
+              <NumberField
+                field={field}
+                label="Rounds"
+                description="How many times active and rest repeat."
+                step={1}
+                min={1}
+                max={99}
+              />
+            )}
           </form.Field>
 
           <form.Field name="prepSec" validators={prepSecValidators}>
             {(field) => (
-              <NumberField field={field} label="Prep (seconds)" step={5} min={0} max={60} />
+              <NumberField
+                field={field}
+                label="Prep (seconds)"
+                description="A countdown before the first round."
+                step={5}
+                min={0}
+                max={60}
+              />
             )}
           </form.Field>
 
-          <DurationFieldset legend="Active">
+          <DurationFieldset legend="Active" hint="Work time in each round.">
             <form.Field name="activeMin" validators={activeMinValidators}>
               {(field) => <DurationPart field={field} group="Active" unit="minutes" max={60} />}
             </form.Field>
@@ -191,7 +207,7 @@ export function EditorSheet({ open, onClose, initialValues }: EditorSheetProps) 
             {([m, sec]) => <FieldError message={composedActiveError(m, sec)} />}
           </form.Subscribe>
 
-          <DurationFieldset legend="Rest">
+          <DurationFieldset legend="Rest" hint="Break between rounds; none after the last.">
             <form.Field name="restMin" validators={restMinValidators}>
               {(field) => <DurationPart field={field} group="Rest" unit="minutes" max={60} />}
             </form.Field>

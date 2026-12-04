@@ -1,8 +1,9 @@
 # apps/e2e
 
-Playwright end-to-end suite, three projects:
+Playwright end-to-end suite, four projects:
 
-- **`chromium`** — `tests/` except `tests/rooms`, against the **`apps/static` preview server** (port 4173, base path `/projects/`).
+- **`chromium`** — `tests/` except `tests/rooms` and `tests/phone`, against the **`apps/static` preview server** (port 4173, base path `/projects/`).
+- **`phone`** — `tests/phone/`, the same static preview in Chromium as a 375px-wide touch phone (`isMobile`, `hasTouch`: a coarse pointer, so core-ui's 44px targets apply).
 - **`rooms`** — `tests/rooms/`, guest Rooms against a local rooms-worker (`wrangler dev` on 8788) and a second static build pointed at it (port 4174).
 - **`web`** — `web-tests/`, the signed-in app: `apps/server` (port 3100) + `apps/web` in `vite dev` (port 3101) against a throwaway SQLite file. Set up in `web-stack.ts`.
 
@@ -11,23 +12,28 @@ Playwright end-to-end suite, three projects:
 ```
 tests/
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock)
+├── phone/          # 375px layouts, light + dark: royalty, idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
 ├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts; guests.ts helpers
 ├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route
 ├── tic-tac-toe/    # happy-path.spec.ts
 ├── workout-timer/  # happy-path.spec.ts
-└── a11y.ts         # expectNoSeriousA11yViolations: axe scan helper
+├── a11y-themes.spec.ts # Every top-level page (and Idle RPG refusals) scanned in light and dark
+└── a11y.ts         # expectNoSeriousA11yViolations: axe scan helper; settleAnimations
 web-tests/
 ├── users.ts        # newUser (unique per call), open (waits for hydration), signUp, signIn
 ├── auth.spec.ts    # sign up → sign out → sign in
 ├── account.spec.ts # display name (header refreshes in place; taken username), password, revoke another session
-└── chat.spec.ts    # two signed-in users chat in a Room
+├── chat.spec.ts    # two signed-in users chat in a Room
+└── a11y-themes.spec.ts # Signed-out and signed-in pages scanned in light and dark
 web-stack.ts        # webServer entries + env for the `web` project
 ```
 
 Specs find controls by role and name ("Create set", "Active Seconds", `radio` "Easy", the `listbox` "Your hand"): when a control is renamed for the ui-sdk agent bridge, update the spec in the same change.
 
-Each spec calls `expectNoSeriousA11yViolations(page, "<screen>")` at its key screens (after content renders; dialogs while open). It fails on serious/critical axe violations. Fix the UI; if a fix is out of scope, pass `exclude: [{ rule, selector, reason }]` for that one node with a follow-up issue in the reason, never a whole rule.
+A new top-level page goes in the `a11y-themes.spec.ts` list of its project (static or web), which scans it with `colorScheme` light and dark. Each spec calls `expectNoSeriousA11yViolations(page, "<screen>")` at its key screens (after content renders; dialogs while open). It fails on serious/critical axe violations. Fix the UI; if a fix is out of scope, pass `exclude: [{ rule, selector, reason }]` for that one node with a follow-up issue in the reason, never a whole rule.
+
+A UI fix that only shows at phone width gets a `tests/phone` spec: `testInEachTheme` runs it light and dark, `expectNoHorizontalOverflow` and `expectTapTargets(scope)` (every visible control at least 44px) guard the layout.
 
 ## Commands
 

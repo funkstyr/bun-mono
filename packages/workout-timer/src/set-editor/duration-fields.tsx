@@ -3,12 +3,22 @@ import type { ReactNode } from "react";
 import { NumberField } from "../form/number-field";
 import type { NumberFieldApi } from "../form/number-field";
 
-export function DurationFieldset({ legend, children }: { legend: string; children: ReactNode }) {
+export function DurationFieldset({
+  legend,
+  hint,
+  children,
+}: {
+  legend: string;
+  hint: string;
+  children: ReactNode;
+}) {
   return (
     <fieldset className="space-y-2">
       <legend className="text-xs leading-none">{legend}</legend>
 
-      <div className="flex items-end gap-3">{children}</div>
+      <p className="text-muted-foreground text-xs/relaxed">{hint}</p>
+
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">{children}</div>
     </fieldset>
   );
 }
@@ -39,7 +49,7 @@ export function DurationPart({
       max={max}
       showError={false}
       className="gap-1"
-      labelClassName="text-muted-foreground text-[10px] tracking-wide uppercase"
+      labelClassName="text-muted-foreground"
     />
   );
 }

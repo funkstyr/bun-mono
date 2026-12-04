@@ -82,6 +82,10 @@ export const pauseButtonStyle = {
   height: "var(--btn-pause-size)",
 } as const;
 
+// Every transport button sits in a slot as tall as the pause button, so the row stays centred
+// and the captions under it line up.
+export const controlSlotStyle = { height: "var(--btn-pause-size)" } as const;
+
 export const pauseIconStyle = {
   width: "calc(var(--btn-pause-size) * 0.4)",
   height: "calc(var(--btn-pause-size) * 0.4)",

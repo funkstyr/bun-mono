@@ -253,12 +253,28 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
 
           <form.Field name="prepSec" validators={prepSecValidators}>
             {(field) => (
-              <NumberField field={field} label="Prep (seconds)" step={5} min={0} max={60} />
+              <NumberField
+                field={field}
+                label="Prep (seconds)"
+                description="A countdown before each set."
+                step={5}
+                min={0}
+                max={60}
+              />
             )}
           </form.Field>
 
           <form.Field name="repeats" validators={repeatsValidators}>
-            {(field) => <NumberField field={field} label="Repeats" step={1} min={1} max={99} />}
+            {(field) => (
+              <NumberField
+                field={field}
+                label="Repeats"
+                description="Passes through the whole list of sets."
+                step={1}
+                min={1}
+                max={99}
+              />
+            )}
           </form.Field>
         </form>
 

@@ -54,4 +54,5 @@ Each primitive is its own subpath export (`@projects/core-ui/button`, `/card`, â
 - `DialogContent` takes `showClose={false}` for a dialog with one way out (pair with `dismissible={false}` on `Dialog`).
 - Wrapper props take `className` as a string only; parts that add icons (`SelectTrigger`, `SelectItem`) take plain `ReactNode` children, not render functions.
 - The agent bridge (`snapshot()` / `act()`) sees **only ui-sdk components**: a raw `<button>` or `<input>` is invisible to it.
+- **Touch targets**: under `@media (pointer: coarse)`, `styles.css` gives buttons, inputs, options, menu items and nav links a 44px minimum each way (zero specificity, so a utility can override it). Size classes like `sm` / `icon-sm` stay compact for mouse users. `NumberInput` narrows its value box and `DialogContent` moves its close button on coarse pointers to make room.
 - `styles.css` starts with `@layer ui-sdk;` so app styles win over ui-sdk's behavior CSS, and `@source`s `.ts` as well as `.tsx`: class strings live in `button-variants.ts` / `input-variants.ts`.
