@@ -10,6 +10,7 @@ import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
+import { ResponseHeadersPlugin } from "@orpc/server/plugins";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
 import { convertToModelMessages, safeValidateUIMessages, streamText, wrapLanguageModel } from "ai";
 import { type } from "arktype";
@@ -88,6 +89,7 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 export const apiHandler = new OpenAPIHandler(appRouter, {
   plugins: [
+    new ResponseHeadersPlugin(),
     new OpenAPIReferencePlugin({
       schemaConverters: [new ZodToJsonSchemaConverter()],
     }),
@@ -100,6 +102,9 @@ export const apiHandler = new OpenAPIHandler(appRouter, {
 });
 
 export const rpcHandler = new RPCHandler(appRouter, {
+  // Lets a procedure set response headers (`context.resHeaders`), such as the
+  // session cookie better-auth issues on a password change.
+  plugins: [new ResponseHeadersPlugin()],
   interceptors: [
     onError((error) => {
       console.error(error);
