@@ -26,6 +26,14 @@
       "reason": "oRPC handlers over the real DB and Room registry: covered by apps/server's bun:test integration suite (test-bun/), which v8 coverage can't see"
     },
     {
+      "pattern": "packages/api/src/routers/account.ts",
+      "reason": "oRPC handlers that call better-auth's server API, which needs a live db and server env (module mocking is banned by anti-slop/no-module-mocking): covered by apps/server's bun:test integration suite (test-bun/account-password-integration.test.ts), which v8 coverage can't see; the handlers' own logic is tested in lib/ (validate-username, parse-user-agent, change-password, forward-set-cookies)"
+    },
+    {
+      "pattern": "packages/api/src/context.ts",
+      "reason": "oRPC context factory: one better-auth getSession call over the request, needs a live db and server env; covered by apps/server's bun:test integration suite (test-bun/), which v8 coverage can't see"
+    },
+    {
       "pattern": "packages/auth/src/index.ts",
       "reason": "better-auth instance: config passed to the builder, needs a live db and server env; its one rule (isReservedUsername) is tested in reserved-usernames.test.ts"
     },
