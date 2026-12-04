@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { createAgent } from "@projects/core-ui/ui-agent";
 
@@ -7,16 +7,23 @@ import { RoyaltyWatch } from "./royalty-watch";
 
 const agent = createAgent();
 
+// Frozen timers: no bot moves while the test reads the table, so it (and the
+// coverage it records) is the same on every machine.
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
 });
 
-test("watching deals a Game at once: four bot Seats, each named by position", async () => {
+test("watching deals a Game at once: four bot Seats, each named by position", () => {
   render(<RoyaltyWatch />);
 
-  expect(await screen.findByText("Game 1")).toBeTruthy();
+  expect(screen.getByText("Game 1")).toBeTruthy();
 
   const seats = agent
     .snapshot()

@@ -1,5 +1,5 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { createAgent } from "@projects/core-ui/ui-agent";
 
@@ -7,7 +7,28 @@ import { RoyaltyApp } from "./royalty-app";
 
 const agent = createAgent();
 
+// A seeded Math.random, so every run (and machine) deals the same hands and
+// Seat: the hand decides which of HumanSeat's paths run, and so its coverage.
+function seededRandom(seed: number): () => number {
+  let state = seed;
+
+  return () => {
+    state = (state + 0x6d_2b_79_f5) | 0;
+
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+
+    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
+  };
+}
+
+beforeEach(() => {
+  vi.spyOn(Math, "random").mockImplementation(seededRandom(7));
+});
+
 afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
   localStorage.clear();
 });
