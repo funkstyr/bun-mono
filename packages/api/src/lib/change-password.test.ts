@@ -19,14 +19,18 @@ function issuesNewSession(seen: Array<ChangePasswordRequest>) {
 }
 
 function fails(error: Error) {
-  return (_request: ChangePasswordRequest) => Promise.reject(error);
+  return async (_request: ChangePasswordRequest): Promise<{ headers: Headers }> => {
+    throw error;
+  };
 }
 
-async function rejection(promise: Promise<unknown>): Promise<unknown> {
+async function rejection(promise: Promise<{ ok: true }>): Promise<Error> {
   try {
     await promise;
   } catch (error) {
-    return error;
+    if (error instanceof Error) {
+      return error;
+    }
   }
 
   throw new Error("expected a rejection");
