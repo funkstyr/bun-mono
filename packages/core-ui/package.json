@@ -150,7 +150,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "next-themes": "^0.4.6",
-    "tailwind-merge": "^3.7.2"
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@projects/config": "workspace:*",
