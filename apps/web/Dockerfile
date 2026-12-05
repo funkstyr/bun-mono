@@ -26,8 +26,9 @@ ENV VITE_ROOM_HOST=$VITE_ROOM_HOST
 RUN bunx turbo build --filter=web
 
 # The SSR bundle inlines its dependencies (ssr.noExternal in vite.config.ts),
-# so the runner needs no node_modules.
-FROM oven/bun:1.4.5-slim AS runner
+# so the runner needs no node_modules. It has no native code either, so the
+# Alpine base (about 140 MB smaller than -slim) runs it.
+FROM oven/bun:1.4.5-alpine AS runner
 
 WORKDIR /app/apps/web
 

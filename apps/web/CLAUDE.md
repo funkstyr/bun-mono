@@ -34,7 +34,7 @@ Run package builds first if you're starting cold: `bun build:packages` (handled 
 
 ## Container image
 
-For local Docker/k8s stacks (Cloudflare hosts the static site and Rooms; nothing in CI deploys this image). `vite build` writes `dist/client` (assets) and `dist/server/server.js` (TanStack Start's SSR `{ fetch }` handler, not a listening server). `server/main.ts` serves both with Bun. The SSR bundle inlines its dependencies (`ssr.noExternal`), so the runner image has no `node_modules`.
+For local Docker/k8s stacks (Cloudflare hosts the static site and Rooms; nothing in CI deploys this image). `vite build` writes `dist/client` (assets) and `dist/server/server.js` (TanStack Start's SSR `{ fetch }` handler, not a listening server). `server/main.ts` serves both with Bun. The SSR bundle inlines its dependencies (`ssr.noExternal`), so the runner image has no `node_modules`, and no native code, so it runs on `oven/bun:1.4.5-alpine` (about 180 MB, most of it the Bun binary). A dependency with a glibc-only native binding would need a `-slim` runner again.
 
 ```sh
 docker build -f apps/web/Dockerfile --build-arg VITE_SERVER_URL=http://localhost:3001 -t projects-web .
