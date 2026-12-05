@@ -122,45 +122,44 @@ async function commitToMediaBranch(
   edit: (dir: string) => Promise<void>,
 ): Promise<string | undefined> {
   const dir = await mkdtemp(join(tmpdir(), "pr-media-"));
+  // The repo's git hooks (lefthook) are for source; this branch has none.
+  const git = { env: { ...process.env, LEFTHOOK: "0" } };
   const exists = await remoteBranchExists();
   const orphan = `pr-media-new-${process.pid}`;
 
   if (exists) {
-    await run([
-      "git",
-      "fetch",
-      "--quiet",
-      "origin",
-      `${PR_MEDIA_BRANCH}:refs/remotes/${REMOTE_BRANCH}`,
-    ]);
-    await run(["git", "worktree", "add", "--quiet", "--detach", dir, REMOTE_BRANCH]);
+    await run(
+      ["git", "fetch", "--quiet", "origin", `${PR_MEDIA_BRANCH}:refs/remotes/${REMOTE_BRANCH}`],
+      git,
+    );
+    await run(["git", "worktree", "add", "--quiet", "--detach", dir, REMOTE_BRANCH], git);
   } else {
-    await run(["git", "worktree", "add", "--quiet", "--detach", dir, "HEAD"]);
-    await run(["git", "checkout", "--quiet", "--orphan", orphan], { cwd: dir });
-    await run(["git", "rm", "-rfq", "."], { cwd: dir });
+    await run(["git", "worktree", "add", "--quiet", "--detach", dir, "HEAD"], git);
+    await run(["git", "checkout", "--quiet", "--orphan", orphan], { ...git, cwd: dir });
+    await run(["git", "rm", "-rfq", "."], { ...git, cwd: dir });
     await Bun.write(join(dir, "README.md"), README);
   }
 
   try {
     await edit(dir);
-    await run(["git", "add", "-A"], { cwd: dir });
+    await run(["git", "add", "-A"], { ...git, cwd: dir });
 
     if ((await output(["git", "status", "--porcelain"], dir)) === "") {
       return undefined;
     }
 
-    // --no-verify: the repo's hooks lint and format source, and this branch has none.
-    await run(["git", "commit", "--quiet", "--no-verify", "-m", message], { cwd: dir });
+    await run(["git", "commit", "--quiet", "--no-verify", "-m", message], { ...git, cwd: dir });
     await run(["git", "push", "--quiet", "origin", `HEAD:refs/heads/${PR_MEDIA_BRANCH}`], {
+      ...git,
       cwd: dir,
     });
 
     return await output(["git", "rev-parse", "HEAD"], dir);
   } finally {
-    await run(["git", "worktree", "remove", "--force", dir]);
+    await run(["git", "worktree", "remove", "--force", dir], git);
 
     if (!exists) {
-      await run(["git", "branch", "--quiet", "-D", orphan]);
+      await run(["git", "branch", "--quiet", "-D", orphan], git);
     }
   }
 }
