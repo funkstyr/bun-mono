@@ -177,7 +177,7 @@ function GameToggle({ checked, onCheckedChange, children }: GameToggleProps): JS
     return (
       <label
         data-game-setting
-        className="flex min-h-11 items-center justify-between gap-3 px-4 text-sm"
+        className="flex min-h-11 items-center justify-between gap-3 px-2.5 text-sm"
       >
         {children}
 
