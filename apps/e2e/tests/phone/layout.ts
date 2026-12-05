@@ -151,8 +151,8 @@ export async function expectInBottom(target: Locator, px: number, context: strin
 // WCAG 2.5.8's minimum, the deliberate exception to the 44px rule for the fan alone.
 const MIN_STRIP_PX = { width: 24, height: 44 } as const;
 
-// Fails unless every card in the fan `listbox` shows a strip of at least 24×44, listing each
-// that doesn't with the size it shows.
+// Fails unless every card in the fan `listbox` shows a strip of at least 24×44 (in its own row,
+// when the hand takes two), listing each that doesn't with the size it shows.
 export async function expectFanStrips(listbox: Locator, context: string) {
   await settleAnimations(listbox.page());
 
@@ -160,7 +160,9 @@ export async function expectFanStrips(listbox: Locator, context: string) {
     (cards, min) =>
       cards.flatMap((card, i) => {
         const box = card.getBoundingClientRect();
-        const next = cards[i + 1]?.getBoundingClientRect();
+        const following = cards[i + 1]?.getBoundingClientRect();
+        // A fan too big for one row has two: the next card only covers this one in its own row.
+        const next = following !== undefined && following.top < box.bottom ? following : undefined;
         const width = Math.min(box.right, next?.left ?? box.right) - box.left;
 
         if (width >= min.width - 0.5 && box.height >= min.height - 0.5) {
