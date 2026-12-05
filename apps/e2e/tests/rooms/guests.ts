@@ -28,7 +28,7 @@ export async function takeTurn(page: Page): Promise<void> {
   const hand = page.getByRole("listbox", { name: /^Your hand/ }).getByRole("option");
 
   await hand.and(page.locator(':not([aria-disabled="true"])')).first().click();
-  await page.getByRole("button", { name: "Play cards", exact: true }).click();
+  await page.getByRole("button", { name: "Play single", exact: true }).click();
 }
 
 // Plays the seated guests' turns until the Game ends ("Next Game

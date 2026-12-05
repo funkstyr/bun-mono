@@ -65,7 +65,7 @@ test("an agent plays a legal single on its turn", { timeout: 20_000 }, async () 
   const { ref, items = [] } = hand();
 
   // Unplayable cards are disabled options. A card in a legal pair but not a legal single is
-  // enabled too, so try each until "Play cards" accepts one; pass if none does.
+  // enabled too, so try each until "Play single" accepts one; pass if none does.
   let played = false;
 
   for (const item of items) {
@@ -73,7 +73,7 @@ test("an agent plays a legal single on its turn", { timeout: 20_000 }, async () 
     const attempt = await agent.act({
       steps: [
         { ref, action: "setValue", args: [[item.value]] },
-        { ref: "Play cards", action: "press" },
+        { ref: "Play single", action: "press" },
       ],
     });
 
