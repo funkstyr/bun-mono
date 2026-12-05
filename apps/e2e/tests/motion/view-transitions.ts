@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 
 // One `document.startViewTransition` call as the page saw it: the types it was
-// tagged with and, once its pseudo-elements were ready (and the app had a frame
-// to adjust them), each one's animation with its duration in ms and the CSS
-// properties its keyframes animate.
+// tagged with and each of its pseudo-elements' animations, with its duration in
+// ms and the CSS properties its keyframes animate. Read at `ready` and again a
+// frame later, so short fades and app-adjusted keyframes both show.
 export type RecordedTransition = {
   readonly types: ReadonlyArray<string>;
   readonly animations: Array<{
@@ -48,13 +48,12 @@ export async function recordViewTransitions(
 
         window.recordedViewTransitions.push(entry);
 
-        // Once its pseudo-elements exist, note each one's animation.
-        void (async () => {
-          await transition.ready;
-          await new Promise((resolve) => {
-            requestAnimationFrame(resolve);
-          });
+        // Read each pseudo-element's animation twice: at `ready`, before a short
+        // fade can finish on a loaded machine, and a frame later, once the app has
+        // adjusted its own. Keyed by Animation, so the later read wins.
+        const recorded = new Map<Animation, RecordedTransition["animations"][number]>();
 
+        const snapshot = () => {
           for (const animation of document.getAnimations()) {
             const effect = animation.effect;
 
@@ -63,13 +62,24 @@ export async function recordViewTransitions(
                 effect.getKeyframes().flatMap((frame) => Object.keys(frame)),
               );
 
-              entry.animations.push({
+              recorded.set(animation, {
                 pseudo: effect.pseudoElement,
                 ms: Number(effect.getComputedTiming().duration),
                 properties: [...properties].filter((key) => !meta.includes(key)).toSorted(),
               });
             }
           }
+
+          entry.animations.splice(0, entry.animations.length, ...recorded.values());
+        };
+
+        void (async () => {
+          await transition.ready;
+          snapshot();
+          await new Promise((resolve) => {
+            requestAnimationFrame(resolve);
+          });
+          snapshot();
         })().catch(() => undefined);
 
         return transition;
