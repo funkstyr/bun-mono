@@ -19,6 +19,6 @@ Cross-context architectural decisions live in [`docs/adr/`](./docs/adr/). Contex
 
 ## Conventions
 
-- A term defined in a context's glossary must be used exactly there. Other contexts may link to it via `[[term]]` (see `grill-with-docs`'s wiki-link convention).
+- A term defined in a context's glossary must be used exactly there. Other contexts link to it as `[[context]] **Term**`, for example `[[royalty]] **Rotation**` (see **Cross-context links** in `.claude/skills/grill-with-docs/CONTEXT-FORMAT.md`).
 - Forward-looking context files are allowed but must say so explicitly at the top.
 - A new context appears when a body of domain language outgrows the existing contexts and has a natural code home. Add it to this map when you create it.

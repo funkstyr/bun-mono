@@ -76,3 +76,14 @@ The skill infers which structure applies:
 - If neither exists, create a root `CONTEXT.md` lazily when the first term is resolved
 
 When multiple contexts exist, infer which one the current topic relates to. If unclear, ask.
+
+### Cross-context links
+
+A term is defined in one context and used exactly as written there. When a definition in another context leans on it, link instead of redefining:
+
+- `[[royalty]]` links to a context. The slug is the context's name in `CONTEXT-MAP.md`, lowercased with spaces as hyphens: `[[royalty]]`, `[[idle-rpg]]`, `[[realtime-rooms]]`.
+- `[[royalty]] **Rotation**` links to one entry: the bold term that follows the link is an entry under that context's `## Language`.
+
+To resolve a link, find the `CONTEXT-MAP.md` entry whose name matches the slug, open its `CONTEXT.md`, and look up the bold term. If a link doesn't resolve, fix the link or add the missing entry; don't leave it dangling.
+
+Link a term from another context the first time a definition uses it. Terms from the same file stay plain `**Term**`, and single-context repos never need links.
