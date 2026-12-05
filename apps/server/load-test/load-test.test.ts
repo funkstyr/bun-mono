@@ -217,16 +217,19 @@ describe("the royalty report", () => {
   stats.royalty.seatsDealt = 11;
   stats.royalty.leaves = 1;
   stats.royalty.passes = 7;
+  stats.royalty.tributeAsks = 4;
+  stats.royalty.tributeReturns = 2;
   stats.movesAccepted = 40;
 
   it("shows Games by table size and human titles", () => {
     const report = formatReport(stats, 10_000, "royalty");
 
-    expect(report).toContain("Games finished      5  (1 person 3 · 4 people 2)");
+    expect(report).toContain("Games finished      5  (1 person 3 · 4 people 2)  30.0/min");
     expect(report).toContain("Human titles        king 2 · queen 0 · third 0 · joker 1");
     expect(report).toContain("Human Seats dealt   11");
     expect(report).toContain("Left mid-Game       1");
     expect(report).toContain("Human moves         40  (7 passes)");
+    expect(report).toContain("Human Tribute steps 4 asks · 2 returns");
     expect(report).toContain(
       "Compare in Grafana: human Seats dealt, left mid-Game and human moves",
     );

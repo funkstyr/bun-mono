@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { applyPlay, classifyHand, dealGame } from "@projects/royalty/engine";
+import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
+import { applyPlay, classifyHand, dealGame, gameIsOver } from "@projects/royalty/engine";
 import type { Card, GameState, Hand, Seat } from "@projects/royalty/engine";
+import { royaltyRoomKind } from "@projects/royalty/room";
 
 import { seededRng } from "./choices";
 import type { RoyaltySnapshot } from "./room-socket";
 import {
+  actionable,
+  chooseAction,
   chooseMove,
   gameStateFromTable,
   illegalIntent,
@@ -145,5 +149,164 @@ describe("pickHumans", () => {
     const picks = new Set(Array.from({ length: 200 }, () => pickHumans(rng, { min: 1, max: 3 })));
 
     expect([...picks].toSorted((a, b) => a - b)).toEqual([1, 2, 3]);
+  });
+});
+
+// A Room of four Players, run through the server's own reducer: each Player
+// moves from their own Table, the way the load client does.
+const PLAYERS = ["north", "east", "south", "west"] as const;
+
+const room = royaltyRoomKind.reducer;
+
+type RoomState = ReturnType<typeof room.initialState>;
+
+type RoomIntent = Parameters<typeof room.handle>[1];
+
+// An intent as a Player sends it; the Room numbers it.
+type Unnumbered = RoomIntent extends infer I
+  ? I extends RoomIntent
+    ? Omit<I, "intentId">
+    : never
+  : never;
+
+function tableOf(state: RoomState, userId: string): RoyaltySnapshot {
+  return stateSnapshotPayload.assert(room.view?.(state, userId)?.payload);
+}
+
+function send(state: RoomState, unnumbered: Unnumbered, from: string) {
+  const intent: RoomIntent = { ...unnumbered, intentId: crypto.randomUUID() };
+
+  return room.handle(state, intent, {
+    now: () => 0,
+    nextEventId: () => crypto.randomUUID(),
+    fromUserId: from,
+  });
+}
+
+function mustSend(state: RoomState, intent: Unnumbered, from: string) {
+  const result = send(state, intent, from);
+
+  if (!result.ok) {
+    throw new Error(`${intent.kind} from ${from} rejected: ${result.reason}`);
+  }
+
+  return result.state;
+}
+
+// The Players who have something to do, each with what they'd send.
+function moves(state: RoomState) {
+  return PLAYERS.flatMap((userId) => {
+    const table = tableOf(state, userId);
+    const strategy = userId === "north" || userId === "south" ? "hard" : "easy";
+    const intent = actionable(table) ? chooseAction(table, strategy) : null;
+
+    return intent === null ? [] : [{ userId, table, intent }];
+  });
+}
+
+// Plays every Player's moves until `done`; throws if the Room stalls.
+function playUntil(start: RoomState, done: (state: RoomState) => boolean): RoomState {
+  let state = start;
+
+  for (let step = 0; !done(state); step += 1) {
+    const [next] = moves(state);
+
+    if (next === undefined || step > 500) {
+      throw new Error("the Room stalled");
+    }
+
+    state = mustSend(state, next.intent, next.userId);
+  }
+
+  return state;
+}
+
+// A Room whose first Game has just ended: the King's tribute is up.
+function inTribute(): RoomState {
+  let state = room.initialState({
+    id: "room-1",
+    slug: "slug-1",
+    kind: "royalty",
+    name: null,
+    createdBy: "north",
+    createdAt: 0,
+  });
+
+  for (const userId of PLAYERS) {
+    state = mustSend(state, { kind: "royalty.claim_seat", payload: {} }, userId);
+  }
+
+  state = mustSend(state, { kind: "royalty.start", payload: {} }, "north");
+
+  if (state.game === null) {
+    state = mustSend(
+      state,
+      { kind: "royalty.bot_tick", payload: { action: "deal", seed: 7 } },
+      "system",
+    );
+  }
+
+  state = playUntil(state, (s) => s.game !== null && gameIsOver(s.game));
+
+  return mustSend(
+    state,
+    { kind: "royalty.bot_tick", payload: { action: "deal", seed: 8 } },
+    "system",
+  );
+}
+
+describe("the Tribute", () => {
+  const start = inTribute();
+
+  it("has only the asker act, with an ask for a card they don't hold", () => {
+    const [ask, ...others] = moves(start);
+    const table = ask?.table;
+
+    expect(table?.phase).toBe("tribute");
+    expect(others).toEqual([]);
+    expect(table?.mySeat).toBe(table?.tribute?.whoseAsk);
+    expect(ask?.intent.kind).toBe("royalty.tribute_ask");
+  });
+
+  it("gives everyone else nothing to do", () => {
+    const waiting = PLAYERS.flatMap((userId) => {
+      const table = tableOf(start, userId);
+
+      return table.mySeat === table.tribute?.whoseAsk ? [] : [table];
+    });
+
+    expect(waiting).toHaveLength(3);
+
+    for (const table of waiting) {
+      expect(actionable(table)).toBe(false);
+      expect(chooseAction(table, "hard")).toBeNull();
+    }
+  });
+
+  it("returns as many of the asker's own cards as the step owes", () => {
+    const state = playUntil(start, (s) =>
+      PLAYERS.some((userId) => tableOf(s, userId).tribute?.step === "return"),
+    );
+
+    const [giveBack] = moves(state);
+    const tribute = giveBack?.table.tribute;
+    const received = (tribute?.previousAttempts ?? []).filter((attempt) => attempt.hit);
+
+    if (giveBack?.intent.kind !== "royalty.tribute_return" || tribute === undefined) {
+      throw new Error(`expected a return, got ${giveBack?.intent.kind ?? "nothing"}`);
+    }
+
+    const { cards } = giveBack.intent.payload;
+
+    expect(cards).toHaveLength(tribute?.returnsRemaining ?? -1);
+    expect(cards.every((c) => held(giveBack.table.myHand ?? [], c))).toBe(true);
+    expect(cards.some((c) => held(received, c))).toBe(false);
+  });
+
+  it("runs through both tributes into Game 2 with every intent accepted", () => {
+    const state = playUntil(start, (s) => s.tribute === null);
+
+    expect(state.gameNumber).toBe(2);
+    expect(tableOf(state, "north").phase).toBe("playing");
   });
 });

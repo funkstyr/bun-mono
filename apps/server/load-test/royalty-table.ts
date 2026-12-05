@@ -6,7 +6,7 @@ import { createRoom } from "./http";
 import type { Player } from "./http";
 import { ROYALTY_SNAPSHOTS, RoomSocket } from "./room-socket";
 import type { RoyaltySnapshot } from "./room-socket";
-import { chooseMove, illegalIntent, myTurn, pickStrategy, turnWaitMs } from "./royalty-view";
+import { actionable, chooseAction, illegalIntent, pickStrategy, turnWaitMs } from "./royalty-view";
 import type { Strategy } from "./royalty-view";
 import { bump } from "./stats";
 import type { RoyaltyCounts } from "./stats";
@@ -192,8 +192,9 @@ function watchGames(socket: RoyaltySocket | undefined, counts: RoyaltyCounts): v
   });
 }
 
-// One person: plays each turn the Table gives them until the run ends, and
-// sometimes walks away mid-Game and queues for a later one.
+// One person: plays each turn the Table gives them, and asks and returns when
+// the Tribute waits on them, until the run ends. Sometimes walks away mid-Game
+// and queues for a later one.
 async function playSeat(run: Run, player: TablePlayer, stop: Stop): Promise<void> {
   const { rng, options } = run;
   let seen: RoyaltySnapshot | null = null;
@@ -217,7 +218,7 @@ async function playSeat(run: Run, player: TablePlayer, stop: Stop): Promise<void
       leaveAfter = leavePoint(rng, options.leave);
     }
 
-    if (!myTurn(snap)) {
+    if (!actionable(snap)) {
       continue;
     }
 
@@ -229,6 +230,11 @@ async function playSeat(run: Run, player: TablePlayer, stop: Stop): Promise<void
     // oxlint-disable-next-line typescript/no-unnecessary-condition -- set by another loop during the await
     if (stop.stopped) {
       return;
+    }
+
+    // Tribute steps aren't moves in a Game; leaving counts only those.
+    if (snap.phase !== "playing") {
+      continue;
     }
 
     movesThisGame += 1;
@@ -266,8 +272,8 @@ async function nextSnapshot(
   }
 }
 
-// Thinks, maybe tries a move the server must refuse, then plays. True when
-// the move emptied the hand.
+// Thinks, maybe tries a move the server must refuse, then plays (or takes
+// their Tribute step). True when the move emptied the hand.
 async function takeTurn(
   run: Run,
   player: TablePlayer,
@@ -275,10 +281,10 @@ async function takeTurn(
   stop: Stop,
 ): Promise<boolean> {
   const { rng, stats, options } = run;
-  const move = chooseMove(snap, player.strategy);
+  const move = chooseAction(snap, player.strategy);
 
   if (move === null) {
-    throw new Error("no move on my turn");
+    throw new Error(`no move on my turn (${snap.phase})`);
   }
 
   await Bun.sleep(jitter(rng, options.thinkMs));
@@ -287,7 +293,7 @@ async function takeTurn(
     return false;
   }
 
-  if (chance(rng, options.illegal)) {
+  if (snap.phase === "playing" && chance(rng, options.illegal)) {
     await provokeRejection(run, player.socket, snap);
   }
 
@@ -300,13 +306,21 @@ async function takeTurn(
 
   stats.movesAccepted += 1;
 
-  if (move.kind === "royalty.pass") {
-    stats.royalty.passes += 1;
-
-    return false;
+  if (move.kind === "royalty.play_hand") {
+    return move.payload.cards.length === (snap.myHand?.length ?? 0);
   }
 
-  return move.payload.cards.length === (snap.myHand?.length ?? 0);
+  const { royalty } = stats;
+
+  if (move.kind === "royalty.pass") {
+    royalty.passes += 1;
+  } else if (move.kind === "royalty.tribute_ask") {
+    royalty.tributeAsks += 1;
+  } else {
+    royalty.tributeReturns += 1;
+  }
+
+  return false;
 }
 
 async function provokeRejection(
@@ -359,9 +373,20 @@ const unseated = (snap: RoyaltySnapshot): boolean => snap.mySeat === null && sna
 
 const dealing = (snap: RoyaltySnapshot): boolean => snap.phase !== "waiting";
 
-// A move landed: the play log grew, or it ended the Game and a new one was dealt.
-function movedOn(before: RoyaltySnapshot): (snap: RoyaltySnapshot) => boolean {
-  return (snap) => snap.gameNumber !== before.gameNumber || snap.log.length > before.log.length;
+// A move landed: the play log grew, or it ended the Game and a new one was
+// dealt; or a Tribute step did: an ask's hit or miss joined the attempts, or
+// the return moved the Tribute on to the Queen's or to the next deal.
+export function movedOn(before: RoyaltySnapshot): (snap: RoyaltySnapshot) => boolean {
+  return (snap) =>
+    snap.gameNumber !== before.gameNumber ||
+    snap.log.length > before.log.length ||
+    tributeProgress(snap) !== tributeProgress(before);
+}
+
+function tributeProgress({ tribute }: RoyaltySnapshot): string {
+  return tribute === undefined || tribute === null
+    ? "none"
+    : `${tribute.role} ${tribute.step} ${tribute.previousAttempts.length} ${tribute.returnsRemaining}`;
 }
 
 // Which of their own moves a person leaves after this Game, or null to stay.

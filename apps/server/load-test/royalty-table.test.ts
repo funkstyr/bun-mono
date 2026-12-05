@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { seededRng } from "./choices";
 import { parseOptions } from "./options";
 import type { RoyaltySnapshot } from "./room-socket";
-import { leaveTable, playTogether, waitPlan } from "./royalty-table";
+import { leaveTable, movedOn, playTogether, waitPlan } from "./royalty-table";
 import type { LeavingSocket } from "./royalty-table";
 import { newStats } from "./stats";
 import type { Run } from "./table";
@@ -138,5 +138,46 @@ describe("waitPlan", () => {
 
   it("treats a wait cut short by the deadline as the run ending, not a timeout", () => {
     expect(waitPlan(0, 5000, 30_000)).toEqual({ timeoutMs: 5000, endsRun: true });
+  });
+});
+
+type TributeView = NonNullable<RoyaltySnapshot["tribute"]>;
+
+describe("movedOn", () => {
+  const kingAsks: TributeView = {
+    role: "king",
+    whoseAsk: 0,
+    target: 3,
+    step: "ask",
+    asksUsed: 0,
+    askCap: 4,
+    cardsToReceive: 2,
+    returnsRemaining: 0,
+    previousAttempts: [],
+  };
+
+  const after = (tribute: Partial<TributeView>): RoyaltySnapshot => ({
+    ...table(true),
+    phase: "tribute",
+    turn: null,
+    tribute: { ...kingAsks, ...tribute },
+  });
+
+  const asking = after({});
+
+  it("sees an ask land as a hit or miss in the attempts", () => {
+    expect(movedOn(asking)(asking)).toBe(false);
+    expect(
+      movedOn(asking)(
+        after({ asksUsed: 1, previousAttempts: [{ rank: "2", suit: "H", hit: false }] }),
+      ),
+    ).toBe(true);
+  });
+
+  it("sees a return land as the Queen's tribute or the next deal", () => {
+    const returning = after({ step: "return", returnsRemaining: 2 });
+
+    expect(movedOn(returning)(after({ role: "queen", whoseAsk: 1, target: 2 }))).toBe(true);
+    expect(movedOn(returning)({ ...table(true), gameNumber: 2, tribute: null })).toBe(true);
   });
 });
