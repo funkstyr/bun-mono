@@ -34,6 +34,9 @@ export type RoyaltyCounts = {
   seatsDealt: number;
   leaves: number;
   passes: number;
+  // Tribute steps people took as the asker.
+  tributeAsks: number;
+  tributeReturns: number;
 };
 
 const TITLES: ReadonlyArray<Title> = ["king", "queen", "third", "joker"];
@@ -59,6 +62,8 @@ export function newStats(now: number): LoadStats {
       seatsDealt: 0,
       leaves: 0,
       passes: 0,
+      tributeAsks: 0,
+      tributeReturns: 0,
     },
   };
 }
@@ -97,6 +102,10 @@ export function failures(stats: LoadStats): number {
 
 function perSecond(count: number, elapsedMs: number): string {
   return (count / Math.max(elapsedMs / 1000, 0.001)).toFixed(1);
+}
+
+function perMinute(count: number, elapsedMs: number): string {
+  return (count / Math.max(elapsedMs / 60_000, 0.001)).toFixed(1);
 }
 
 function latencyLine(values: ReadonlyArray<number>): string {
@@ -177,10 +186,11 @@ function royaltyLines(stats: LoadStats, elapsed: number): Array<string> {
   const titles = TITLES.map((title) => `${title} ${royalty.titles[title]}`).join(" · ");
 
   return [
-    `Games finished      ${gamesFinished(stats, "royalty")}  (${bySize || "none"})`,
+    `Games finished      ${gamesFinished(stats, "royalty")}  (${bySize || "none"})  ${perMinute(gamesFinished(stats, "royalty"), elapsed)}/min`,
     `Human titles        ${titles}`,
     `Human Seats dealt   ${royalty.seatsDealt}`,
     `Left mid-Game       ${royalty.leaves}`,
     `Human moves         ${stats.movesAccepted}  (${royalty.passes} passes)  ${perSecond(stats.movesAccepted, elapsed)}/s`,
+    `Human Tribute steps ${royalty.tributeAsks} asks · ${royalty.tributeReturns} returns`,
   ];
 }
