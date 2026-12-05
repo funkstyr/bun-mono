@@ -32,6 +32,9 @@ export default defineConfig({
   use: {
     baseURL: STATIC_URL,
     trace: "on-first-retry",
+    // Specs run with motion off, so nothing waits on an animation. A spec that
+    // tests motion opts out: `test.use({ reducedMotion: "no-preference" })`.
+    reducedMotion: "reduce",
   },
   projects: [
     {

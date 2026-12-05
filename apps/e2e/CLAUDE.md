@@ -11,9 +11,10 @@ Playwright end-to-end suite, four projects (plus the `@pr-media` capture config,
 
 ```
 tests/
+├── motion/        # route-transition.spec.ts (a page change is a `route` view transition from the motion tokens; none under reduced motion; navigates without the API); view-transitions.ts (recordViewTransitions)
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock), woodcutting.spec.ts (chop oak; a smithed axe speeds it up)
 ├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat and royalty-lobby (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
-├── pr-media/       # @pr-media flows `bun pr-media` captures (skipped by `bun e2e`): royalty-solo.spec.ts, royalty-room.spec.ts, royalty-lobby.spec.ts; media.ts (recordFlow: recorded phone page, snap, finish)
+├── pr-media/       # @pr-media flows `bun pr-media` captures (skipped by `bun e2e`): royalty-solo.spec.ts, royalty-room.spec.ts, royalty-lobby.spec.ts, route-transition.spec.ts; media.ts (recordFlow: recorded phone page, snap, finish)
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
 ├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark), royalty-chat.spec.ts (seated guests chat, a watching guest reads along), royalty-play-again.spec.ts (host plays again, guests follow, a latecomer too; 375px light + dark); guests.ts helpers
 ├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route
@@ -28,6 +29,7 @@ web-tests/
 ├── chat.spec.ts    # two signed-in users chat in a Room; messages name their senders and follow a rename, made away or live from another tab
 ├── a11y-themes.spec.ts # Signed-out and signed-in pages scanned in light and dark
 ├── icons.spec.ts   # favicon and icons resolve from the site root on / and a deep route
+├── route-transition.spec.ts # the web host's page changes are `route` view transitions too
 ├── royalty-chat.spec.ts # two signed-in Players chat beside a Royalty Table (typing too)
 └── royalty-play-again.spec.ts # a signed-in host plays again; a Member (takes a Seat) and a Spectator follow
 web-stack.ts        # webServer entries + env for the `web` project; tees web's dev log to tmp/web-dev.log
@@ -37,6 +39,8 @@ web-dev-log.ts      # globalTeardown: fails the run on CommonJS evaluated as ESM
 ports.ts            # e2ePorts: this checkout's ports (main checkout, worktree hash, or E2E_PORT_BASE)
 ports.test.ts       # bun:test unit tests for the port derivation (`test:bun`, run by `bun run test`)
 ```
+
+Every project runs with `reducedMotion: "reduce"` (the shared `use` in `playwright.config.ts`), so nothing waits on an animation. A spec about motion opts out with `test.use({ reducedMotion: "no-preference" })` (as `tests/motion/` does). `bun pr-media` captures with motion on.
 
 Specs find controls by role and name ("Create set", "Active Seconds", `radio` "Easy", the `listbox` "Your hand"): when a control is renamed for the ui-sdk agent bridge, update the spec in the same change.
 

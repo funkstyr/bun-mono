@@ -3,6 +3,8 @@ import "./index.css";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 
+import { routeViewTransition } from "@projects/core-ui/view-transition";
+
 import Loader from "./components/loader";
 import { routeTree } from "./routeTree.gen";
 import { orpc, queryClient } from "./utils/orpc";
@@ -11,6 +13,8 @@ export const getRouter = () => {
   const router = createTanStackRouter({
     routeTree,
     scrollRestoration: true,
+    // Page changes run as `route` view transitions (none under reduced motion).
+    defaultViewTransition: routeViewTransition,
     defaultPreloadStaleTime: 0,
     context: { orpc, queryClient },
     defaultPendingComponent: () => <Loader />,

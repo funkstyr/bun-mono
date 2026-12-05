@@ -36,7 +36,7 @@ export function AppShell({
       <div className={fixedHeight ? FIXED_GRID : PAGE_GRID}>
         {header}
 
-        <main id="main-content" tabIndex={-1} className="outline-none">
+        <main id="main-content" tabIndex={-1} className="outline-none" data-page-transition>
           {children}
         </main>
       </div>

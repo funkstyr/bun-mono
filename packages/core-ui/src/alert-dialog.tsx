@@ -34,11 +34,11 @@ function AlertDialogContent({
 }: WithClassName<ComponentProps<typeof AlertDialogContentPrimitive>>) {
   return (
     <>
-      <AlertDialogBackdrop className="fixed inset-0 z-50 bg-black/50 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+      <AlertDialogBackdrop className="fixed inset-0 z-50 bg-black/50 transition-opacity duration-(--motion-fast) ease-(--ease-enter) data-ending-style:opacity-0 data-starting-style:opacity-0" />
 
       <AlertDialogContentPrimitive
         className={cn(
-          "bg-card text-card-foreground ring-foreground/10 fixed top-1/2 left-1/2 z-50 grid w-full max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-none p-4 ring-1 transition-all duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+          "bg-card text-card-foreground ring-foreground/10 fixed top-1/2 left-1/2 z-50 grid w-full max-w-md -translate-x-1/2 -translate-y-1/2 gap-4 rounded-none p-4 ring-1 transition-all duration-(--motion-fast) ease-(--ease-enter) data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
           className,
         )}
         {...props}

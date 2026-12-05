@@ -26,7 +26,7 @@ function CollapsibleTrigger({
 
       <ChevronDownIcon
         aria-hidden="true"
-        className="text-muted-foreground size-4 transition-transform group-data-closed:-rotate-90"
+        className="text-muted-foreground size-4 transition-transform duration-(--motion-fast) group-data-closed:-rotate-90"
       />
     </CollapsibleTriggerPrimitive>
   );
