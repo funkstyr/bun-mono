@@ -55,6 +55,24 @@ export async function expectNoHorizontalOverflow(page: Page, context: string) {
   expect(overflow, `content wider than the viewport on ${context}`).toEqual([]);
 }
 
+// The same check scoped to the page's `main`, for pages served by `vite dev` (the `web` stack):
+// it also renders the closed router devtools panel off-screen, which the whole-page check counts.
+export async function expectNoOverflowInMain(page: Page, context: string) {
+  await settleAnimations(page);
+
+  const overflow = await page.locator("main").evaluate((main) => {
+    const width = document.documentElement.clientWidth;
+
+    return [main, ...main.querySelectorAll<HTMLElement>("*")].flatMap((el) =>
+      el.getBoundingClientRect().right > width + 1
+        ? [`${el.tagName.toLowerCase()} "${el.textContent.trim().slice(0, 30)}"`]
+        : [],
+    );
+  });
+
+  expect(overflow, `content wider than the viewport on ${context}`).toEqual([]);
+}
+
 // Fails if any visible control in `scope` is under 44px either way, listing each with its size.
 // Measured in one pass, so a live screen (a running timer or Action) can't change under it.
 export async function expectTapTargets(scope: Locator, context: string) {

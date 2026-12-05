@@ -61,13 +61,27 @@ export function TableColumn({ children }: Slot): JSX.Element {
   return <div className={LANDSCAPE_COLUMN}>{children}</div>;
 }
 
+// The strip of Seats. A seated Player's own Seat is the dock on a phone, so the other three fit one
+// row; a Spectator (a Room's, or Watch) sees all four, in two rows of two on a phone on its side.
+export function TableStrip({ spectating, children }: Slot & { spectating: boolean }): JSX.Element {
+  const phone = spectating
+    ? "landscape-phone:grid-cols-2 @max-[40rem]:grid-cols-4"
+    : "landscape-phone:grid-cols-3 @max-[40rem]:grid-cols-3";
+
+  return (
+    <div className={`grid w-full grid-cols-2 gap-3 sm:grid-cols-4 @max-[40rem]:gap-2 ${phone}`}>
+      {children}
+    </div>
+  );
+}
+
 // Above the strip: what the deal did to the Table (a Room's rotation). Wide, it leads the column.
 export function TableNotice({ children }: Slot): JSX.Element {
   return <div className="@min-[40rem]:-order-2">{children}</div>;
 }
 
-// Your part: your hand with Pass/Play, or a way to sit down. Wider than a phone its items join
-// the Table's column (a Room's seat controls lead it, `-order-1`).
+// Your part: your hand with Pass/Play, or a way to sit down (Watch's holds only the ticker). Wider
+// than a phone its items join the Table's column (a Room's seat controls lead it, `-order-1`).
 export function TableDock({ children }: Slot): JSX.Element {
   return (
     <div data-royalty-dock className={`${LANDSCAPE_COLUMN} ${PHONE_DOCK}`}>
