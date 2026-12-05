@@ -76,6 +76,8 @@ for (const theme of THEMES) {
     );
 
     await host.getByRole("button", { name: "Close Room" }).click();
+    // Scanned before its fade-in starts, the dialog reads as near-invisible text.
+    await expect(host.getByRole("alertdialog")).toHaveCSS("opacity", "1");
     await expectNoSeriousA11yViolations(host, "Close Room confirmation");
     await host.getByRole("alertdialog").getByRole("button", { name: "Close it" }).click();
 
