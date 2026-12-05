@@ -14,7 +14,7 @@ A framework for building ui, components and design systems. Components are added
 ## Current Project Context
 
 ```json
-!`npx shadcn@latest info --json`
+!`npx shadcn@latest info --json -c packages/core-ui 2>/dev/null || echo '{"note":"run shadcn from packages/core-ui (or an app); see packages/core-ui/CLAUDE.md"}'`
 ```
 
 The JSON above contains the project config and installed components. Use `npx shadcn@latest docs <component>` to get documentation and example URLs for any component.

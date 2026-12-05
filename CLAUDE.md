@@ -118,7 +118,7 @@ The repo skills in `.claude/skills/` are canonical. When a personal plugin (e.g.
 | Refactor / architecture                    | `improve-codebase-architecture`, `zoom-out`                   |
 | Web platform or React questions            | `modern-web-guidance`, `vercel-react-best-practices`          |
 | Agent-operable UI (ui-sdk components)      | `ui-sdk` (wrappers live in `core-ui`)                         |
-| Add or compose `core-ui` components        | `shadcn` (`--base ui-sdk`; start in `packages/core-ui`)       |
+| Add or compose `core-ui` components        | `shadcn` (shadcn CLI with `--base ui-sdk`)                    |
 | Library docs (TanStack, oRPC, drizzle…)    | `context7` plugin — don't trust memory for fast-moving deps   |
 | Drive the browser / check UI               | `playwright` plugin                                           |
 | Review own branch before PR                | `pr-review`; `pr-review-toolkit` agents for a deeper pass     |
