@@ -17,7 +17,7 @@ A deep module (as opposed to a shallow module) is one which encapsulates a lot o
 
 Check with the user that these modules match their expectations. Check with the user which modules they want tests written for.
 
-3. Write the PRD using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Put it in a sprint (milestone) and on the `bun-mono` project, as [docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md) describes: join an open sprint that shares its theme, or start a new one; ask the user if it's unclear.
+3. Write the PRD using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Put it in a sprint (milestone) and on the `Issues` project, as [docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md) describes: join an open sprint that shares its theme, or start a new one; ask the user if it's unclear.
 
 <prd-template>
 

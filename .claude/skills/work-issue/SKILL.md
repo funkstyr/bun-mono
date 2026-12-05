@@ -28,6 +28,7 @@ bun scripts/next-issue.ts --stack-on <PR>   # override: plan every issue on top 
    ```sh
    gh issue edit N --add-label agent-in-progress
    gh issue comment N --body "Claimed by an agent — branch \`issue/N-<slug>\`."
+   bun issue:status N in-progress   # the Issues board's card → In progress
    ```
 
 3. **Isolate.** Fresh worktree off the base from step 1 — `main`, or `stack.branch` — never work on `main` or in the user's checkout:
@@ -52,7 +53,7 @@ bun scripts/next-issue.ts --stack-on <PR>   # override: plan every issue on top 
    gh issue edit N --remove-label agent-in-progress --remove-label ready-for-agent --add-label needs-info
    ```
 
-   Remove the worktree and stop.
+   Move the card back with `bun issue:status N backlog`, remove the worktree and stop.
 
 6. **Build** with the `tdd` skill (and `house-style`): one acceptance criterion → one failing test → pass → refactor. UI-visible behaviour also gets a Playwright spec in `apps/e2e`. Stay inside the issue's scope; note follow-ups for the PR body instead of doing them.
 
@@ -73,7 +74,9 @@ bun scripts/next-issue.ts --stack-on <PR>   # override: plan every issue on top 
 
    **UI changes carry PR media.** Once the PR is open, add or update an `@pr-media` spec for the changed flow (`apps/e2e/tests/pr-media/`) and run `bun pr-media` on the branch: it posts phone screenshots (light and dark) and a GIF per flow as a comment. For a before/after, also run `bun pr-media --pr <N> --label before` from a checkout of `$BASE`. Note in the PR body if ffmpeg was missing (no GIFs).
 
-   Add `Stacked on #<blocker PR>` to the PR body. Leave `agent-in-progress` on; merging closes the issue. Comment the PR link on the issue.
+   Add `Stacked on #<blocker PR>` to the PR body. Leave `agent-in-progress` on; merging closes the issue. Comment the PR link on the issue, and move its card: `bun issue:status N in-review` (the board moves it to Done when the merge closes the issue).
+
+   If `issue:status` fails (for example a `gh` login without the `project` scope), say so in the report and carry on: the board is a view, not a gate.
 
 9. **Report** the PR URL, each acceptance criterion → the test covering it, and any follow-ups noted.
 
