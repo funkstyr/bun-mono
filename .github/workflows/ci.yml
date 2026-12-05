@@ -168,17 +168,25 @@ jobs:
           fi
 
   # Runs beside `check`, not after it: it uses nothing `check` produces. Three
-  # shards in parallel; `e2e` below is the required check that sums them up.
+  # jobs in parallel, one per group of Playwright projects, balanced by test
+  # time (Rooms and the signed-in app are the slow ones); `e2e` below is the
+  # required check that sums them up. A new project must join a group here.
   e2e-shard:
     needs: changes
     if: needs.changes.outputs.e2e == 'true'
-    name: e2e (${{ matrix.shard }}/3)
+    name: e2e (${{ matrix.group }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        include:
+          - group: pages
+            projects: chromium,phone
+          - group: rooms
+            projects: rooms
+          - group: web
+            projects: web
     # Chromium and its system libraries come in the image, so there's no
     # browser download or apt install (that apt step took 50s, and once 12
     # minutes). Keep the tag on the @playwright/test version in the catalog.
@@ -212,7 +220,7 @@ jobs:
       # the rooms-worker, the server and the web dev server.
       - name: Run e2e tests
         env:
-          E2E_SHARD: ${{ matrix.shard }}/3
+          E2E_PROJECTS: ${{ matrix.projects }}
           E2E_WORKERS: "3"
         run: bun e2e
 
@@ -222,13 +230,13 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           E2E_RESULTS: apps/e2e/playwright-results.json
-          E2E_REPORT: quality-report/4-e2e-${{ matrix.shard }}.md
+          E2E_REPORT: quality-report/4-e2e-${{ matrix.group }}.md
         run: bun scripts/e2e-report.ts
 
       - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: quality-e2e-${{ matrix.shard }}
+          name: quality-e2e-${{ matrix.group }}
           path: quality-report/
           retention-days: 7
           if-no-files-found: ignore
@@ -237,7 +245,7 @@ jobs:
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.group }}
           path: apps/e2e/playwright-report/
           retention-days: 14
           if-no-files-found: ignore
@@ -264,7 +272,7 @@ jobs:
             exit 0
           fi
 
-          echo "::error::An e2e shard didn't pass ($SHARDS)."
+          echo "::error::An e2e group didn't pass ($SHARDS)."
           exit 1
 
   # Posts the sections `check` and `e2e` wrote as one PR comment, updated in
