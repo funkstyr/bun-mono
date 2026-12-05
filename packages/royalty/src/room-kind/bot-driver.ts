@@ -2,7 +2,7 @@ import type { DriverContext, DriverTick, RoomDriver } from "@projects/room-proto
 
 import { decide } from "../bot";
 import {
-  BETWEEN_GAMES_MS,
+  ROOM_BETWEEN_GAMES_MS,
   BOT_ASK_MS,
   BOT_PASS_MS,
   BOT_PLAY_MS,
@@ -16,7 +16,8 @@ import type { RoomTribute, RoyaltyBotTickIntent, RoyaltyIntent, RoyaltyState } f
 const SEED_RANGE = 2 ** 31;
 
 // Plays a Royalty Room's bot seats at solo Watch pace, and skips human Seats
-// (their Players move for themselves). Each tick is a
+// (their Players move for themselves). Between Games it waits longer than Watch
+// (ROOM_BETWEEN_GAMES_MS), so Players can read the results sheet. Each tick is a
 // synthetic `royalty.bot_tick` the reducer validates like any other intent,
 // so a bot can never make a move a human couldn't.
 export const royaltyBotDriver: RoomDriver<RoyaltyState, RoyaltyIntent> = {
@@ -46,7 +47,7 @@ export const royaltyBotDriver: RoomDriver<RoyaltyState, RoyaltyIntent> = {
         return null;
       }
 
-      return tick(BETWEEN_GAMES_MS, { action: "deal", seed: seedFrom(ctx) }, ctx);
+      return tick(ROOM_BETWEEN_GAMES_MS, { action: "deal", seed: seedFrom(ctx) }, ctx);
     }
 
     const seat = game.turn;

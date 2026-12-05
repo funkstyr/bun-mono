@@ -4,7 +4,7 @@ import type { JSX } from "react";
 import { Button } from "@projects/core-ui/button";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
-import { BETWEEN_GAMES_MS } from "../engine";
+import { ROOM_BETWEEN_GAMES_MS } from "../engine";
 import { NextDealCountdown } from "../results/next-deal-countdown";
 import { ResultsSheet } from "../results/results-sheet";
 import { nextDealExpected } from "./results-view";
@@ -44,7 +44,7 @@ export function RoomResults({ table }: { table: StateSnapshotPayload }): JSX.Ele
         open={decided && !closedEarly}
         onOpenChange={onOpenChange}
       >
-        {dealing ? <NextDealCountdown totalMs={BETWEEN_GAMES_MS} /> : null}
+        {dealing ? <NextDealCountdown totalMs={ROOM_BETWEEN_GAMES_MS} /> : null}
       </ResultsSheet>
     </>
   );

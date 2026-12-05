@@ -2,7 +2,13 @@ export const BOT_PASS_MS = 250;
 export const BOT_PLAY_MS = 500;
 export const BOT_ASK_MS = 700;
 export const BOT_RETURN_MS = 400;
-export const BETWEEN_GAMES_MS = 1200;
+
+// Watch's pause between a decided Game and the next: Watch shows no results sheet.
+export const WATCH_BETWEEN_GAMES_MS = 1200;
+
+// A Room's pause between a decided Game and the next deal, long enough to read the
+// results sheet: its bot driver deals after it, and the sheet's countdown runs over it.
+export const ROOM_BETWEEN_GAMES_MS = 6000;
 
 export const KING_ASK_CAP = 4;
 export const QUEEN_ASK_CAP = 2;
