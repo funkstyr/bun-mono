@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { JSX, ReactNode } from "react";
 
+import { GameHeader } from "@projects/core-ui/game-header";
 import { useIsClient } from "@projects/core-ui/use-is-client";
 
 import { DifficultySelector } from "./difficulty-selector";
@@ -26,21 +27,23 @@ export function TicTacToeApp({ difficulty, onDifficultyChange }: TicTacToeAppPro
   const playerSide = chosenSide ?? storedSide;
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-6 px-4 py-8">
-      <h1 className="text-2xl font-semibold">Tic-tac-toe</h1>
+    <>
+      <GameHeader title="Tic-tac-toe" className="max-w-md" />
 
-      <div className="flex flex-wrap items-end justify-center gap-x-6 gap-y-3">
-        <Setting label="Difficulty">
-          <DifficultySelector value={difficulty} onChange={onDifficultyChange} />
-        </Setting>
+      <div className="mx-auto flex w-full max-w-md flex-col items-center gap-6 px-4 pt-4 pb-8 sm:pt-6">
+        <div className="flex flex-wrap items-end justify-center gap-x-6 gap-y-3">
+          <Setting label="Difficulty">
+            <DifficultySelector value={difficulty} onChange={onDifficultyChange} />
+          </Setting>
 
-        <Setting label="Play as">
-          <SideSelector value={playerSide} onChange={setChosenSide} />
-        </Setting>
+          <Setting label="Play as">
+            <SideSelector value={playerSide} onChange={setChosenSide} />
+          </Setting>
+        </div>
+
+        <Game key={`${difficulty}-${playerSide}`} difficulty={difficulty} playerSide={playerSide} />
       </div>
-
-      <Game key={`${difficulty}-${playerSide}`} difficulty={difficulty} playerSide={playerSide} />
-    </div>
+    </>
   );
 }
 

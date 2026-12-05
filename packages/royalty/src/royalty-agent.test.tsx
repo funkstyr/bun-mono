@@ -101,7 +101,13 @@ test("an agent opens the rules and reads them", async () => {
 
   await screen.findByRole("region", { name: "Your seat" });
 
-  const result = await agent.act({ steps: [{ ref: "Rules", action: "press" }] });
+  // Rules is in the Game actions menu: open it, then choose Rules.
+  const result = await agent.act({
+    steps: [
+      { ref: "Game actions", action: "press" },
+      { ref: "Rules", action: "press" },
+    ],
+  });
 
   expect(result.error?.message).toBeUndefined();
 

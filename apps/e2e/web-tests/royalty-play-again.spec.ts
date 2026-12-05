@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "../tests/a11y";
+import { chooseGameAction, expectGameAction } from "../tests/game-actions";
 import { newUser, open, signUp } from "./users";
 
 const summaryOf = (page: Page) => page.getByRole("dialog", { name: "Session summary" });
@@ -30,7 +31,7 @@ test("a signed-in host plays again; a Member and a Spectator follow them", async
   await open(spectatorPage, closed);
   await expect(spectatorPage.getByText("Sign in to chat.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Close Room" }).click();
+  await chooseGameAction(page, "Close Room");
   await page.getByRole("alertdialog").getByRole("button", { name: "Close it" }).click();
 
   for (const viewer of [memberPage, spectatorPage]) {
@@ -42,7 +43,7 @@ test("a signed-in host plays again; a Member and a Spectator follow them", async
 
   // The host lands in a new Room on the Bun server, which they host.
   await expect(page).not.toHaveURL(closed);
-  await expect(page.getByRole("button", { name: "Close Room" })).toBeVisible();
+  await expectGameAction(page, "Close Room");
 
   const next = page.url();
 
@@ -50,7 +51,7 @@ test("a signed-in host plays again; a Member and a Spectator follow them", async
   await summaryOf(memberPage).getByRole("button", { name: "Join the next game" }).click();
   await expect(memberPage).toHaveURL(next);
   await memberPage.getByRole("button", { name: "Take a seat" }).click();
-  await expect(memberPage.getByRole("button", { name: "Leave seat" })).toBeVisible();
+  await expectGameAction(memberPage, "Leave seat");
 
   await expectNoSeriousA11yViolations(spectatorPage, "closed Royalty Room with the next game");
   await summaryOf(spectatorPage).getByRole("button", { name: "Join the next game" }).click();

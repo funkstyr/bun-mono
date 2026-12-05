@@ -12,6 +12,7 @@ src/
 │   listbox.tsx, collapsible.tsx, sheet.tsx,
 │   theme-toggle.tsx, toaster.tsx, toast.ts                  # ui-sdk wrappers
 ├── choice-control.tsx    # ChoiceControl<T>: a SegmentedControl over typed options
+├── game-header.tsx       # GameHeader, GameAction, SiteNavProvider: a game page's header and its Game actions (⋯)
 ├── card.tsx, skeleton.tsx, confetti.tsx, theme-provider.tsx  # presentational / theming
 ├── button-variants.ts, input-variants.ts  # shared class strings (also for link-styled buttons)
 ├── ui-agent.ts           # ui-sdk agent bridge: startUiAgent(), createAgent
@@ -54,7 +55,7 @@ Each primitive is its own subpath export (`@projects/core-ui/button`, `/card`, �
 - Follow the `ui-sdk` skill. Installed docs: `node_modules/@ui-sdk/react/docs/llms.txt`.
 - Nest a dialog by putting its `Dialog` inside the parent's content, outside any `<form>` (ui-sdk warns on nested forms).
 - `Input` and `Textarea` take `onValueChange(value)`, not `onChange(event)`. Give each a name: a `Field` + `FieldLabel` (`className="sr-only"` when there's no visible label) or `aria-label`.
-- `toast` / `Toaster` are ui-sdk too, so agents can read results and press toast actions.
+- `toast` / `Toaster` are ui-sdk too, so agents can read results and press toast actions. Below 640px the `Toaster` stacks toasts at the top (`side="top"`, under a game header's bar), so they never cover a game's hand at the bottom; wider, bottom right.
 - Toast options follow ui-sdk: `action: { label, onAction }`, one `onDismiss({ reason })` (no `onAutoClose`). The stack layout lives in `styles.css`.
 - Wrappers style ui-sdk parts from `data-*` state (`data-open`, `data-highlighted`, `data-starting-style`, …). Popups render in the top layer: no Portal or Positioner.
 - `listbox` re-exports ui-sdk's `Listbox` unwrapped (it's generic over its value; `ComponentProps` would erase its props) and styles only `ListboxItem`. `collapsible` likewise re-exports `Collapsible` / `CollapsiblePanel` and wraps the trigger with a chevron. `Meter` with no children draws a `MeterTrack` + `MeterIndicator` filled to its value; give it children to name and value any other drawing of a quantity (a card count). `MeterIndicator fraction={…}` fills to something finer than the value (a Level meter whose bar is XP into the Level).
@@ -65,6 +66,8 @@ Each primitive is its own subpath export (`@projects/core-ui/button`, `/card`, �
   - `modal` — `true` (default): dimmed, inert page, focus trapped, an outside press closes it (Rules, results, session summary, a menu). `false`: no dim, no inert page, no focus trap, and an outside press leaves it open, so the page behind stays usable (the Log/Chat sheet over the Table); it closes from its Close button, Escape or a swipe down.
   - It always uses ui-sdk's `pointer` driver: the `auto` choice (native scroll snap on touch) slides even under reduced motion and leaves scroll-linked animations that never finish. ui-sdk moves the sheet with its own spring (not the motion tokens) and fades it instead under reduced motion. A scrolling `SheetBody` needs a name and `tabIndex={0}` (axe `scrollable-region-focusable`).
   - Agents see it as a `drawer`. To switch Sheet ↔ Dialog by width, branch on `useMediaQuery` (`./use-media-query`: `false` on the server and while hydrating) as Royalty's `RulesModal` does; the switch remounts, so an open one closes on resize.
+- **`GameHeader`** (`./game-header`) is a game page's header: `title` (the page's `h1`), `status` beside it (Game N, Live), `actions` (`GameAction`s; none, no ⋯) and `className` for the game's content width. Its actions sit behind a "Game actions" (⋯) button: below 640px a modal core-ui `Sheet` of full-width buttons, wider a `Menu` of menu items, the same names either way (`data-game-action` on each). In the sheet an action runs once the sheet has closed, so focus is back on ⋯ when it opens a dialog. An action that opens a dialog renders that dialog outside the header and opens it from `onSelect` (the menu and sheet unmount their content). Not ui-sdk's `presentation="auto"`: that sheet's touch driver leaves animations that never finish, which hangs e2e's `settleAnimations`.
+  - Below 640px it's the page's only bar: sticky at the top, carrying the `SiteNavProvider`'s `leading` (game-shell's sections menu) and `trailing` (theme toggle); game-shell hides the site header while a `[data-game-header]` is on the page.
 - `DialogContent` takes `showClose={false}` for a dialog with one way out (pair with `dismissible={false}` on `Dialog`).
 - Wrapper props take `className` as a string only; parts that add icons (`SelectTrigger`, `SelectItem`) take plain `ReactNode` children, not render functions.
 - The agent bridge (`snapshot()` / `act()`) sees **only ui-sdk components**: a raw `<button>` or `<input>` is invisible to it.

@@ -1,14 +1,13 @@
 import type { JSX, ReactNode } from "react";
 
-import { ConnectionBadge } from "@projects/room-client/connection-badge";
 import { RoomWaitNotice } from "@projects/room-client/room-wait-notice";
 import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import type { Card } from "./engine";
 import { PlayLog } from "./play-log";
-import { CloseRoomButton } from "./room/close-room-button";
 import { ClosedRoom } from "./room/closed-room";
+import { RoomHeader } from "./room/room-header";
 import { RoomResults } from "./room/room-results";
 import { roomTributeView } from "./room/room-tribute";
 import { RotationNotice } from "./room/rotation-notice";
@@ -63,38 +62,33 @@ export function RoyaltyRoom({
   const closed = table?.closed ?? null;
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
-      <header className="flex w-full items-center justify-between">
-        <h1 className="text-2xl font-semibold">Royalty — Room</h1>
-        <div className="flex items-center gap-3 text-xs">
-          {table !== null && table.gameNumber > 0 ? (
-            <span className="text-muted-foreground">Game {table.gameNumber}</span>
-          ) : null}
-          {table?.host === true && closed === null ? (
-            <CloseRoomButton onCloseRoom={onCloseRoom} />
-          ) : null}
+    <>
+      <RoomHeader
+        table={table}
+        connection={connection}
+        onRelease={actions.onRelease}
+        onCloseRoom={onCloseRoom}
+      />
 
-          <ConnectionBadge connection={connection} />
-        </div>
-      </header>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-8 sm:pt-6">
+        {table === null ? (
+          <RoomWaitNotice connection={connection} waiting="Connecting to the table…" />
+        ) : null}
 
-      {table === null ? (
-        <RoomWaitNotice connection={connection} waiting="Connecting to the table…" />
-      ) : null}
+        {table !== null && closed !== null ? (
+          <ClosedRoom
+            summary={closed}
+            host={table.host === true}
+            nextRoom={table.nextRoom ?? null}
+            onPlayAgain={onPlayAgain}
+            playAgainPending={playAgainPending}
+            onJoinNextRoom={onJoinNextRoom}
+          />
+        ) : null}
 
-      {table !== null && closed !== null ? (
-        <ClosedRoom
-          summary={closed}
-          host={table.host === true}
-          nextRoom={table.nextRoom ?? null}
-          onPlayAgain={onPlayAgain}
-          playAgainPending={playAgainPending}
-          onJoinNextRoom={onJoinNextRoom}
-        />
-      ) : null}
-
-      {table !== null && closed === null ? <TableBody table={table} {...actions} /> : null}
-    </div>
+        {table !== null && closed === null ? <TableBody table={table} {...actions} /> : null}
+      </div>
+    </>
   );
 }
 

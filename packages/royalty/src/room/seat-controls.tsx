@@ -13,7 +13,7 @@ type SeatControlsProps = {
   onStart: () => void;
 };
 
-// Where the viewer stands at the Table. Seated: playing, and can leave.
+// Where the viewer stands at the Table. Seated: playing (Leave seat is in the Game actions menu).
 // Queued: their place in line, and can leave it. Watching: take a free bot
 // Seat, join the queue when every Seat is taken, or just watch once the
 // queue is full.
@@ -36,9 +36,9 @@ export function SeatControls({
 
       {standing === "can_queue" ? <Button onClick={onClaim}>Join queue</Button> : null}
 
-      {standing === "seated" || standing === "queued" ? (
+      {standing === "queued" ? (
         <Button variant="outline" onClick={onRelease}>
-          {standing === "queued" ? "Leave queue" : "Leave seat"}
+          Leave queue
         </Button>
       ) : null}
 

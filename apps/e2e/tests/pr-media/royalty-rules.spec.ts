@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { chooseGameAction } from "../game-actions";
 import { dragTouch } from "../touch";
 import { recordFlow } from "./media";
 
@@ -17,7 +18,7 @@ test(
       13,
     );
 
-    await page.getByRole("button", { name: "Rules", exact: true }).click();
+    await chooseGameAction(page, "Rules");
 
     const sheet = page.getByRole("dialog", { name: "How to play Royalty" });
 

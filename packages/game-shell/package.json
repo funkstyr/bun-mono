@@ -12,10 +12,6 @@
       "types": "./dist/app-shell.d.ts",
       "import": "./dist/app-shell.js"
     },
-    "./nav-header": {
-      "types": "./dist/nav-header.d.ts",
-      "import": "./dist/nav-header.js"
-    },
     "./room-backend": {
       "types": "./dist/room-backend.d.ts",
       "import": "./dist/room-backend.js"
@@ -110,6 +106,7 @@
   },
   "unexported": [
     "src/game-routes.ts",
+    "src/nav-header.tsx",
     "src/nav-menu.tsx",
     "src/rooms-unavailable.tsx",
     "src/use-next-room.ts"

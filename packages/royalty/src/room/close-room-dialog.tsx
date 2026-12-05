@@ -8,19 +8,23 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@projects/core-ui/alert-dialog";
 
-type CloseRoomButtonProps = { onCloseRoom: () => void };
+type CloseRoomDialogProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCloseRoom: () => void;
+};
 
-// The host ends the Room for everyone, after confirming: it can't reopen.
-export function CloseRoomButton({ onCloseRoom }: CloseRoomButtonProps): JSX.Element {
+// The host ends the Room for everyone, after confirming it from the Game actions menu's
+// Close Room: it can't reopen.
+export function CloseRoomDialog({
+  open,
+  onOpenChange,
+  onCloseRoom,
+}: CloseRoomDialogProps): JSX.Element {
   return (
-    <AlertDialog>
-      <AlertDialogTrigger variant="outline" size="sm">
-        Close Room
-      </AlertDialogTrigger>
-
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Close this Room?</AlertDialogTitle>

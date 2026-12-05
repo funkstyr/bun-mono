@@ -13,13 +13,14 @@ Playwright end-to-end suite, four projects (plus the `@pr-media` capture config,
 tests/
 ├── motion/        # route-transition.spec.ts (a page change is a `route` view transition from the motion tokens; none under reduced motion; navigates without the API); view-transitions.ts (recordViewTransitions)
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock), woodcutting.spec.ts (chop oak; a smithed axe speeds it up)
-├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-rules (Rules bottom sheet: close, Escape, swipe down; a drag in scrolled text scrolls it), royalty-results (solo results sheet: places, King confetti / Queen sparkle, Next game, closed early), royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat and royalty-lobby (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
-├── pr-media/       # @pr-media flows `bun pr-media` captures (skipped by `bun e2e`): royalty-solo.spec.ts, royalty-results.spec.ts, royalty-room.spec.ts, royalty-lobby.spec.ts, royalty-rules.spec.ts, route-transition.spec.ts; media.ts (recordFlow: recorded phone page, snap, finish)
-├── royalty/        # happy-path.spec.ts, watch.spec.ts; finish-game.ts (finishSoloGame: ends the solo Game through the save, in a given place)
+├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty (one header bar, Table ≥120px higher; Game actions sheet), offline-notice (top, ~4s, once per install), royalty-rules (Rules bottom sheet: close, Escape, swipe down; a drag in scrolled text scrolls it), royalty-results (solo results sheet: places, King confetti / Queen sparkle, Next game, closed early), royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat and royalty-lobby (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
+├── pr-media/       # @pr-media flows `bun pr-media` captures (skipped by `bun e2e`): royalty-solo.spec.ts, royalty-results.spec.ts, royalty-room.spec.ts, royalty-lobby.spec.ts, royalty-rules.spec.ts, route-transition.spec.ts, game-header.spec.ts (the phone header and ⋯, solo and a Room); media.ts (recordFlow: recorded phone page, snap, finish)
+├── royalty/        # happy-path.spec.ts, watch.spec.ts, game-actions.spec.ts (wide: site header stays, actions in a ⋯ menu); finish-game.ts (finishSoloGame: ends the solo Game through the save, in a given place)
 ├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark), royalty-chat.spec.ts (seated guests chat, a watching guest reads along), royalty-play-again.spec.ts (host plays again, guests follow, a latecomer too; 375px light + dark), royalty-results.spec.ts (results sheet: countdown, the deal closes it, closed early, a Spectator's view; 375px light + dark); guests.ts helpers
 ├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route
 ├── tic-tac-toe/    # happy-path.spec.ts
 ├── workout-timer/  # happy-path.spec.ts
+├── game-actions.ts # openGameActions, chooseGameAction, expectGameAction, gameAction, allGameActions: a game header's ⋯ (sheet on a phone, menu wider)
 ├── touch.ts       # dragTouch: a one-finger drag as real touch input (CDP), for swipes
 ├── a11y-themes.spec.ts # Every top-level page (and Idle RPG refusals) scanned in light and dark
 └── a11y.ts         # expectNoSeriousA11yViolations: axe scan helper; settleAnimations
@@ -47,6 +48,8 @@ Every project runs with `reducedMotion: "reduce"` (the shared `use` in `playwrig
 Specs find controls by role and name ("Create set", "Active Seconds", `radio` "Easy", the `listbox` "Your hand"): when a control is renamed for the ui-sdk agent bridge, update the spec in the same change.
 
 A new top-level page goes in the `a11y-themes.spec.ts` list of its project (static or web), which scans it with `colorScheme` light and dark. Each spec calls `expectNoSeriousA11yViolations(page, "<screen>")` at its key screens (after content renders; dialogs while open). It fails on serious/critical axe violations. Fix the UI; if a fix is out of scope, pass `exclude: [{ rule, selector, reason }]` for that one node with a follow-up issue in the reason, never a whole rule.
+
+Game pages keep Rules, Restart, End session, Close Room and Leave seat behind the header's Game actions (⋯): reach them with `tests/game-actions.ts` (`chooseGameAction(page, "Close Room")`), which handles both the phone's sheet of buttons and the wider menu of menu items.
 
 A UI fix that only shows at phone width gets a `tests/phone` spec: `testInEachTheme` runs it light and dark, `expectNoHorizontalOverflow` and `expectTapTargets(scope)` (every visible control at least 44px) guard the layout.
 

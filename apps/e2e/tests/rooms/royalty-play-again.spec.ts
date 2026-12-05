@@ -2,11 +2,12 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "../a11y";
+import { chooseGameAction, expectGameAction } from "../game-actions";
 import { expectNoHorizontalOverflow, expectTapTargets, THEMES } from "../phone/layout";
 import { guests, newRoomSlug } from "./guests";
 
 async function closeTheRoom(host: Page): Promise<void> {
-  await host.getByRole("button", { name: "Close Room" }).click();
+  await chooseGameAction(host, "Close Room");
   await host.getByRole("alertdialog").getByRole("button", { name: "Close it" }).click();
 }
 
@@ -19,7 +20,7 @@ async function closedRoom(host: Page, guest: Page): Promise<string> {
   const slug = newRoomSlug();
 
   await host.goto(`royalty/m/${slug}`);
-  await expect(host.getByRole("button", { name: "Close Room" })).toBeVisible();
+  await expectGameAction(host, "Close Room");
   await guest.goto(`royalty/m/${slug}`);
   await expect(guest.getByRole("button", { name: "Take a seat" })).toBeVisible();
 
@@ -49,17 +50,17 @@ test("the host plays again in a new Room and the guest follows them and takes a 
 
   // The host lands in the new Room, which they host.
   await expect(host).not.toHaveURL(new RegExp(`${slug}$`));
-  await expect(host.getByRole("button", { name: "Close Room" })).toBeVisible();
+  await expectGameAction(host, "Close Room");
 
   const next = new URL(host.url()).pathname;
 
   // The guest still on the summary is told, and follows.
   await summaryOf(guest).getByRole("button", { name: "Join the next game" }).click();
   await expect(guest).toHaveURL(new RegExp(`${next}$`));
-  await expect(guest.getByRole("button", { name: "Close Room" })).toHaveCount(0);
+  await expectGameAction(guest, "Close Room", false);
 
   await guest.getByRole("button", { name: "Take a seat" }).click();
-  await expect(guest.getByRole("button", { name: "Leave seat" })).toBeVisible();
+  await expectGameAction(guest, "Leave seat");
 
   // Someone opening the closed Room afterwards still learns the next Room.
   await latecomer.goto(`royalty/m/${slug}`);
@@ -94,7 +95,7 @@ for (const theme of THEMES) {
     await expectNoSeriousA11yViolations(host, "session summary with Play again");
 
     await playAgain.click();
-    await expect(host.getByRole("button", { name: "Close Room" })).toBeVisible();
+    await expectGameAction(host, "Close Room");
 
     const join = summaryOf(guest).getByRole("button", { name: "Join the next game" });
 

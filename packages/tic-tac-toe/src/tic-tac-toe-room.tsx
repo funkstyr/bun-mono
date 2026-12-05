@@ -1,6 +1,8 @@
+import { useMemo } from "react";
 import type { JSX } from "react";
 
 import { Button } from "@projects/core-ui/button";
+import { GameHeader } from "@projects/core-ui/game-header";
 import { ConnectionBadge } from "@projects/room-client/connection-badge";
 import { RoomWaitNotice } from "@projects/room-client/room-wait-notice";
 import type { RoomConnection } from "@projects/room-client/use-room-socket";
@@ -27,20 +29,28 @@ export function TicTacToeRoom({
   onMove,
   onRematch,
 }: TicTacToeRoomProps): JSX.Element {
+  const status = useMemo(() => <ConnectionBadge connection={connection} />, [connection]);
+
   return (
-    <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-6 px-4 py-8">
-      <header className="flex w-full items-center justify-between">
-        <h1 className="text-2xl font-semibold">Tic-tac-toe — Room</h1>
+    <>
+      <GameHeader
+        title={
+          <>
+            Tic-tac-toe<span className="max-sm:sr-only"> — Room</span>
+          </>
+        }
+        status={status}
+        className="max-w-sm"
+      />
 
-        <ConnectionBadge connection={connection} />
-      </header>
-
-      {snapshot === null ? (
-        <RoomWaitNotice connection={connection} waiting="Connecting to the board…" />
-      ) : (
-        <Board snapshot={snapshot} onMove={onMove} onRematch={onRematch} />
-      )}
-    </div>
+      <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-6 px-4 pt-4 pb-8 sm:pt-6">
+        {snapshot === null ? (
+          <RoomWaitNotice connection={connection} waiting="Connecting to the board…" />
+        ) : (
+          <Board snapshot={snapshot} onMove={onMove} onRematch={onRematch} />
+        )}
+      </div>
+    </>
   );
 }
 

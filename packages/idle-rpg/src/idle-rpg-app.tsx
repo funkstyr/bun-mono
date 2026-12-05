@@ -32,7 +32,7 @@ export function IdleRpgApp({ store }: IdleRpgAppProps): JSX.Element {
   );
 
   return (
-    <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-6">
+    <div className="mx-auto grid w-full max-w-6xl gap-4 px-4 pt-4 pb-6 sm:pt-6">
       <ActiveActionBar
         activeAction={save.activeAction}
         items={save.items}

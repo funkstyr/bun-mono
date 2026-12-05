@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { chooseGameAction } from "../game-actions";
 import { recordFlow } from "./media";
 
 const TURN_MS = 20_000;
@@ -72,7 +73,7 @@ test(
     await expect(hand(page)).not.toHaveCount(13);
     await flow.snap("mid-game");
 
-    await page.getByRole("button", { name: "Rules", exact: true }).click();
+    await chooseGameAction(page, "Rules");
     await expect(page.getByRole("dialog", { name: "How to play Royalty" })).toBeVisible();
     await flow.snap("rules");
 

@@ -7,6 +7,8 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@projects/core-ui/menu
 import type { NavLink } from "./nav-header";
 
 type NavMenuProps = {
+  // Listed first and current only on itself, when the bar has no home link of its own.
+  home?: NavLink;
   links: ReadonlyArray<NavLink>;
 };
 
@@ -17,9 +19,14 @@ function isCurrent(pathname: string, to: string): boolean {
   return pathname === to || pathname.startsWith(`${to}/`);
 }
 
+// Home is current only on itself: every path is under it.
+function isHome(pathname: string, to: string): boolean {
+  return pathname === to || `${pathname}/` === to;
+}
+
 // The sections on narrow screens, where they don't fit in a row: a menu
 // button that opens a sheet of links, the current one checked.
-export function NavMenu({ links }: NavMenuProps): React.ReactElement {
+export function NavMenu({ home, links }: NavMenuProps): React.ReactElement {
   const pathname = useRouterState({ select: selectPathname });
 
   return (
@@ -29,6 +36,10 @@ export function NavMenu({ links }: NavMenuProps): React.ReactElement {
       </MenuTrigger>
 
       <MenuContent align="start" className="min-w-48">
+        {home ? (
+          <NavMenuItem to={home.to} label={home.label} current={isHome(pathname, home.to)} />
+        ) : null}
+
         {links.map(({ to, label }) => (
           <NavMenuItem key={to} to={to} label={label} current={isCurrent(pathname, to)} />
         ))}

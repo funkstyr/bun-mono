@@ -1,3 +1,4 @@
+import { GameHeader } from "@projects/core-ui/game-header";
 import { Skeleton } from "@projects/core-ui/skeleton";
 import { useIsClient } from "@projects/core-ui/use-is-client";
 import { IdleRpgApp } from "@projects/idle-rpg/idle-rpg-app";
@@ -11,15 +12,19 @@ export function IdlePage(): React.ReactElement {
 
   const isClient = useIsClient();
 
-  if (!isClient) {
-    return (
-      <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
-        <Skeleton className="h-12 w-full" />
+  return (
+    <>
+      <GameHeader title="Idle RPG" className="max-w-6xl" />
 
-        <Skeleton className="h-64 w-full" />
-      </div>
-    );
-  }
+      {isClient ? (
+        <IdleRpgApp />
+      ) : (
+        <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-6">
+          <Skeleton className="h-12 w-full" />
 
-  return <IdleRpgApp />;
+          <Skeleton className="h-64 w-full" />
+        </div>
+      )}
+    </>
+  );
 }

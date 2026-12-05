@@ -26,13 +26,13 @@ export function TicTacToePage({ search, backend }: TicTacToePageProps): React.Re
   );
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col">
       <TicTacToeApp difficulty={search.difficulty} onDifficultyChange={handleDifficultyChange} />
 
       {backend !== undefined && (
         <Link
           to={OPEN_ROOM_ROUTE.tictactoe}
-          className="text-muted-foreground pb-8 text-sm underline"
+          className="text-muted-foreground self-center pb-8 text-sm underline"
         >
           Play a friend online
         </Link>
