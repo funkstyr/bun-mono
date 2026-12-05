@@ -1,5 +1,9 @@
 @source "./**/*.tsx";
 
+/* A phone on its side: a short landscape screen narrower than the wide two-column layout. The
+   Royalty Table splits into the Table on the left and the dock on the right (table-layout.tsx). */
+@custom-variant landscape-phone (@media (orientation: landscape) and (height < 30rem) and (width < 64rem));
+
 /* The results sheet reveals the places King first, one after another, and a Queen's finish
    sparkles. Both run on core-ui's motion tokens: under reduced motion they're 0ms, so the
    places just appear and the sparkles (which end invisible) never show. */

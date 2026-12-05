@@ -24,9 +24,11 @@ export type MediaFlow = {
   readonly finish: () => Promise<void>;
 };
 
-function phone(testInfo: TestInfo): BrowserContextOptions {
+type Viewport = { readonly width: number; readonly height: number };
+
+function phone(testInfo: TestInfo, viewport: Viewport): BrowserContextOptions {
   return {
-    viewport: VIEWPORT,
+    viewport,
     deviceScaleFactor: 2,
     isMobile: true,
     hasTouch: true,
@@ -38,13 +40,15 @@ export async function recordFlow(
   browser: Browser,
   testInfo: TestInfo,
   flow: string,
+  // Another screen than the audit phone held upright (the same phone on its side).
+  viewport: Viewport = VIEWPORT,
 ): Promise<MediaFlow> {
   const scheme = testInfo.project.use.colorScheme ?? "light";
   const flowDir = join(OUT_DIR, scheme, flow);
 
   const context = await browser.newContext({
-    ...phone(testInfo),
-    recordVideo: { dir: testInfo.outputPath("video"), size: VIEWPORT },
+    ...phone(testInfo, viewport),
+    recordVideo: { dir: testInfo.outputPath("video"), size: viewport },
   });
 
   const page = await context.newPage();
@@ -57,7 +61,7 @@ export async function recordFlow(
   return {
     page,
     other: async () => {
-      const other = await (await browser.newContext(phone(testInfo))).newPage();
+      const other = await (await browser.newContext(phone(testInfo, viewport))).newPage();
 
       others.push(other);
 

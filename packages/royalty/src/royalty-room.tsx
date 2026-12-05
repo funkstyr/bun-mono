@@ -14,6 +14,15 @@ import { RotationNotice } from "./room/rotation-notice";
 import { SeatControls } from "./room/seat-controls";
 import { HumanSeat } from "./seat/human-seat";
 import { OpponentSeat } from "./seat/opponent-seat";
+import {
+  TableAside,
+  TableColumn,
+  TableDock,
+  TableFrame,
+  TableLayout,
+  TableNotice,
+  TableStage,
+} from "./table-layout";
 import { TopHand } from "./top-hand";
 import { TributePanel } from "./tribute/tribute-panel";
 import { TributeReadout } from "./tribute/tribute-readout";
@@ -70,7 +79,7 @@ export function RoyaltyRoom({
         onCloseRoom={onCloseRoom}
       />
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-8 sm:pt-6">
+      <TableFrame>
         {table === null ? (
           <RoomWaitNotice connection={connection} waiting="Connecting to the table…" />
         ) : null}
@@ -87,7 +96,7 @@ export function RoyaltyRoom({
         ) : null}
 
         {table !== null && closed === null ? <TableBody table={table} {...actions} /> : null}
-      </div>
+      </TableFrame>
     </>
   );
 }
@@ -104,87 +113,122 @@ function TableBody({
   const tribute = roomTributeView(table);
 
   return (
-    <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="flex min-w-0 flex-1 flex-col items-center gap-6">
-        {table.rotation ? <RotationNotice rotation={table.rotation} /> : null}
+    <TableLayout>
+      <TableStage>
+        <TableColumn>
+          {table.rotation ? (
+            <TableNotice>
+              <RotationNotice rotation={table.rotation} />
+            </TableNotice>
+          ) : null}
 
-        <SeatControls
-          table={table}
-          onClaim={actions.onClaim}
-          onRelease={actions.onRelease}
-          onStart={actions.onStart}
-        />
+          <SeatStrip table={table} />
 
-        <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
-          {table.seats.map((seat) => (
-            <div key={seat.seat} className="flex flex-col gap-1">
-              <OpponentSeat
-                seat={seat.seat}
-                cardCount={seat.cardCount}
-                active={seat.seat === table.turn}
-                finished={seat.finished}
-                passing={seat.passed}
-                titles={table.titles}
-                you={seat.seat === mySeat}
-              />
-              {seat.seat === mySeat ? null : (
-                <span className="text-muted-foreground text-center text-xs">
-                  {occupantLabel(seat.occupant)}
-                </span>
-              )}
+          {tribute === null ? null : mySeat === null ? (
+            <TributeReadout tribute={tribute} />
+          ) : (
+            <TributePanel
+              tribute={tribute}
+              humanSeat={mySeat}
+              onAsk={actions.onAsk}
+              onReturn={actions.onReturn}
+            />
+          )}
 
-              {(seat.protectedGames ?? 0) > 0 ? (
-                <span className="text-center text-xs font-medium">Safe this Game</span>
-              ) : null}
-            </div>
-          ))}
-        </div>
+          {table.phase === "waiting" ? (
+            <Notice text="Waiting in the lobby. Bots fill any empty Seat once the Game is dealt." />
+          ) : null}
 
-        {tribute === null ? null : mySeat === null ? (
-          <TributeReadout tribute={tribute} />
-        ) : (
-          <TributePanel
-            tribute={tribute}
-            humanSeat={mySeat}
-            onAsk={actions.onAsk}
-            onReturn={actions.onReturn}
-          />
-        )}
+          {table.phase === "playing" || table.phase === "between_games" ? (
+            <TopHand top={table.top} lastPlayer={table.lastPlayer} viewerSeat={mySeat} />
+          ) : null}
 
-        {table.phase === "waiting" ? (
-          <Notice text="Waiting in the lobby. Bots fill any empty Seat once the Game is dealt." />
-        ) : null}
+          <RoomResults key={table.gameNumber} table={table} />
+        </TableColumn>
 
-        {table.phase === "playing" || table.phase === "between_games" ? (
-          <TopHand top={table.top} lastPlayer={table.lastPlayer} viewerSeat={mySeat} />
-        ) : null}
+        <TableDock>
+          {/* Wide, the seat controls lead the Table, as they did before the phone's dock. */}
+          <div className="@min-[40rem]:-order-1">
+            <SeatControls
+              table={table}
+              onClaim={actions.onClaim}
+              onRelease={actions.onRelease}
+              onStart={actions.onStart}
+            />
+          </div>
 
-        <RoomResults key={table.gameNumber} table={table} />
+          {tribute === null &&
+          me !== null &&
+          me !== undefined &&
+          mySeat !== null &&
+          myHand !== null ? (
+            <HumanSeat
+              seat={mySeat}
+              hand={myHand}
+              active={table.phase === "playing" && table.turn === mySeat}
+              top={table.top}
+              lastPlayer={table.lastPlayer}
+              finished={me.finished}
+              passing={me.passed}
+              onPlay={actions.onPlay}
+              onPass={actions.onPass}
+            />
+          ) : null}
+        </TableDock>
+      </TableStage>
 
-        {tribute === null &&
-        me !== null &&
-        me !== undefined &&
-        mySeat !== null &&
-        myHand !== null ? (
-          <HumanSeat
-            seat={mySeat}
-            hand={myHand}
-            active={table.phase === "playing" && table.turn === mySeat}
-            top={table.top}
-            lastPlayer={table.lastPlayer}
-            finished={me.finished}
-            passing={me.passed}
-            onPlay={actions.onPlay}
-            onPass={actions.onPass}
-          />
-        ) : null}
-      </div>
-
-      <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-4 lg:w-72 lg:shrink-0">
+      <TableAside>
         <PlayLog log={table.log} humanSeat={mySeat} />
 
         {children}
-      </aside>
+      </TableAside>
+    </TableLayout>
+  );
+}
+
+// Every Seat at the Table. On a phone a seated Player's own Seat leaves the strip (it's the dock),
+// so the others fit one row: three beside you, all four for a Spectator. A phone on its side
+// has half the width for the strip: three beside you, two rows of two for a Spectator.
+function SeatStrip({ table }: { table: StateSnapshotPayload }): JSX.Element {
+  const { mySeat } = table;
+
+  return (
+    <div
+      className={[
+        "grid w-full grid-cols-2 gap-3 sm:grid-cols-4 @max-[40rem]:gap-2",
+        mySeat === null
+          ? "landscape-phone:grid-cols-2 @max-[40rem]:grid-cols-4"
+          : "landscape-phone:grid-cols-3 @max-[40rem]:grid-cols-3",
+      ].join(" ")}
+    >
+      {table.seats.map((seat) => (
+        <div
+          key={seat.seat}
+          className={[
+            "flex min-w-0 flex-col gap-1",
+            seat.seat === mySeat ? "landscape-phone:hidden @max-[40rem]:hidden" : "",
+          ].join(" ")}
+        >
+          <OpponentSeat
+            seat={seat.seat}
+            cardCount={seat.cardCount}
+            active={seat.seat === table.turn}
+            finished={seat.finished}
+            passing={seat.passed}
+            titles={table.titles}
+            you={seat.seat === mySeat}
+          />
+          {seat.seat === mySeat ? null : (
+            <span className="text-muted-foreground text-center text-xs">
+              {occupantLabel(seat.occupant)}
+            </span>
+          )}
+
+          {(seat.protectedGames ?? 0) > 0 ? (
+            <span className="text-center text-xs font-medium">Safe this Game</span>
+          ) : null}
+        </div>
+      ))}
     </div>
   );
 }

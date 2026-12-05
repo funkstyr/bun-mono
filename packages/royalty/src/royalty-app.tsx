@@ -14,6 +14,14 @@ import { SEATS } from "./seat/seat-utils";
 import { usePassIndicator } from "./seat/use-pass-indicator";
 import { SessionSummarySheet } from "./session-summary-sheet";
 import type { StrategyName } from "./strategy";
+import {
+  TableAside,
+  TableColumn,
+  TableDock,
+  TableFrame,
+  TableLayout,
+  TableStage,
+} from "./table-layout";
 import { TopHand } from "./top-hand";
 import { TributePanel } from "./tribute/tribute-panel";
 import { useRoyaltyGame } from "./use-game";
@@ -97,38 +105,53 @@ export function RoyaltyApp(): JSX.Element {
         }
       />
 
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-8 sm:pt-6">
-        <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-start">
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-6">
-            <div className="grid w-full grid-cols-3 gap-3">
-              {opponentSeats.map((seat) => (
-                <OpponentSeat
-                  key={seat}
-                  seat={seat}
-                  cardCount={game.players[seat].hand.length}
-                  active={!isOver && tribute === null && seat === game.turn}
-                  finished={game.players[seat].finishedAt !== null}
-                  passing={passingSeat === seat}
-                  titles={finishedTitles}
-                />
-              ))}
-            </div>
+      <TableFrame>
+        <TableLayout>
+          <TableStage>
+            <TableColumn>
+              <div className="grid w-full grid-cols-3 gap-3 @max-[40rem]:gap-2">
+                {opponentSeats.map((seat) => (
+                  <OpponentSeat
+                    key={seat}
+                    seat={seat}
+                    cardCount={game.players[seat].hand.length}
+                    active={!isOver && tribute === null && seat === game.turn}
+                    finished={game.players[seat].finishedAt !== null}
+                    passing={passingSeat === seat}
+                    titles={finishedTitles}
+                  />
+                ))}
+              </div>
 
-            {tribute ? (
-              <TributePanel
-                tribute={tribute}
-                humanSeat={humanSeat}
-                onAsk={onAsk}
-                onReturn={onReturn}
-              />
-            ) : (
-              <>
+              {tribute ? (
+                <TributePanel
+                  tribute={tribute}
+                  humanSeat={humanSeat}
+                  onAsk={onAsk}
+                  onReturn={onReturn}
+                />
+              ) : (
                 <TopHand
                   top={game.trick.top}
                   lastPlayer={game.trick.lastPlayer}
                   viewerSeat={humanSeat}
                 />
+              )}
 
+              {finishedTitles ? (
+                <SoloResults
+                  key={session.gameCount}
+                  titles={finishedTitles}
+                  humanSeat={humanSeat}
+                  decided={tribute === null}
+                  onNextGame={nextGame}
+                />
+              ) : null}
+            </TableColumn>
+
+            {/* The tribute replaces the Table and your hand, so the dock waits it out. */}
+            {tribute ? null : (
+              <TableDock>
                 <HumanSeat
                   seat={humanSeat}
                   hand={game.players[humanSeat].hand}
@@ -140,29 +163,19 @@ export function RoyaltyApp(): JSX.Element {
                   onPlay={onPlay}
                   onPass={onPass}
                 />
-              </>
+              </TableDock>
             )}
+          </TableStage>
 
-            {finishedTitles ? (
-              <SoloResults
-                key={session.gameCount}
-                titles={finishedTitles}
-                humanSeat={humanSeat}
-                decided={tribute === null}
-                onNextGame={nextGame}
-              />
-            ) : null}
-          </div>
-
-          <aside className="w-full lg:sticky lg:top-4 lg:w-72 lg:shrink-0">
+          <TableAside>
             <PlayLog log={game.log} humanSeat={humanSeat} />
-          </aside>
-        </div>
+          </TableAside>
+        </TableLayout>
 
         {sessionSummary ? (
           <SessionSummarySheet summary={sessionSummary} onClose={dismissSessionSummary} />
         ) : null}
-      </div>
+      </TableFrame>
     </>
   );
 }

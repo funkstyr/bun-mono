@@ -102,6 +102,7 @@
     "src/session-moves.ts",
     "src/session-summary-sheet.tsx",
     "src/storage.ts",
+    "src/table-layout.tsx",
     "src/top-hand.tsx",
     "src/use-game-helpers.ts"
   ]
