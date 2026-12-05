@@ -153,7 +153,7 @@ export function renderE2eSection(results: E2eResults, runUrl: string | undefined
     runUrl === undefined
       ? []
       : [
-          `Traces and screenshots: the \`playwright-report\` artifact of [this run](${runUrl}).`,
+          `Traces and screenshots: the \`playwright-report-<group>\` artifacts of [this run](${runUrl}).`,
           "",
         ];
 
