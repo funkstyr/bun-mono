@@ -1,3 +1,11 @@
 {
-  "extends": "@projects/config/tsconfig.vite-app.json"
+  "extends": "@projects/config/tsconfig.vite-app.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      // Only for `shadcn add` (components.json's `ui` alias): it routes new
+      // components into core-ui. Code imports core-ui by subpath, never bare.
+      "@projects/core-ui": ["../../packages/core-ui/src"]
+    }
+  }
 }

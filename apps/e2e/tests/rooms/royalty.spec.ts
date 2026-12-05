@@ -98,7 +98,7 @@ test("a public table shows its seat fill in Open games, and Hide full tables hid
   await expect(row.getByText("4 of 4 Seats taken")).toBeVisible({ timeout: 15_000 });
   await expect(row.getByRole("link", { name: "Watch" })).toBeVisible();
 
-  await looking.getByRole("button", { name: "Hide full tables" }).click();
+  await looking.getByRole("switch", { name: "Hide full tables" }).click();
 
   await expect(row).toHaveCount(0);
 });

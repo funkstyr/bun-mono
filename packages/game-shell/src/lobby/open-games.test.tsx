@@ -45,7 +45,7 @@ describe("Open games", () => {
       "/royalty/m/roy-full",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Hide full tables" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Hide full tables" }));
 
     expect(screen.queryByRole("link", { name: "Watch" })).toBeNull();
     expect(screen.getByRole("link", { name: "Join" }).getAttribute("href")).toBe(

@@ -2,10 +2,10 @@ import { expect, test } from "@playwright/test";
 
 import { recordFlow } from "./media";
 
-// The Royalty Lobby on a phone: its first screen, Room options open, then a
-// Quick match into a Room.
+// The Royalty Lobby on a phone: its first screen, Hide full tables switched on,
+// Room options open, then a Quick match into a Room.
 test(
-  "Royalty Lobby: first screen, Room options, Quick match",
+  "Royalty Lobby: first screen, Hide full tables, Room options, Quick match",
   { tag: "@pr-media" },
   async ({ browser }, testInfo) => {
     const flow = await recordFlow(browser, testInfo, "royalty-lobby");
@@ -14,6 +14,10 @@ test(
     await page.goto("royalty/m");
     await expect(page.getByRole("heading", { name: "Open games" })).toBeVisible();
     await flow.snap("lobby");
+
+    await page.getByRole("switch", { name: "Hide full tables" }).click();
+    await expect(page.getByRole("switch", { name: "Hide full tables" })).toBeChecked();
+    await flow.snap("hide-full-tables");
 
     await page.getByRole("button", { name: "Room options" }).click();
     await page.getByRole("radio", { name: "Public" }).click();

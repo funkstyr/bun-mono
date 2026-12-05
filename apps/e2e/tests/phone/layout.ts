@@ -67,7 +67,8 @@ export async function expectTapTargets(scope: Locator, context: string) {
     .evaluateAll(
       (controls, min) =>
         controls.flatMap((el) => {
-          const box = el.getBoundingClientRect();
+          // A control inside a <label> (a switch) is pressed through the whole label.
+          const box = (el.closest("label") ?? el).getBoundingClientRect();
 
           // Unrendered, or a 1px visually-hidden input that isn't the thing tapped.
           const hidden = !el.checkVisibility() || box.width <= 1 || box.height <= 1;

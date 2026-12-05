@@ -118,6 +118,9 @@ export default defineConfig({
     // doesn't pass --deny-warnings. Cohesive modules are exempt below.
     "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }],
 
+    // A <label> wrapping core-ui's Switch names it (the ui-sdk switch pattern).
+    "jsx-a11y/label-has-associated-control": ["error", { controlComponents: ["Switch"] }],
+
     // Preset rules adjusted for this repo:
     // - arktype's documented narrowing is `result instanceof type.errors`, and
     //   anti-slop/no-runtime-typeof steers runtime checks toward `instanceof`.

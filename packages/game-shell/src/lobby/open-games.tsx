@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 
 import { buttonVariants } from "@projects/core-ui/button-variants";
-import { Toggle } from "@projects/core-ui/toggle";
+import { Switch } from "@projects/core-ui/switch";
 import { isFullTable, tablesToShow } from "@projects/room-client/open-game-tables";
 import { useOpenGames } from "@projects/room-client/use-open-games";
 import type { LobbyKind, OpenGame } from "@projects/room-client/use-open-games";
@@ -37,9 +37,10 @@ export function OpenGames({ roomHost, kind }: OpenGamesProps): React.ReactElemen
         </h2>
 
         {kind === "royalty" ? (
-          <Toggle size="sm" variant="outline" pressed={hideFull} onPressedChange={setHideFull}>
+          <label className="flex items-center gap-2 text-sm">
             Hide full tables
-          </Toggle>
+            <Switch checked={hideFull} onCheckedChange={setHideFull} />
+          </label>
         ) : null}
       </header>
 
