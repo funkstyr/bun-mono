@@ -34,6 +34,10 @@
       "reason": "oRPC context factory: one better-auth getSession call over the request, needs a live db and server env; covered by apps/server's bun:test integration suite (test-bun/), which v8 coverage can't see"
     },
     {
+      "pattern": "apps/web/src/middleware/auth.ts",
+      "reason": "TanStack Start server middleware: one better-auth getSession call over the request, needs a running apps/server (module mocking is banned by anti-slop/no-module-mocking); covered by e2e, and its URL choice is tested in auth-server-url.test.ts"
+    },
+    {
       "pattern": "packages/auth/src/index.ts",
       "reason": "better-auth instance: config passed to the builder, needs a live db and server env; its one rule (isReservedUsername) is tested in reserved-usernames.test.ts"
     },
