@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { JSX } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { Button } from "@projects/core-ui/button";
 import { GameAction } from "@projects/core-ui/game-header";
@@ -41,7 +41,13 @@ const asIs = (tribute: TributeView | null): TributeView | null => tribute;
 
 const isTier = (value: string): value is StrategyName => value === "easy" || value === "hard";
 
-export function RoyaltyApp(): JSX.Element {
+type RoyaltyAppProps = {
+  // The host page's own Game actions, after Restart and End session (the shared Royalty page's
+  // Play with friends online, where the app has a Room backend).
+  actions?: ReactNode;
+};
+
+export function RoyaltyApp({ actions }: RoyaltyAppProps = {}): JSX.Element {
   const {
     session,
     game: currentGame,
@@ -92,7 +98,7 @@ export function RoyaltyApp(): JSX.Element {
   if (session === null || game === null || humanSeat === null) {
     return (
       <>
-        <RoyaltyHeader title="Royalty" />
+        <RoyaltyHeader title="Royalty" actions={actions} />
 
         <div className="mx-auto flex w-full max-w-5xl flex-col items-center gap-6 px-4 pt-4 pb-8 sm:pt-6">
           <div className="flex w-full flex-col items-center gap-4 py-12">
@@ -127,6 +133,8 @@ export function RoyaltyApp(): JSX.Element {
             <GameAction onSelect={restart}>Restart</GameAction>
 
             <GameAction onSelect={endSession}>End session</GameAction>
+
+            {actions}
 
             <VibrateSetting />
           </>
