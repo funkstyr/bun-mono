@@ -14,12 +14,22 @@ const EASY = { difficulty: "easy" } as const;
 
 const NO_TIMER = { view: "list", kind: undefined, id: undefined } as const;
 
+// Each page's one heading is its game header's, the bar that stands in for the site header
+// on a phone.
+const GAME_HEADER_TITLE = "[data-game-header] h1";
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
 });
 
 describe("TicTacToePage", () => {
+  it("is headed by its game header", async () => {
+    await renderInRouter(() => <TicTacToePage search={EASY} backend={undefined} />);
+
+    expect(document.querySelector(GAME_HEADER_TITLE)?.textContent).toBe("Tic-tac-toe");
+  });
+
   it("links to online play when the app has a Room backend", async () => {
     await renderInRouter(() => <TicTacToePage search={EASY} backend={guests} />);
 
@@ -47,6 +57,12 @@ describe("TicTacToePage", () => {
 });
 
 describe("RoyaltyPage", () => {
+  it("is headed by its game header", async () => {
+    await renderInRouter(() => <RoyaltyPage backend={undefined} />);
+
+    expect(document.querySelector(GAME_HEADER_TITLE)?.textContent).toBe("Royalty");
+  });
+
   it("links to online play when the app has a Room backend", async () => {
     await renderInRouter(() => <RoyaltyPage backend={guests} />);
 
@@ -66,9 +82,21 @@ describe("IdlePage", () => {
 
     expect(document.title).toBe("Idle RPG");
   });
+
+  it("is headed by its game header", async () => {
+    await renderInRouter(IdlePage);
+
+    expect(document.querySelector(GAME_HEADER_TITLE)?.textContent).toBe("Idle RPG");
+  });
 });
 
 describe("TimerPage", () => {
+  it("is headed by its game header", async () => {
+    await renderInRouter(() => <TimerPage search={NO_TIMER} />, "/timer");
+
+    expect(document.querySelector(GAME_HEADER_TITLE)?.textContent).toBe("Workout Timer");
+  });
+
   it("opens on workouts when no kind is chosen", async () => {
     const router = await renderInRouter(() => <TimerPage search={NO_TIMER} />, "/timer");
 

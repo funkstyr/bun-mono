@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
+import { GameHeader } from "@projects/core-ui/game-header";
 import { Skeleton } from "@projects/core-ui/skeleton";
 import { useIsClient } from "@projects/core-ui/use-is-client";
 import { TimerApp } from "@projects/workout-timer/timer-app";
@@ -70,22 +71,22 @@ export function TimerPage({ search }: { search: TimerSearch }): React.ReactEleme
     });
   }, [isClient, search.kind, search.view, search.id, resolvedKind, navigate]);
 
-  if (!isClient || resolvedKind === null) {
-    return (
-      <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8">
-        <Skeleton className="h-8 w-48" />
-
-        <Skeleton className="h-6 w-72" />
-      </div>
-    );
-  }
-
   return (
-    <TimerApp
-      view={search.view}
-      kind={resolvedKind}
-      id={search.id ?? null}
-      onNavigate={handleNavigate}
-    />
+    <>
+      <GameHeader title="Workout Timer" className="max-w-2xl" />
+
+      {!isClient || resolvedKind === null ? (
+        <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8">
+          <Skeleton className="h-6 w-72" />
+        </div>
+      ) : (
+        <TimerApp
+          view={search.view}
+          kind={resolvedKind}
+          id={search.id ?? null}
+          onNavigate={handleNavigate}
+        />
+      )}
+    </>
   );
 }

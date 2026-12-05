@@ -12,11 +12,14 @@ export function RoyaltyPage({ backend }: { backend: RoomBackend | undefined }): 
   useDocumentTitle("Royalty");
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col">
       <RoyaltyApp />
 
       {backend !== undefined && (
-        <Link to={OPEN_ROOM_ROUTE.royalty} className="text-muted-foreground pb-8 text-sm underline">
+        <Link
+          to={OPEN_ROOM_ROUTE.royalty}
+          className="text-muted-foreground self-center pb-8 text-sm underline"
+        >
           Play with friends online
         </Link>
       )}

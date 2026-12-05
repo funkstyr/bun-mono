@@ -6,7 +6,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@projects/core-ui/dialog";
 import {
   Sheet,
@@ -15,7 +14,6 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@projects/core-ui/sheet";
 import { useMediaQuery } from "@projects/core-ui/use-media-query";
 
@@ -77,18 +75,16 @@ function RulesText(): JSX.Element {
   );
 }
 
-// The Rules, from a "Rules" button: the same trigger name, title and text in either form, so
-// specs and the agent bridge find them the same way on a phone and a desktop.
-export function RulesModal(): JSX.Element {
+type RulesModalProps = { open: boolean; onOpenChange: (open: boolean) => void };
+
+// The Rules, opened from the Game actions menu's "Rules": the same title and text in either
+// form, so specs and the agent bridge find them the same way on a phone and a desktop.
+export function RulesModal({ open, onOpenChange }: RulesModalProps): JSX.Element {
   const phone = useMediaQuery(PHONE);
 
   if (phone) {
     return (
-      <Sheet>
-        <SheetTrigger size="sm" variant="outline">
-          Rules
-        </SheetTrigger>
-
+      <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent>
           <SheetHeader>
             <SheetTitle className="text-base">{TITLE}</SheetTitle>
@@ -106,11 +102,7 @@ export function RulesModal(): JSX.Element {
   }
 
   return (
-    <Dialog>
-      <DialogTrigger size="sm" variant="outline">
-        Rules
-      </DialogTrigger>
-
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-base">{TITLE}</DialogTitle>

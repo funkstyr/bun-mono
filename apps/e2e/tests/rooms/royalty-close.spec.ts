@@ -2,11 +2,17 @@ import { expect, test } from "@playwright/test";
 import type { Browser, Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "../a11y";
+import {
+  allGameActions,
+  chooseGameAction,
+  expectGameAction,
+  openGameActions,
+} from "../game-actions";
 import { expectNoHorizontalOverflow, expectTapTargets, THEMES } from "../phone/layout";
 import { guests, newRoomSlug, playUntilGameEnds } from "./guests";
 
 async function closeTheRoom(host: Page): Promise<void> {
-  await host.getByRole("button", { name: "Close Room" }).click();
+  await chooseGameAction(host, "Close Room");
   await host.getByRole("alertdialog").getByRole("button", { name: "Close it" }).click();
 }
 
@@ -28,11 +34,11 @@ test("the host closes the Room after a Game and every guest sees their own sessi
 
   // The first guest in founds the Room: they are its host.
   await host.goto(`royalty/m/${slug}`);
-  await expect(host.getByRole("button", { name: "Close Room" })).toBeVisible();
+  await expectGameAction(host, "Close Room");
 
   await guest.goto(`royalty/m/${slug}`);
   await expect(guest.getByRole("button", { name: "Take a seat" })).toBeVisible();
-  await expect(guest.getByRole("button", { name: "Close Room" })).toHaveCount(0);
+  await expectGameAction(guest, "Close Room", false);
 
   await host.getByRole("button", { name: "Take a seat" }).click();
   await host.getByRole("button", { name: "Deal the first Game" }).click();
@@ -63,19 +69,27 @@ for (const theme of THEMES) {
     const guest = await phone(browser, theme);
 
     await host.goto(`royalty/m/${slug}`);
-    await expect(host.getByRole("button", { name: "Close Room" })).toBeVisible();
+    await expectGameAction(host, "Close Room");
     await guest.goto(`royalty/m/${slug}`);
     await host.getByRole("button", { name: "Take a seat" }).click();
     await host.getByRole("button", { name: "Deal the first Game" }).click();
     await expect(host.getByRole("listbox", { name: /^Your hand/ })).toBeVisible();
 
-    await expectNoHorizontalOverflow(host, "Royalty Room header with Close Room");
-    await expectTapTargets(
-      host.getByRole("button", { name: "Close Room" }).locator(".."),
-      "Royalty Room header",
-    );
+    // One header bar: the site header steps aside for the Room's, and the Table starts at least
+    // 120px higher than under both headers (its first Seat was 290px down).
+    await expect(host.locator("[data-site-header]")).toBeHidden();
+    expect((await host.getByRole("meter").first().boundingBox())?.y).toBeLessThanOrEqual(290 - 120);
+    await expectNoHorizontalOverflow(host, "Royalty Room header");
+    await expectTapTargets(host.locator("[data-game-header]"), "Royalty Room header");
 
-    await host.getByRole("button", { name: "Close Room" }).click();
+    const menu = await openGameActions(host);
+
+    await expect(allGameActions(menu)).toHaveText(["Rules", "Close Room", "Leave seat"]);
+    await expectTapTargets(menu, "Royalty Room Game actions");
+    await expectNoSeriousA11yViolations(host, "Royalty Room Game actions");
+    await host.keyboard.press("Escape");
+
+    await chooseGameAction(host, "Close Room");
     // Scanned before its fade-in starts, the dialog reads as near-invisible text.
     await expect(host.getByRole("alertdialog")).toHaveCSS("opacity", "1");
     await expectNoSeriousA11yViolations(host, "Close Room confirmation");

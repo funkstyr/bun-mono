@@ -14,7 +14,7 @@ const SECTION_LINK_CLASS =
 
 export type NavLink = { to: string; label: string };
 
-type NavHeaderProps = {
+export type NavHeaderProps = {
   // The app's home, set apart from the sections and active only on itself.
   home: NavLink;
   // Sections: each is active on its own path and everything under it.
@@ -23,17 +23,14 @@ type NavHeaderProps = {
   trailing?: React.ReactNode;
 };
 
-// The app's top bar: skip link, primary nav (a menu on narrow screens), theme toggle.
+// The app's top bar: primary nav (a menu on narrow screens), theme toggle. Below 640px it
+// hides while a game header is on the page (styles.css), which then carries both.
 export function NavHeader({ home, links, trailing }: NavHeaderProps): React.ReactElement {
   return (
-    <header className="bg-background/85 supports-backdrop-filter:bg-background/70 sticky top-0 z-40 border-b backdrop-blur">
-      <a
-        href="#main-content"
-        className="focus:bg-background focus:text-foreground focus:outline-ring sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:px-3 focus:py-2 focus:shadow focus:outline-2"
-      >
-        Skip to main content
-      </a>
-
+    <header
+      data-site-header
+      className="bg-background/85 supports-backdrop-filter:bg-background/70 sticky top-0 z-40 border-b backdrop-blur"
+    >
       <div className="flex flex-row items-center justify-between gap-2 px-2.5 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-1">
           <div className="sm:hidden">

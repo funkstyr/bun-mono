@@ -2,11 +2,12 @@ import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations, settleAnimations } from "../a11y";
+import { chooseGameAction, gameActionsButton } from "../game-actions";
 import { dragTouch } from "../touch";
 import { expectNoHorizontalOverflow, expectTapTargets, testInEachTheme } from "./layout";
 
 async function openRules(page: Page): Promise<Locator> {
-  await page.getByRole("button", { name: "Rules", exact: true }).click();
+  await chooseGameAction(page, "Rules");
 
   const sheet = page.getByRole("dialog", { name: "How to play Royalty" });
 
@@ -19,9 +20,9 @@ async function openRules(page: Page): Promise<Locator> {
 testInEachTheme("Royalty's Rules open as a bottom sheet on a phone", async (page) => {
   await page.goto("royalty");
 
-  const rulesButton = page.getByRole("button", { name: "Rules", exact: true });
+  const actionsButton = gameActionsButton(page);
 
-  await expect(rulesButton).toBeVisible();
+  await expect(actionsButton).toBeVisible();
 
   const sheet = await openRules(page);
   const viewport = page.viewportSize();
@@ -42,10 +43,10 @@ testInEachTheme("Royalty's Rules open as a bottom sheet on a phone", async (page
   await expect(lastSection).toBeInViewport();
   await expect(sheet).toBeVisible();
 
-  // Its Close button closes it and hands focus back to Rules.
+  // Its Close button closes it and hands focus back to the Game actions button it came from.
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(sheet).toBeHidden();
-  await expect(rulesButton).toBeFocused();
+  await expect(actionsButton).toBeFocused();
 
   // Escape closes it too.
   await openRules(page);

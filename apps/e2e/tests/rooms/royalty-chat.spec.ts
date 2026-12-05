@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { GUEST_ROOM_CHAT } from "@projects/room-protocol/features";
 
 import { expectNoSeriousA11yViolations } from "../a11y";
+import { chooseGameAction } from "../game-actions";
 import { guests, newRoomSlug } from "./guests";
 
 // Guest Room chat is behind a flag (each message is a Durable Object write).
@@ -63,7 +64,7 @@ test("two seated guests chat beside the Royalty Table; a guest without a Seat re
   await expect(lineOf(north, "gg")).toContainText("East");
 
   // East stands up: their old message keeps their Seat name.
-  await east.getByRole("button", { name: "Leave seat" }).click();
+  await chooseGameAction(east, "Leave seat");
   await expect(messageOf(east)).toBeDisabled();
   await expect(lineOf(north, "gg")).toContainText("East");
   await expect(lineOf(east, "gg")).toContainText("East");
@@ -100,7 +101,7 @@ test("a guest who arrives after another has left sees that guest's messages by t
   await expect(lineOf(north, "see you all")).toContainText("East");
 
   // East stands up and goes before anyone else arrives.
-  await east.getByRole("button", { name: "Leave seat" }).click();
+  await chooseGameAction(east, "Leave seat");
   await expect(messageOf(east)).toBeDisabled();
   await east.context().close();
 

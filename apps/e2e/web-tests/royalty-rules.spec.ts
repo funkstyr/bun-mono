@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { chooseGameAction } from "../tests/game-actions";
 import { open } from "./users";
 
 // The signed-in app renders the same Royalty page: Rules is a bottom sheet below 640px there too.
 async function rulesBox(page: Page) {
   await open(page, "/royalty");
-  await page.getByRole("button", { name: "Rules", exact: true }).click();
+  await chooseGameAction(page, "Rules");
 
   const rules = page.getByRole("dialog", { name: "How to play Royalty" });
 

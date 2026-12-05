@@ -48,6 +48,10 @@
       "types": "./dist/field.d.ts",
       "import": "./dist/field.js"
     },
+    "./game-header": {
+      "types": "./dist/game-header.d.ts",
+      "import": "./dist/game-header.js"
+    },
     "./input": {
       "types": "./dist/input.d.ts",
       "import": "./dist/input.js"

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { chooseGameAction } from "../game-actions";
 import { newRoomSlug, playTributeUntilDealt, playUntilGameEnds, takeTurn } from "../rooms/guests";
 import { recordFlow } from "./media";
 
@@ -21,7 +22,6 @@ test(
     await flow.snap("lobby");
 
     await host.goto(`royalty/m/${slug}`);
-    await expect(host.getByRole("button", { name: "Close Room" })).toBeVisible();
     await expect(host.getByRole("button", { name: "Take a seat" })).toBeVisible();
     await flow.snap("host-unseated");
 
@@ -29,7 +29,7 @@ test(
 
     for (const page of [host, guest]) {
       await page.getByRole("button", { name: "Take a seat" }).click();
-      await expect(page.getByRole("button", { name: "Leave seat" })).toBeVisible();
+      await expect(page.getByText(/^You're in the \w+ Seat/)).toBeVisible();
     }
 
     await host.getByRole("button", { name: "Deal the first Game" }).click();
@@ -67,7 +67,7 @@ test(
 
     await Promise.all([playTributeUntilDealt(host, until), playTributeUntilDealt(guest, until)]);
 
-    await host.getByRole("button", { name: "Close Room" }).click();
+    await chooseGameAction(host, "Close Room");
     await host.getByRole("alertdialog").getByRole("button", { name: "Close it" }).click();
     await expect(host.getByRole("dialog", { name: "Session summary" })).toBeVisible();
     await flow.snap("session-summary");

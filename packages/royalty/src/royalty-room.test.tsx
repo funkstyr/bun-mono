@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
 import { createAgent } from "@projects/core-ui/ui-agent";
@@ -236,7 +236,10 @@ test("a seated Player sees their hand and plays a Hand that beats the top", asyn
   render(<RoyaltyRoom table={mine} connection="open" {...actions} />);
 
   expect(screen.getByRole("region", { name: "Your seat" })).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Leave seat" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Game actions" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Leave seat" }));
+
+  expect(actions.onRelease).toHaveBeenCalledOnce();
 
   await screen.findByRole("listbox", { name: /Your hand/ });
 

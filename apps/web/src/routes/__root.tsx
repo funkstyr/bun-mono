@@ -4,7 +4,6 @@ import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from "@tanst
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 
 import { AppShell } from "@projects/game-shell/app-shell";
-import { NavHeader } from "@projects/game-shell/nav-header";
 import type { orpc } from "@/utils/orpc";
 
 import appCss from "../index.css?url";
@@ -65,7 +64,7 @@ const LINKS = [
 
 const USER_MENU = <UserMenu />;
 
-const HEADER = <NavHeader home={HOME} links={LINKS} trailing={USER_MENU} />;
+const NAV = { home: HOME, links: LINKS, trailing: USER_MENU };
 
 function RootDocument() {
   return (
@@ -75,7 +74,7 @@ function RootDocument() {
       </head>
       <body>
         <AppShell
-          header={HEADER}
+          nav={NAV}
           extras={
             <>
               <TanStackRouterDevtools position="bottom-left" />

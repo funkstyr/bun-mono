@@ -1,1 +1,9 @@
 @source "./**/*.tsx";
+
+/* Below 640px a game page's header (core-ui's GameHeader) is the only bar: it carries the
+   site's sections menu and theme toggle, so the site header steps aside while one is on the page. */
+@media (width < 40rem) {
+  :root:has([data-game-header]) [data-site-header] {
+    display: none;
+  }
+}

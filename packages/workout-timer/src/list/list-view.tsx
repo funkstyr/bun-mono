@@ -24,14 +24,11 @@ export function ListView({ kind, onNavigate }: ListViewProps) {
   );
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Workout Timer</h1>
-
-        <p className="text-muted-foreground text-sm">
-          Save sets of timed rounds, then chain them into workouts.
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-4 pb-8 sm:pt-6">
+      {/* The page's heading, Workout Timer, is the game header's (game-shell's TimerPage). */}
+      <p className="text-muted-foreground text-sm">
+        Save sets of timed rounds, then chain them into workouts.
+      </p>
 
       <Tabs value={kind} onValueChange={onValueChange}>
         <TabsList aria-label="Timer library">

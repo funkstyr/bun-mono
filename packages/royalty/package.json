@@ -95,6 +95,7 @@
     "src/bot-pacing.ts",
     "src/legacy-storage.ts",
     "src/play-log.tsx",
+    "src/royalty-header.tsx",
     "src/rules-modal.tsx",
     "src/scoring.ts",
     "src/session-codec.ts",

@@ -22,12 +22,6 @@ async function renderList(kind: TimerKind) {
   return onNavigate;
 }
 
-test("the library is headed Workout Timer", async () => {
-  await renderList("workout");
-
-  expect(screen.getByRole("heading", { level: 1, name: "Workout Timer" })).toBeTruthy();
-});
-
 test("with no workouts, the empty state walks through set → workout → start", async () => {
   await renderList("workout");
 
