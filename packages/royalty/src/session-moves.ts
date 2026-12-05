@@ -1,6 +1,6 @@
 import { dealGame, finalTitles, gameIsOver } from "./engine";
 import { scoreGameOver, summarizeSession } from "./scoring";
-import type { SessionBlob } from "./storage";
+import type { LifetimeBlob, SessionBlob } from "./storage";
 import type { HookState } from "./use-game-helpers";
 
 // Deals a new Game. Play mode keeps the session (seat, counts, strategies);
@@ -17,10 +17,16 @@ export function restartSession(
     return { ...reset, session: freshSession };
   }
 
+  // A Game played to the end counts even when the Player restarts from its
+  // results, so the redeal is the next Game, as Next game's would be.
+  const pending = scorePendingGame(s.lifetime, s.session);
+
   return {
     ...reset,
+    lifetime: pending.lifetime,
     session: {
-      ...s.session,
+      ...pending.session,
+      gameCount: pending.scored ? s.session.gameCount + 1 : s.session.gameCount,
       seed,
       game: dealGame(seed, "three-of-clubs-holder"),
       tribute: null,
@@ -29,44 +35,51 @@ export function restartSession(
   };
 }
 
-// Closes the session and opens its summary. A Game that ended but wasn't scored yet
-// (the session ended during the pause before tribute) is scored first.
+// Closes the session and opens its summary. A Game that ended but wasn't scored
+// yet (the Player is still reading its results) is scored first.
 export function endSession(s: HookState): HookState {
   if (s.session === null) {
     return { ...s, lastPassEvent: null };
   }
 
-  let finalLifetime = s.lifetime;
-  let finalSession = s.session;
-
-  if (
-    finalSession.tribute === null &&
-    finalSession.titlesFromLastGame === null &&
-    gameIsOver(finalSession.game)
-  ) {
-    const titles = finalTitles(finalSession.game);
-
-    if (titles !== null && finalSession.humanSeat !== null) {
-      const result = scoreGameOver(
-        finalLifetime,
-        finalSession.sessionRoleCounts,
-        finalSession.humanSeat,
-        titles,
-      );
-
-      finalLifetime = result.lifetime;
-      finalSession = {
-        ...finalSession,
-        titlesFromLastGame: titles,
-        sessionRoleCounts: result.sessionRoleCounts,
-      };
-    }
-  }
+  const pending = scorePendingGame(s.lifetime, s.session);
 
   return {
-    lifetime: finalLifetime,
+    lifetime: pending.lifetime,
     session: null,
     lastPassEvent: null,
-    sessionSummary: summarizeSession(finalSession),
+    sessionSummary: summarizeSession(pending.session),
+  };
+}
+
+type PendingScore = { lifetime: LifetimeBlob; session: SessionBlob; scored: boolean };
+
+// Scores the Game when it is over and not scored yet. Scoring and starting the
+// Tribute happen in one step (scoreAndStartTribute), so "over, with no Tribute"
+// means "not scored". titlesFromLastGame can't tell: from Game 2 on it still
+// holds the previous Game's titles.
+function scorePendingGame(lifetime: LifetimeBlob, session: SessionBlob): PendingScore {
+  const unchanged = { lifetime, session, scored: false };
+
+  if (session.tribute !== null || !gameIsOver(session.game) || session.humanSeat === null) {
+    return unchanged;
+  }
+
+  const titles = finalTitles(session.game);
+
+  if (titles === null) {
+    return unchanged;
+  }
+
+  const result = scoreGameOver(lifetime, session.sessionRoleCounts, session.humanSeat, titles);
+
+  return {
+    lifetime: result.lifetime,
+    session: {
+      ...session,
+      titlesFromLastGame: titles,
+      sessionRoleCounts: result.sessionRoleCounts,
+    },
+    scored: true,
   };
 }

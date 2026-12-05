@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useDelayedAction } from "@projects/core-ui/use-delayed-action";
 
-import { nextBotStep } from "./bot-pacing";
+import { nextBotStep, scoreAndStartTribute } from "./bot-pacing";
 import { applyPlay, classifyHand, finalTitles, gameIsOver } from "./engine";
 import type { Card, GameState, Seat, Title, TributeState } from "./engine";
 import { endSession, restartSession } from "./session-moves";
@@ -55,6 +55,8 @@ export type UseRoyaltyGameResult = {
   dismissSessionSummary: () => void;
   startSession: (tier?: StrategyName) => void;
   restart: () => void;
+  // From a finished Game's results: score it and open the next Game's Tribute.
+  nextGame: () => void;
 };
 
 export function useRoyaltyGame(
@@ -186,6 +188,12 @@ export function useRoyaltyGame(
     setState((s) => restartSession(s, mode, seed, freshSession));
   }, [mode]);
 
+  const nextGame = useCallback(() => {
+    const freshSeed = randomSeed();
+
+    setState((s) => scoreAndStartTribute(s, freshSeed));
+  }, []);
+
   const startSession = useCallback(
     (tier: StrategyName = "easy") => {
       const freshSession = mode === "watch" ? newWatchSession() : newPlaySession(tier);
@@ -236,5 +244,6 @@ export function useRoyaltyGame(
     dismissSessionSummary,
     startSession,
     restart,
+    nextGame,
   };
 }

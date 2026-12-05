@@ -1,1 +1,39 @@
 @source "./**/*.tsx";
+
+/* The results sheet reveals the places King first, one after another, and a Queen's finish
+   sparkles. Both run on core-ui's motion tokens: under reduced motion they're 0ms, so the
+   places just appear and the sparkles (which end invisible) never show. */
+.results-reveal {
+  animation: results-reveal var(--motion-base) var(--ease-enter) both;
+  animation-delay: calc(var(--reveal-index, 0) * var(--motion-fast));
+}
+
+@keyframes results-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.queen-sparkle {
+  opacity: 0;
+  animation: queen-sparkle calc(var(--motion-slow) * 2) var(--ease-enter) 3 both;
+  animation-delay: calc(var(--sparkle-index, 0) * var(--motion-fast));
+}
+
+@keyframes queen-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(20deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.6) rotate(45deg);
+  }
+}

@@ -11,7 +11,7 @@ src/
 ├── bot.ts                                # AI opponent
 ├── use-game.ts, use-game.test.ts         # React hook bridging engine ↔ UI: state, human moves, wiring
 ├── use-game-helpers.ts                   # HookState, PassEvent, new sessions
-├── bot-pacing.ts                         # Pure: nextBotStep(session) → { delay, advance }: bot moves, scoring, closing tribute
+├── bot-pacing.ts                         # Pure: nextBotStep(session) → { delay, advance }: bot moves, scoring (Watch; a Player's Next game), closing tribute
 ├── session-moves.ts                      # Pure: restartSession, endSession
 ├── storage.ts, storage.test.ts           # Persistence: TanStack DB collections (lifetime, Session in progress) via @projects/local-store
 ├── session-codec.ts                      # Session ↔ stored JSON (Set ↔ array) + arktype Session schema
@@ -22,13 +22,16 @@ src/
 ├── table-fill.tsx                        # Open games: four seat icons shaded per human Player + "N waiting"
 ├── room/seat-controls.tsx                # Take a seat / join or leave the queue / leave seat / deal the first Game
 ├── room/room-tribute.ts                  # roomTributeView: a Room Table's tribute as the tribute panel draws it
-├── room/game-result.tsx                  # The viewer's finish (King line, muted line, Joker badge) + King confetti, as in solo
-├── room/celebration.ts                   # Pure: the viewer's Title in the Game just decided, and whether they were crowned
+├── room/room-results.tsx                 # A Room's results sheet: open while the Game stands decided, countdown to the next deal, closed by the deal or early
+├── room/results-view.ts                  # Pure: nextDealExpected (a Player seated or queued, so the Room deals again)
+├── results/                              # End of a Game: results.ts (pure: places in order, next-Tribute line, celebration, countdown),
+│                                         #   results-sheet (the Sheet: places, line, King confetti / Queen sparkle), next-deal-countdown,
+│                                         #   solo-results (Next game; closed, Next game + Results on the Table)
 ├── room/close-room-button.tsx            # The host's Close Room (confirmed); room/closed-room.tsx: the session summary after, with the host's Play again or Join the next game
 ├── seat-occupancy.ts                     # Pure Seats + queue (cap 8) + Rotation: claimSeat, releaseSeat, seatAtDeal, protectedGames
 ├── engine.invariants.test.ts             # Whole Games (bots, random players, garbage input): every accepted move is legal
-├── play-log.tsx, session-summary-modal.tsx,
-│   top-hand.tsx, rules-modal.tsx, end-game-overlay.tsx  # Rules: a Sheet below 640px, a Dialog wider
+├── play-log.tsx, session-summary-sheet.tsx,
+│   top-hand.tsx, rules-modal.tsx         # Rules: a Sheet below 640px, a Dialog wider; the session summary: a Sheet
 ├── royalty-agent.test.tsx                # ui-sdk agent plays a turn, reads the table
 ├── _test-utils.ts                        # seedMathRandom: seeded deals, so tests (and coverage) match every run
 ├── styles.css                            # Tailwind @source for the package (exported as ./styles.css)
@@ -70,5 +73,5 @@ src/
 - **React glue lives in hooks** (`use-game.ts`) — UI components stay dumb.
 - **Card primitives** in `src/card/` are reusable across games — extend rather than fork.
 - `react`, `react-dom`, `tailwindcss` are peerDependencies.
-- **Agent-operable UI (ui-sdk via `@projects/core-ui`).** A hand you pick from is a multiple `HandListbox` (values are `cardKey`s; unplayable cards are disabled options). Its visible label carries the turn and the hand to beat, so the listbox name is the game state an agent needs. Opponent card counts and tribute progress are `Meter`s named with the seat's state. Game over and the session summary are real dialogs, so an agent reads their text. Labels must not be word-subsets of each other: the Play button reads "Play cards" to agents because of "Play log". Update `apps/e2e/tests/royalty` when a control is renamed.
+- **Agent-operable UI (ui-sdk via `@projects/core-ui`).** A hand you pick from is a multiple `HandListbox` (values are `cardKey`s; unplayable cards are disabled options). Its visible label carries the turn and the hand to beat, so the listbox name is the game state an agent needs. Opponent card counts and tribute progress are `Meter`s named with the seat's state. The results ("Game over") and the session summary are Sheets (dialogs with those names), so an agent reads their text. Labels must not be word-subsets of each other: the Play button reads "Play cards" to agents because of "Play log". Update `apps/e2e/tests/royalty` when a control is renamed.
 - Domain language (rounds, hands, royalty) lives in this package's `CONTEXT.md` — keep terminology aligned.

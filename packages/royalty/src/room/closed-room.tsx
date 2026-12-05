@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 
 import { Button } from "@projects/core-ui/button";
 
-import { SessionSummaryModal } from "../session-summary-modal";
+import { SessionSummarySheet } from "../session-summary-sheet";
 import type { SessionSummary } from "../storage";
 
 // What a viewer can do from a closed Room: the host plays again; once they
@@ -41,9 +41,9 @@ export function ClosedRoom({ summary, ...next }: ClosedRoomProps): JSX.Element {
       </div>
 
       {open ? (
-        <SessionSummaryModal summary={summary} onClose={hide}>
+        <SessionSummarySheet summary={summary} onClose={hide}>
           <NextRoomButton {...next} />
-        </SessionSummaryModal>
+        </SessionSummarySheet>
       ) : null}
     </div>
   );

@@ -60,50 +60,97 @@ function table(overrides: Partial<StateSnapshotPayload> = {}): StateSnapshotPayl
   };
 }
 
-// The confetti canvas: the only one the Room draws.
+// The confetti canvas and the Queen's sparkle: the Room's only celebrations.
 function confetti(): HTMLElement | null {
   return screen.queryByTestId("king-confetti");
 }
 
-test("fires confetti when the viewer finishes a Game as King", () => {
+function sparkle(): HTMLElement | null {
+  return screen.queryByTestId("queen-sparkle");
+}
+
+function results(): HTMLElement {
+  return screen.getByRole("dialog", { name: "Game over" });
+}
+
+test("opens the results with confetti when the viewer finishes a Game as King", () => {
   render(<RoyaltyRoom table={decided("king")} connection="open" {...noActions()} />);
 
-  expect(screen.getByText("You're King!")).toBeTruthy();
+  const sheet = results();
+
+  expect(within(sheet).getByText("You're King!")).toBeTruthy();
   expect(confetti()).not.toBeNull();
+  expect(sparkle()).toBeNull();
 });
 
-test("keeps the King's confetti going as the next deal comes in", () => {
-  const { rerender } = render(
-    <RoyaltyRoom table={decided("king")} connection="open" {...noActions()} />,
-  );
-
-  rerender(
-    <RoyaltyRoom table={table({ gameNumber: 4, mySeat: 2 })} connection="open" {...noActions()} />,
-  );
-
-  expect(confetti()).not.toBeNull();
-});
-
-test("names any other finish in a muted line, with no confetti", () => {
+test("reveals the places King first and highlights the viewer's own row", () => {
   render(<RoyaltyRoom table={decided("queen")} connection="open" {...noActions()} />);
 
-  expect(screen.getByText("You finished Queen").className).toContain("text-muted-foreground");
+  const places = within(results()).getByRole("list", { name: "Places" });
+
+  expect(places.textContent).toBe("NNorthKingSYouQueenEEast3rdWWestJoker");
+  expect(places.querySelector('[aria-current="true"]')?.textContent).toBe("SYouQueen");
+  expect(within(results()).getByText("Next game: you ask East (3rd) for a card")).toBeTruthy();
+});
+
+test("sparkles for a Queen, with no confetti", () => {
+  render(<RoyaltyRoom table={decided("queen")} connection="open" {...noActions()} />);
+
+  expect(within(results()).getByText("Queen. Nicely done!")).toBeTruthy();
+  expect(sparkle()).not.toBeNull();
   expect(confetti()).toBeNull();
 });
 
-test("consoles a Joker with the small badge and no animation", () => {
+test("consoles a Joker with a calm line and no celebration", () => {
   render(<RoyaltyRoom table={decided("joker")} connection="open" {...noActions()} />);
 
-  expect(screen.getByText("Joker — better luck next round")).toBeTruthy();
+  expect(within(results()).getByText("Joker — better luck next round")).toBeTruthy();
   expect(confetti()).toBeNull();
+  expect(sparkle()).toBeNull();
 });
 
-test("shows a Spectator every Title but no confetti", () => {
+test("shows a Spectator every Seat's place but no celebration and no row of theirs", () => {
   render(<RoyaltyRoom table={decided("king", null)} connection="open" {...noActions()} />);
 
-  expect(screen.queryByText("You're King!")).toBeNull();
-  expect(screen.getAllByText("King").length).toBeGreaterThan(0);
+  const sheet = results();
+
+  expect(within(sheet).queryByText("You're King!")).toBeNull();
+  expect(within(sheet).getAllByRole("listitem")).toHaveLength(4);
+  expect(sheet.querySelector("[aria-current]")).toBeNull();
+  expect(within(sheet).getByText(/^Next game: South \(King\) asks /)).toBeTruthy();
   expect(confetti()).toBeNull();
+  expect(sparkle()).toBeNull();
+});
+
+test("counts down to the next deal, and the deal closes the results", () => {
+  const { rerender } = render(
+    <RoyaltyRoom table={decided("third")} connection="open" {...noActions()} />,
+  );
+
+  expect(within(results()).getByRole("progressbar", { name: "Next Game starting…" })).toBeTruthy();
+
+  rerender(
+    <RoyaltyRoom
+      table={table({ phase: "tribute", turn: null, mySeat: 2, titles: decided("third").titles })}
+      connection="open"
+      {...noActions()}
+    />,
+  );
+
+  expect(screen.queryByRole("dialog", { name: "Game over" })).toBeNull();
+});
+
+test("closes early and comes back from Results while the next deal is on its way", () => {
+  render(<RoyaltyRoom table={decided("third")} connection="open" {...noActions()} />);
+
+  fireEvent.click(within(results()).getByRole("button", { name: "Close" }));
+
+  expect(screen.queryByRole("dialog", { name: "Game over" })).toBeNull();
+  expect(screen.getByText("Next Game starting…")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: "Results" }));
+
+  expect(results()).toBeTruthy();
 });
 
 test("lets the host close the Room once they confirm", async () => {

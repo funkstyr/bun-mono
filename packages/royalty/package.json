@@ -93,14 +93,13 @@
   "unexported": [
     "src/_test-utils.ts",
     "src/bot-pacing.ts",
-    "src/end-game-overlay.tsx",
     "src/legacy-storage.ts",
     "src/play-log.tsx",
     "src/rules-modal.tsx",
     "src/scoring.ts",
     "src/session-codec.ts",
     "src/session-moves.ts",
-    "src/session-summary-modal.tsx",
+    "src/session-summary-sheet.tsx",
     "src/storage.ts",
     "src/top-hand.tsx",
     "src/use-game-helpers.ts"
