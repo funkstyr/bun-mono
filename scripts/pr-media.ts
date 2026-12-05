@@ -31,7 +31,7 @@ import {
 } from "./pr-media-files";
 import type { IssueState } from "./pr-media-files";
 
-const E2E_DIR = resolve("apps/e2e");
+const E2E_DIR = resolve(import.meta.dir, "../apps/e2e");
 const OUT_DIR = join(E2E_DIR, "pr-media-out");
 const REMOTE_BRANCH = `origin/${PR_MEDIA_BRANCH}`;
 
