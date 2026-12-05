@@ -21,6 +21,9 @@ test("the offline notice stays clear of the bottom of a game page and goes by it
   expect((box?.y ?? Infinity) + (box?.height ?? 0)).toBeLessThanOrEqual(
     (viewport?.height ?? 0) - DOCK_PX,
   );
+  // On screen side to side too.
+  expect(box?.x).toBeGreaterThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(viewport?.width ?? 0);
   expect(await page.evaluate((key) => localStorage.getItem(key), SHOWN_KEY)).not.toBeNull();
 
   // ~4s, with room for the exit transition.

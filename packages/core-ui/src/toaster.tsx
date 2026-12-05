@@ -34,7 +34,7 @@ function Toaster(): JSX.Element {
   return (
     <ToastRegion
       side={phone ? "top" : "bottom"}
-      align={phone ? "center" : "end"}
+      align="end"
       className={cn("fixed z-50", phone ? "inset-x-4 top-16" : "right-4 bottom-4 w-89")}
     >
       {(item) => (
