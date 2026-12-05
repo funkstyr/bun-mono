@@ -3,6 +3,8 @@
   // framework builders (house-style: "Schema builders and isolatedDeclarations").
   "extends": "@projects/config/tsconfig.react-lib.json",
   "compilerOptions": {
-    "isolatedDeclarations": false
+    "isolatedDeclarations": false,
+    // Only for `shadcn add`: components.json's aliases must resolve to src/.
+    "paths": { "@projects/core-ui": ["./src"] }
   }
 }

@@ -51,7 +51,7 @@ A new top-level page goes in the `a11y-themes.spec.ts` list of its project (stat
 
 Game pages keep Rules, Restart, End session, Close Room and Leave seat behind the header's Game actions (⋯): reach them with `tests/game-actions.ts` (`chooseGameAction(page, "Close Room")`), which handles both the phone's sheet of buttons and the wider menu of menu items.
 
-A UI fix that only shows at phone width gets a `tests/phone` spec: `testInEachTheme` runs it light and dark, `expectNoHorizontalOverflow` (content in a sideways-scrolling box doesn't count) and `expectTapTargets(scope)` (every visible control at least 44px) guard the layout; `expectOnScreen(targets)` and `expectInBottom(target, px)` check what must show without scrolling.
+A UI fix that only shows at phone width gets a `tests/phone` spec: `testInEachTheme` runs it light and dark, `expectNoHorizontalOverflow` (content in a sideways-scrolling box doesn't count) and `expectTapTargets(scope)` (every visible control at least 44px; a control inside a `<label>`, like a switch, is measured by its label) guard the layout; `expectOnScreen(targets)` and `expectInBottom(target, px)` check what must show without scrolling.
 
 ## PR media
 

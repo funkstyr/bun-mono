@@ -100,6 +100,10 @@
       "types": "./dist/skeleton.d.ts",
       "import": "./dist/skeleton.js"
     },
+    "./switch": {
+      "types": "./dist/switch.d.ts",
+      "import": "./dist/switch.js"
+    },
     "./tabs": {
       "types": "./dist/tabs.d.ts",
       "import": "./dist/tabs.js"

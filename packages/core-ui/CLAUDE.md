@@ -9,7 +9,7 @@ src/
 ├── button.tsx, input.tsx, textarea.tsx, password-input.tsx, number-input.tsx,
 │   field.tsx, select.tsx, dialog.tsx, alert-dialog.tsx, menu.tsx, tabs.tsx,
 │   segmented-control.tsx, toggle.tsx, progress.tsx, meter.tsx,
-│   listbox.tsx, collapsible.tsx, sheet.tsx,
+│   listbox.tsx, collapsible.tsx, sheet.tsx, switch.tsx,
 │   theme-toggle.tsx, toaster.tsx, toast.ts                  # ui-sdk wrappers
 ├── choice-control.tsx    # ChoiceControl<T>: a SegmentedControl over typed options
 ├── game-header.tsx       # GameHeader, GameAction, SiteNavProvider: a game page's header and its Game actions (⋯)
@@ -39,7 +39,29 @@ Each primitive is its own subpath export (`@projects/core-ui/button`, `/card`, �
 - Imports from this package must use the subpath form (`@projects/core-ui/button`), not a root import — there is no `.` export.
 - Tailwind classes use the CSS vars in `styles.css`; theming flows through `theme-provider`.
 - `react`, `react-dom`, `tailwindcss`, `tw-animate-css`, and `lucide-react` are **peerDependencies** (versions from the root catalog) — don't add them to `dependencies`.
-- New primitives wrap the matching ui-sdk component (follow the `ui-sdk` skill); there is no shadcn CLI. For a link that looks like a button, put `buttonVariants(...)` on the router `Link` rather than rendering a `Button` as a link.
+- New primitives wrap the matching ui-sdk component (follow the `ui-sdk` skill), and arrive through the shadcn CLI when its registry has one ([below](#adding-a-component-shadcn-cli)). For a link that looks like a button, put `buttonVariants(...)` on the router `Link` rather than rendering a `Button` as a link.
+
+## Adding a component (shadcn CLI)
+
+`components.json` here uses shadcn's **ui-sdk base** in the **`ui-sdk-nova`** style (nova is what core-ui started from as `base-nova`, and its sizes and radii sit closest to `styles.css`). Its aliases all point at `src/` (through a bare `@projects/core-ui` → `./src` entry in `tsconfig.json` `paths`, which exists only for the CLI), so a component lands flat as `src/<name>.tsx`.
+
+```sh
+cd apps/web   # or apps/static, or packages/core-ui itself
+bunx --bun shadcn@latest add <name> --dry-run --view   # read it first
+bunx --bun shadcn@latest add <name>
+```
+
+From an app it runs in monorepo mode: the app's `components.json` has `ui` = `@projects/core-ui` (a bare `paths` entry in the app's `tsconfig.json`, again only for the CLI), so the file still lands in `packages/core-ui/src/`. A block's own files would land in the app's `@/components`.
+
+- **Never run `add` over an existing wrapper** (button, dialog, select, toast, sheet, …), and never pass `--overwrite`: they've diverged on purpose (motion tokens, the toast stack, `GameHeader`, `ChoiceControl`, agent tests). When the file exists the CLI asks before overwriting; answer no. `--dry-run --diff` is fine for seeing what upstream changed.
+- **Then adapt the file** before committing:
+  - `import { cn } from "cn"` → `import { cn } from "./utils"`, and remove the `cn` dependency the CLI adds to `package.json` (`bun install` after). We keep `clsx` + `tailwind-merge`.
+  - Props: `WithClassName<ComponentProps<typeof X>>` (string `className` only), and oxfmt's style (`bun fix`).
+  - Motion: take durations and easings from the tokens and animate only `transform` / `opacity` (registry output uses `transition-all`).
+  - Touch: a `<button>`-based control gets the coarse-pointer 44px minimum; check its shape on a phone.
+  - The registry's `cn-*` style classes arrive already inlined as plain Tailwind on our tokens; nothing to add to `styles.css`. Keep `@layer ui-sdk;` its first line.
+  - Add the `./<name>` export (`bun turbo gen export`), a test (unit and an agent `snapshot()` / `act()` case), and the file to the layout above.
+- The registry tracks the ui-sdk version: if it moves past the beta pinned here, bump both together.
 
 ## Motion
 
@@ -59,6 +81,7 @@ Each primitive is its own subpath export (`@projects/core-ui/button`, `/card`, �
 - Toast options follow ui-sdk: `action: { label, onAction }`, one `onDismiss({ reason })` (no `onAutoClose`). The stack layout lives in `styles.css`.
 - Wrappers style ui-sdk parts from `data-*` state (`data-open`, `data-highlighted`, `data-starting-style`, …). Popups render in the top layer: no Portal or Positioner.
 - `listbox` re-exports ui-sdk's `Listbox` unwrapped (it's generic over its value; `ComponentProps` would erase its props) and styles only `ListboxItem`. `collapsible` likewise re-exports `Collapsible` / `CollapsiblePanel` and wraps the trigger with a chevron. `Meter` with no children draws a `MeterTrack` + `MeterIndicator` filled to its value; give it children to name and value any other drawing of a quantity (a card count). `MeterIndicator fraction={…}` fills to something finer than the value (a Level meter whose bar is XP into the Level).
+- **`Switch`** (`./switch`, from `shadcn add switch`) turns a setting on or off at once (Hide full tables). Wrap it and its fixed text in a `<label>`, which names it. `size` is `"default"` or `"sm"`. Its track stays compact on touch screens: `styles.css` makes the wrapping label the 44px target instead. Agents see it as a `switch` and `toggle` it.
 - `ChoiceControl<T>` is a `SegmentedControl` over typed `options`: `onChange` gets a `T` back, so call sites need no type guard; leaving out `onChange` makes it read-only.
 - `useDelayedAction(delayMs | null, action)` runs `action` once after the delay and re-arms whenever `action` changes. Games pace bot moves with it: memoize the move on the state it was decided for, so it never lands on another.
 - **`Sheet`** (`./sheet`) is a bottom sheet over ui-sdk's `Drawer` (the dialog that slides from an edge: Dialog's focus and dismissal, plus swipe and snap points), with `SheetTrigger`, `SheetContent` (grip, Close button), `SheetHeader`, `SheetTitle`, `SheetDescription`, `SheetBody` (the part that scrolls; a drag scrolls it to its top before it moves the sheet) and `SheetClose`. Props:

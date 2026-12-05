@@ -189,6 +189,13 @@
       display: inline-flex;
       align-items: center;
     }
+
+    /* A switch keeps its compact track; the label wrapping it is the target. */
+    :where(label:has([role="switch"])) {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 44px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
