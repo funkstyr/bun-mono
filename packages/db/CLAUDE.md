@@ -7,6 +7,7 @@ Drizzle ORM schema + libsql client. Source of truth for all DB tables and migrat
 ```
 src/
 ├── index.ts          # Client + schema re-exports
+├── migrate.ts        # migrateDatabase: drizzle migrator against any libsql URL (server container start)
 ├── test-migrate.ts   # Applies the migration SQL to a fresh libsql client in tests
 ├── migrations/       # drizzle-kit output (generated; never hand-edit)
 └── schema/

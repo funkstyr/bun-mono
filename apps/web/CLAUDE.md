@@ -11,7 +11,7 @@ src/
 ├── index.css               # Tailwind entry: imports each package's styles.css
 ├── routes/                 # File-based routes (e.g. dashboard.tsx, royalty.tsx)
 ├── components/             # App-level components (user-menu, sign-in-form, chat, rooms/room-endpoint.ts…)
-├── middleware/auth.ts      # Route middleware
+├── middleware/             # auth.ts: route middleware; auth-server-url.ts: where SSR reaches apps/server
 ├── lib/auth-client.ts      # better-auth client
 ├── utils/orpc.ts           # oRPC client wiring
 └── functions/get-user.ts   # Server functions
@@ -45,6 +45,7 @@ docker run -p 3000:3000 projects-web
 - **`VITE_*` are build args**, baked into the bundle (`VITE_SERVER_URL`: where the browser reaches `apps/server`; `VITE_ROOM_HOST`: the rooms-worker, for guest Rooms). Setting them at `docker run` does nothing.
 - `bun install --ignore-scripts` in the image: the root `postinstall` (`lefthook install`) needs git.
 - Pages that ask `apps/server` for the session (e.g. `/chat`) answer 500 when it's unreachable, as under `vite preview`.
+- **`SERVER_URL`** (run time, optional): where the web server itself reaches `apps/server` when that differs from the browser's `VITE_SERVER_URL`. The auth middleware's SSR session check uses it; compose sets `http://server:3000`, since `localhost` in the web container is the container itself.
 
 ## Gotchas
 
