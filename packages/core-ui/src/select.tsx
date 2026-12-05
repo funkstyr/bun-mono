@@ -54,7 +54,7 @@ function SelectContent({
     <SelectContentPrimitive
       sideOffset={sideOffset}
       className={cn(
-        "ring-foreground/10 bg-popover text-popover-foreground max-h-(--available-height) min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto rounded-none p-0 shadow-md ring-1 transition-[opacity,scale] duration-(--motion-fast) ease-(--ease-enter) data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
+        "ring-foreground/10 bg-popover text-popover-foreground max-h-(--available-height) min-w-(--anchor-width) origin-(--transform-origin) overflow-y-auto rounded-none p-0 shadow-md ring-1 transition-[opacity,scale] duration-100 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
         className,
       )}
       {...props}
