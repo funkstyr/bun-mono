@@ -10,6 +10,10 @@
       "reason": "app entry: mounts the React root, covered by e2e"
     },
     {
+      "pattern": "apps/web/src/router.tsx",
+      "reason": "router factory: createRouter options (like main.tsx's in apps/static), covered by e2e"
+    },
+    {
       "pattern": "**/*.gen.ts",
       "reason": "generated code"
     },

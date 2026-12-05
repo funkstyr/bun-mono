@@ -39,6 +39,45 @@
   --sidebar-border: oklch(0.915 0.01 277);
   --sidebar-ring: oklch(0.58 0.2 277);
   --radius: 0.45rem;
+
+  /* Motion tokens: every animation takes its duration and easing from here, and
+     animates only `transform` and `opacity`. Reduced motion zeroes the durations
+     (below), so components never check the preference themselves. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  /* Things arriving: quick out of the gate, settling gently. */
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Cards moving: a damped spring that overshoots ~9% and settles. */
+  --ease-card: linear(
+    0,
+    0.102,
+    0.325,
+    0.572,
+    0.787,
+    0.944,
+    1.04,
+    1.086,
+    1.094,
+    1.082,
+    1.06,
+    1.036,
+    1.017,
+    1.003,
+    0.995,
+    0.992,
+    0.991,
+    0.993,
+    0.995,
+    0.997,
+    1
+  );
+
+  @media (prefers-reduced-motion: reduce) {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+  }
 }
 
 .dark {
@@ -184,7 +223,8 @@
   translate: var(--toast-swipe-x, 0px) calc(var(--y) + var(--toast-swipe-y, 0px));
   scale: calc(1 - var(--toast-index) * 0.05);
   transition-property: translate, scale, opacity, height;
-  transition-duration: 300ms;
+  transition-duration: var(--motion-slow);
+  transition-timing-function: var(--ease-enter);
   user-select: none;
 }
 
@@ -213,5 +253,57 @@
 @media (prefers-reduced-motion: reduce) {
   [data-slot="toast"] {
     transition-property: opacity;
+  }
+}
+
+/* Route changes (TanStack Router's `defaultViewTransition`, from core-ui's
+   view-transition.ts) run as view transitions of type `route`. Only for those,
+   the page under the header (AppShell's `[data-page-transition]`) gets its own
+   snapshot: the old page fades out and the new one fades in rising slightly,
+   while the header stays put. The name is set only during the transition, so the
+   page isn't a stacking context the rest of the time. Browsers without
+   transition types crossfade the whole document instead. */
+:active-view-transition-type(route) [data-page-transition] {
+  view-transition-name: page;
+}
+
+::view-transition-group(page) {
+  animation: none;
+}
+
+::view-transition-old(page) {
+  animation: page-out var(--motion-fast) ease-in both;
+}
+
+::view-transition-new(page) {
+  animation: page-in var(--motion-base) var(--ease-enter) both;
+}
+
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--motion-base);
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* The global clamp above targets elements, which doesn't reach the view
+   transition pseudo-elements: switch them off here. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

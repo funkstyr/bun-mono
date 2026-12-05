@@ -5,6 +5,8 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 
+import { routeViewTransition } from "@projects/core-ui/view-transition";
+
 import { routeTree } from "./routeTree.gen";
 
 const router = createRouter({
@@ -12,6 +14,8 @@ const router = createRouter({
   // Vite's base (`/projects/` on Pages, `/` on a Preview), set in vite.config.ts.
   basepath: import.meta.env.BASE_URL,
   scrollRestoration: true,
+  // Page changes run as `route` view transitions (none under reduced motion).
+  defaultViewTransition: routeViewTransition,
   defaultPreloadStaleTime: 0,
   defaultNotFoundComponent: () => <div>Not Found</div>,
 });

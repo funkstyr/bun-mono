@@ -135,6 +135,10 @@
     "./utils": {
       "types": "./dist/utils.d.ts",
       "import": "./dist/utils.js"
+    },
+    "./view-transition": {
+      "types": "./dist/view-transition.d.ts",
+      "import": "./dist/view-transition.js"
     }
   },
   "scripts": {
