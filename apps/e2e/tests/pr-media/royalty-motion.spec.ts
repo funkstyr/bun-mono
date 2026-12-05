@@ -51,7 +51,7 @@ test(
     await page.waitForTimeout(1500);
     await flow.snap("your-play");
 
-    await expect(page.getByText(/^Top — (North|East|South|West)$/)).toBeVisible({
+    await expect(page.getByText(/Top — (North|East|South|West)$/)).toBeVisible({
       timeout: TURN_MS,
     });
     await page.waitForTimeout(1500);
@@ -75,6 +75,7 @@ test(
     // Lead, then pass every turn until the Table clears for a new lead.
     await playable(page).first().click();
     await page.getByRole("button", { name: "Play single", exact: true }).click();
+    await expect(page.getByText("Top — You")).toBeVisible();
 
     const pass = page.getByRole("button", { name: "Pass", exact: true });
 
