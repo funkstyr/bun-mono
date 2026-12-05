@@ -94,15 +94,32 @@ jobs:
       - name: Ark check
         run: bun check:ark
 
-      # The newest bundle sizes and coverage a main CI run recorded. Missing
-      # on the first run after one lands; the report then has nothing to
-      # compare against.
+      # The bundle sizes and coverage main's CI recorded for this PR's base
+      # commit. Right after a merge that run may still be going: then the newest
+      # green main run's, and BUNDLE_BASE_EXACT=false makes the budget only warn
+      # (that baseline is a merge behind, so the growth isn't all this PR's).
+      # Missing entirely on the first run after this lands.
       - name: Download main's bundle sizes and coverage
         if: ${{ github.event_name == 'pull_request' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          # Not --status success: check uploads the sizes once its own steps
+          # pass, so an e2e flake elsewhere in that run doesn't lose them.
+          exact=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --branch main --event push \
+            --commit "$BASE_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+
+          if [ -n "$exact" ] &&
+            gh run download "$exact" --repo "$GITHUB_REPOSITORY" --name bundle-sizes --dir .bundle-main; then
+            echo "BUNDLE_BASE_EXACT=true" >> "$GITHUB_ENV"
+            gh run download "$exact" --repo "$GITHUB_REPOSITORY" --name coverage-totals --dir .coverage-main || true
+            exit 0
+          fi
+
+          echo "::notice::main's sizes for $BASE_SHA aren't recorded yet; comparing with the newest green main run, so the bundle budget only warns."
+          echo "BUNDLE_BASE_EXACT=false" >> "$GITHUB_ENV"
           id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --branch main --event push \
             --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           gh run download "$id" --repo "$GITHUB_REPOSITORY" --name bundle-sizes --dir .bundle-main || true

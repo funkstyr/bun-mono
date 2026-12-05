@@ -38,8 +38,12 @@ describe("signedKb", () => {
   });
 });
 
-const render = (base: BundleSizes | undefined, current: BundleSizes, bundleOk = false) =>
-  renderBundleSection({ base, current, bundleOk });
+const render = (
+  base: BundleSizes | undefined,
+  current: BundleSizes,
+  bundleOk = false,
+  baseIsPrBase = true,
+) => renderBundleSection({ base, current, bundleOk, baseIsPrBase });
 
 describe("renderBundleSection", () => {
   test("says there's nothing to compare when main has no sizes", () => {
@@ -115,6 +119,16 @@ describe("the bundle budget", () => {
       "❌ **web** JS grew 12.0 kB, over the 10.0 kB budget, most in `a.js` (▲9.0 kB).",
     );
     expect(section.body).toContain("add the `bundle-ok` label and re-run the `check` job");
+  });
+
+  // Right after a merge, main's run for the PR's base may not have recorded
+  // sizes yet; an older run would charge the PR for that merge's growth.
+  test("only warns when main's sizes are from an older commit than the PR's base", () => {
+    const section = render(base, grown, false, false);
+
+    expect(section.status).toBe("warn");
+    expect(section.body).toContain("compared with an older main run");
+    expect(section.body).not.toContain("add the `bundle-ok` label");
   });
 
   test("passes with a warning when the PR has bundle-ok", () => {

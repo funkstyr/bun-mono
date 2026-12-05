@@ -12,6 +12,8 @@ import { gzipSync } from "bun";
  * - `BUNDLE_REPORT=<path>` writes the bundle section of the PR quality
  *   report (JSON; `bun scripts/quality-report.ts` renders it).
  * - `BUNDLE_OK=true` when the PR has the `bundle-ok` label.
+ * - `BUNDLE_BASE_EXACT=true` when `BUNDLE_BASE` was recorded for the PR's base
+ *   commit; otherwise growth past the budget only warns.
  *
  * Run after `bun run build`. With a report and main's sizes, fails when an
  * app's gzipped JS grew past the budget (10 kB) and `BUNDLE_OK` isn't set,
@@ -88,7 +90,9 @@ const reportPath = process.env["BUNDLE_REPORT"];
 if (reportPath) {
   const base = await readBase(process.env["BUNDLE_BASE"]);
   const bundleOk = process.env["BUNDLE_OK"] === "true";
-  const section = renderBundleSection({ base, current, bundleOk });
+  // Set by CI: "true" when main's sizes came from the run for the PR's base commit.
+  const baseIsPrBase = process.env["BUNDLE_BASE_EXACT"] === "true";
+  const section = renderBundleSection({ base, current, bundleOk, baseIsPrBase });
 
   await writeQualityFile(reportPath, section);
 

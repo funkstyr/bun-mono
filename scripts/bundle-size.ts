@@ -114,7 +114,11 @@ function changeRow(app: string, { asset, before, after }: AssetChange): string {
   return `| ${app} | \`${asset}\` | ${was} | ${now} | ${signedKb(after - before)} |`;
 }
 
-function overrunLine({ app, growth: grew, biggest }: BudgetOverrun, bundleOk: boolean): string {
+function overrunLine(
+  { app, growth: grew, biggest }: BudgetOverrun,
+  bundleOk: boolean,
+  baseIsPrBase: boolean,
+): string {
   const over = `**${app}** JS grew ${kb(grew)}, over the ${kb(BUDGET_BYTES)} budget`;
 
   const most =
@@ -122,6 +126,13 @@ function overrunLine({ app, growth: grew, biggest }: BudgetOverrun, bundleOk: bo
 
   if (bundleOk) {
     return `${WARN} ${over}${most}. Accepted with the \`${BUNDLE_OK_LABEL}\` label.`;
+  }
+
+  if (!baseIsPrBase) {
+    return (
+      `${WARN} ${over}${most}, compared with an older main run: main's sizes for this PR's ` +
+      `base aren't recorded yet, so some of it may be another PR's. Re-run \`check\` once main's CI finishes.`
+    );
   }
 
   return (
@@ -136,13 +147,23 @@ export type BundleInput = {
   current: BundleSizes;
   /** Whether the PR carries the `bundle-ok` label. */
   bundleOk: boolean;
+  /**
+   * Whether `base` was recorded for the PR's own base commit. When it's from
+   * an older main run, growth includes merges since, so the budget only warns.
+   */
+  baseIsPrBase: boolean;
 };
 
 function section(status: Status, detail: string, lines: ReadonlyArray<string>): Section {
   return { kind: "section", name: "bundle", status, detail, body: [...lines, ""].join("\n") };
 }
 
-export function renderBundleSection({ base, current, bundleOk }: BundleInput): Section {
+export function renderBundleSection({
+  base,
+  current,
+  bundleOk,
+  baseIsPrBase,
+}: BundleInput): Section {
   if (base === undefined) {
     const totals = Object.entries(current).map(
       ([app, sizes]) => `${app} ${kb(sum(sizes, ".js"))} JS, ${kb(sum(sizes, ".css"))} CSS`,
@@ -175,7 +196,7 @@ export function renderBundleSection({ base, current, bundleOk }: BundleInput): S
   );
 
   const notes = [
-    ...overruns.map((o) => overrunLine(o, bundleOk)),
+    ...overruns.map((o) => overrunLine(o, bundleOk, baseIsPrBase)),
     ...(overruns.length === 0 && noticeable
       ? [
           `${WARN} JS grew by more than ${WARN_GROWTH_RATIO * 100}%: is there a dependency that should load lazily?`,
@@ -186,7 +207,7 @@ export function renderBundleSection({ base, current, bundleOk }: BundleInput): S
   let status: Status = "pass";
 
   if (overruns.length > 0) {
-    status = bundleOk ? "warn" : "fail";
+    status = bundleOk || !baseIsPrBase ? "warn" : "fail";
   } else if (noticeable) {
     status = "warn";
   }
