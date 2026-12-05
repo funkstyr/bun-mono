@@ -1,13 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 
-import { Button } from "@projects/core-ui/button";
 import { buttonVariants } from "@projects/core-ui/button-variants";
 import { Toggle } from "@projects/core-ui/toggle";
 import { isFullTable, tablesToShow } from "@projects/room-client/open-game-tables";
 import { useOpenGames } from "@projects/room-client/use-open-games";
 import type { LobbyKind, OpenGame } from "@projects/room-client/use-open-games";
-import type { QuickMatch } from "@projects/room-client/use-quick-match";
 import { TableFill } from "@projects/royalty/table-fill";
 
 import { ROOM_ROUTE } from "../game-routes";
@@ -22,9 +20,9 @@ function waitedFor(since: number, now: number): string {
 // Public Rooms in the Lobby. Joining one is opening its page: in
 // tic-tac-toe the first guest to move on O's turn plays O; at a Royalty
 // table a newcomer takes a free bot Seat or joins the queue.
-type OpenGamesProps = { roomHost: string; quickMatch: QuickMatch; kind: LobbyKind };
+type OpenGamesProps = { roomHost: string; kind: LobbyKind };
 
-export function OpenGames({ roomHost, quickMatch, kind }: OpenGamesProps): React.ReactElement {
+export function OpenGames({ roomHost, kind }: OpenGamesProps): React.ReactElement {
   const { status, rooms, fetchedAt } = useOpenGames(roomHost, kind);
 
   const [hideFull, setHideFull] = useState(false);
@@ -50,16 +48,10 @@ export function OpenGames({ roomHost, quickMatch, kind }: OpenGamesProps): React
       )}
 
       {status === "ready" && shown.length === 0 && (
-        <div className="flex flex-col items-start gap-2 rounded-md border border-dashed p-4">
-          <p className="text-muted-foreground text-sm">
-            No one is waiting right now. Quick match opens a public Room, and the next player
-            looking joins you.
-          </p>
-
-          <Button size="sm" disabled={quickMatch.isPending} onClick={quickMatch.start}>
-            Quick match
-          </Button>
-        </div>
+        <p className="text-muted-foreground rounded-md border border-dashed p-4 text-sm">
+          No one is waiting right now. Quick match above opens a public Room, and the next player
+          looking joins you.
+        </p>
       )}
 
       {shown.length > 0 && (

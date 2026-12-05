@@ -103,6 +103,28 @@ test("a public table shows its seat fill in Open games, and Hide full tables hid
   await expect(row).toHaveCount(0);
 });
 
+test("a public Room opened through Room options is listed in Open games", async ({ browser }) => {
+  const [host, looking] = await guests(browser, 2);
+
+  if (host === undefined || looking === undefined) {
+    throw new Error("no guests");
+  }
+
+  await host.goto("royalty/m");
+  await host.getByRole("button", { name: "Room options" }).click();
+  await host.getByRole("radio", { name: "Public" }).click();
+  await host.getByRole("button", { name: "Open a public Room" }).click();
+
+  await expect(host).toHaveURL(/\/royalty\/m\/\w+\?visibility=public$/);
+  await expect(host.getByRole("button", { name: "Take a seat" })).toBeVisible();
+
+  const slug = new URL(host.url()).pathname.split("/").at(-1);
+
+  await looking.goto("royalty/m");
+
+  await expect(looking.locator(`a[href$="/royalty/m/${slug}"]`)).toBeVisible({ timeout: 15_000 });
+});
+
 test("after Game 1 the table holds the tribute, which everyone watches, before Game 2 is dealt", async ({
   browser,
 }) => {
