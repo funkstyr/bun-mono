@@ -27,6 +27,7 @@ import {
   TableLayout,
   TableNotice,
   TableStage,
+  TableStrip,
 } from "./table-layout";
 import { TopHand } from "./top-hand";
 import { TributePanel } from "./tribute/tribute-panel";
@@ -219,14 +220,7 @@ function SeatStrip({
   const { mySeat } = table;
 
   return (
-    <div
-      className={[
-        "grid w-full grid-cols-2 gap-3 sm:grid-cols-4 @max-[40rem]:gap-2",
-        mySeat === null
-          ? "landscape-phone:grid-cols-2 @max-[40rem]:grid-cols-4"
-          : "landscape-phone:grid-cols-3 @max-[40rem]:grid-cols-3",
-      ].join(" ")}
-    >
+    <TableStrip spectating={mySeat === null}>
       {table.seats.map((seat) => (
         <div
           key={seat.seat}
@@ -256,7 +250,7 @@ function SeatStrip({
           ) : null}
         </div>
       ))}
-    </div>
+    </TableStrip>
   );
 }
 
