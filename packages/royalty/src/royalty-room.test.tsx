@@ -99,7 +99,9 @@ test("names each seat's Title once a Game is decided", async () => {
     "South, 3rd",
     "West, Joker",
   ]);
-  expect(screen.getByText("Next Game starting…")).toBeTruthy();
+  // A table of bots deals no next Game, so its results count nothing down.
+  expect(screen.getByRole("dialog", { name: "Game over" })).toBeTruthy();
+  expect(screen.queryByText("Next Game starting…")).toBeNull();
 });
 
 test("says the game server can't be reached while the table never arrives", () => {

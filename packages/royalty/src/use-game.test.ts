@@ -5,6 +5,7 @@ import { seedMathRandom } from "./_test-utils";
 import { BOT_PLAY_MS } from "./engine";
 import { emptyLifetime, save, SESSION_STORAGE_KEY } from "./storage";
 import { useRoyaltyGame } from "./use-game";
+import { newPlaySession } from "./use-game-helpers";
 
 const MAX_WATCH_TICK_MS = 60_000;
 
@@ -156,6 +157,33 @@ describe("useRoyaltyGame", () => {
     expect(result.current.session).not.toBeNull();
     expect(result.current.game).not.toBeNull();
     expect(result.current.sessionSummary).toBeNull();
+  });
+
+  it("holds a finished Game's results until Next game, which scores it and starts the Tribute", () => {
+    const fresh = newPlaySession();
+
+    save({
+      schemaVersion: 1,
+      currentSession: { ...fresh, game: { ...fresh.game, finishingOrder: [0, 1, 2] } },
+      lifetime: emptyLifetime(),
+    });
+
+    const { result } = renderHook(() => useRoyaltyGame({ mode: "play" }));
+
+    act(() => {
+      vi.advanceTimersByTime(MAX_WATCH_TICK_MS);
+    });
+
+    expect(result.current.finishedTitles).not.toBeNull();
+    expect(result.current.tribute).toBeNull();
+    expect(result.current.lifetime.gamesPlayed).toBe(0);
+
+    act(() => {
+      result.current.nextGame();
+    });
+
+    expect(result.current.tribute).not.toBeNull();
+    expect(result.current.lifetime.gamesPlayed).toBe(1);
   });
 
   it("lifetime defaults to zeros without stored data", () => {

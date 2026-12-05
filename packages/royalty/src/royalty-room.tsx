@@ -9,7 +9,7 @@ import type { Card } from "./engine";
 import { PlayLog } from "./play-log";
 import { CloseRoomButton } from "./room/close-room-button";
 import { ClosedRoom } from "./room/closed-room";
-import { GameResult, KingConfetti } from "./room/game-result";
+import { RoomResults } from "./room/room-results";
 import { roomTributeView } from "./room/room-tribute";
 import { RotationNotice } from "./room/rotation-notice";
 import { SeatControls } from "./room/seat-controls";
@@ -112,8 +112,6 @@ function TableBody({
   return (
     <div className="flex w-full flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col items-center gap-6">
-        <KingConfetti table={table} />
-
         {table.rotation ? <RotationNotice rotation={table.rotation} /> : null}
 
         <SeatControls
@@ -167,13 +165,7 @@ function TableBody({
           <TopHand top={table.top} lastPlayer={table.lastPlayer} viewerSeat={mySeat} />
         ) : null}
 
-        {table.phase === "between_games" ? (
-          <div className="flex flex-col items-center gap-2">
-            <GameResult table={table} />
-
-            <p className="text-muted-foreground text-sm">Next Game starting…</p>
-          </div>
-        ) : null}
+        <RoomResults key={table.gameNumber} table={table} />
 
         {tribute === null &&
         me !== null &&

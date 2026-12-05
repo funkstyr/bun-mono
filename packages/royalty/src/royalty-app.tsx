@@ -4,14 +4,14 @@ import type { JSX } from "react";
 import { Button } from "@projects/core-ui/button";
 import { SegmentedControl, SegmentedControlItem } from "@projects/core-ui/segmented-control";
 
-import { EndGameOverlay } from "./end-game-overlay";
 import { PlayLog } from "./play-log";
+import { SoloResults } from "./results/solo-results";
 import { RulesModal } from "./rules-modal";
 import { HumanSeat } from "./seat/human-seat";
 import { OpponentSeat } from "./seat/opponent-seat";
 import { SEATS } from "./seat/seat-utils";
 import { usePassIndicator } from "./seat/use-pass-indicator";
-import { SessionSummaryModal } from "./session-summary-modal";
+import { SessionSummarySheet } from "./session-summary-sheet";
 import type { StrategyName } from "./strategy";
 import { TopHand } from "./top-hand";
 import { TributePanel } from "./tribute/tribute-panel";
@@ -36,6 +36,7 @@ export function RoyaltyApp(): JSX.Element {
     dismissSessionSummary,
     startSession,
     restart,
+    nextGame,
   } = useRoyaltyGame({ mode: "play" });
 
   const [tier, setTier] = useState<StrategyName>("easy");
@@ -74,7 +75,7 @@ export function RoyaltyApp(): JSX.Element {
           </div>
         </div>
         {sessionSummary ? (
-          <SessionSummaryModal summary={sessionSummary} onClose={dismissSessionSummary} />
+          <SessionSummarySheet summary={sessionSummary} onClose={dismissSessionSummary} />
         ) : null}
       </div>
     );
@@ -148,6 +149,16 @@ export function RoyaltyApp(): JSX.Element {
               />
             </>
           )}
+
+          {finishedTitles ? (
+            <SoloResults
+              key={session.gameCount}
+              titles={finishedTitles}
+              humanSeat={humanSeat}
+              decided={tribute === null}
+              onNextGame={nextGame}
+            />
+          ) : null}
         </div>
 
         <aside className="w-full lg:sticky lg:top-4 lg:w-72 lg:shrink-0">
@@ -155,12 +166,8 @@ export function RoyaltyApp(): JSX.Element {
         </aside>
       </div>
 
-      {finishedTitles && !tribute ? (
-        <EndGameOverlay titles={finishedTitles} humanSeat={humanSeat} onRestart={restart} />
-      ) : null}
-
       {sessionSummary ? (
-        <SessionSummaryModal summary={sessionSummary} onClose={dismissSessionSummary} />
+        <SessionSummarySheet summary={sessionSummary} onClose={dismissSessionSummary} />
       ) : null}
     </div>
   );

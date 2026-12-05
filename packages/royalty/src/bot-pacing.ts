@@ -43,8 +43,11 @@ export function nextBotStep(session: SessionBlob): BotStep | null {
     return nextTributeStep(session, session.tribute);
   }
 
+  // A Player reads the results until they press Next game; Watch moves on by itself.
   if (gameIsOver(session.game)) {
-    return { delay: BETWEEN_GAMES_MS, advance: scoreAndStartTribute };
+    return session.humanSeat === null
+      ? { delay: BETWEEN_GAMES_MS, advance: scoreAndStartTribute }
+      : null;
   }
 
   if (session.game.turn === session.humanSeat) {
@@ -100,7 +103,9 @@ function botPlayStep(session: SessionBlob): BotStep | null {
   return { delay: action.kind === "pass" ? BOT_PASS_MS : BOT_PLAY_MS, advance };
 }
 
-function scoreAndStartTribute(s: HookState, freshSeed: number): HookState {
+// Scores a finished Game and opens the next one's Tribute: Watch's pause runs it, and so
+// does a Player's Next game.
+export function scoreAndStartTribute(s: HookState, freshSeed: number): HookState {
   if (s.session === null) {
     return s;
   }

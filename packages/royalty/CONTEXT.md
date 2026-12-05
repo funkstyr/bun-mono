@@ -43,14 +43,15 @@ No migrations in v1. If the blob shape changes between deploys, the blob is drop
 - Bot play: ~500 ms
 - Bot tribute ask, per attempt: ~700 ms
 - Bot tribute return, per card: ~400 ms
-- Between games (result → tribute start): ~1200 ms
+- Between games (result → tribute start): ~1200 ms in Watch and in a Room (a Room's results count it down); a solo Player's results wait for **Next game**
 
 **Celebration.**
 
-- **End of a game**: confetti (reusing `@projects/core-ui/confetti`) only when the **human** is crowned **King**. Other finishes show a muted role label; Joker gets a small, self-aware "Joker" badge with no animation.
-- **End of a session**: triggered manually via an **End session** button. Opens a session summary modal (games played, role counts for the session), then clears `currentSession` and rolls counts into `lifetime` stats.
+- **End of a game**: a **results sheet** (a bottom sheet, `@projects/core-ui/sheet`) reveals the places in order — King, Queen, 3rd, Joker — with Seat colours, the viewer's own row highlighted, and a line on what the finish means for the next **Tribute** ("Next game: you ask East (Joker) for 2 cards", "Next game: North (Queen) asks you for a card"). The celebration fits the viewer's own finish: **King** gets confetti (`@projects/core-ui/confetti`), **Queen** a smaller sparkle, **3rd** and **Joker** a calm, friendly line (the Joker's "better luck next round"), never fanfare. Motion comes from core-ui's tokens, so under reduced motion there is no confetti or sparkle and the places simply appear.
+- **Solo**: the results wait for the Player: **Next game** is the sheet's main action and opens the next Game's Tribute (Watch moves on by itself after the between-games pause). Closing the sheet leaves Next game and a way back to the results on the Table; Restart and End session stay in the game's header actions.
+- **End of a session**: triggered manually via an **End session** button. Opens the **session summary** in the same sheet style (games played, role counts for the session), then clears `currentSession` and rolls counts into `lifetime` stats.
 - **Watch mode**: no celebrations at all — it's a viewer.
-- **Multiplayer Rooms**: the same end-of-Game celebration for each Player in a Seat (confetti only for their own King finish; a muted line for Queen or 3rd; the Joker badge). Spectators see every Seat's title, never confetti. There is no **End session** button: the session ends when the Room's host closes the Room, and every viewer then sees the same session summary modal, counting the Games they finished in a Seat in this Room and their titles. It isn't rolled into `lifetime` (solo only). From the summary the host can **Play again**: a new Room, which everyone else can follow with "Join the next game" (see **Play again** in `apps/server/CONTEXT.md`).
+- **Multiplayer Rooms**: the same results sheet for everyone at the Table, open while the Game stands decided, with a bar counting down to the next deal (the Room's between-games pause; none when a table of bots won't deal again). The deal closes it; anyone can close it sooner and bring it back. Each Player in a Seat gets the celebration for their own finish (confetti only for their own King). **Spectators** see every Seat's place and both of the next Tribute's asks, never a highlighted row or a celebration. There is no **End session** button: the session ends when the Room's host closes the Room, and every viewer then sees the same session summary sheet, counting the Games they finished in a Seat in this Room and their titles. It isn't rolled into `lifetime` (solo only). From the summary the host can **Play again**: a new Room, which everyone else can follow with "Join the next game" (see **Play again** in `apps/server/CONTEXT.md`).
 
 ## Language
 
