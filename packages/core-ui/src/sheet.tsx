@@ -47,13 +47,23 @@ type SheetProps = Pick<
   // `false`: the page stays usable (no dim, no inert page, no focus trap), and a press on it
   // doesn't close the sheet; it closes from its Close button, Escape or a swipe down.
   modal?: boolean | undefined;
+  // Whether a press outside the sheet closes it. Default: only a modal sheet's. A non-modal sheet
+  // that turns it on can still keep a press on part of the page from closing it, with
+  // `details.cancel()` in `onOpenChange` (reason `outside-press`).
+  closeOnOutsidePress?: boolean | undefined;
 };
 
 // A bottom sheet: ui-sdk's Drawer, the dialog that slides up from an edge. It shares Dialog's focus
 // and dismissal (focus moves in and returns to the trigger, Escape, a press outside a modal sheet)
 // and adds a swipe down to close and dragging between `heights`. ui-sdk moves the sheet itself,
 // following the finger, and fades it instead under reduced motion.
-function Sheet({ children, heights = DEFAULT_HEIGHTS, modal = true, ...props }: SheetProps) {
+function Sheet({
+  children,
+  heights = DEFAULT_HEIGHTS,
+  modal = true,
+  closeOnOutsidePress = modal,
+  ...props
+}: SheetProps) {
   const resizable = heights.length > 1;
   const full = heights.includes("full");
 
@@ -67,7 +77,7 @@ function Sheet({ children, heights = DEFAULT_HEIGHTS, modal = true, ...props }: 
   return (
     <Drawer
       {...props}
-      closeOnOutsidePress={modal}
+      closeOnOutsidePress={closeOnOutsidePress}
       driver="pointer"
       modal={modal}
       snapPoints={snapPoints}

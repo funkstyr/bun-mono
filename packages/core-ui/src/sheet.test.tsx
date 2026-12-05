@@ -171,6 +171,44 @@ test("a non-modal sheet leaves the page usable and stays open while it's used", 
   expect(screen.getByRole("dialog", { name: "Play log" })).toBeTruthy();
 });
 
+test("a non-modal sheet can close on a press outside it", async () => {
+  render(
+    <>
+      <p>The Table</p>
+
+      <Sheet heights={LOG_HEIGHTS} modal={false} closeOnOutsidePress>
+        <SheetTrigger>Log</SheetTrigger>
+
+        <SheetContent>
+          <SheetTitle>Play log</SheetTitle>
+        </SheetContent>
+      </Sheet>
+    </>,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Log" }));
+
+  expect(screen.getByRole("dialog", { name: "Play log" })).toBeTruthy();
+
+  // The outside-press listener is armed a frame after the sheet opens.
+  await act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+  });
+
+  const table = screen.getByText("The Table");
+
+  fireEvent.pointerDown(table);
+  fireEvent.mouseDown(table);
+  fireEvent.pointerUp(table);
+  fireEvent.click(table);
+
+  await waitFor(() => {
+    expect(screen.queryByRole("dialog", { name: "Play log" })).toBeNull();
+  });
+});
+
 test("a sheet with half and full heights has a Resize handle; one with a single height has none", () => {
   renderRulesSheet({ heights: LOG_HEIGHTS });
   open();
