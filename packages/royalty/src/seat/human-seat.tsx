@@ -23,6 +23,8 @@ type HumanSeatProps = {
   passing: boolean;
   onPlay: (cards: ReadonlyArray<Card>) => void;
   onPass: () => void;
+  // Cards (by key) on their way to the Table, named for its view transition.
+  flying?: ReadonlySet<string> | undefined;
 };
 
 const NO_KEYS: Array<string> = [];
@@ -40,6 +42,7 @@ export function HumanSeat({
   passing,
   onPlay,
   onPass,
+  flying,
 }: HumanSeatProps): JSX.Element {
   const [selectedKeys, setSelectedKeys] = useState<Array<string>>(NO_KEYS);
 
@@ -122,7 +125,10 @@ export function HumanSeat({
           {finished ? <span className="text-muted-foreground ml-2 text-xs">finished</span> : null}
         </span>
 
-        <div className="flex items-center gap-2 @max-[40rem]:order-last">
+        {/* Your turn: Pass/Play pop in (styles.css), the status line's "Your turn" with them. */}
+        <div
+          className={`flex items-center gap-2 @max-[40rem]:order-last ${active ? "royalty-turn-in" : ""}`}
+        >
           <InvalidBadge selectedCount={selectedCards.length} candidate={candidate} />
 
           <Button
@@ -155,6 +161,7 @@ export function HumanSeat({
         onSelectedKeysChange={setSelectedKeys}
         isDisabled={isDisabled}
         fan
+        flying={flying}
       />
 
       {active && quickPlays.length > 0 ? (
@@ -197,7 +204,9 @@ function HandStatus({
           <span className="text-muted-foreground">·</span>
 
           {active ? (
-            <span className="text-primary text-xs font-semibold uppercase">Your turn</span>
+            <span className="royalty-turn-in text-primary text-xs font-semibold uppercase">
+              Your turn
+            </span>
           ) : (
             <span className="text-muted-foreground text-xs">Waiting</span>
           )}

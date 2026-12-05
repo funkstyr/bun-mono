@@ -6,6 +6,8 @@ import { GameAction } from "@projects/core-ui/game-header";
 import { SegmentedControl, SegmentedControlItem } from "@projects/core-ui/segmented-control";
 
 import { LogChatSheet } from "./log-sheet/log-chat-sheet";
+import { soloMoment } from "./motion/table-moments";
+import { usePlayMotion } from "./motion/use-play-motion";
 import { PlayLog } from "./play-log";
 import { SoloResults } from "./results/solo-results";
 import { RoyaltyHeader } from "./royalty-header";
@@ -32,7 +34,7 @@ const isTier = (value: string): value is StrategyName => value === "easy" || val
 export function RoyaltyApp(): JSX.Element {
   const {
     session,
-    game,
+    game: currentGame,
     finishedTitles,
     humanSeat,
     lastPassEvent,
@@ -48,6 +50,9 @@ export function RoyaltyApp(): JSX.Element {
     restart,
     nextGame,
   } = useRoyaltyGame({ mode: "play" });
+
+  // The Table as drawn: a play lands a frame later, inside its view transition.
+  const { shown: game, names } = usePlayMotion(currentGame, soloMoment, humanSeat);
 
   const [tier, setTier] = useState<StrategyName>("easy");
   const isOver = finishedTitles !== null;
@@ -122,6 +127,7 @@ export function RoyaltyApp(): JSX.Element {
                     finished={game.players[seat].finishedAt !== null}
                     passing={passingSeat === seat}
                     titles={finishedTitles}
+                    named={names.seatStack === seat}
                   />
                 ))}
               </div>
@@ -138,6 +144,8 @@ export function RoyaltyApp(): JSX.Element {
                   top={game.trick.top}
                   lastPlayer={game.trick.lastPlayer}
                   viewerSeat={humanSeat}
+                  namedCards={names.topCards}
+                  namedRow={names.topRow}
                 />
               )}
 
@@ -169,6 +177,7 @@ export function RoyaltyApp(): JSX.Element {
                   passing={passingSeat === humanSeat}
                   onPlay={onPlay}
                   onPass={onPass}
+                  flying={names.fanCards}
                 />
               </TableDock>
             )}

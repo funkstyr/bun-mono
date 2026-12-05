@@ -37,8 +37,8 @@ test.describe("with motion", () => {
       .poll(async () => (await viewTransitions(page))[0]?.animations)
       .toEqual(
         expect.arrayContaining([
-          { pseudo: "::view-transition-new(page)", ms: 200 },
-          { pseudo: "::view-transition-old(page)", ms: 120 },
+          expect.objectContaining({ pseudo: "::view-transition-new(page)", ms: 200 }),
+          expect.objectContaining({ pseudo: "::view-transition-old(page)", ms: 120 }),
         ]),
       );
   });

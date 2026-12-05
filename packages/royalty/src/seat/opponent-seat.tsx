@@ -1,6 +1,8 @@
-import type { JSX } from "react";
+import { useMemo } from "react";
+import type { CSSProperties, JSX } from "react";
 
 import { Meter } from "@projects/core-ui/meter";
+import { viewTransitionName } from "@projects/core-ui/view-transition";
 
 import type { Seat, Title } from "../engine";
 import { SeatBadge } from "./seat-badge";
@@ -19,6 +21,9 @@ type OpponentSeatProps = {
   titles: Record<Seat, Title> | null;
   // The viewer's own Seat (a Room shows every Seat in this row).
   you?: boolean;
+  // Names the Seat's card stack for a view transition: a play leaving it, or a won Trick
+  // coming back to it.
+  named?: boolean;
 };
 
 export function OpponentSeat({
@@ -29,7 +34,14 @@ export function OpponentSeat({
   passing,
   titles,
   you = false,
+  named = false,
 }: OpponentSeatProps): JSX.Element {
+  const stackStyle = useMemo(
+    (): CSSProperties | undefined =>
+      named ? { viewTransitionName: viewTransitionName("seat", seat) } : undefined,
+    [named, seat],
+  );
+
   const title = titles?.[seat] ?? null;
   const name = you ? "You" : SEAT_NAME[seat];
 
@@ -45,12 +57,15 @@ export function OpponentSeat({
 
   return (
     <section
+      data-turn={active ? "" : undefined}
       className={[
         "relative flex flex-col items-center gap-1 rounded-md border p-3",
         // A phone's strip tile: tighter, and a ring on the Seat to play.
         "@max-[40rem]:min-w-0 @max-[40rem]:gap-0.5 @max-[40rem]:px-1.5 @max-[40rem]:pt-2.5 @max-[40rem]:pb-1.5",
+        // The Seat to play: a ring at every width and a pulse around it (styles.css); under
+        // reduced motion, just the ring.
         active
-          ? "border-primary bg-primary/5 @max-[40rem]:ring-primary @max-[40rem]:ring-2"
+          ? "border-primary bg-primary/5 ring-primary royalty-turn-pulse ring-2"
           : "border-border",
         finished ? "opacity-60" : "",
       ].join(" ")}
@@ -78,6 +93,7 @@ export function OpponentSeat({
       >
         <div
           className="bg-muted border-border h-10 w-7 rounded border @max-[40rem]:h-6 @max-[40rem]:w-4"
+          style={stackStyle}
           aria-hidden="true"
         />
         <span className="text-sm font-semibold tabular-nums">{cardCount}</span>

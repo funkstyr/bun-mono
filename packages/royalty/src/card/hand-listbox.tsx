@@ -3,6 +3,7 @@ import type { CSSProperties, JSX, ReactNode } from "react";
 
 import { Field, FieldLabel } from "@projects/core-ui/field";
 import { Listbox, ListboxItem } from "@projects/core-ui/listbox";
+import { viewTransitionName } from "@projects/core-ui/view-transition";
 
 import type { Card } from "../engine";
 import { cardKey, rankLabel, SUIT_LABEL, suitClassName } from "./card-labels";
@@ -45,7 +46,11 @@ type HandListboxProps = {
   isDisabled?: (card: Card) => boolean;
   // One overlapping row (your hand at the Table) instead of rows that wrap (a Tribute return).
   fan?: boolean;
+  // Cards (by key) named for a view transition, as they leave the hand for the Table.
+  flying?: ReadonlySet<string> | undefined;
 };
+
+const NOT_FLYING: ReadonlySet<string> = new Set();
 
 // A hand you pick cards from: a multiple-selection listbox, so a keyboard user or an agent
 // reads every card and selects several at once. Options are valued by `cardKey`.
@@ -56,6 +61,7 @@ export function HandListbox({
   onSelectedKeysChange,
   isDisabled,
   fan = false,
+  flying = NOT_FLYING,
 }: HandListboxProps): JSX.Element {
   const [rowRef, rowWidth] = useRowWidth();
 
@@ -86,6 +92,19 @@ export function HandListbox({
     });
   }, [fan, hand, rowWidth, selectedKeys]);
 
+  const named = useMemo(
+    (): Array<CSSProperties> =>
+      hand.map((c, i) => {
+        const style = styles[i] ?? NO_STYLE;
+        const key = cardKey(c);
+
+        return flying.has(key)
+          ? { ...style, viewTransitionName: viewTransitionName("card", key) }
+          : style;
+      }),
+    [flying, hand, styles],
+  );
+
   return (
     <Field className="gap-1.5">
       <FieldLabel className="flex-wrap text-sm font-medium">{label}</FieldLabel>
@@ -104,7 +123,7 @@ export function HandListbox({
               key={cardKey(c)}
               value={cardKey(c)}
               disabled={isDisabled?.(c) ?? false}
-              style={styles[i] ?? NO_STYLE}
+              style={named[i] ?? NO_STYLE}
               className={`${CARD} ${fan ? FAN_CARD : "data-selected:-translate-y-1"} ${suitClassName(c.suit)}`}
             >
               <span>{rankLabel(c.rank)}</span>

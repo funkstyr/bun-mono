@@ -3,6 +3,8 @@ import type { JSX } from "react";
 
 import { Button } from "@projects/core-ui/button";
 
+import { soloMoment } from "./motion/table-moments";
+import { usePlayMotion } from "./motion/use-play-motion";
 import { PlayLog } from "./play-log";
 import { OpponentSeat } from "./seat/opponent-seat";
 import { SEATS } from "./seat/seat-utils";
@@ -23,9 +25,17 @@ export function RoyaltyWatch(): JSX.Element {
 }
 
 function VisualViewer(): JSX.Element {
-  const { session, game, finishedTitles, lastPassEvent, tribute, restart } = useRoyaltyGame({
-    mode: "watch",
-  });
+  const {
+    session,
+    game: currentGame,
+    finishedTitles,
+    lastPassEvent,
+    tribute,
+    restart,
+  } = useRoyaltyGame({ mode: "watch" });
+
+  // The Table as drawn: a play lands a frame later, inside its view transition.
+  const { shown: game, names } = usePlayMotion(currentGame, soloMoment, null);
 
   const passingSeat = usePassIndicator(lastPassEvent);
 
@@ -67,6 +77,7 @@ function VisualViewer(): JSX.Element {
                 finished={game.players[seat].finishedAt !== null}
                 passing={passingSeat === seat}
                 titles={finishedTitles}
+                named={names.seatStack === seat}
               />
             ))}
           </div>
@@ -74,7 +85,13 @@ function VisualViewer(): JSX.Element {
           {tribute ? (
             <TributeReadout tribute={tribute} />
           ) : (
-            <TopHand top={game.trick.top} lastPlayer={game.trick.lastPlayer} viewerSeat={null} />
+            <TopHand
+              top={game.trick.top}
+              lastPlayer={game.trick.lastPlayer}
+              viewerSeat={null}
+              namedCards={names.topCards}
+              namedRow={names.topRow}
+            />
           )}
         </div>
 
