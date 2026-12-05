@@ -91,6 +91,7 @@
     "up-deps:major": "bunx taze -r -w major",
     "scratch:sync": "bun scripts/sync-scratch.ts",
     "issue:next": "bun scripts/next-issue.ts",
+    "issue:status": "bun scripts/issue-status.ts",
     "preview": "bun scripts/preview.ts",
     "preview:delete": "bun scripts/preview.ts delete",
     "pr-media": "bun scripts/pr-media.ts",

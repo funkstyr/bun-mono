@@ -51,7 +51,7 @@ Iterate until the user approves the breakdown.
 
 ### 5. Publish the issues to the issue tracker
 
-For each approved slice, publish a new issue to the issue tracker. Use the issue body template below. These issues are considered ready for AFK agents, so publish them with the correct triage label unless instructed otherwise. When the source is a PRD issue, create each slice as its sub-issue (`--parent <prd-number>`), in the PRD's milestone (sprint), and on the `bun-mono` project — see [docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md).
+For each approved slice, publish a new issue to the issue tracker. Use the issue body template below. These issues are considered ready for AFK agents, so publish them with the correct triage label unless instructed otherwise. When the source is a PRD issue, create each slice as its sub-issue (`--parent <prd-number>`), in the PRD's milestone (sprint), and on the `Issues` project — see [docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md).
 
 Publish issues in dependency order (blockers first) so you can reference real issue identifiers in the "Blocked by" field.
 
