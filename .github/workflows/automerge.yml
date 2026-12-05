@@ -7,16 +7,19 @@
 # updated PR would never re-run its checks.
 #
 # Main requires branches to be up to date, and GitHub doesn't update a PR that
-# falls behind, so every push to main updates the open labelled PRs.
+# falls behind, so labelling a PR that is behind rebases it onto main first, and
+# every push to main rebases each open PR with auto-merge on that fell behind.
 #
-# pull_request_target runs this file from main with secrets, so it never checks
-# out or runs the PR's code: it only calls gh with the PR number. Only people
-# with triage access or more can add labels.
+# It runs on `pull_request`, not `pull_request_target`: every label event under
+# `pull_request_target` ended in a startup failure here (no job ever ran). A
+# branch in this repo gets the secret; a fork's PR doesn't, and fails with a
+# message. It never checks out or runs the PR's code: it only calls gh with the
+# PR number. Only people with triage access or more can add labels.
 
 name: Automerge
 
 on:
-  pull_request_target:
+  pull_request:
     types: [labeled, unlabeled]
   push:
     branches: [main]
@@ -29,7 +32,7 @@ concurrency:
 
 jobs:
   label:
-    if: github.event_name == 'pull_request_target' && github.event.label.name == 'automerge'
+    if: github.event_name == 'pull_request' && github.event.label.name == 'automerge'
     runs-on: ubuntu-latest
     steps:
       - name: Turn auto-merge on or off
@@ -42,7 +45,7 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Set the AUTOMERGE_TOKEN secret (see docs/agents/automerge.md)."
+            echo "::error::No AUTOMERGE_TOKEN: set the secret (see docs/agents/automerge.md). A fork's PR never gets it; the maintainer merges those."
             exit 1
           fi
 
@@ -58,13 +61,21 @@ jobs:
             exit 0
           fi
 
+          # Main only merges a branch that is up to date with it.
+          state=$(gh pr view "$PR" --repo "$REPO" --json mergeStateStatus --jq .mergeStateStatus)
+
+          if [ "$state" = "BEHIND" ]; then
+            gh pr update-branch "$PR" --repo "$REPO" --rebase ||
+              echo "::warning::Couldn't rebase #$PR onto $DEFAULT_BRANCH (a conflict?): rebase it by hand; auto-merge waits for that."
+          fi
+
           gh pr merge "$PR" --repo "$REPO" --auto --squash
 
   update:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
-      - name: Update labelled PRs that are behind main
+      - name: Rebase PRs with auto-merge on that are behind main
         env:
           GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
           REPO: ${{ github.repository }}
@@ -75,10 +86,13 @@ jobs:
             exit 0
           fi
 
-          gh pr list --repo "$REPO" --label automerge --state open --base "$DEFAULT_BRANCH" \
-            --json number,mergeStateStatus \
-            --jq '.[] | select(.mergeStateStatus == "BEHIND") | .number' |
+          # Labelled, or with auto-merge turned on by hand in the PR page.
+          gh pr list --repo "$REPO" --state open --base "$DEFAULT_BRANCH" \
+            --json number,mergeStateStatus,autoMergeRequest,labels \
+            --jq '.[] | select(.mergeStateStatus == "BEHIND")
+              | select(.autoMergeRequest != null or any(.labels[]; .name == "automerge"))
+              | .number' |
           while read -r pr; do
-            gh pr update-branch "$pr" --repo "$REPO" ||
-              echo "::warning::Couldn't update #$pr (a conflict?): it needs a manual rebase."
+            gh pr update-branch "$pr" --repo "$REPO" --rebase ||
+              echo "::warning::Couldn't rebase #$pr (a conflict?): it needs a manual rebase."
           done

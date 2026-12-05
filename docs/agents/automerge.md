@@ -17,7 +17,7 @@ When a PR is high risk, the agent leaves the label off and says which rule made 
 Whatever the tier, the agent adds `automerge` only when:
 
 1. `bun check`, `bun e2e` and the merge-ready gate passed locally, with no must-fix review findings.
-2. It is not stacked (its base is `main`).
+2. It is not stacked (its base is `main`), and it is rebased onto the latest `origin/main`: a branch behind `main` doesn't get the label until it is rebased and its checks re-run.
 3. No issue, PRD or review comment left a decision open (`ready-for-human`, a HITL slice, an unanswered question in the PR).
 
 ### High risk: never labelled by an agent
@@ -62,7 +62,8 @@ When in doubt between medium and high, it is high.
 
 - **Label added:** auto-merge turns on (squash). The PR merges as soon as the checks are green; the branch is deleted (repo setting).
 - **Label removed:** auto-merge turns off.
-- **Main moves ahead:** `main` requires branches to be up to date, so on every push to `main` the workflow updates each open labelled PR that is behind, which re-runs its checks. If the update conflicts, the PR stays open with a warning in the workflow run; rebase it by hand.
+- **Labelled while behind:** the workflow rebases the branch onto `main` (`gh pr update-branch --rebase`) before turning auto-merge on.
+- **Main moves ahead:** `main` requires branches to be up to date, so on every push to `main` the workflow rebases each open PR with auto-merge on (labelled, or turned on by hand) that is behind, which re-runs its checks. If the rebase conflicts, the PR stays open with a warning in the workflow run; rebase it by hand.
 - **Stacked PRs** (base isn't `main`) are skipped with a warning. Label one once its blocker merges and it targets `main`.
 - A failing check leaves the PR open with auto-merge still on: push a fix and it merges when green.
 
