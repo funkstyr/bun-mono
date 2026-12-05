@@ -62,7 +62,7 @@ jobs:
           persist-credentials: false
 
       - if: steps.creds.outputs.ready == 'true'
-        uses: ./.github/actions/setup
+        uses: $/.github/actions/setup
         with:
           cache-sha: ${{ github.event.workflow_run.head_sha || github.sha }}
 

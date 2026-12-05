@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
 
       # setup-bun, bun install, turbo cache.
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
 
       # Milliseconds; fails fast on catalog drift or misplaced dependencies.
       - name: Sherif
@@ -261,7 +261,7 @@ jobs:
 
       # setup-bun needs `unzip`, which the image lacks; npm's bun package
       # doesn't.
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           bun-from-npm: "true"
 
