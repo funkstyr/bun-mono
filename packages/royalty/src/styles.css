@@ -66,3 +66,99 @@
   bottom: var(--dock-inset, 0px) !important;
   overflow: hidden !important;
 }
+
+/* Turn and play motion. All of it runs on core-ui's motion tokens and animates only `transform`
+   and `opacity`; under reduced motion the tokens are 0ms (and core-ui switches the view-transition
+   pseudo-elements off), so the ring stays, the pulse never shows and nothing moves. */
+
+/* The Seat to play (seat/opponent-seat.tsx): a ring that swells and fades around its tile. */
+.royalty-turn-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--color-primary);
+  opacity: 0;
+  pointer-events: none;
+  animation: royalty-turn-pulse calc(var(--motion-slow) * 5) var(--ease-enter) infinite;
+}
+
+/* Starts and ends invisible: under reduced motion (0ms) the pulse is never seen. */
+@keyframes royalty-turn-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(1);
+  }
+
+  20% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+/* Your turn (seat/human-seat.tsx): Pass/Play and the status line's "Your turn" pop in. A scale,
+   not a slide: the dock sits at the bottom of the page, and moving it down would stretch the
+   page's scrollable area under a phone's thumb. */
+.royalty-turn-in {
+  animation: royalty-turn-in var(--motion-slow) var(--ease-card) both;
+}
+
+@keyframes royalty-turn-in {
+  from {
+    opacity: 0.4;
+    transform: scale(0.92);
+  }
+}
+
+/* A new lead (top-hand.tsx): the emptied Table's line rises in as the won Trick leaves. */
+.royalty-new-lead {
+  animation: royalty-new-lead var(--motion-slow) var(--ease-enter) both;
+}
+
+@keyframes royalty-new-lead {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+
+/* A play or a won Trick runs as a view transition of type `royalty-play`
+   (motion/use-play-motion.ts): only the named cards and Seats move. The rest of the page isn't
+   snapshotted, so it updates at once, and the overlay lets every tap through, so nothing waits
+   on the animation. Groups move by transform alone (motion/transform-only.ts), scaled from their
+   top-left corner. */
+:root:active-view-transition-type(royalty-play) {
+  view-transition-name: none;
+}
+
+:root:active-view-transition-type(royalty-play)::view-transition {
+  pointer-events: none;
+}
+
+:root:active-view-transition-type(royalty-play)::view-transition-group(*) {
+  transform-origin: 0 0;
+  animation-duration: var(--motion-slow);
+  animation-timing-function: var(--ease-card);
+}
+
+:root:active-view-transition-type(royalty-play)::view-transition-old(*),
+:root:active-view-transition-type(royalty-play)::view-transition-new(*) {
+  animation-duration: var(--motion-base);
+}
+
+/* A won Trick going back to your own Seat has nowhere to land: it shrinks and fades. */
+:root:active-view-transition-type(royalty-play)::view-transition-old(*):only-child {
+  animation: royalty-trick-out var(--motion-base) var(--ease-enter) both;
+}
+
+@keyframes royalty-trick-out {
+  to {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}

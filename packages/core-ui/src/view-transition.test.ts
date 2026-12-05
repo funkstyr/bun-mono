@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { routeViewTransition, viewTransitionName, withViewTransition } from "./view-transition";
+import {
+  canViewTransition,
+  routeViewTransition,
+  viewTransitionName,
+  withViewTransition,
+} from "./view-transition";
 
 type StartViewTransition = (options: {
   update: () => Promise<void> | void;
   types: Array<string>;
 }) => { updateCallbackDone: Promise<void> };
+
+type FakeTransition = ReturnType<StartViewTransition>;
 
 // Puts a fake `document.startViewTransition` on jsdom's document (which has none).
 function stubStartViewTransition(start: StartViewTransition): void {
@@ -88,6 +95,45 @@ describe("withViewTransition", () => {
     });
 
     expect(done).toEqual(["update"]);
+  });
+});
+
+describe("withViewTransition's result", () => {
+  it("is the running transition, for callers that wait on its animations", async () => {
+    stubReducedMotion(false);
+
+    const transition: FakeTransition = { updateCallbackDone: Promise.resolve() };
+    stubStartViewTransition(() => transition);
+
+    expect(await withViewTransition(() => undefined)).toBe(transition);
+  });
+
+  it("is null when the update ran directly", async () => {
+    stubReducedMotion(true);
+
+    expect(await withViewTransition(() => undefined)).toBeNull();
+  });
+});
+
+describe("canViewTransition", () => {
+  it("is true with the API and motion allowed", () => {
+    stubReducedMotion(false);
+    stubStartViewTransition(fakeStart());
+
+    expect(canViewTransition()).toBe(true);
+  });
+
+  it("is false under reduced motion", () => {
+    stubReducedMotion(true);
+    stubStartViewTransition(fakeStart());
+
+    expect(canViewTransition()).toBe(false);
+  });
+
+  it("is false without the API", () => {
+    stubReducedMotion(false);
+
+    expect(canViewTransition()).toBe(false);
   });
 });
 

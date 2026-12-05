@@ -13,8 +13,9 @@ function prefersReducedMotion(): boolean {
 }
 
 // True where an update may run inside a view transition: the browser has the
-// API and the user hasn't asked for reduced motion.
-function canViewTransition(): boolean {
+// API and the user hasn't asked for reduced motion. A caller that would only
+// stage an update for a transition checks it first, and updates directly when false.
+export function canViewTransition(): boolean {
   if (typeof document === "undefined") {
     return false;
   }
@@ -24,18 +25,23 @@ function canViewTransition(): boolean {
 
 // Runs `update` inside `document.startViewTransition` (tagged with `types`, for
 // `:active-view-transition-type()` rules), or directly where it can't animate.
-// Resolves once the update has run, whichever way it ran.
+// Resolves once the update has run, whichever way it ran: to the running
+// transition (to wait on its `ready` or `finished`), or null when it ran directly.
 export async function withViewTransition(
   update: () => Promise<void> | void,
   types: ReadonlyArray<string> = [],
-): Promise<void> {
+): Promise<ViewTransition | null> {
   if (!canViewTransition()) {
     await update();
 
-    return;
+    return null;
   }
 
-  await document.startViewTransition({ update, types: [...types] }).updateCallbackDone;
+  const transition = document.startViewTransition({ update, types: [...types] });
+
+  await transition.updateCallbackDone;
+
+  return transition;
 }
 
 // A `view-transition-name` for one card or Seat: `<kind>-<id>`, with every

@@ -7,6 +7,9 @@ import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 import type { Card } from "./engine";
 import { LogChatSheet } from "./log-sheet/log-chat-sheet";
 import type { RoyaltyChat } from "./log-sheet/log-chat-sheet";
+import type { MotionNames } from "./motion/play-motion";
+import { roomMoment } from "./motion/table-moments";
+import { usePlayMotion } from "./motion/use-play-motion";
 import { PlayLog } from "./play-log";
 import { ClosedRoom } from "./room/closed-room";
 import { RoomHeader } from "./room/room-header";
@@ -107,10 +110,13 @@ export function RoyaltyRoom({
 }
 
 function TableBody({
-  table,
+  table: latest,
   chat,
   ...actions
 }: Actions & { table: StateSnapshotPayload }): JSX.Element {
+  // The Table as drawn: a play lands a frame later, inside its view transition.
+  const { shown: table, names } = usePlayMotion(latest, roomMoment, latest.mySeat);
+
   const { mySeat, myHand } = table;
   const me = mySeat === null ? null : table.seats[mySeat];
 
@@ -127,7 +133,7 @@ function TableBody({
             </TableNotice>
           ) : null}
 
-          <SeatStrip table={table} />
+          <SeatStrip table={table} names={names} />
 
           {tribute === null ? null : mySeat === null ? (
             <TributeReadout tribute={tribute} />
@@ -145,7 +151,13 @@ function TableBody({
           ) : null}
 
           {table.phase === "playing" || table.phase === "between_games" ? (
-            <TopHand top={table.top} lastPlayer={table.lastPlayer} viewerSeat={mySeat} />
+            <TopHand
+              top={table.top}
+              lastPlayer={table.lastPlayer}
+              viewerSeat={mySeat}
+              namedCards={names.topCards}
+              namedRow={names.topRow}
+            />
           ) : null}
 
           <RoomResults key={table.gameNumber} table={table} />
@@ -179,6 +191,7 @@ function TableBody({
               passing={me.passed}
               onPlay={actions.onPlay}
               onPass={actions.onPass}
+              flying={names.fanCards}
             />
           ) : null}
         </TableDock>
@@ -196,7 +209,13 @@ function TableBody({
 // Every Seat at the Table. On a phone a seated Player's own Seat leaves the strip (it's the dock),
 // so the others fit one row: three beside you, all four for a Spectator. A phone on its side
 // has half the width for the strip: three beside you, two rows of two for a Spectator.
-function SeatStrip({ table }: { table: StateSnapshotPayload }): JSX.Element {
+function SeatStrip({
+  table,
+  names,
+}: {
+  table: StateSnapshotPayload;
+  names: MotionNames;
+}): JSX.Element {
   const { mySeat } = table;
 
   return (
@@ -224,6 +243,7 @@ function SeatStrip({ table }: { table: StateSnapshotPayload }): JSX.Element {
             passing={seat.passed}
             titles={table.titles}
             you={seat.seat === mySeat}
+            named={names.seatStack === seat.seat}
           />
           {seat.seat === mySeat ? null : (
             <span className="text-muted-foreground text-center text-xs">
