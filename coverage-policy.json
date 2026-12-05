@@ -30,6 +30,10 @@
       "reason": "oRPC handlers over the real DB and Room registry: covered by apps/server's bun:test integration suite (test-bun/), which v8 coverage can't see"
     },
     {
+      "pattern": "packages/api/src/routers/index.ts",
+      "reason": "the oRPC router: wires the account and room routers (which load better-auth and the db at import, so a unit test would need a live db or module mocking, banned by anti-slop/no-module-mocking) beside two one-line handlers, healthCheck and privateData, that the web app's home page and dashboard call in e2e (web-tests); protectedProcedure's guard is tested in index.test.ts"
+    },
+    {
       "pattern": "packages/api/src/routers/account.ts",
       "reason": "oRPC handlers that call better-auth's server API, which needs a live db and server env (module mocking is banned by anti-slop/no-module-mocking): covered by apps/server's bun:test integration suite (test-bun/account-password-integration.test.ts, test-bun/account-profile-integration.test.ts), which v8 coverage can't see; the handlers' own logic is tested in lib/ (validate-username, parse-user-agent, change-password, update-profile, forward-set-cookies)"
     },

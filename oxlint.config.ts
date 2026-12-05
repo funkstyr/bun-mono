@@ -1,6 +1,52 @@
 import cloudflare from "@cloudflare/oxlint-config";
 import { defineConfig } from "oxlint";
 
+// Package boundaries (no-restricted-imports). An override replaces the rule's
+// options for the files it matches, so each later, narrower override repeats
+// the restrictions of the broader ones it sits inside.
+type Restriction = { group?: Array<string>; regex?: string; message: string };
+
+const noApps: Restriction = {
+  // The apps' workspace names, or a relative path into apps/.
+  regex: "^(web|server|static|e2e|rooms-worker)(/|$)|(^|/)apps/",
+  message: "Packages are shared by the apps: a package must not import from apps/.",
+};
+
+const noGameShell: Restriction = {
+  group: ["@projects/game-shell", "@projects/game-shell/*"],
+  message: "game-shell hosts the games: a game package must not import it back.",
+};
+
+// React, the DOM's UI kits and hooks. Import specifiers carry no extension,
+// so a relative `.tsx` component is caught only through what it imports.
+const uiModules = [
+  "react",
+  "react/*",
+  "react-dom",
+  "react-dom/*",
+  "@projects/core-ui",
+  "@projects/core-ui/*",
+  "@projects/room-client",
+  "@projects/room-client/*",
+  "@ui-sdk/*",
+  "@tanstack/react-*",
+  "lucide-react",
+  "**/use-*",
+  "**/*.tsx",
+];
+
+const noUiInWorker: Restriction = {
+  group: uiModules,
+  message: "Bundled into the rooms-worker (workerd): no React, DOM or UI modules.",
+};
+
+const noUiInEngine: Restriction = {
+  group: uiModules,
+  message: "The engine is pure (see the package CLAUDE.md): no React, DOM or UI modules.",
+};
+
+const restrict = (...patterns: Array<Restriction>) => ["error", { patterns }] as const;
+
 // Base: @cloudflare/oxlint-config (nkzw + type-aware safety rules, including
 // the `quality/*` rules it adopted from anti-slop).
 //
@@ -52,6 +98,21 @@ export default defineConfig({
     "unicorn/filename-case": "off",
     "react/react-in-jsx-scope": "off",
 
+    // Bug classes and dead code, caught on every lint run:
+    // import loops, which break module init order and tree-shaking.
+    "import/no-cycle": "error",
+    // calls to APIs their library marks @deprecated.
+    "typescript/no-deprecated": "error",
+    // conditions the types prove always true or false: dead branches.
+    "typescript/no-unnecessary-condition": "error",
+    // `||` that also swallows 0 and false. Strings are exempt: `||` on a
+    // string falls back on "" too, which every such use here relies on.
+    "typescript/prefer-nullish-coalescing": ["error", { ignorePrimitives: { string: true } }],
+    // `a && a.b` chains that `a?.b` says in one step.
+    "typescript/prefer-optional-chain": "error",
+    // functions with too many paths to follow: a split candidate, not a gate.
+    complexity: ["warn", { max: 20 }],
+
     // House style's file-size rule (.claude/skills/house-style/SKILL.md).
     // A warning, not an error: it flags a split candidate, and `bun lint`
     // doesn't pass --deny-warnings. Cohesive modules are exempt below.
@@ -82,6 +143,41 @@ export default defineConfig({
     "anti-slop-effect/prefer-effect-match": "error",
   },
   overrides: [
+    // Package boundaries, broadest first (see `restrict` above).
+    {
+      files: ["packages/**"],
+      rules: { "no-restricted-imports": restrict(noApps) },
+    },
+    {
+      files: [
+        "packages/royalty/**",
+        "packages/tic-tac-toe/**",
+        "packages/idle-rpg/**",
+        "packages/workout-timer/**",
+      ],
+      rules: { "no-restricted-imports": restrict(noApps, noGameShell) },
+    },
+    {
+      // The Room kinds: registered by apps/server and bundled into the
+      // rooms-worker, with everything they import (packages/royalty/CLAUDE.md).
+      files: [
+        "packages/royalty/src/room-kind/**",
+        "packages/royalty/src/room.ts",
+        "packages/royalty/src/room-signals.ts",
+        "packages/royalty/src/game-archive.ts",
+        "packages/royalty/src/engine.ts",
+        "packages/royalty/src/bot.ts",
+        "packages/royalty/src/seat-occupancy.ts",
+        "packages/tic-tac-toe/src/room-kind/**",
+        "packages/tic-tac-toe/src/room.ts",
+        "packages/tic-tac-toe/src/engine.ts",
+      ],
+      rules: { "no-restricted-imports": restrict(noApps, noGameShell, noUiInWorker) },
+    },
+    {
+      files: ["packages/idle-rpg/src/engine/**", "packages/workout-timer/src/engine.ts"],
+      rules: { "no-restricted-imports": restrict(noApps, noGameShell, noUiInEngine) },
+    },
     {
       files: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/test/**", "**/test-bun/**"],
       rules: {

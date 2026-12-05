@@ -194,7 +194,7 @@ async function provokeRejection(
   const taken = occupiedCell(run.rng, snap.board);
   const outOfTurn = taken === null || chance(run.rng, 0.5);
   const socket = outOfTurn ? turn.waiting : turn.mover;
-  const cell = outOfTurn ? turn.freeCell : (taken ?? turn.freeCell);
+  const cell = outOfTurn ? turn.freeCell : taken;
   const expected = outOfTurn ? "not_your_turn" : "illegal_move";
 
   const reply = await timed(run, () => socket.send({ kind: "tictactoe.move", payload: { cell } }));

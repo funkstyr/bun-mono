@@ -1,9 +1,9 @@
 import { type } from "arktype";
 
+import { emptyLifetime } from "./lifetime";
+import type { LifetimeBlob } from "./lifetime";
 import { sessionSchema } from "./session-codec";
 import type { SerializedSession } from "./session-codec";
-import { emptyLifetime } from "./storage";
-import type { LifetimeBlob } from "./storage";
 
 export type LegacyStorage = {
   lifetime: LifetimeBlob;

@@ -42,7 +42,7 @@ const lookupBetterAuthSession: SessionLookup = async (headers) => {
   const { auth } = await import("@projects/auth");
   const session = await auth.api.getSession({ headers });
 
-  return session?.user?.id ?? null;
+  return session?.user.id ?? null;
 };
 
 export async function authoriseRoomUpgrade(

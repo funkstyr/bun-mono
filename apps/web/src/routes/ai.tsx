@@ -47,7 +47,7 @@ function RouteComponent() {
   }, [regenerate]);
 
   const handleSubmit = useCallback(
-    (e: React.FormEvent<HTMLFormElement>) => {
+    (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       const text = input.trim();
 

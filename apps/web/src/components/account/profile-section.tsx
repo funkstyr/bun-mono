@@ -98,7 +98,7 @@ export function ProfileSection({ user }: { user: ProfileUser }) {
   });
 
   const handleSubmit = useCallback(
-    (e: React.FormEvent<HTMLFormElement>) => {
+    (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       e.stopPropagation();
       void form.handleSubmit();

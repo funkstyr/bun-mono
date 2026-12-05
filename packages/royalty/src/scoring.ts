@@ -1,5 +1,6 @@
 import type { Seat, Title } from "./engine";
-import type { LifetimeBlob, RoleCounts, SessionBlob, SessionSummary } from "./storage";
+import type { LifetimeBlob, RoleCounts } from "./lifetime";
+import type { SessionBlob, SessionSummary } from "./storage";
 
 export type GameOverResult = { lifetime: LifetimeBlob; sessionRoleCounts: RoleCounts };
 

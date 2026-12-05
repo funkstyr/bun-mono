@@ -1,7 +1,7 @@
 // Integration test for the `/ws/room/:slug` route on the hono app.
 //
 // Runs under Bun's native test runner (`bun test`) because:
-//   - `apps/server/src/index.ts` imports `hono/bun` which references `Bun` at
+//   - `apps/server/src/index.ts` imports `@hono/bun` which references `Bun` at
 //     module load time;
 //   - `Bun.serve` is the only HTTP server in this app's contract;
 //   - Bun's `WebSocket` accepts custom request headers (the better-auth session
@@ -61,10 +61,6 @@ async function resetDb(): Promise<void> {
 
 async function startServer(): Promise<void> {
   const mod = await import("../src/index");
-
-  if (!mod.default.websocket) {
-    throw new Error("apps/server default export missing `websocket`");
-  }
 
   server = Bun.serve({
     port: TEST_PORT,

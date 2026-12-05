@@ -47,7 +47,7 @@ export async function expectNoHorizontalOverflow(page: Page, context: string) {
           }
         }
 
-        return [`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}"`];
+        return [`${el.tagName.toLowerCase()} "${el.textContent.trim().slice(0, 30)}"`];
       })
       .slice(0, 5);
   });
@@ -77,7 +77,7 @@ export async function expectTapTargets(scope: Locator, context: string) {
             return [];
           }
 
-          const name = el.getAttribute("aria-label") ?? el.textContent ?? "";
+          const name = el.getAttribute("aria-label") ?? el.textContent;
 
           return [`"${name.trim()}" ${Math.round(box.width)}x${Math.round(box.height)}`];
         }),
@@ -106,7 +106,7 @@ export async function expectOnScreen(targets: Locator, context: string) {
           box.right <= width + 0.5 &&
           box.bottom <= height + 0.5;
 
-        return inside ? [] : [`"${(el.textContent ?? "").trim()}" at ${Math.round(box.top)}`];
+        return inside ? [] : [`"${el.textContent.trim()}" at ${Math.round(box.top)}`];
       }),
     viewport,
   );

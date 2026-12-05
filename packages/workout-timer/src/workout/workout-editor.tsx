@@ -143,7 +143,7 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
 
       const name = value.name.trim();
 
-      if (isEdit && existing) {
+      if (existing !== null) {
         updateWorkout(existing.id, {
           name,
           prepSec: value.prepSec,
@@ -173,7 +173,7 @@ export function WorkoutEditor({ id, onClose, onNavigate }: WorkoutEditorProps) {
   );
 
   const handleSubmit = useCallback(
-    (e: React.FormEvent<HTMLFormElement>) => {
+    (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       e.stopPropagation();
       void form.handleSubmit();

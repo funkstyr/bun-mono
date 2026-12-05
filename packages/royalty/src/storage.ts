@@ -9,6 +9,8 @@ import type { RowCollection } from "@projects/local-store/row-collection";
 
 import type { GameState, Seat, Title, TributeState } from "./engine";
 import { legacyStorage } from "./legacy-storage";
+import { emptyLifetime } from "./lifetime";
+import type { LifetimeBlob, RoleCounts } from "./lifetime";
 import { deserializeSession, serializeSession, sessionSchema } from "./session-codec";
 import type { SerializedSession } from "./session-codec";
 import type { StrategyName } from "./strategy";
@@ -24,20 +26,6 @@ const SCHEMA_VERSION = 1;
 const LIFETIME_ROW = "lifetime";
 
 const SESSION_ROW = "current";
-
-export type RoleCounts = { king: number; queen: number; third: number; joker: number };
-
-export type LifetimeBlob = {
-  gamesPlayed: number;
-  kings: number;
-  queens: number;
-  thirds: number;
-  jokers: number;
-  longestKingStreak: number;
-  longestJokerStreak: number;
-  currentKingStreak: number;
-  currentJokerStreak: number;
-};
 
 export type SessionSummary = {
   gamesPlayed: number;
@@ -98,24 +86,6 @@ export type RoyaltyStore = {
   // The Session in progress, as the single `current` row (none between Sessions).
   session: RowCollection<SessionRow, typeof SESSION_ROW>;
 };
-
-export function emptyLifetime(): LifetimeBlob {
-  return {
-    gamesPlayed: 0,
-    kings: 0,
-    queens: 0,
-    thirds: 0,
-    jokers: 0,
-    longestKingStreak: 0,
-    longestJokerStreak: 0,
-    currentKingStreak: 0,
-    currentJokerStreak: 0,
-  };
-}
-
-export function emptyRoleCounts(): RoleCounts {
-  return { king: 0, queen: 0, third: 0, joker: 0 };
-}
 
 export function emptyStorage(): RoyaltyStorage {
   return {

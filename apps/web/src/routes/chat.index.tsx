@@ -39,7 +39,7 @@ function RouteComponent(): React.ReactElement {
         await navigate({ to: "/chat/r/$slug", params: { slug } });
       },
       onError: (err) => {
-        if (isDefinedError(err) && err.code === "MEMBERSHIP_CAP_EXCEEDED") {
+        if (isDefinedError(err)) {
           setCapData(err.data);
 
           return;
@@ -120,7 +120,7 @@ function RouteComponent(): React.ReactElement {
         data={capData}
         onOpenChange={handleCapOpenChange}
         onLeave={handleLeave}
-        leavingSlug={leave.isPending ? (leave.variables?.slug ?? null) : null}
+        leavingSlug={leave.isPending ? leave.variables.slug : null}
       />
     </div>
   );

@@ -1,6 +1,7 @@
 import { dealGame, finalTitles, gameIsOver } from "./engine";
+import type { LifetimeBlob } from "./lifetime";
 import { scoreGameOver, summarizeSession } from "./scoring";
-import type { LifetimeBlob, SessionBlob } from "./storage";
+import type { SessionBlob } from "./storage";
 import type { HookState } from "./use-game-helpers";
 
 // Deals a new Game. Play mode keeps the session (seat, counts, strategies);
