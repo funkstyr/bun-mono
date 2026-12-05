@@ -5,6 +5,8 @@ import { Button } from "@projects/core-ui/button";
 
 import { RANK_ORDER, SUIT_ORDER } from "../engine";
 import type { Card } from "../engine";
+import { askStates } from "./ask-state";
+import type { AskState } from "./ask-state";
 import { cardKey, cardText, isRedSuit, rankLabel, SUIT_LABEL, suitClassName } from "./card-labels";
 
 type CardGridProps = {
@@ -32,26 +34,10 @@ export function CardGrid({
   onPick,
   viewerIsTarget,
 }: CardGridProps): JSX.Element {
-  const dimmedKeys = useMemo(() => {
-    const set = new Set<string>();
-
-    for (const c of askerHand) {
-      set.add(cardKey(c));
-    }
-
-    for (const c of missed) {
-      set.add(cardKey(c));
-    }
-
-    for (const c of received) {
-      set.add(cardKey(c));
-    }
-
-    return set;
-  }, [askerHand, missed, received]);
-
-  const receivedKeys = useMemo(() => new Set(received.map(cardKey)), [received]);
-  const missedKeys = useMemo(() => new Set(missed.map(cardKey)), [missed]);
+  const stateOf = useMemo(
+    () => askStates({ askerHand, missed, received }),
+    [askerHand, missed, received],
+  );
 
   return (
     <fieldset
@@ -60,21 +46,14 @@ export function CardGrid({
       aria-label={viewerIsTarget ? "Cards the asker can ask for" : "Cards to ask for"}
     >
       {ALL_CARDS.map((c) => {
-        const k = cardKey(c);
-        const isReceived = receivedKeys.has(k);
-        const isMissed = missedKeys.has(k);
-        const dim = dimmedKeys.has(k) && !isReceived && !isMissed;
-        const disabled = !interactive || isReceived || isMissed || dim;
+        const known = stateOf(c);
 
         return (
           <GridCell
-            key={k}
+            key={cardKey(c)}
             card={c}
-            isReceived={isReceived}
-            isMissed={isMissed}
-            dim={dim}
-            disabled={disabled}
-            interactive={interactive}
+            state={cellState(known, interactive)}
+            disabled={!interactive || known !== "open"}
             onPick={onPick}
           />
         );
@@ -85,25 +64,16 @@ export function CardGrid({
 
 type CellState = "received" | "missed" | "dim" | "open" | "shown";
 
-function cellState(flags: {
-  isReceived: boolean;
-  isMissed: boolean;
-  dim: boolean;
-  interactive: boolean;
-}): CellState {
-  if (flags.isReceived) {
-    return "received";
-  }
-
-  if (flags.isMissed) {
-    return "missed";
-  }
-
-  if (flags.dim) {
+function cellState(known: AskState, interactive: boolean): CellState {
+  if (known === "held") {
     return "dim";
   }
 
-  return flags.interactive ? "open" : "shown";
+  if (known === "open") {
+    return interactive ? "open" : "shown";
+  }
+
+  return known;
 }
 
 // The name carries the card's state, so an agent sees hits and misses without the colours.
@@ -135,26 +105,13 @@ function redSuitClassName(state: CellState, suit: Card["suit"]): string {
 
 type GridCellProps = {
   card: Card;
-  isReceived: boolean;
-  isMissed: boolean;
-  dim: boolean;
+  state: CellState;
   disabled: boolean;
-  interactive: boolean;
   onPick: (card: Card) => void;
 };
 
-function GridCell({
-  card,
-  isReceived,
-  isMissed,
-  dim,
-  disabled,
-  interactive,
-  onPick,
-}: GridCellProps): JSX.Element {
+function GridCell({ card, state, disabled, onPick }: GridCellProps): JSX.Element {
   const handleClick = useCallback(() => onPick(card), [onPick, card]);
-
-  const state = cellState({ isReceived, isMissed, dim, interactive });
 
   return (
     <Button

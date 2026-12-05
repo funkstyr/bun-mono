@@ -8,6 +8,7 @@ import { SegmentedControl, SegmentedControlItem } from "@projects/core-ui/segmen
 import { LogChatSheet } from "./log-sheet/log-chat-sheet";
 import { soloMoment } from "./motion/table-moments";
 import { usePlayMotion } from "./motion/use-play-motion";
+import { useTributeMotion } from "./motion/use-tribute-motion";
 import { PlayLog } from "./play-log";
 import { SoloResults } from "./results/solo-results";
 import { RoyaltyHeader } from "./royalty-header";
@@ -26,12 +27,17 @@ import {
   TableStage,
 } from "./table-layout";
 import { TopHand } from "./top-hand";
+import { tributeSeatRole } from "./tribute/tribute-bundle";
+import { TributeDock } from "./tribute/tribute-dock";
 import { TributePanel } from "./tribute/tribute-panel";
 import { useRoyaltyGame } from "./use-game";
 import { useVibrationCues } from "./vibrate/use-vibration-cues";
 import { useVibratePref } from "./vibrate/vibrate-pref";
 import { VibrateSetting } from "./vibrate/vibrate-setting";
 import { soloTurnMoment } from "./vibrate/vibration-cue";
+import type { TributeView } from "./use-game";
+
+const asIs = (tribute: TributeView | null): TributeView | null => tribute;
 
 const isTier = (value: string): value is StrategyName => value === "easy" || value === "hard";
 
@@ -42,7 +48,7 @@ export function RoyaltyApp(): JSX.Element {
     finishedTitles,
     humanSeat,
     lastPassEvent,
-    tribute,
+    tribute: currentTribute,
     sessionSummary,
     onPlay,
     onPass,
@@ -58,10 +64,13 @@ export function RoyaltyApp(): JSX.Element {
   // The Table as drawn: a play lands a frame later, inside its view transition.
   const { shown: game, names } = usePlayMotion(currentGame, soloMoment, humanSeat);
 
+  // The tribute as drawn: a hit lands a frame later, inside its view transition.
+  const { shown: tribute, names: hit } = useTributeMotion(currentTribute, asIs, humanSeat);
+
   // Vibrate (when on) follows the game itself, not the Table as drawn.
   const { vibrate } = useVibratePref();
 
-  useVibrationCues(soloTurnMoment(currentGame, tribute !== null), humanSeat, vibrate);
+  useVibrationCues(soloTurnMoment(currentGame, currentTribute !== null), humanSeat, vibrate);
 
   const [tier, setTier] = useState<StrategyName>("easy");
   const isOver = finishedTitles !== null;
@@ -133,23 +142,22 @@ export function RoyaltyApp(): JSX.Element {
                   <OpponentSeat
                     key={seat}
                     seat={seat}
-                    cardCount={game.players[seat].hand.length}
+                    cardCount={
+                      tribute === null ? game.players[seat].hand.length : tribute.hands[seat].length
+                    }
                     active={!isOver && tribute === null && seat === game.turn}
-                    finished={game.players[seat].finishedAt !== null}
+                    finished={tribute === null && game.players[seat].finishedAt !== null}
                     passing={passingSeat === seat}
                     titles={finishedTitles}
                     named={names.seatStack === seat}
+                    tribute={tributeSeatRole(tribute, seat)}
+                    hitCard={hit.seatCard?.seat === seat ? hit.seatCard.card : null}
                   />
                 ))}
               </div>
 
               {tribute ? (
-                <TributePanel
-                  tribute={tribute}
-                  humanSeat={humanSeat}
-                  onAsk={onAsk}
-                  onReturn={onReturn}
-                />
+                <TributePanel tribute={tribute} humanSeat={humanSeat} onAsk={onAsk} />
               ) : (
                 <TopHand
                   top={game.trick.top}
@@ -171,9 +179,20 @@ export function RoyaltyApp(): JSX.Element {
               ) : null}
             </TableColumn>
 
-            {/* The tribute replaces the Table and your hand, so the dock keeps only the ticker. */}
+            {/* In a tribute your hand stays in the dock: the cards of the next Game. */}
             {tribute ? (
-              <TableDock>{logSheet}</TableDock>
+              <TableDock>
+                {logSheet}
+
+                <TributeDock
+                  tribute={tribute}
+                  seat={humanSeat}
+                  hand={tribute.hands[humanSeat]}
+                  flyingCard={hit.fanCard}
+                  onAsk={onAsk}
+                  onReturn={onReturn}
+                />
+              </TableDock>
             ) : (
               <TableDock>
                 {logSheet}

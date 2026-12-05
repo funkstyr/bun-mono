@@ -6,6 +6,7 @@ import {
   currentRoleAndTribute,
   effectiveAskerHand,
   effectiveTargetHand,
+  tributeHands,
   withTributeUpdated,
 } from "./tribute-bundle";
 import type { TributeBundle } from "./tribute-bundle";
@@ -25,6 +26,7 @@ export function tributeViewOf(bundle: TributeBundle): TributeView | null {
     role: active.role,
     askerHand: effectiveAskerHand(bundle.fresh, active.tribute),
     targetHand: effectiveTargetHand(bundle.fresh, active.tribute),
+    hands: tributeHands(bundle),
   };
 }
 

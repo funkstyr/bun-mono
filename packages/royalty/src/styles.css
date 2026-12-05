@@ -162,3 +162,27 @@
     transform: scale(0.85);
   }
 }
+
+/* A Tribute miss (tribute/ask-history.tsx): the named card shakes once as it joins the misses.
+   0ms under reduced motion, so it just appears. A hit is a `royalty-play` view transition
+   (motion/use-tribute-motion.ts): the card flies from the target's Seat to the asker's. */
+.royalty-tribute-miss {
+  animation: royalty-tribute-miss calc(var(--motion-slow) * 1.5) var(--ease-enter) both;
+}
+
+@keyframes royalty-tribute-miss {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}

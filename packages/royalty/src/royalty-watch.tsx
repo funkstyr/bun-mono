@@ -7,6 +7,7 @@ import { GameAction } from "@projects/core-ui/game-header";
 import { LogChatSheet } from "./log-sheet/log-chat-sheet";
 import { soloMoment } from "./motion/table-moments";
 import { usePlayMotion } from "./motion/use-play-motion";
+import { useTributeMotion } from "./motion/use-tribute-motion";
 import { PlayLog } from "./play-log";
 import { RoyaltyHeader } from "./royalty-header";
 import { OpponentSeat } from "./seat/opponent-seat";
@@ -23,10 +24,14 @@ import {
   TableStrip,
 } from "./table-layout";
 import { TopHand } from "./top-hand";
-import { TributeReadout } from "./tribute/tribute-readout";
+import { tributeSeatRole } from "./tribute/tribute-bundle";
+import { TributePanel } from "./tribute/tribute-panel";
 import { useRoyaltyGame } from "./use-game";
+import type { TributeView } from "./use-game";
 
 const TITLE = "Royalty — Watch";
+
+const asIs = (tribute: TributeView | null): TributeView | null => tribute;
 
 export function RoyaltyWatch(): JSX.Element {
   const simEnabled = useSyncExternalStore(subscribeToUrl, readSimFromUrl, serverSimSnapshot);
@@ -44,12 +49,15 @@ function VisualViewer(): JSX.Element {
     game: currentGame,
     finishedTitles,
     lastPassEvent,
-    tribute,
+    tribute: currentTribute,
     restart,
   } = useRoyaltyGame({ mode: "watch" });
 
   // The Table as drawn: a play lands a frame later, inside its view transition.
   const { shown: game, names } = usePlayMotion(currentGame, soloMoment, null);
+
+  // The tribute as drawn: a hit lands a frame later, inside its view transition.
+  const { shown: tribute, names: hit } = useTributeMotion(currentTribute, asIs, null);
 
   const passingSeat = usePassIndicator(lastPassEvent);
 
@@ -89,18 +97,22 @@ function VisualViewer(): JSX.Element {
                   <OpponentSeat
                     key={seat}
                     seat={seat}
-                    cardCount={game.players[seat].hand.length}
+                    cardCount={
+                      tribute === null ? game.players[seat].hand.length : tribute.hands[seat].length
+                    }
                     active={finishedTitles === null && tribute === null && seat === game.turn}
-                    finished={game.players[seat].finishedAt !== null}
+                    finished={tribute === null && game.players[seat].finishedAt !== null}
                     passing={passingSeat === seat}
                     titles={finishedTitles}
                     named={names.seatStack === seat}
+                    tribute={tributeSeatRole(tribute, seat)}
+                    hitCard={hit.seatCard?.seat === seat ? hit.seatCard.card : null}
                   />
                 ))}
               </TableStrip>
 
               {tribute ? (
-                <TributeReadout tribute={tribute} />
+                <TributePanel tribute={tribute} humanSeat={null} />
               ) : (
                 <TopHand
                   top={game.trick.top}

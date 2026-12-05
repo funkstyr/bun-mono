@@ -133,7 +133,7 @@ test("after Game 1 the table holds the tribute, which everyone watches, before G
   const slug = newRoomSlug();
   const [alice] = await guests(browser, 1);
 
-  // A Spectator on a phone, to watch the tribute grid at 375px.
+  // A Spectator on a phone, to follow the tribute's banner at 375px.
   const phone = await browser.newContext({
     viewport: { width: 375, height: 812 },
     isMobile: true,
@@ -153,23 +153,30 @@ test("after Game 1 the table holds the tribute, which everyone watches, before G
 
   await playUntilGameEnds([alice], Date.now() + 150_000);
 
-  // The tribute replaces the table: the King asks first, on the 4×13 grid.
+  // The tribute takes the Table: the King asks first, on the 4×13 grid where it fits; on a
+  // phone everyone follows the banner.
   for (const page of [alice, watcher]) {
     await expect(page.getByText(/^(King|Queen) tribute$/)).toBeVisible({ timeout: 15_000 });
-    await expect(
-      page
-        .getByRole("group", { name: /^Cards (to ask for|the asker can ask for)$/ })
-        .getByRole("button"),
-    ).toHaveCount(52);
   }
+
+  await expect(
+    alice
+      .getByRole("group", { name: /^Cards (to ask for|the asker can ask for)$/ })
+      .getByRole("button"),
+  ).toHaveCount(52);
+
+  await expect(
+    watcher.getByText(/ \((King|Queen)\) asks? .+ for a card — \d of \d received$/),
+  ).toBeVisible();
+  await expect(
+    watcher.getByRole("group", { name: /^Cards (to ask for|the asker can ask for)$/ }),
+  ).toBeHidden();
 
   await expectNoHorizontalOverflow(watcher, "Royalty Room tribute");
   await expectNoSeriousA11yViolations(watcher, "Royalty Room tribute");
 
   // Every ask is shown to the watcher as a hit or a miss.
-  await expect(watcher.getByRole("button", { name: / (received|missed)$/ }).first()).toBeVisible({
-    timeout: 15_000,
-  });
+  await expect(watcher.getByText(/^(Hit|Miss): /)).toBeVisible({ timeout: 15_000 });
 
   await playTributeUntilDealt(alice, Date.now() + 60_000);
 

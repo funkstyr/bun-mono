@@ -5,10 +5,15 @@ import { Meter } from "@projects/core-ui/meter";
 import { viewTransitionName } from "@projects/core-ui/view-transition";
 
 import type { Seat, Title } from "../engine";
+import type { TributeSeatRole } from "../tribute/tribute-bundle";
 import { SeatBadge } from "./seat-badge";
 import { SEAT_NAME, TITLE_LABEL } from "./seat-utils";
 
 const CARDS_PER_HAND = 13;
+
+// A Seat's tag's look. On a phone it sits on the tile's top edge.
+const TAG =
+  "text-primary text-[10px] font-semibold uppercase rounded @max-[40rem]:absolute @max-[40rem]:-top-2 @max-[40rem]:left-1.5 @max-[40rem]:px-1.5 @max-[40rem]:py-0.5 @max-[40rem]:shadow";
 
 const cardsLeftLabel = (count: number): string => `${count} card${count === 1 ? "" : "s"} left`;
 
@@ -24,7 +29,42 @@ type OpponentSeatProps = {
   // Names the Seat's card stack for a view transition: a play leaving it, or a won Trick
   // coming back to it.
   named?: boolean;
+  // The Seat's part in the tribute in progress: asking, or being asked. Highlighted in the strip.
+  tribute?: TributeSeatRole | null;
+  // A Tribute hit's card (by key), named on the Seat's card stack as it leaves or arrives.
+  hitCard?: string | null;
 };
+
+const TRIBUTE_TAG: Record<TributeSeatRole, string> = { asker: "Asks", target: "Asked" };
+
+const TRIBUTE_STATUS: Record<TributeSeatRole, string> = {
+  asker: "asking for cards",
+  target: "being asked",
+};
+
+// The Seat to play: a ring at every width and a pulse around it (styles.css); under reduced
+// motion, just the ring. The two Seats in a tribute: a quieter ring, no pulse.
+function highlightClass(active: boolean, tribute: TributeSeatRole | null): string {
+  if (active) {
+    return "border-primary bg-primary/5 ring-primary royalty-turn-pulse ring-2";
+  }
+
+  return tribute === null ? "border-border" : "border-primary bg-primary/5 ring-primary/50 ring-2";
+}
+
+// The card stack's view-transition name: a Tribute hit's card passing through it, or the Seat's
+// own while a play leaves it or a won Trick comes back.
+function stackStyleOf(
+  seat: Seat,
+  named: boolean,
+  hitCard: string | null,
+): CSSProperties | undefined {
+  if (hitCard !== null) {
+    return { viewTransitionName: viewTransitionName("card", hitCard) };
+  }
+
+  return named ? { viewTransitionName: viewTransitionName("seat", seat) } : undefined;
+}
 
 export function OpponentSeat({
   seat,
@@ -35,12 +75,10 @@ export function OpponentSeat({
   titles,
   you = false,
   named = false,
+  tribute = null,
+  hitCard = null,
 }: OpponentSeatProps): JSX.Element {
-  const stackStyle = useMemo(
-    (): CSSProperties | undefined =>
-      named ? { viewTransitionName: viewTransitionName("seat", seat) } : undefined,
-    [named, seat],
-  );
+  const stackStyle = useMemo(() => stackStyleOf(seat, named, hitCard), [hitCard, named, seat]);
 
   const title = titles?.[seat] ?? null;
   const name = you ? "You" : SEAT_NAME[seat];
@@ -51,6 +89,7 @@ export function OpponentSeat({
     title ? TITLE_LABEL[title] : finished ? "finished" : null,
     active ? "their turn" : null,
     passing ? "passed" : null,
+    tribute === null ? null : TRIBUTE_STATUS[tribute],
   ]
     .filter((part) => part !== null)
     .join(", ");
@@ -62,11 +101,7 @@ export function OpponentSeat({
         "relative flex flex-col items-center gap-1 rounded-md border p-3",
         // A phone's strip tile: tighter, and a ring on the Seat to play.
         "@max-[40rem]:min-w-0 @max-[40rem]:gap-0.5 @max-[40rem]:px-1.5 @max-[40rem]:pt-2.5 @max-[40rem]:pb-1.5",
-        // The Seat to play: a ring at every width and a pulse around it (styles.css); under
-        // reduced motion, just the ring.
-        active
-          ? "border-primary bg-primary/5 ring-primary royalty-turn-pulse ring-2"
-          : "border-border",
+        highlightClass(active, tribute),
         finished ? "opacity-60" : "",
       ].join(" ")}
     >
@@ -78,11 +113,7 @@ export function OpponentSeat({
           {finished && !title ? <span className="text-muted-foreground">finished</span> : null}
         </span>
 
-        {active ? (
-          <span className="text-primary @max-[40rem]:bg-primary @max-[40rem]:text-primary-foreground text-[10px] font-semibold uppercase @max-[40rem]:absolute @max-[40rem]:-top-2 @max-[40rem]:left-1.5 @max-[40rem]:rounded @max-[40rem]:px-1.5 @max-[40rem]:py-0.5 @max-[40rem]:shadow">
-            Turn
-          </span>
-        ) : null}
+        <SeatTag active={active} tribute={tribute} />
       </header>
       <Meter
         aria-label={status}
@@ -105,5 +136,28 @@ export function OpponentSeat({
         </span>
       ) : null}
     </section>
+  );
+}
+
+// The tag on a Seat: "Turn" on the Seat to play, or its part in a tribute ("Asks", "Asked").
+function SeatTag({
+  active,
+  tribute,
+}: {
+  active: boolean;
+  tribute: TributeSeatRole | null;
+}): JSX.Element | null {
+  if (active) {
+    return (
+      <span className={`${TAG} @max-[40rem]:bg-primary @max-[40rem]:text-primary-foreground`}>
+        Turn
+      </span>
+    );
+  }
+
+  return tribute === null ? null : (
+    <span className={`${TAG} bg-background ring-primary px-1.5 ring-1`}>
+      {TRIBUTE_TAG[tribute]}
+    </span>
   );
 }
