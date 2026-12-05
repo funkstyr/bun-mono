@@ -12,7 +12,8 @@ import type { QuickMatchRoom } from "@projects/room-client/use-quick-match";
 
 import { ROOM_ROUTE } from "./game-routes";
 import { OpenGames } from "./lobby/open-games";
-import { VisibilitySelector } from "./lobby/visibility-selector";
+import { openRoomLabel } from "./lobby/open-room-label";
+import { RoomOptions } from "./lobby/room-options";
 import type { RoomBackend, RoomKind, RoomLobby } from "./room-backend";
 import { RoomsUnavailable } from "./rooms-unavailable";
 import { useDocumentTitle } from "./use-document-title";
@@ -52,8 +53,8 @@ const COPY: Readonly<Record<RoomKind, Copy>> = {
 type OpenRoomPageProps = { kind: RoomKind; backend: RoomBackend | undefined };
 
 // Where a game's online play starts: open a Room (and share its link). With
-// a Lobby, also pick the Room's Visibility, Quick match, or join one of the
-// Open games.
+// a Lobby, Quick match is the main action, opening a Room the second (its
+// Visibility tucked into Room options), then the Open games to join.
 export function OpenRoomPage({ kind, backend }: OpenRoomPageProps): React.ReactElement {
   useDocumentTitle(COPY[kind].title);
 
@@ -97,19 +98,19 @@ function OpenRoomWithLobby({ kind, backend, lobby }: OpenRoomWithLobbyProps): Re
 
   return (
     <OpenRoomLayout heading={COPY[kind].lobbyHeading} blurb={COPY[kind].lobbyBlurb}>
-      <VisibilitySelector value={visibility} onChange={setVisibility} />
-
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button disabled={isPending} onClick={handleOpen}>
-          Open a Room
+      <div className="flex w-full max-w-xs flex-col gap-2">
+        <Button className="w-full" disabled={quickMatch.isPending} onClick={quickMatch.start}>
+          Quick match
         </Button>
 
-        <Button variant="outline" disabled={quickMatch.isPending} onClick={quickMatch.start}>
-          Quick match
+        <Button variant="outline" className="w-full" disabled={isPending} onClick={handleOpen}>
+          {openRoomLabel(visibility)}
         </Button>
       </div>
 
-      <OpenGames roomHost={lobby.roomHost} quickMatch={quickMatch} kind={kind} />
+      <RoomOptions visibility={visibility} onVisibilityChange={setVisibility} />
+
+      <OpenGames roomHost={lobby.roomHost} kind={kind} />
     </OpenRoomLayout>
   );
 }

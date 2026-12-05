@@ -81,24 +81,49 @@ describe("OpenRoomPage", () => {
     expect(await screen.findByText("Sign in to open a Room")).toBeTruthy();
   });
 
-  it("lists Open games and offers Quick match with a Lobby", async () => {
+  it("lists Open games and offers Quick match once, as the main action, with a Lobby", async () => {
     emptyLobby();
 
     await renderInRouter(() => <OpenRoomPage kind="royalty" backend={guestRoomBackend(HOST)} />);
 
     expect(screen.getByRole("heading", { name: "Open games" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "Quick match" }).length).toBeGreaterThan(0);
+    expect(await screen.findByText(/^No one is waiting right now\./)).toBeTruthy();
+
+    const quickMatch = screen.getByRole("button", { name: "Quick match" });
+    const openPrivate = screen.getByRole("button", { name: "Open a private Room" });
+
+    // Quick match comes first; opening a Room is the second action.
+    expect(quickMatch.compareDocumentPosition(openPrivate)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("founds a public Room when public is picked", async () => {
+  it("keeps Visibility in Room options, closed and private until changed", async () => {
+    emptyLobby();
+
+    await renderInRouter(() => <OpenRoomPage kind="royalty" backend={guestRoomBackend(HOST)} />);
+
+    const options = screen.getByRole("button", { name: "Room options" });
+
+    expect(options.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("radiogroup", { name: "Room visibility" })).toBeNull();
+
+    fireEvent.click(options);
+
+    expect(screen.getByRole("radio", { name: "Private", checked: true })).toBeTruthy();
+  });
+
+  it("founds a public Room when public is picked in Room options", async () => {
     emptyLobby();
 
     const router = await renderInRouter(() => (
       <OpenRoomPage kind="tictactoe" backend={guestRoomBackend(HOST)} />
     ));
 
+    fireEvent.click(screen.getByRole("button", { name: "Room options" }));
     fireEvent.click(screen.getByRole("radio", { name: "Public" }));
-    fireEvent.click(screen.getByRole("button", { name: "Open a Room" }));
+
+    expect(screen.queryByRole("button", { name: "Open a private Room" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open a public Room" }));
 
     await waitFor(() =>
       expect(router.state.location.pathname).toMatch(/^\/tic-tac-toe\/m\/\w{10}$/),

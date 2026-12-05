@@ -11,7 +11,7 @@ src/
 ├── tic-tac-toe-search.ts     # validateTicTacToeSearch: `?difficulty`
 ├── timer-search.ts           # validateTimerSearch: `?view&kind&id`
 ├── use-document-title.ts     # useDocumentTitle: titles the tab, restores on leave
-├── open-room-page.tsx        # OpenRoomPage: open a Room; with a Lobby also Visibility, Quick match, Open games
+├── open-room-page.tsx        # OpenRoomPage: open a Room; with a Lobby, Quick match first, then Open a private/public Room, Room options (Visibility), Open games
 ├── tic-tac-toe-room-page.tsx # TicTacToeRoomPage: a live tic-tac-toe Room
 ├── royalty-room-page.tsx     # RoyaltyRoomPage: a live Royalty table
 ├── use-next-room.ts          # useNextRoom: Play again (open a Room on the backend, send it, follow `room.next`), Join the next game (unexported)
@@ -26,7 +26,7 @@ src/
 ├── launcher/                 # project-card.tsx, project-art.tsx (ProjectsGrid's cards and SVG art)
 ├── rooms-unavailable.tsx     # "Online play isn't available here" (unexported)
 ├── game-routes.ts            # Room page paths both apps mount (unexported)
-├── lobby/                    # open-games.tsx, visibility-selector.tsx
+├── lobby/                    # open-games.tsx, room-options.tsx (Visibility disclosure), visibility-selector.tsx, open-room-label.ts
 ├── testing/                  # renderInRouter: a page in an in-memory router (tests only)
 └── styles.css                # Tailwind @source for the package (exported as ./styles.css)
 ```

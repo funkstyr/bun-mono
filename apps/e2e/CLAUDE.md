@@ -12,8 +12,8 @@ Playwright end-to-end suite, four projects (plus the `@pr-media` capture config,
 ```
 tests/
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock), woodcutting.spec.ts (chop oak; a smithed axe speeds it up)
-├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
-├── pr-media/       # @pr-media flows `bun pr-media` captures (skipped by `bun e2e`): royalty-solo.spec.ts, royalty-room.spec.ts; media.ts (recordFlow: recorded phone page, snap, finish)
+├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat and royalty-lobby (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
+├── pr-media/       # @pr-media flows `bun pr-media` captures (skipped by `bun e2e`): royalty-solo.spec.ts, royalty-room.spec.ts, royalty-lobby.spec.ts; media.ts (recordFlow: recorded phone page, snap, finish)
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
 ├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark), royalty-chat.spec.ts (seated guests chat, a watching guest reads along), royalty-play-again.spec.ts (host plays again, guests follow, a latecomer too; 375px light + dark); guests.ts helpers
 ├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route

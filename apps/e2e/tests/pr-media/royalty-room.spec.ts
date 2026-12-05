@@ -17,7 +17,7 @@ test(
     const slug = newRoomSlug();
 
     await host.goto("royalty/m");
-    await expect(host.getByRole("button", { name: /Quick match/ }).first()).toBeVisible();
+    await expect(host.getByRole("button", { name: "Quick match" })).toBeVisible();
     await flow.snap("lobby");
 
     await host.goto(`royalty/m/${slug}`);
