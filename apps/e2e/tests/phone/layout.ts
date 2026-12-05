@@ -134,6 +134,21 @@ export async function expectOnScreen(targets: Locator, context: string) {
   expect(off, `off screen on ${context} (${viewport.width}x${viewport.height})`).toEqual([]);
 }
 
+// Fails if the page scrolls up or down: a phone's Royalty Table is one screen, so any scroll
+// slides the strip under the header.
+export async function expectNoVerticalScroll(page: Page, context: string) {
+  await settleAnimations(page);
+
+  const { scrollHeight, innerHeight } = await page.evaluate(() => ({
+    scrollHeight: document.scrollingElement?.scrollHeight ?? 0,
+    innerHeight: window.innerHeight,
+  }));
+
+  expect(scrollHeight, `${context} scrolls (${innerHeight}px tall)`).toBeLessThanOrEqual(
+    innerHeight,
+  );
+}
+
 // Fails unless `target` sits in the bottom `px` of the viewport (in thumb reach).
 export async function expectInBottom(target: Locator, px: number, context: string) {
   const page = target.page();

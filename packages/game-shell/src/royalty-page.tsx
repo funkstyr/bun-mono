@@ -1,26 +1,44 @@
-import { Link } from "@tanstack/react-router";
+import { useCallback, useMemo } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
 
+import { GameAction } from "@projects/core-ui/game-header";
 import { RoyaltyApp } from "@projects/royalty/royalty-app";
 
 import { OPEN_ROOM_ROUTE } from "./game-routes";
 import type { RoomBackend } from "./room-backend";
 import { useDocumentTitle } from "./use-document-title";
 
-// Royalty against three bots, with a way to online play when the app has
-// somewhere to host Rooms.
+const PLAY_ONLINE = "Play with friends online";
+
+// Royalty against three bots, with a way to online play when the app has somewhere to host
+// Rooms: in the Game actions, and under the Table from 640px of game area (below it the Table
+// is the whole screen, so the link would only scroll it under the header).
 export function RoyaltyPage({ backend }: { backend: RoomBackend | undefined }): React.ReactElement {
   useDocumentTitle("Royalty");
 
-  return (
-    <div className="flex flex-col">
-      <RoyaltyApp />
+  const navigate = useNavigate();
 
-      {backend !== undefined && (
+  const playOnline = useCallback(() => {
+    void navigate({ to: OPEN_ROOM_ROUTE.royalty });
+  }, [navigate]);
+
+  const online = backend !== undefined;
+
+  const actions = useMemo(
+    () => (online ? <GameAction onSelect={playOnline}>{PLAY_ONLINE}</GameAction> : null),
+    [online, playOnline],
+  );
+
+  return (
+    <div className="@container flex flex-col">
+      <RoyaltyApp actions={actions} />
+
+      {online && (
         <Link
           to={OPEN_ROOM_ROUTE.royalty}
-          className="text-muted-foreground self-center pb-8 text-sm underline"
+          className="text-muted-foreground self-center pb-8 text-sm underline @max-[40rem]:hidden"
         >
-          Play with friends online
+          {PLAY_ONLINE}
         </Link>
       )}
     </div>

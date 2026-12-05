@@ -22,11 +22,13 @@ const PHONE_DOCK = [
 ].join(" ");
 
 // The page around a Royalty Table, solo and in a Room: its padding, and the container the
-// phone layout queries.
+// phone layout queries. Below 640px of game area there's no bottom padding: the stage already
+// fills the screen and the dock carries the safe-area inset, so padding would scroll the strip
+// under the header.
 export function TableFrame({ children }: { children: ReactNode }): JSX.Element {
   return (
     <div className="@container w-full">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-8 sm:pt-6 @max-[40rem]:gap-4 @max-[40rem]:px-2 @max-[40rem]:pt-2">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-4 pb-8 sm:pt-6 @max-[40rem]:gap-4 @max-[40rem]:px-2 @max-[40rem]:pt-2 @max-[40rem]:pb-0">
         {children}
       </div>
     </div>

@@ -63,16 +63,34 @@ describe("RoyaltyPage", () => {
     expect(document.querySelector(GAME_HEADER_TITLE)?.textContent).toBe("Royalty");
   });
 
-  it("links to online play when the app has a Room backend", async () => {
+  it("links to online play under the Table when the app has a Room backend", async () => {
     await renderInRouter(() => <RoyaltyPage backend={guests} />);
 
-    expect(screen.getByRole("link", { name: "Play with friends online" })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Play with friends online" }).getAttribute("href"),
+    ).toBe("/royalty/m");
+  });
+
+  // Below 640px of game area the link hides (the phone's Table is one screen), so it's in the
+  // Game actions too.
+  it("offers online play in the Game actions, which opens a Room", async () => {
+    const router = await renderInRouter(() => <RoyaltyPage backend={guests} />, "/royalty");
+
+    fireEvent.click(screen.getByRole("button", { name: "Game actions" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Play with friends online" }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/royalty/m"));
   });
 
   it("hides online play without a Room backend", async () => {
     await renderInRouter(() => <RoyaltyPage backend={undefined} />);
 
     expect(screen.queryByRole("link", { name: "Play with friends online" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Game actions" }));
+
+    expect(await screen.findByRole("menuitem", { name: "Rules" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Play with friends online" })).toBeNull();
   });
 });
 
