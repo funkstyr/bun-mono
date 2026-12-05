@@ -1,0 +1,3 @@
+# zizmor (`bun lint:workflows`, CI's workflow-lint job): findings accepted on
+# purpose. Each ignore names the file (and line) and says why it's safe.
+rules: {}

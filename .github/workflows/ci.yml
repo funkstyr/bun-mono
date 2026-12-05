@@ -25,6 +25,7 @@ jobs:
         with:
           # Full history, so the coverage floor can diff against the PR base.
           fetch-depth: 0
+          persist-credentials: false
 
       # setup-bun, bun install, turbo cache.
       - uses: ./.github/actions/setup
@@ -74,6 +75,12 @@ jobs:
 
       - name: Build
         run: bun run build
+
+      # ADR 0013: every arktype definition the web, static and rooms-worker
+      # builds would refuse to precompile, all at once. Reads the packages'
+      # dist/, so it runs after Build. Seconds.
+      - name: Ark check
+        run: bun check:ark
 
       # The newest bundle sizes a main CI run recorded. Missing on the first
       # run after this lands; the report then says there's nothing to compare.
@@ -133,6 +140,55 @@ jobs:
       # React Doctor isn't a step here: it runs as the advisory
       # react-doctor.yml workflow, which comments but never fails the PR.
 
+  # actionlint and zizmor over .github/ (`bun lint:workflows`). Its own job,
+  # beside `check`, so it adds nothing to check's time. Both tools are pinned
+  # release binaries, checked against the sha256 below: bump the version and
+  # the sums together (each release lists its sums; for zizmor, run
+  # `sha256sum` on the downloaded tarball).
+  workflow-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+      ZIZMOR_VERSION: 1.33.1
+      ZIZMOR_SHA256: 3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The lint script needs bun only: no install.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install actionlint and zizmor
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          cd "$RUNNER_TEMP"
+
+          curl -fsSLo actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  actionlint.tar.gz" | sha256sum -c -
+          tar -xzf actionlint.tar.gz -C "$bin" actionlint
+
+          curl -fsSLo zizmor.tar.gz \
+            "https://github.com/zizmorcore/zizmor/releases/download/v${ZIZMOR_VERSION}/zizmor-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$ZIZMOR_SHA256  zizmor.tar.gz" | sha256sum -c -
+          tar -xzf zizmor.tar.gz -C "$bin"
+
+          echo "$bin" >> "$GITHUB_PATH"
+
+      # GH_TOKEN turns on zizmor's online audits (impostor commits, known
+      # vulnerable actions, tags that don't match their pinned SHA).
+      - name: Lint workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun lint:workflows
+
   # Whether this change can affect what e2e tests. A pull request that only
   # touches docs, Markdown, agent config (.claude/) or repo scripts (scripts/,
   # which no app or spec imports) skips the shards; `e2e` still reports.
@@ -146,6 +202,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - id: diff
         env:
@@ -194,6 +251,8 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
       # The checkout belongs to the runner's user, not the container's root,
       # so git (lefthook's install hook among others) refuses it otherwise.
