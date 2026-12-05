@@ -95,6 +95,7 @@ Shared dep versions live in `package.json` → `workspaces.catalog`. Individual 
 - **Claude Code settings**: shared team config (permissions, Stop hook, plugins) lives in `.claude/settings.json`; personal overrides go in the gitignored `.claude/settings.local.json`.
 - **Issues**: tracked on GitHub Issues via the `gh` CLI (see `docs/agents/issue-tracker.md`). PRDs carry the `prd` label; their child slice issues are sub-issues that also link back via `Parent: #N`. Related PRDs are grouped into sprints (milestones) on the `bun-mono` project board.
 - **Triage labels**: canonical roles `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` (see `docs/agents/triage-labels.md`).
+- **Auto-merge**: a PR labelled `automerge` squash-merges itself once `check` and `e2e` pass. Coding agents add it only when the PR meets the low-risk bar in `docs/agents/automerge.md` (never for UI changes or stacked PRs), and say why in the PR body.
 
 ## Which skill for which step
 
