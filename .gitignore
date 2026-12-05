@@ -46,11 +46,12 @@ lerna-debug.log*
 
 # Testing
 coverage
-coverage-report.md
-# The PR quality report's sections and bundle sizes, written by scripts/*-report.ts
+# The PR quality report's files, bundle sizes and coverage totals, written by scripts/*-report.ts
 quality-report/
 bundle-sizes.json
 .bundle-main/
+coverage-totals.json
+.coverage-main/
 playwright-results.json
 # `bun pr-media` captures (apps/e2e), published to the pr-media branch instead
 pr-media-out

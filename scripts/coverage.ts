@@ -14,9 +14,13 @@
  *   bun run coverage          # run coverage, report, check both
  *   bun run coverage:update   # run coverage, rewrite the below-floor baseline
  *
- * Set `COVERAGE_REPORT=<path>` to also write the markdown report CI posts on
- * the PR. It's written before the exit code is decided, so a failing run
- * still reports.
+ * - `COVERAGE_REPORT=<path>` writes the coverage section of the PR quality
+ *   report (JSON; `bun scripts/quality-report.ts` renders it). It's written
+ *   before the exit code is decided, so a failing run still reports.
+ * - `COVERAGE_TOTALS=<path>` writes each package's numbers as JSON (CI keeps
+ *   main's as an artifact).
+ * - `COVERAGE_MAIN=<path>` reads main's numbers, so the report can show what
+ *   changed; missing is fine.
  */
 import { z } from "zod";
 
@@ -26,6 +30,7 @@ import type { FileCoverage, FileResult } from "./coverage-floor";
 import { checkRatchet, METRICS, toBaseline } from "./coverage-ratchet";
 import type { Coverage, CoverageByPackage } from "./coverage-ratchet";
 import { renderReport } from "./coverage-report";
+import { writeQualityFile } from "./quality-section";
 
 const BASELINE_PATH = "coverage-baseline.json";
 const POLICY_PATH = "coverage-policy.json";
@@ -174,16 +179,29 @@ const files = checkChangedFiles(sources, fileCoverage, policy);
 
 printFiles(files, policy.minLinePct);
 
+const totalsPath = process.env["COVERAGE_TOTALS"];
+
+if (totalsPath) {
+  await Bun.write(totalsPath, `${JSON.stringify(current, null, 2)}\n`);
+}
+
 const reportPath = process.env["COVERAGE_REPORT"];
 
-if (reportPath !== undefined) {
+if (reportPath) {
   const { minLinePct } = policy;
+  const mainPath = process.env["COVERAGE_MAIN"];
+  const mainFile = mainPath ? Bun.file(mainPath) : undefined;
 
-  await Bun.write(
+  const main =
+    mainFile !== undefined && (await mainFile.exists())
+      ? baselineSchema.parse(await mainFile.json())
+      : undefined;
+
+  await writeQualityFile(
     reportPath,
-    renderReport({ baseline, current, ratchet, files, minLinePct, base }),
+    renderReport({ baseline, current, main, ratchet, files, minLinePct, base }),
   );
-  console.log(`\nWrote the markdown report to ${reportPath}.`);
+  console.log(`\nWrote the report section to ${reportPath}.`);
 }
 
 for (const pkg of ratchet.missing) {

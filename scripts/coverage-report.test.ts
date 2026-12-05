@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { checkRatchet } from "./coverage-ratchet";
 import type { CoverageByPackage } from "./coverage-ratchet";
-import { renderReport } from "./coverage-report";
+import { band, coverageCell, renderReport, trend } from "./coverage-report";
 import type { ReportInput } from "./coverage-report";
 
 const cov = (lines: number, branches = lines, functions = lines, statements = lines) => ({
@@ -15,90 +15,128 @@ const cov = (lines: number, branches = lines, functions = lines, statements = li
 const input = (
   baseline: CoverageByPackage,
   current: CoverageByPackage,
-  files: ReportInput["files"] = [],
+  options: { files?: ReportInput["files"]; main?: CoverageByPackage } = {},
 ): ReportInput => ({
   baseline,
   current,
+  main: options.main,
   ratchet: checkRatchet(baseline, current, 60),
-  files,
+  files: options.files ?? [],
   minLinePct: 60,
   base: "origin/main",
 });
 
+/** The body above the collapsed full table. */
+const visible = (body: string): string => body.split("<details>")[0] ?? "";
+
 const rowFor = (markdown: string, start: string): string | undefined =>
   markdown.split("\n").find((line) => line.startsWith(start));
 
+describe("band", () => {
+  test("is red under 60%, yellow from 60%, green from 80%", () => {
+    expect([59.9, 60, 79.9, 80].map(band)).toEqual(["🔴", "🟡", "🟡", "🟢"]);
+  });
+});
+
+describe("trend", () => {
+  test("points up or down by the change, and is empty when nothing moved", () => {
+    expect(trend(81.5, 80)).toBe(" ▲1.50");
+    expect(trend(79, 80.25)).toBe(" ▼1.25");
+    expect(trend(80.001, 80)).toBe("");
+  });
+});
+
+describe("coverageCell", () => {
+  test("shows the band, the number and the change against main", () => {
+    expect(coverageCell(93.22, 93.1)).toBe("🟢 93.22% ▲0.12");
+    expect(coverageCell(43.5, undefined)).toBe("🔴 43.50%");
+  });
+});
+
 describe("renderReport", () => {
-  test("is a section of the quality report, headed by its verdict", () => {
-    expect(renderReport(input({}, {})).startsWith("### ✅ Coverage passed\n")).toBe(true);
+  test("passes quietly when every package meets the floor and nothing changed", () => {
+    const section = renderReport(input({}, { a: cov(90) }, { main: { a: cov(90) } }));
+
+    expect(section.status).toBe("pass");
+    expect(section.detail).toBe("");
+    expect(visible(section.body)).toBe(
+      "**Coverage**: no package changed, and every one meets the 60% floor.\n\n",
+    );
+    expect(section.body).toContain("<details><summary>All 1 packages</summary>");
+    expect(section.body).not.toContain("Changed files");
   });
 
-  test("shows a package above the floor with its numbers and a pass mark, no baseline needed", () => {
-    const markdown = renderReport(input({}, { a: cov(81.5, 70, 60, 95) }));
-
-    expect(markdown).toContain("### ✅ Coverage passed");
-    expect(markdown).toContain("#### Packages (each metric ≥ 60%, or no lower than its baseline)");
-    expect(rowFor(markdown, "| a |")).toBe("| a | 81.50% | 70.00% | 60.00% | 95.00% | ✅ |");
-  });
-
-  test("fails a package that falls below the floor", () => {
-    const markdown = renderReport(input({}, { a: cov(80, 59.5, 80, 80) }));
-
-    expect(markdown).toContain("### ❌ Coverage failed");
-    expect(rowFor(markdown, "| a |")).toBe("| a | 80.00% | 59.50% | 80.00% | 80.00% | ❌ |");
-  });
-
-  test("shows a package below the floor against its baseline, failing when it slips", () => {
-    const markdown = renderReport(
+  test("lists only packages that changed against main or sit below the floor", () => {
+    const section = renderReport(
       input(
-        { up: cov(30), down: cov(30) },
-        { up: cov(31.5, 30, 30, 30), down: cov(30, 29, 30, 30) },
+        { low: cov(40) },
+        { same: cov(90), moved: cov(85), low: cov(40), fresh: cov(70) },
+        { main: { same: cov(90), moved: cov(84), low: cov(40) } },
       ),
     );
 
-    expect(rowFor(markdown, "| up |")).toBe(
-      "| up | 31.50% (+1.50) | 30.00% (+0.00) | 30.00% (+0.00) | 30.00% (+0.00) | ✅ |",
+    const shown = visible(section.body);
+
+    expect(rowFor(shown, "| same |")).toBeUndefined();
+    expect(rowFor(shown, "| moved |")).toBe(
+      "| moved | 🟢 85.00% ▲1.00 | 🟢 85.00% ▲1.00 | 🟢 85.00% ▲1.00 | 🟢 85.00% ▲1.00 | ✅ |",
     );
-    expect(rowFor(markdown, "| down |")).toBe(
-      "| down | 30.00% (+0.00) | 29.00% (-1.00) | 30.00% (+0.00) | 30.00% (+0.00) | ❌ |",
+    expect(rowFor(shown, "| low |")).toBe(
+      "| low | 🔴 40.00% | 🔴 40.00% | 🔴 40.00% | 🔴 40.00% | ✅ |",
     );
+    expect(rowFor(shown, "| fresh (new) |")).toContain("🟡 70.00%");
+    expect(rowFor(section.body, "| same |")).toContain("🟢 90.00%");
   });
 
-  test("fails a baselined package with no summary", () => {
-    const markdown = renderReport(input({ gone: cov(50) }, {}));
+  test("fails a package that falls below the floor, and says how many", () => {
+    const section = renderReport(input({}, { a: cov(80, 59.5, 80, 80) }));
 
-    expect(rowFor(markdown, "| gone |")).toBe(
+    expect(section.status).toBe("fail");
+    expect(section.detail).toBe("1 package");
+    expect(rowFor(visible(section.body), "| a |")).toBe(
+      "| a | 🟢 80.00% | 🔴 59.50% | 🟢 80.00% | 🟢 80.00% | ❌ |",
+    );
+    expect(section.body).toContain("coverage-policy.json");
+  });
+
+  test("fails a baselined package that slips, or wrote no summary", () => {
+    const section = renderReport(input({ down: cov(30), gone: cov(50) }, { down: cov(29) }));
+
+    expect(section.detail).toBe("2 packages");
+    expect(rowFor(section.body, "| down |")).toEndWith("| ❌ |");
+    expect(rowFor(section.body, "| gone |")).toBe(
       "| gone | no coverage | no coverage | no coverage | no coverage | ❌ |",
     );
   });
 
   test("lists changed files with their line coverage, status and exemption reason", () => {
-    const markdown = renderReport(
-      input({}, {}, [
-        { file: "a/src/ok.ts", status: "pass", linePct: 75 },
-        { file: "a/src/low.ts", status: "fail", linePct: 12.3 },
-        { file: "a/src/routes/x.tsx", status: "exempt", reason: "route wiring" },
-      ]),
+    const section = renderReport(
+      input(
+        {},
+        {},
+        {
+          files: [
+            { file: "a/src/ok.ts", status: "pass", linePct: 75 },
+            { file: "a/src/low.ts", status: "fail", linePct: 12.3 },
+            { file: "a/src/routes/x.tsx", status: "exempt", reason: "route wiring" },
+          ],
+        },
+      ),
     );
 
-    expect(markdown).toContain("### ❌ Coverage failed");
-    expect(markdown).toContain("(each needs ≥ 60% lines)");
-    expect(markdown).toContain("| `a/src/ok.ts` | 75.00% | ✅ |");
-    expect(markdown).toContain("| `a/src/low.ts` | 12.30% | ❌ |");
-    expect(markdown).toContain("| `a/src/routes/x.tsx` | – | exempt: route wiring |");
-  });
-
-  test("says so when the diff changes no source files", () => {
-    expect(renderReport(input({}, {}))).toContain(
-      "No changed source files in workspaces that report coverage.",
-    );
+    expect(section.status).toBe("fail");
+    expect(section.detail).toBe("1 file");
+    expect(section.body).toContain("(each needs ≥ 60% lines)");
+    expect(section.body).toContain("| `a/src/ok.ts` | 🟡 75.00% | ✅ |");
+    expect(section.body).toContain("| `a/src/low.ts` | 🔴 12.30% | ❌ |");
+    expect(section.body).toContain("| `a/src/routes/x.tsx` | – | exempt: route wiring |");
   });
 
   test("escapes pipes and backticks so a path cannot break the table", () => {
-    const markdown = renderReport(
-      input({}, {}, [{ file: "a/src/x|`y`.ts", status: "pass", linePct: 90 }]),
+    const section = renderReport(
+      input({}, {}, { files: [{ file: "a/src/x|`y`.ts", status: "pass", linePct: 90 }] }),
     );
 
-    expect(markdown).toContain("| `a/src/x\\|'y'.ts` | 90.00% | ✅ |");
+    expect(section.body).toContain("| `a/src/x\\|'y'.ts` | 🟢 90.00% | ✅ |");
   });
 });

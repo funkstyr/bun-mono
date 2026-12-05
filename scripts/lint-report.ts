@@ -14,6 +14,7 @@ import { z } from "zod";
 import { changedFiles } from "./changed-files";
 import { renderLintSection, warningsInFiles } from "./lint-warnings";
 import type { LintWarning } from "./lint-warnings";
+import { writeQualityFile } from "./quality-section";
 
 const outputSchema = z.object({
   diagnostics: z.array(
@@ -49,5 +50,5 @@ const inChanged = warningsInFiles(
 console.log(`${warnings.length} lint warnings, ${inChanged.length} in changed files`);
 
 if (process.env["LINT_REPORT"]) {
-  await Bun.write(process.env["LINT_REPORT"], renderLintSection(inChanged));
+  await writeQualityFile(process.env["LINT_REPORT"], renderLintSection(inChanged));
 }

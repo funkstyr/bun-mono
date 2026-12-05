@@ -29,28 +29,36 @@ describe("warningsInFiles", () => {
 });
 
 describe("renderLintSection", () => {
-  test("is empty when there are no warnings, so the section is left out", () => {
-    expect(renderLintSection([])).toBe("");
+  test("passes with no body when there are no warnings, so only its badge shows", () => {
+    expect(renderLintSection([])).toEqual({
+      kind: "section",
+      name: "lint",
+      status: "pass",
+      detail: "",
+      body: "",
+    });
   });
 
   test("lists each warning with its place, rule, message and help", () => {
-    const markdown = renderLintSection([warning("packages/royalty/src/use-game.ts", 679)]);
+    const section = renderLintSection([warning("packages/royalty/src/use-game.ts", 679)]);
 
-    expect(markdown).toContain("### ⚠️ Lint warnings in changed files (1)");
-    expect(markdown).toContain(
+    expect(section.status).toBe("warn");
+    expect(section.detail).toBe("1");
+    expect(section.body).toContain("**⚠️ Lint warnings in changed files (1)**");
+    expect(section.body).toContain(
       "- `packages/royalty/src/use-game.ts:679` **eslint(max-lines)**: File has too many lines (535). Maximum allowed is 400.",
     );
   });
 
   test("keeps a backtick in a message from breaking the code span", () => {
-    const markdown = renderLintSection([{ ...warning("a.ts", 1), message: "Use `const`" }]);
+    const { body } = renderLintSection([{ ...warning("a.ts", 1), message: "Use `const`" }]);
 
-    expect(markdown).toContain("Use 'const'");
+    expect(body).toContain("Use 'const'");
   });
 
   test("lists at most 30 and counts the rest", () => {
     const many = Array.from({ length: 32 }, (_, i) => warning("a.ts", i + 1));
 
-    expect(renderLintSection(many)).toContain("- …and 2 more");
+    expect(renderLintSection(many).body).toContain("- …and 2 more");
   });
 });

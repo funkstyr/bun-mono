@@ -22,7 +22,7 @@ Whatever the tier, the agent adds `automerge` only when:
 
 ### High risk: never labelled by an agent
 
-A PR is high risk if it changes any of:
+A PR is high risk if it changes any of the following. The exact paths are `HIGH_RISK_PATHS` in [`scripts/risk-tier.ts`](../../scripts/risk-tier.ts): the PR quality report computes each PR's tier from that list (informational, it fails nothing), so change the paths there, not here.
 
 - authentication or sessions (`packages/auth`, the api's account and session routers, `apps/web`'s auth middleware)
 - the database schema or migrations (`packages/db`)
@@ -30,7 +30,7 @@ A PR is high risk if it changes any of:
 - the shape of what players have saved or what is archived: browser saves and their schemas (`session-codec`, `local-store` rows), Game archives, analytics signals
 - deploy and hosting config (`wrangler.*`, `Dockerfile`s, `docker-compose.yml`, `.github/workflows/`), secrets or env schemas (`packages/env`)
 - security-sensitive code (CORS, origin checks, rate limits, input validation at a trust boundary)
-- dependency versions beyond a minor bump, or a new runtime dependency
+- dependency versions beyond a minor bump, or a new runtime dependency (the script can't tell a minor bump from a major one, so this rule stays a judgement call)
 
 It is also high risk if it:
 

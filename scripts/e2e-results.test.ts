@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { readResults, renderE2eSection } from "./e2e-results";
+import { mergeGroups, readResults, renderE2eSection } from "./e2e-results";
 import type { E2eReport } from "./e2e-results";
 
 const ESC = String.fromCodePoint(27);
@@ -132,7 +132,7 @@ describe("renderE2eSection", () => {
   test("lists failed and flaky tests and links the run", () => {
     const markdown = renderE2eSection(readResults(report), "https://example.test/runs/1");
 
-    expect(markdown).toContain("### ❌ e2e: 1 failed, 1 flaky, 1 passed");
+    expect(markdown).toContain("**❌ e2e: 1 failed, 1 flaky, 1 passed**");
     expect(markdown).toContain(
       "- **[rooms]** rooms/royalty.spec.ts › a full table › a fifth guest queues\n  `Error: timed out`",
     );
@@ -143,6 +143,27 @@ describe("renderE2eSection", () => {
   test("marks a run with only flaky tests as a warning", () => {
     const flakyOnly = { ...readResults(report), failed: [] };
 
-    expect(renderE2eSection(flakyOnly, undefined)).toContain("### ⚠️ e2e: 0 failed, 1 flaky");
+    expect(renderE2eSection(flakyOnly, undefined)).toContain("**⚠️ e2e: 0 failed, 1 flaky");
+  });
+});
+
+const e2eTest = (project: string, title: string) => ({
+  project,
+  title,
+  file: "a.spec.ts",
+  line: 1,
+});
+
+describe("mergeGroups", () => {
+  test("adds up the groups' passes and lists their failures group by group", () => {
+    const merged = mergeGroups([
+      { kind: "e2e", group: "web", passed: 30, failed: [e2eTest("web", "w")], flaky: [] },
+      { kind: "e2e", group: "pages", passed: 60, failed: [e2eTest("phone", "p")], flaky: [] },
+      { kind: "e2e", group: "rooms", passed: 23, failed: [], flaky: [e2eTest("rooms", "r")] },
+    ]);
+
+    expect(merged.passed).toBe(113);
+    expect(merged.failed.map((t) => t.title)).toEqual(["p", "w"]);
+    expect(merged.flaky.map((t) => t.title)).toEqual(["r"]);
   });
 });
