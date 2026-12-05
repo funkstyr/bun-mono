@@ -9,10 +9,14 @@ import { webStack, WEB_URL } from "./web-stack";
 // the run instead of testing another checkout's build.
 const STATIC_URL = `http://localhost:${e2ePorts.static}/projects/`;
 
-// CI splits the suite across parallel jobs: E2E_SHARD="2/3" runs the second
-// third. Unset, the whole suite runs.
-const shardMatch = /^(\d+)\/(\d+)$/.exec(process.env["E2E_SHARD"] ?? "");
-const shard = shardMatch ? { current: Number(shardMatch[1]), total: Number(shardMatch[2]) } : null;
+// CI splits the suite across parallel jobs by project: E2E_PROJECTS="rooms"
+// runs only that project and starts only the servers it needs. Unset, every
+// project runs. (Playwright's --shard splits in order, which put every slow
+// Room and signed-in spec in the last shard.)
+const only = process.env["E2E_PROJECTS"]?.split(",").filter((name) => name !== "");
+
+const runs = (...names: Array<string>): boolean =>
+  only === undefined || names.some((name) => only.includes(name));
 
 export default defineConfig({
   testDir: "./tests",
@@ -20,9 +24,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   // Specs use their own Rooms and users, so they run side by side. CI sets
-  // E2E_WORKERS per shard (the runner also hosts every server the specs use).
+  // E2E_WORKERS per job (the runner also hosts the servers the specs use).
   workers: process.env.CI ? Number(process.env["E2E_WORKERS"] ?? 2) : undefined,
-  shard,
   // In CI also JSON, for the failed and flaky tests in the PR quality report
   // (scripts/e2e-report.ts).
   reporter: process.env.CI
@@ -74,14 +77,15 @@ export default defineConfig({
       testDir: "./web-tests",
       use: { ...devices["Desktop Chrome"], baseURL: WEB_URL },
     },
-  ],
+  ].filter((project) => runs(project.name)),
+  // Some chromium and phone specs also use the rooms site or the signed-in app.
   webServer: [
     {
       command: `bun --cwd=../static run serve --port ${e2ePorts.static} --strictPort`,
       url: STATIC_URL,
       reuseExistingServer: false,
     },
-    ...roomsStack,
-    ...webStack,
+    ...(runs("chromium", "phone", "rooms") ? roomsStack : []),
+    ...(runs("chromium", "phone", "web") ? webStack : []),
   ],
 });
