@@ -31,6 +31,8 @@ export type TributeView = {
   role: "king" | "queen";
   askerHand: ReadonlyArray<Card>;
   targetHand: ReadonlyArray<Card>;
+  // Every Seat's cards for the next Game, as the tributes have moved them so far.
+  hands: Record<Seat, ReadonlyArray<Card>>;
 };
 
 export type ActiveSession = {

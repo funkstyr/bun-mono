@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import type { JSX, ReactNode } from "react";
 
 import { RoomWaitNotice } from "@projects/room-client/room-wait-notice";
@@ -9,7 +10,9 @@ import { LogChatSheet } from "./log-sheet/log-chat-sheet";
 import type { RoyaltyChat } from "./log-sheet/log-chat-sheet";
 import type { MotionNames } from "./motion/play-motion";
 import { roomMoment } from "./motion/table-moments";
+import type { TributeNames } from "./motion/tribute-motion";
 import { usePlayMotion } from "./motion/use-play-motion";
+import { useTributeMotion } from "./motion/use-tribute-motion";
 import { PlayLog } from "./play-log";
 import { ClosedRoom } from "./room/closed-room";
 import { RoomHeader } from "./room/room-header";
@@ -30,8 +33,10 @@ import {
   TableStrip,
 } from "./table-layout";
 import { TopHand } from "./top-hand";
+import { tributeSeatRole } from "./tribute/tribute-bundle";
+import type { ShownTribute } from "./tribute/tribute-bundle";
+import { TributeDock } from "./tribute/tribute-dock";
 import { TributePanel } from "./tribute/tribute-panel";
-import { TributeReadout } from "./tribute/tribute-readout";
 import { useVibrationCues } from "./vibrate/use-vibration-cues";
 import { useVibratePref } from "./vibrate/vibrate-pref";
 import { roomTurnMoment } from "./vibrate/vibration-cue";
@@ -119,18 +124,20 @@ function TableBody({
   ...actions
 }: Actions & { table: StateSnapshotPayload }): JSX.Element {
   // The Table as drawn: a play lands a frame later, inside its view transition.
-  const { shown: table, names } = usePlayMotion(latest, roomMoment, latest.mySeat);
+  const { shown: played, names } = usePlayMotion(latest, roomMoment, latest.mySeat);
+
+  // And a Tribute hit a frame later too, inside its own.
+  const { shown: table, names: hit } = useTributeMotion(played, roomTributeView, played.mySeat);
 
   // Vibrate (when on) follows the latest Table, not the one drawn.
   const { vibrate } = useVibratePref();
 
   useVibrationCues(roomTurnMoment(latest), latest.mySeat, vibrate);
 
-  const { mySeat, myHand } = table;
-  const me = mySeat === null ? null : table.seats[mySeat];
+  const { mySeat } = table;
 
-  // The tribute replaces the table and your hand, as in solo.
-  const tribute = roomTributeView(table);
+  // The tribute takes the Table's middle; your hand stays in the dock, as in solo.
+  const tribute = useMemo(() => roomTributeView(table), [table]);
 
   return (
     <TableLayout>
@@ -142,17 +149,10 @@ function TableBody({
             </TableNotice>
           ) : null}
 
-          <SeatStrip table={table} names={names} />
+          <SeatStrip table={table} names={names} tribute={tribute} hit={hit} />
 
-          {tribute === null ? null : mySeat === null ? (
-            <TributeReadout tribute={tribute} />
-          ) : (
-            <TributePanel
-              tribute={tribute}
-              humanSeat={mySeat}
-              onAsk={actions.onAsk}
-              onReturn={actions.onReturn}
-            />
+          {tribute === null ? null : (
+            <TributePanel tribute={tribute} humanSeat={mySeat} onAsk={actions.onAsk} />
           )}
 
           {table.phase === "waiting" ? (
@@ -185,24 +185,7 @@ function TableBody({
             />
           </div>
 
-          {tribute === null &&
-          me !== null &&
-          me !== undefined &&
-          mySeat !== null &&
-          myHand !== null ? (
-            <HumanSeat
-              seat={mySeat}
-              hand={myHand}
-              active={table.phase === "playing" && table.turn === mySeat}
-              top={table.top}
-              lastPlayer={table.lastPlayer}
-              finished={me.finished}
-              passing={me.passed}
-              onPlay={actions.onPlay}
-              onPass={actions.onPass}
-              flying={names.fanCards}
-            />
-          ) : null}
+          <YourHand table={table} tribute={tribute} names={names} hit={hit} {...actions} />
         </TableDock>
       </TableStage>
 
@@ -215,15 +198,65 @@ function TableBody({
   );
 }
 
+type YourHandProps = Pick<Actions, "onPlay" | "onPass" | "onAsk" | "onReturn"> & {
+  table: StateSnapshotPayload;
+  tribute: ShownTribute | null;
+  names: MotionNames;
+  hit: TributeNames;
+};
+
+// A seated Player's hand in the dock: in a tribute, the next Game's cards (and the asker's picker
+// or the return); otherwise the hand to play from, with Pass/Play.
+function YourHand({ table, tribute, names, hit, ...actions }: YourHandProps): JSX.Element | null {
+  const { mySeat, myHand } = table;
+  const me = mySeat === null ? undefined : table.seats[mySeat];
+
+  if (mySeat === null || myHand === null || me === undefined) {
+    return null;
+  }
+
+  if (tribute !== null) {
+    return (
+      <TributeDock
+        tribute={tribute}
+        seat={mySeat}
+        hand={myHand}
+        flyingCard={hit.fanCard}
+        onAsk={actions.onAsk}
+        onReturn={actions.onReturn}
+      />
+    );
+  }
+
+  return (
+    <HumanSeat
+      seat={mySeat}
+      hand={myHand}
+      active={table.phase === "playing" && table.turn === mySeat}
+      top={table.top}
+      lastPlayer={table.lastPlayer}
+      finished={me.finished}
+      passing={me.passed}
+      onPlay={actions.onPlay}
+      onPass={actions.onPass}
+      flying={names.fanCards}
+    />
+  );
+}
+
 // Every Seat at the Table. On a phone a seated Player's own Seat leaves the strip (it's the dock),
 // so the others fit one row: three beside you, all four for a Spectator. A phone on its side
 // has half the width for the strip: three beside you, two rows of two for a Spectator.
 function SeatStrip({
   table,
   names,
+  tribute,
+  hit,
 }: {
   table: StateSnapshotPayload;
   names: MotionNames;
+  tribute: ShownTribute | null;
+  hit: TributeNames;
 }): JSX.Element {
   const { mySeat } = table;
 
@@ -246,6 +279,8 @@ function SeatStrip({
             titles={table.titles}
             you={seat.seat === mySeat}
             named={names.seatStack === seat.seat}
+            tribute={tributeSeatRole(tribute, seat.seat)}
+            hitCard={hit.seatCard?.seat === seat.seat ? hit.seatCard.card : null}
           />
           {seat.seat === mySeat ? null : (
             <span className="text-muted-foreground text-center text-xs">

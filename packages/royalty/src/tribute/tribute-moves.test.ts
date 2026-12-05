@@ -65,6 +65,21 @@ describe("tributeViewOf", () => {
   });
 });
 
+describe("tributeViewOf's hands", () => {
+  it("are the next deal's, with a hit already in the King's hand", () => {
+    const s = atTributeWithHumanKing();
+    const { asker, target } = s.session!.tribute!.king;
+    const card = tributeViewOf(s.session!.tribute!)!.targetHand[0]!;
+
+    const view = tributeViewOf(humanAsk(s, card).session!.tribute!)!;
+
+    expect(view.hands[asker]).toContainEqual(card);
+    expect(view.hands[target]).not.toContainEqual(card);
+    expect(view.hands[asker]).toHaveLength(14);
+    expect(view.hands[target]).toHaveLength(12);
+  });
+});
+
 describe("humanAsk", () => {
   it("records the human King's ask", () => {
     const s = atTributeWithHumanKing();

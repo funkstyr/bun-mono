@@ -69,9 +69,12 @@ export async function playTributeUntilDealt(page: Page, until: number): Promise<
   }
 
   const ask = page.getByRole("button", { name: /^Ask for / }).and(page.locator(":enabled"));
+  const ranks = page.getByRole("group", { name: "Rank to ask for" });
 
   if ((await ask.count()) > 0) {
     await ask.first().click();
+  } else if (await ranks.isVisible()) {
+    await askByRankAndSuit(page);
   } else if (await page.getByRole("listbox", { name: /^Cards to return/ }).isVisible()) {
     await returnCards(page);
   }
@@ -81,12 +84,35 @@ export async function playTributeUntilDealt(page: Page, until: number): Promise<
   return playTributeUntilDealt(page, until);
 }
 
+// A phone's asker (below 640px of game area): a rank worth asking for, then a suit.
+async function askByRankAndSuit(page: Page): Promise<void> {
+  const enabled = page.locator(":enabled");
+
+  await page
+    .getByRole("group", { name: "Rank to ask for" })
+    .getByRole("button")
+    .and(enabled)
+    .first()
+    .click();
+  await page
+    .getByRole("button", { name: /^Ask for / })
+    .and(enabled)
+    .first()
+    .click();
+}
+
+// Picks cards from the fan (the ones just received can't go back) until "Return N" is enabled.
 async function returnCards(page: Page): Promise<void> {
-  const options = page.getByRole("listbox", { name: /^Cards to return/ }).getByRole("option");
-  const submit = page.getByRole("button", { name: /^Return \(/ });
+  const options = page
+    .getByRole("listbox", { name: /^Cards to return/ })
+    .getByRole("option")
+    .and(page.locator(':not([aria-disabled="true"])'));
+
+  const submit = page.getByRole("button", { name: /^Return \d/ });
 
   for (let n = 0; n < 2 && !(await submit.isEnabled()); n++) {
-    await options.nth(n).click();
+    // On its uncovered strip, at its left edge: the next card in the fan lies on the rest.
+    await options.nth(n).click({ position: { x: 6, y: 24 } });
   }
 
   await submit.click();

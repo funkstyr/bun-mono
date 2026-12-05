@@ -1,6 +1,6 @@
 import { cardKey } from "../card/card-labels";
-import { tributeComplete } from "../engine";
-import type { Card, GameState, TributeState } from "../engine";
+import { compareCards, tributeComplete } from "../engine";
+import type { Card, GameState, Seat, TributeState } from "../engine";
 
 // Both tributes between two Games, and the next Game's deal (`fresh`, from
 // `freshSeed`) they are asked against. Pure: solo's hook and the Room's
@@ -59,4 +59,52 @@ export function withTributeUpdated(
   next: TributeState,
 ): TributeBundle {
   return role === "king" ? { ...bundle, king: next } : { ...bundle, queen: next };
+}
+
+// Every Seat's cards for the next Game as the tributes have left them so far: the deal, with each
+// card received moved to its asker and each card returned moved back to the target. Pure; a
+// Room's Table carries the same from `finalizeTribute`.
+export function tributeHands(bundle: TributeBundle): Record<Seat, ReadonlyArray<Card>> {
+  const hands = bundle.fresh.players.map((p) => [...p.hand]);
+
+  const move = (card: Card, from: Seat, to: Seat): void => {
+    const source = hands[from];
+    const i = source?.findIndex((c) => cardKey(c) === cardKey(card)) ?? -1;
+
+    if (source === undefined || i === -1) {
+      return;
+    }
+
+    source.splice(i, 1);
+    hands[to]?.push(card);
+  };
+
+  for (const t of [bundle.king, bundle.queen]) {
+    for (const card of t.received) {
+      move(card, t.target, t.asker);
+    }
+
+    for (const card of t.returned) {
+      move(card, t.asker, t.target);
+    }
+  }
+
+  const sorted = (seat: Seat): ReadonlyArray<Card> => (hands[seat] ?? []).toSorted(compareCards);
+
+  return { 0: sorted(0), 1: sorted(1), 2: sorted(2), 3: sorted(3) };
+}
+
+// A Seat's part in the tribute in progress: the one asking, the one asked, or neither.
+export type TributeSeatRole = "asker" | "target";
+
+export function tributeSeatRole(t: ShownTribute | null, seat: Seat): TributeSeatRole | null {
+  if (t === null) {
+    return null;
+  }
+
+  if (t.current.asker === seat) {
+    return "asker";
+  }
+
+  return t.current.target === seat ? "target" : null;
 }

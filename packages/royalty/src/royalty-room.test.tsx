@@ -366,7 +366,7 @@ function inTribute(
   });
 }
 
-test("the King asks for a card from the tribute grid; known cards can't be asked for", async () => {
+test("the King asks for a card from the tribute grid, their hand in the dock; known cards can't be asked for", async () => {
   const actions = noActions();
 
   render(<RoyaltyRoom table={inTribute(0)} connection="open" {...actions} />);
@@ -381,10 +381,14 @@ test("the King asks for a card from the tribute grid; known cards can't be asked
   screen.getByRole("button", { name: "Ask for K♥" }).click();
 
   expect(actions.onAsk).toHaveBeenCalledWith({ rank: "K", suit: "H" });
-  expect(screen.queryByRole("listbox", { name: /Your hand/ })).toBeNull();
+  expect(
+    screen.getByRole("listbox", { name: /^Your hand/ }).querySelectorAll('[role="option"]'),
+  ).toHaveLength(3);
+  // A phone's rank-then-suit picker (CSS shows it below 640px of game area, the grid above).
+  expect(screen.getByRole("region", { name: "Ask for a card" })).toBeTruthy();
 });
 
-test("the King returns as many cards as they received", async () => {
+test("the King returns as many cards as they received, picked from the fan", async () => {
   const actions = noActions();
 
   render(<RoyaltyRoom table={inTribute(0, "return")} connection="open" {...actions} />);
@@ -395,7 +399,7 @@ test("the King returns as many cards as they received", async () => {
 
   await agent.act({ steps: [{ ref: pick?.ref ?? "", action: "setValue", args: [["3C"]] }] });
 
-  (await screen.findByRole("button", { name: "Return (1/1)" })).click();
+  (await screen.findByRole("button", { name: "Return 1" })).click();
 
   expect(actions.onReturn).toHaveBeenCalledWith([{ rank: 3, suit: "C" }]);
 });
@@ -404,10 +408,11 @@ test("a Spectator watches the tribute: who asks whom, every hit and miss, and no
   render(<RoyaltyRoom table={inTribute(null)} connection="open" {...noActions()} />);
 
   expect(meters()).toContainEqual({
-    label: "King tribute: North asks West. Asking — 1/2 received",
+    label: "King tribute: North (King) asks West (Joker) for a card — 1 of 2 received",
     value: 1,
   });
   expect(screen.getByRole("button", { name: "2♥ received" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "A♠ missed" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: /^Ask for/ })).toBeNull();
+  expect(screen.queryByRole("listbox", { name: /^Your hand/ })).toBeNull();
 });

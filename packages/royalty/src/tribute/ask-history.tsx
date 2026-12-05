@@ -28,10 +28,14 @@ export function AskHistory({ received, missed }: AskHistoryProps): JSX.Element {
         <div className="flex items-center gap-2">
           <span className="text-muted-foreground">Misses:</span>
           <div className="flex gap-1">
-            {missed.map((c) => (
+            {missed.map((c, i) => (
               <span
                 key={cardKey(c)}
-                className="border-border bg-muted text-muted-foreground inline-flex h-8 w-6 flex-col items-center justify-center rounded border text-[10px] line-through"
+                className={[
+                  "border-border bg-muted text-muted-foreground inline-flex h-8 w-6 flex-col items-center justify-center rounded border text-[10px] line-through",
+                  // The newest miss shakes as it appears (styles.css).
+                  i === missed.length - 1 ? "royalty-tribute-miss" : "",
+                ].join(" ")}
               >
                 <span>{rankLabel(c.rank)}</span>
                 <span>{SUIT_LABEL[c.suit]}</span>
