@@ -41,3 +41,28 @@
     transform: scale(0.6) rotate(45deg);
   }
 }
+
+/* The Log/Chat ticker lights up briefly when a chat message arrives (log-chat-sheet.tsx): an
+   overlay that fades out on the motion tokens, so under reduced motion it never shows. */
+.log-ticker-flash {
+  opacity: 0;
+  animation: log-ticker-flash calc(var(--motion-slow) * 3) var(--ease-enter) both;
+}
+
+@keyframes log-ticker-flash {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* The Log/Chat sheet's viewport ends at the top of the dock and clips what's below it, so the
+   sheet covers the Table but never the dock (`--dock-inset`, kept by log-sheet/use-dock-inset.ts).
+   ui-sdk positions the viewport with an inline style, hence `!important`. */
+[data-log-ticker] [data-slot="drawer-viewport"] {
+  bottom: var(--dock-inset, 0px) !important;
+  overflow: hidden !important;
+}

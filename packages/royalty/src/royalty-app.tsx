@@ -5,6 +5,7 @@ import { Button } from "@projects/core-ui/button";
 import { GameAction } from "@projects/core-ui/game-header";
 import { SegmentedControl, SegmentedControlItem } from "@projects/core-ui/segmented-control";
 
+import { LogChatSheet } from "./log-sheet/log-chat-sheet";
 import { PlayLog } from "./play-log";
 import { SoloResults } from "./results/solo-results";
 import { RoyaltyHeader } from "./royalty-header";
@@ -91,6 +92,8 @@ export function RoyaltyApp(): JSX.Element {
 
   const opponentSeats = SEATS.filter((s) => s !== humanSeat);
 
+  const logSheet = <LogChatSheet log={game.log} humanSeat={humanSeat} />;
+
   return (
     <>
       <RoyaltyHeader
@@ -149,9 +152,13 @@ export function RoyaltyApp(): JSX.Element {
               ) : null}
             </TableColumn>
 
-            {/* The tribute replaces the Table and your hand, so the dock waits it out. */}
-            {tribute ? null : (
+            {/* The tribute replaces the Table and your hand, so the dock keeps only the ticker. */}
+            {tribute ? (
+              <TableDock>{logSheet}</TableDock>
+            ) : (
               <TableDock>
+                {logSheet}
+
                 <HumanSeat
                   seat={humanSeat}
                   hand={game.players[humanSeat].hand}

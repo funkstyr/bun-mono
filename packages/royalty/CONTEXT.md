@@ -34,7 +34,7 @@ No migrations in v1. If the blob shape changes between deploys, the blob is drop
 - Each player sees only their own hand. Opponent hand contents are never revealed (except via tribute asks).
 - Opponent hand sizes (card counts) are always visible.
 - The current trick's plays — top hand, recent passes — are visible, with author labels.
-- A **play log** records every hand played in the current game (player, hand type, cards). Collapsed by default; expandable for review. Cleared at the start of each new game.
+- A **play log** records every hand played in the current game (player, hand type, cards). Collapsed by default; expandable for review. Cleared at the start of each new game. On a phone (below 640px of game area) it lives in the **Log/Chat sheet**: a sheet over the Table, opened from the **ticker** (one line at the top of the dock showing the newest play, pass or chat line and the unread chat count). The sheet shows the newest 20 entries until "Show all", has a Chat tab where the Room has chat, and leaves the dock usable while open.
 - Pass turns are explicit: when any player passes, a transient "Pass" indicator appears at their seat.
 
 **Pacing.** Bot timing is owned by the hook (not the engine) and exposed as named constants in the engine package for tuning in one place:
