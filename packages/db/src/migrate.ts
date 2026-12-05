@@ -4,12 +4,12 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
-export interface MigrateOptions {
+export type MigrateOptions = {
   /** A libsql URL: `file:` for a local SQLite file, or `libsql:` / `https:` for a remote database. */
   url: string;
   /** The drizzle migrations folder (`src/migrations` in this package). */
   migrationsFolder: string;
-}
+};
 
 /**
  * Applies the pending drizzle migrations to the database at `url`. Migrations

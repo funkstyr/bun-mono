@@ -9,6 +9,8 @@ import { migrateDatabase } from "@projects/db/migrate";
 // container keeps the repo's layout for this folder.
 const migrationsFolder = resolve(import.meta.dirname, "../../../packages/db/src/migrations");
 
+// Raw, not @projects/env/server: migrating needs only DATABASE_URL, and that
+// schema would also demand the auth settings and load a local .env.
 const url = process.env["DATABASE_URL"];
 
 if (url === undefined || url === "") {
