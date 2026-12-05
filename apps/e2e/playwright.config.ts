@@ -9,13 +9,20 @@ import { webStack, WEB_URL } from "./web-stack";
 // the run instead of testing another checkout's build.
 const STATIC_URL = `http://localhost:${e2ePorts.static}/projects/`;
 
+// CI splits the suite across parallel jobs: E2E_SHARD="2/3" runs the second
+// third. Unset, the whole suite runs.
+const shardMatch = /^(\d+)\/(\d+)$/.exec(process.env["E2E_SHARD"] ?? "");
+const shard = shardMatch ? { current: Number(shardMatch[1]), total: Number(shardMatch[2]) } : null;
+
 export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // Two in CI: specs use their own Rooms and users, so they run side by side.
-  workers: process.env.CI ? 2 : undefined,
+  // Specs use their own Rooms and users, so they run side by side. CI sets
+  // E2E_WORKERS per shard (the runner also hosts every server the specs use).
+  workers: process.env.CI ? Number(process.env["E2E_WORKERS"] ?? 2) : undefined,
+  shard,
   // In CI also JSON, for the failed and flaky tests in the PR quality report
   // (scripts/e2e-report.ts).
   reporter: process.env.CI
