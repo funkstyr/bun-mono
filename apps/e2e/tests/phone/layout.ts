@@ -30,11 +30,25 @@ export async function expectNoHorizontalOverflow(page: Page, context: string) {
     const width = document.documentElement.clientWidth;
 
     return [...document.querySelectorAll<HTMLElement>("body *")]
-      .flatMap((el) =>
-        el.getBoundingClientRect().right > width + 1
-          ? [`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}"`]
-          : [],
-      )
+      .flatMap((el) => {
+        if (el.getBoundingClientRect().right <= width + 1) {
+          return [];
+        }
+
+        // Content inside a box that scrolls sideways (a phone dock's Quick select row) is that
+        // box's to scroll, not the page's.
+        for (
+          let up = el.parentElement;
+          up !== null && up !== document.body;
+          up = up.parentElement
+        ) {
+          if (["auto", "scroll"].includes(getComputedStyle(up).overflowX)) {
+            return [];
+          }
+        }
+
+        return [`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}"`];
+      })
       .slice(0, 5);
   });
 
@@ -71,4 +85,45 @@ export async function expectTapTargets(scope: Locator, context: string) {
     );
 
   expect(small, `tap targets under ${MIN_TARGET_PX}px on ${context}`).toEqual([]);
+}
+
+// Fails unless every element `targets` matches lies wholly on screen, as the page first shows it.
+export async function expectOnScreen(targets: Locator, context: string) {
+  const page = targets.page();
+
+  await settleAnimations(page);
+
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+
+  const off = await targets.evaluateAll(
+    (els, { width, height }) =>
+      els.flatMap((el) => {
+        const box = el.getBoundingClientRect();
+
+        const inside =
+          box.left >= -0.5 &&
+          box.top >= -0.5 &&
+          box.right <= width + 0.5 &&
+          box.bottom <= height + 0.5;
+
+        return inside ? [] : [`"${(el.textContent ?? "").trim()}" at ${Math.round(box.top)}`];
+      }),
+    viewport,
+  );
+
+  expect(await targets.count(), `nothing to find on ${context}`).toBeGreaterThan(0);
+  expect(off, `off screen on ${context} (${viewport.width}x${viewport.height})`).toEqual([]);
+}
+
+// Fails unless `target` sits in the bottom `px` of the viewport (in thumb reach).
+export async function expectInBottom(target: Locator, px: number, context: string) {
+  const page = target.page();
+  const height = page.viewportSize()?.height ?? 0;
+  const box = await target.boundingBox();
+
+  expect(box, `${context} isn't rendered`).not.toBeNull();
+  expect(box?.y ?? 0, `${context} above the bottom ${px}px`).toBeGreaterThanOrEqual(height - px);
+  expect((box?.y ?? 0) + (box?.height ?? 0), `${context} below the screen`).toBeLessThanOrEqual(
+    height,
+  );
 }

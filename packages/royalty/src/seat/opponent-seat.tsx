@@ -47,12 +47,16 @@ export function OpponentSeat({
     <section
       className={[
         "relative flex flex-col items-center gap-1 rounded-md border p-3",
-        active ? "border-primary bg-primary/5" : "border-border",
+        // A phone's strip tile: tighter, and a ring on the Seat to play.
+        "@max-[40rem]:min-w-0 @max-[40rem]:gap-0.5 @max-[40rem]:px-1.5 @max-[40rem]:pt-2.5 @max-[40rem]:pb-1.5",
+        active
+          ? "border-primary bg-primary/5 @max-[40rem]:ring-primary @max-[40rem]:ring-2"
+          : "border-border",
         finished ? "opacity-60" : "",
       ].join(" ")}
     >
-      <header className="flex w-full items-center justify-between">
-        <span className="flex items-center gap-1.5 text-xs font-medium">
+      <header className="flex w-full items-center justify-between @max-[40rem]:justify-center">
+        <span className="flex items-center gap-1.5 text-xs font-medium @max-[40rem]:min-w-0 @max-[40rem]:flex-wrap @max-[40rem]:justify-center @max-[40rem]:gap-x-1 @max-[40rem]:gap-y-0">
           <SeatBadge seat={seat} />
           {name}
           {title ? <span className="text-muted-foreground">{TITLE_LABEL[title]}</span> : null}
@@ -60,7 +64,9 @@ export function OpponentSeat({
         </span>
 
         {active ? (
-          <span className="text-primary text-[10px] font-semibold uppercase">Turn</span>
+          <span className="text-primary @max-[40rem]:bg-primary @max-[40rem]:text-primary-foreground text-[10px] font-semibold uppercase @max-[40rem]:absolute @max-[40rem]:-top-2 @max-[40rem]:left-1.5 @max-[40rem]:rounded @max-[40rem]:px-1.5 @max-[40rem]:py-0.5 @max-[40rem]:shadow">
+            Turn
+          </span>
         ) : null}
       </header>
       <Meter
@@ -70,7 +76,10 @@ export function OpponentSeat({
         getValueLabel={cardsLeftLabel}
         className="flex items-center gap-2"
       >
-        <div className="bg-muted border-border h-10 w-7 rounded border" aria-hidden="true" />
+        <div
+          className="bg-muted border-border h-10 w-7 rounded border @max-[40rem]:h-6 @max-[40rem]:w-4"
+          aria-hidden="true"
+        />
         <span className="text-sm font-semibold tabular-nums">{cardCount}</span>
       </Meter>
 

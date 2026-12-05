@@ -13,9 +13,11 @@ type TopHandProps = {
   viewerSeat: Seat | null;
 };
 
+// On a phone (below 640px of game area) it is the Table: it fills the space between the strip
+// and the dock, and its cards are drawn larger.
 export function TopHand({ top, lastPlayer, viewerSeat }: TopHandProps): JSX.Element {
   return (
-    <div className="border-border flex min-h-20 w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed px-4 py-3">
+    <div className="border-border flex min-h-20 w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed px-4 py-3 @max-[40rem]:flex-1 @max-[40rem]:px-2">
       {top ? (
         <>
           <div className="flex items-center gap-2">
@@ -31,7 +33,7 @@ export function TopHand({ top, lastPlayer, viewerSeat }: TopHandProps): JSX.Elem
             </span>
           </div>
 
-          <div className="flex gap-1">
+          <div className="flex gap-1 @max-[40rem]:flex-wrap @max-[40rem]:justify-center @max-[40rem]:*:h-18 @max-[40rem]:*:w-13 @max-[40rem]:*:text-lg">
             {top.cards.map((c) => (
               <CardFace key={cardKey(c)} card={c} />
             ))}

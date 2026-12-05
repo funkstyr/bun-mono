@@ -17,6 +17,8 @@ src/
 ├── session-codec.ts                      # Session ↔ stored JSON (Set ↔ array) + arktype Session schema
 ├── legacy-storage.ts                     # Reads the pre-collections royalty:v1 blob for the one-time migration
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
+├── table-layout.tsx                      # TableFrame (page padding + the @container) and TableLayout (strip, Table, dock, aside) for solo and Rooms:
+│                                         #   below 640px of game area the dock (hand, Pass/Play) is pinned to the bottom; `landscape-phone:` (styles.css) splits it in two
 ├── royalty-header.tsx                    # RoyaltyHeader: core-ui's GameHeader with Rules first in the Game actions (solo adds Restart, End session)
 ├── royalty-room.tsx                      # Multiplayer shell: renders a server Table, seat/lobby controls, your hand or the tribute panel; `children` go under the play log (the Room's chat)
 ├── use-royalty-socket.ts                 # Room socket hook (on `@projects/room-client`): latest Table + claim/release/start/play/pass/ask/giveBack/closeRoom/playAgain, `send` and extras for the Room's chat
@@ -36,7 +38,7 @@ src/
 │   top-hand.tsx, rules-modal.tsx         # Rules: a Sheet below 640px, a Dialog wider; the session summary: a Sheet
 ├── royalty-agent.test.tsx                # ui-sdk agent plays a turn, reads the table
 ├── _test-utils.ts                        # seedMathRandom: seeded deals, so tests (and coverage) match every run
-├── styles.css                            # Tailwind @source for the package (exported as ./styles.css)
+├── styles.css                            # Tailwind @source for the package (exported as ./styles.css); the `landscape-phone` variant
 ├── room.ts                               # royaltyRoomKind: the Royalty Room kind's RoomKindModule (server-safe, exported as ./room)
 ├── room-signals.ts                       # RoyaltySignal + royaltySignals(before, after) + isRoyaltySignal: play analytics signals
 ├── game-archive.ts                       # GameArchive (v2: + the tribute it was dealt after; v1 still reads): one finished Game, its arktype
@@ -76,4 +78,5 @@ src/
 - **Card primitives** in `src/card/` are reusable across games — extend rather than fork.
 - `react`, `react-dom`, `tailwindcss` are peerDependencies.
 - **Agent-operable UI (ui-sdk via `@projects/core-ui`).** A hand you pick from is a multiple `HandListbox` (values are `cardKey`s; unplayable cards are disabled options). Its visible label carries the turn and the hand to beat, so the listbox name is the game state an agent needs. Opponent card counts and tribute progress are `Meter`s named with the seat's state. The results ("Game over") and the session summary are Sheets (dialogs with those names), so an agent reads their text. Labels must not be word-subsets of each other: the Play button reads "Play cards" to agents because of "Play log". Update `apps/e2e/tests/royalty` when a control is renamed. Rules, Restart, End session, Close Room and Leave seat are Game actions (⋯ in the header: menu items, or buttons in a sheet below 640px); specs reach them through `apps/e2e/tests/game-actions.ts`.
+- **Phone layout is a container query.** Below 640px of game area (`@max-[40rem]:` under `TableFrame`'s `@container`, never a viewport breakpoint) the Table is one screen: the strip of the other Seats, the top Hand filling the middle, and the dock pinned to the bottom (the hand's label is the status line; Pass/Play under it; a Room's seat controls, Take a seat included, above it). Wider, the dock's wrapper is `display: contents`, so the 640px+ layout keeps today's markup; items that sit elsewhere there use `@min-[40rem]:order-*`. A phone on its side (`landscape-phone:`) puts the Table left and the dock right.
 - Domain language (rounds, hands, royalty) lives in this package's `CONTEXT.md` — keep terminology aligned.
