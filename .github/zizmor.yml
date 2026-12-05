@@ -20,3 +20,15 @@ rules:
   adhoc-packages:
     ignore:
       - action.yml
+
+  # zizmor suggests `uses: $/.github/actions/setup` (GitHub's self-repository
+  # syntax) for the local setup action, but actionlint 1.7.12 rejects `$/` as
+  # an action ref without `@ref`, so it can't pass both linters yet. Every
+  # `./` use comes after this repo's own checkout, with nothing else cloned
+  # into the workspace. Switch once actionlint understands `$/`.
+  self-repository:
+    ignore:
+      - ci.yml
+      - deploy-rooms-worker.yml
+      - deploy-static.yml
+      - preview.yml

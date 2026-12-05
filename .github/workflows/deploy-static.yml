@@ -38,7 +38,7 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
-      - uses: $/.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
           cache-sha: ${{ github.event.workflow_run.head_sha || github.sha }}
 
