@@ -1,7 +1,8 @@
+import { useCallback, useState } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { GameAction, GameHeader, SiteNavProvider } from "./game-header";
+import { GameAction, GameHeader, GameToggle, SiteNavProvider } from "./game-header";
 
 type MediaList = EventTarget & { matches: boolean; media: string };
 
@@ -123,4 +124,71 @@ test("on a phone the Game actions are a sheet, and an action runs once it has cl
   await vi.waitFor(() => expect(onRestart).toHaveBeenCalledOnce());
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(screen.getByRole("button", { name: "Game actions" }));
+});
+
+function ToggleHeader({ onChange }: { onChange: (on: boolean) => void }) {
+  const [on, setOn] = useState(false);
+
+  const change = useCallback(
+    (next: boolean) => {
+      setOn(next);
+      onChange(next);
+    },
+    [onChange],
+  );
+
+  return (
+    <GameHeader
+      title="Royalty"
+      actions={
+        <>
+          <GameAction>Rules</GameAction>
+
+          <GameToggle checked={on} onCheckedChange={change}>
+            Vibrate
+          </GameToggle>
+        </>
+      }
+    />
+  );
+}
+
+test("a setting in the Game actions menu is a checkbox item that leaves the menu open", () => {
+  viewport(1024);
+
+  const onChange = vi.fn<(on: boolean) => void>();
+
+  render(<ToggleHeader onChange={onChange} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Game actions" }));
+
+  const item = within(screen.getByRole("menu")).getByRole("menuitemcheckbox", { name: "Vibrate" });
+
+  expect(item.getAttribute("aria-checked")).toBe("false");
+
+  fireEvent.click(item);
+
+  expect(onChange).toHaveBeenCalledWith(true);
+  expect(screen.getByRole("menu")).toBeTruthy();
+  expect(item.getAttribute("aria-checked")).toBe("true");
+});
+
+test("on a phone a setting in the Game actions is a switch named by its label", () => {
+  viewport(375);
+
+  const onChange = vi.fn<(on: boolean) => void>();
+
+  render(<ToggleHeader onChange={onChange} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "Game actions" }));
+
+  const sheet = screen.getByRole("dialog", { name: "Game actions" });
+
+  const toggle = within(sheet).getByRole("switch", { name: "Vibrate" });
+
+  fireEvent.click(toggle);
+
+  expect(onChange).toHaveBeenCalledWith(true);
+  expect(toggle.getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("dialog", { name: "Game actions" })).toBeTruthy();
 });

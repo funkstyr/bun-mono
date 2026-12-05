@@ -7,6 +7,7 @@ import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import { RoyaltyHeader } from "../royalty-header";
+import { VibrateSetting } from "../vibrate/vibrate-setting";
 import { CloseRoomDialog } from "./close-room-dialog";
 
 type RoomHeaderProps = {
@@ -17,7 +18,8 @@ type RoomHeaderProps = {
 };
 
 // A Room's header: the Game number and the connection beside the title; in the Game actions
-// menu, after Rules, the host's Close Room (confirmed) and a seated Player's Leave seat.
+// menu, after Rules, the host's Close Room (confirmed) and a seated Player's Leave seat and
+// Vibrate setting.
 export function RoomHeader({
   table,
   connection,
@@ -51,6 +53,8 @@ export function RoomHeader({
           {canClose ? <GameAction onSelect={confirmClose}>Close Room</GameAction> : null}
 
           {seated ? <GameAction onSelect={onRelease}>Leave seat</GameAction> : null}
+
+          {seated ? <VibrateSetting /> : null}
         </>
       }
     >
