@@ -1,13 +1,16 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import {
   Menu,
+  MenuCheckboxItem as MenuCheckboxItemPrimitive,
   MenuContent as MenuContentPrimitive,
   MenuGroup,
   MenuGroupLabel as MenuGroupLabelPrimitive,
   MenuItem as MenuItemPrimitive,
+  MenuItemIndicator,
   MenuSeparator as MenuSeparatorPrimitive,
   MenuTrigger as MenuTriggerPrimitive,
 } from "@ui-sdk/react/menu";
+import { CheckIcon } from "lucide-react";
 
 import { buttonVariants, sdkStateClassName } from "./button-variants";
 import type { ButtonVariantProps } from "./button-variants";
@@ -59,18 +62,32 @@ function MenuGroupLabel({
   );
 }
 
+const ITEM_CLASS =
+  "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-destructive:text-destructive data-destructive:data-highlighted:bg-destructive/10 relative flex cursor-default items-center gap-2 px-2 py-2 text-xs outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4";
+
 function MenuItem({
   className,
   ...props
 }: WithClassName<ComponentProps<typeof MenuItemPrimitive>>) {
+  return <MenuItemPrimitive className={cn(ITEM_CLASS, className)} {...props} />;
+}
+
+// An item that turns an option on or off: a check at its end while it's on.
+function MenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: Omit<WithClassName<ComponentProps<typeof MenuCheckboxItemPrimitive>>, "children"> & {
+  children?: ReactNode;
+}) {
   return (
-    <MenuItemPrimitive
-      className={cn(
-        "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-destructive:text-destructive data-destructive:data-highlighted:bg-destructive/10 relative flex cursor-default items-center gap-2 px-2 py-2 text-xs outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
-      {...props}
-    />
+    <MenuCheckboxItemPrimitive className={cn(ITEM_CLASS, "pe-8", className)} {...props}>
+      {children}
+
+      <MenuItemIndicator className="absolute end-2 flex size-4 items-center justify-center">
+        <CheckIcon aria-hidden="true" />
+      </MenuItemIndicator>
+    </MenuCheckboxItemPrimitive>
   );
 }
 
@@ -81,4 +98,13 @@ function MenuSeparator({
   return <MenuSeparatorPrimitive className={cn("bg-border h-px", className)} {...props} />;
 }
 
-export { Menu, MenuContent, MenuGroup, MenuGroupLabel, MenuItem, MenuSeparator, MenuTrigger };
+export {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuGroup,
+  MenuGroupLabel,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+};

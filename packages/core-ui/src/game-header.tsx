@@ -1,10 +1,11 @@
-import { createContext, use, useCallback, useRef, useState } from "react";
+import { createContext, use, useCallback, useId, useRef, useState } from "react";
 import type { JSX, ReactNode } from "react";
 import { EllipsisIcon } from "lucide-react";
 
 import { Button } from "./button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "./menu";
+import { Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuTrigger } from "./menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "./sheet";
+import { Switch } from "./switch";
 import { useMediaQuery } from "./use-media-query";
 import { cn } from "./utils";
 
@@ -157,6 +158,48 @@ function GameAction({ onSelect, children }: GameActionProps): JSX.Element {
   );
 }
 
+type GameToggleProps = {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  // Its name: fixed text, the same whether it's on or off.
+  children: ReactNode;
+};
+
+// A setting in the Game actions that takes effect at once (Vibrate): a switch in its label in
+// the phone's sheet, a checkbox item under ⋯. Either way the menu or sheet stays open. Marked
+// `data-game-setting`, apart from the actions.
+function GameToggle({ checked, onCheckedChange, children }: GameToggleProps): JSX.Element {
+  const inSheet = use(SheetActionContext) !== null;
+
+  const value = useId();
+
+  if (inSheet) {
+    return (
+      <label
+        data-game-setting
+        className="flex min-h-11 items-center justify-between gap-3 px-4 text-sm"
+      >
+        {children}
+
+        <Switch checked={checked} onCheckedChange={onCheckedChange} />
+      </label>
+    );
+  }
+
+  return (
+    <MenuCheckboxItem
+      data-game-setting
+      className="text-sm"
+      value={value}
+      checked={checked}
+      onCheckedChange={onCheckedChange}
+      closeOnSelect={false}
+    >
+      {children}
+    </MenuCheckboxItem>
+  );
+}
+
 function noop(): void {}
 
-export { GameAction, GameHeader, SiteNavProvider };
+export { GameAction, GameHeader, GameToggle, SiteNavProvider };

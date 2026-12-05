@@ -32,6 +32,9 @@ import {
 import { TopHand } from "./top-hand";
 import { TributePanel } from "./tribute/tribute-panel";
 import { TributeReadout } from "./tribute/tribute-readout";
+import { useVibrationCues } from "./vibrate/use-vibration-cues";
+import { useVibratePref } from "./vibrate/vibrate-pref";
+import { roomTurnMoment } from "./vibrate/vibration-cue";
 
 export type { RoyaltyChat };
 
@@ -117,6 +120,11 @@ function TableBody({
 }: Actions & { table: StateSnapshotPayload }): JSX.Element {
   // The Table as drawn: a play lands a frame later, inside its view transition.
   const { shown: table, names } = usePlayMotion(latest, roomMoment, latest.mySeat);
+
+  // Vibrate (when on) follows the latest Table, not the one drawn.
+  const { vibrate } = useVibratePref();
+
+  useVibrationCues(roomTurnMoment(latest), latest.mySeat, vibrate);
 
   const { mySeat, myHand } = table;
   const me = mySeat === null ? null : table.seats[mySeat];

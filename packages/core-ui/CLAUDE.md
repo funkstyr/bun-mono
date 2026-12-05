@@ -12,7 +12,7 @@ src/
 │   listbox.tsx, collapsible.tsx, sheet.tsx, switch.tsx, badge.tsx,
 │   theme-toggle.tsx, toaster.tsx, toast.ts                  # ui-sdk wrappers
 ├── choice-control.tsx    # ChoiceControl<T>: a SegmentedControl over typed options
-├── game-header.tsx       # GameHeader, GameAction, SiteNavProvider: a game page's header and its Game actions (⋯)
+├── game-header.tsx       # GameHeader, GameAction, GameToggle, SiteNavProvider: a game page's header and its Game actions (⋯)
 ├── card.tsx, skeleton.tsx, confetti.tsx, theme-provider.tsx  # presentational / theming
 ├── button-variants.ts, input-variants.ts  # shared class strings (also for link-styled buttons)
 ├── ui-agent.ts           # ui-sdk agent bridge: startUiAgent(), createAgent
@@ -92,6 +92,7 @@ From an app it runs in monorepo mode: the app's `components.json` has `ui` = `@p
   - It always uses ui-sdk's `pointer` driver: the `auto` choice (native scroll snap on touch) slides even under reduced motion and leaves scroll-linked animations that never finish. ui-sdk moves the sheet with its own spring (not the motion tokens) and fades it instead under reduced motion. A scrolling `SheetBody` needs a name and `tabIndex={0}` (axe `scrollable-region-focusable`).
   - Agents see it as a `drawer`. To switch Sheet ↔ Dialog by width, branch on `useMediaQuery` (`./use-media-query`: `false` on the server and while hydrating) as Royalty's `RulesModal` does; the switch remounts, so an open one closes on resize.
 - **`GameHeader`** (`./game-header`) is a game page's header: `title` (the page's `h1`), `status` beside it (Game N, Live), `actions` (`GameAction`s; none, no ⋯) and `className` for the game's content width. Its actions sit behind a "Game actions" (⋯) button: below 640px a modal core-ui `Sheet` of full-width buttons, wider a `Menu` of menu items, the same names either way (`data-game-action` on each). In the sheet an action runs once the sheet has closed, so focus is back on ⋯ when it opens a dialog. An action that opens a dialog renders that dialog outside the header and opens it from `onSelect` (the menu and sheet unmount their content). Not ui-sdk's `presentation="auto"`: that sheet's touch driver leaves animations that never finish, which hangs e2e's `settleAnimations`.
+  - **`GameToggle`** is a setting among the actions that takes effect at once (Royalty's Vibrate): `checked`, `onCheckedChange`, its fixed name as children. In the sheet a `Switch` in its `<label>`, in the menu a `MenuCheckboxItem` (a `menuitemcheckbox`, since a switch isn't a valid child of a `menu`); neither closes them. Marked `data-game-setting`, not `data-game-action`, so lists of actions stay actions.
   - Below 640px it's the page's only bar: sticky at the top, carrying the `SiteNavProvider`'s `leading` (game-shell's sections menu) and `trailing` (theme toggle); game-shell hides the site header while a `[data-game-header]` is on the page.
 - `DialogContent` takes `showClose={false}` for a dialog with one way out (pair with `dismissible={false}` on `Dialog`).
 - Wrapper props take `className` as a string only; parts that add icons (`SelectTrigger`, `SelectItem`) take plain `ReactNode` children, not render functions.

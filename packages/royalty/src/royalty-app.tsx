@@ -28,6 +28,10 @@ import {
 import { TopHand } from "./top-hand";
 import { TributePanel } from "./tribute/tribute-panel";
 import { useRoyaltyGame } from "./use-game";
+import { useVibrationCues } from "./vibrate/use-vibration-cues";
+import { useVibratePref } from "./vibrate/vibrate-pref";
+import { VibrateSetting } from "./vibrate/vibrate-setting";
+import { soloTurnMoment } from "./vibrate/vibration-cue";
 
 const isTier = (value: string): value is StrategyName => value === "easy" || value === "hard";
 
@@ -53,6 +57,11 @@ export function RoyaltyApp(): JSX.Element {
 
   // The Table as drawn: a play lands a frame later, inside its view transition.
   const { shown: game, names } = usePlayMotion(currentGame, soloMoment, humanSeat);
+
+  // Vibrate (when on) follows the game itself, not the Table as drawn.
+  const { vibrate } = useVibratePref();
+
+  useVibrationCues(soloTurnMoment(currentGame, tribute !== null), humanSeat, vibrate);
 
   const [tier, setTier] = useState<StrategyName>("easy");
   const isOver = finishedTitles !== null;
@@ -109,6 +118,8 @@ export function RoyaltyApp(): JSX.Element {
             <GameAction onSelect={restart}>Restart</GameAction>
 
             <GameAction onSelect={endSession}>End session</GameAction>
+
+            <VibrateSetting />
           </>
         }
       />
