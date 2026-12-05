@@ -13,6 +13,11 @@ test("Royalty Watch on a phone", { tag: "@pr-media" }, async ({ browser }, testI
   const page = flow.page;
 
   await page.goto(`${WEB_URL}/royalty/watch`);
+  // `vite dev` floats its router and query devtools buttons over the dock; the product has none.
+  await page.addStyleTag({
+    content:
+      'button[aria-label*="devtools" i], .tsqd-parent-container { display: none !important; }',
+  });
   await expect(page.getByText(/Top — /).first()).toBeVisible({ timeout: 30_000 });
   await flow.snap("table");
 
