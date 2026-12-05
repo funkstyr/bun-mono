@@ -74,6 +74,8 @@ function headline(failures: ReadonlyArray<string>, warned: boolean): string {
   return warned ? `${WARN} passed, with warnings` : `${PASS} all passed`;
 }
 
+const capitalize = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
 function riskText(risk: Risk | undefined): string {
   return risk === undefined ? "" : ` · Risk: ${risk.tier} (${risk.reason})`;
 }
@@ -121,7 +123,7 @@ export function renderComment(input: CommentInput): string {
     `| ${badges.join(" | ")} |`,
     "",
     ...bodies.flatMap((body) => [body.trimEnd(), ""]),
-    `<sub>${footer.join(" · ")}.</sub>`,
+    `<sub>${capitalize(footer.join(" · "))}.</sub>`,
     "",
   ].join("\n");
 }
