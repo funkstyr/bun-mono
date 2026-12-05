@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
 import { recordViewTransitions, viewTransitions } from "../motion/view-transitions";
+import { takeTurn } from "../rooms/guests";
 import { logTicker } from "../royalty/log-sheet";
 import { askOnPhone, cardsTheTargetHolds, returnFromFan } from "../royalty/solo-tribute";
 
@@ -12,10 +13,6 @@ const GAME_MS = 150_000;
 
 function hand(page: Page): Locator {
   return page.getByRole("listbox", { name: /^Your hand/ }).getByRole("option");
-}
-
-function playable(page: Page): Locator {
-  return hand(page).and(page.locator(':not([aria-disabled="true"])'));
 }
 
 function passButton(page: Page): Locator {
@@ -111,18 +108,6 @@ async function expectInPlace(target: Locator, context: string): Promise<void> {
   );
 }
 
-// The Player's turn: pass when allowed, else lead the first card as a single.
-async function passOrLead(page: Page): Promise<void> {
-  if (await passButton(page).isEnabled()) {
-    await passButton(page).click();
-
-    return;
-  }
-
-  await playable(page).first().click();
-  await page.getByRole("button", { name: "Play single", exact: true }).click();
-}
-
 // The places that ask in the next Tribute: whose tribute it is, and how many cards it takes.
 const ASKER = new Map<string, { role: "king" | "queen"; asks: number }>([
   ["King", { role: "king", asks: 2 }],
@@ -199,7 +184,7 @@ test("a whole solo Game under reduced motion: nothing waits on an animation", as
         }
 
         if (await yourTurn(page).isVisible()) {
-          await passOrLead(page);
+          await takeTurn(page);
           await expectStill(page, `the Player's turn ${turns}`);
 
           turns += 1;
