@@ -1,6 +1,6 @@
 # apps/e2e
 
-Playwright end-to-end suite, four projects. The ports below are the main checkout's; a git worktree gets its own (see [Ports](#ports)).
+Playwright end-to-end suite, four projects (plus the `@pr-media` capture config, [below](#pr-media)). The ports below are the main checkout's; a git worktree gets its own (see [Ports](#ports)).
 
 - **`chromium`** — `tests/` except `tests/rooms` and `tests/phone`, against the **`apps/static` preview server** (port 4173, base path `/projects/`).
 - **`phone`** — `tests/phone/`, the same static preview in Chromium as a 375px-wide touch phone (`isMobile`, `hasTouch`: a coarse pointer, so core-ui's 44px targets apply).
@@ -13,6 +13,7 @@ Playwright end-to-end suite, four projects. The ports below are the main checkou
 tests/
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock), woodcutting.spec.ts (chop oak; a smithed axe speeds it up)
 ├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
+├── pr-media/       # @pr-media flows `bun pr-media` captures (skipped by `bun e2e`): royalty-solo.spec.ts, royalty-room.spec.ts; media.ts (recordFlow: recorded phone page, snap, finish)
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
 ├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark), royalty-chat.spec.ts (seated guests chat, a watching guest reads along), royalty-play-again.spec.ts (host plays again, guests follow, a latecomer too; 375px light + dark); guests.ts helpers
 ├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route
@@ -30,6 +31,8 @@ web-tests/
 ├── royalty-chat.spec.ts # two signed-in Players chat beside a Royalty Table (typing too)
 └── royalty-play-again.spec.ts # a signed-in host plays again; a Member (takes a Seat) and a Spectator follow
 web-stack.ts        # webServer entries + env for the `web` project; tees web's dev log to tmp/web-dev.log
+rooms-stack.ts      # webServer entries for the `rooms` project and the @pr-media flows: local rooms-worker + rooms site
+playwright.pr-media.config.ts # `bun pr-media`'s config: @pr-media specs, 390×844 phone, light + dark projects, rooms servers only
 web-dev-log.ts      # globalTeardown: fails the run on CommonJS evaluated as ESM in that log
 ports.ts            # e2ePorts: this checkout's ports (main checkout, worktree hash, or E2E_PORT_BASE)
 ports.test.ts       # bun:test unit tests for the port derivation (`test:bun`, run by `bun run test`)
@@ -40,6 +43,19 @@ Specs find controls by role and name ("Create set", "Active Seconds", `radio` "E
 A new top-level page goes in the `a11y-themes.spec.ts` list of its project (static or web), which scans it with `colorScheme` light and dark. Each spec calls `expectNoSeriousA11yViolations(page, "<screen>")` at its key screens (after content renders; dialogs while open). It fails on serious/critical axe violations. Fix the UI; if a fix is out of scope, pass `exclude: [{ rule, selector, reason }]` for that one node with a follow-up issue in the reason, never a whole rule.
 
 A UI fix that only shows at phone width gets a `tests/phone` spec: `testInEachTheme` runs it light and dark, `expectNoHorizontalOverflow` and `expectTapTargets(scope)` (every visible control at least 44px) guard the layout.
+
+## PR media
+
+`bun pr-media` (root; `--help`) puts phone screenshots and GIFs of UI flows in a PR (scripts/pr-media.ts):
+
+1. Runs every spec tagged `@pr-media` with `playwright.pr-media.config.ts`: a 390×844 touch phone, once per project `pr-media-light` / `pr-media-dark`. Only the rooms servers start, so solo and online flows both work, and the suite's other servers stay down. `--grep <pattern>` narrows it.
+2. Each spec calls `recordFlow(browser, testInfo, "<flow>")` (`tests/pr-media/media.ts`): a recorded page, `other()` for extra guests (not recorded), `snap("<step>")` for each screenshot and `finish()` to save the recording. Files land in `pr-media-out/<scheme>/<flow>/NN-<step>.png` and `<scheme>/<flow>.webm` (gitignored).
+3. Turns each recording into a GIF with `ffmpeg` (8 fps, 320px). Without ffmpeg on PATH it says how to install it and carries on: the set has screenshots and links the WebM recordings. Playwright's bundled ffmpeg can't write GIFs.
+4. Commits the set to the orphan `pr-media` branch under `pr-<N>/<label>/` (from a temporary worktree; nothing else is touched) and posts or replaces one comment per label on PR #N, with images inline from `raw.githubusercontent.com` pinned to that commit. `--pr <N>` defaults to the current branch's PR; `--label` defaults to `after` (use `before` from the base branch); `--no-publish` only captures. A set over 25 MB is refused.
+
+`bun pr-media:delete --pr <N>` removes a PR's folder; `--closed` removes every closed PR's or issue's. History keeps the files, so old comments still render.
+
+`bun e2e` skips `@pr-media` specs (`grepInvert` in `playwright.config.ts`, and `chromium` ignores `tests/pr-media`). A new flow: a spec in `tests/pr-media/` with `{ tag: "@pr-media" }`, driving the UI as the other specs do (roles and names), one `snap` per state a reviewer should see.
 
 ## Ports
 
