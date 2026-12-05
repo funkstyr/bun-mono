@@ -26,6 +26,9 @@ type HumanSeatProps = {
 
 const NO_KEYS: Array<string> = [];
 
+// Pass and Play in a phone's dock: full-height, sharing the row's width.
+const DOCK_BUTTON = "@max-[40rem]:h-11 @max-[40rem]:flex-1 @max-[40rem]:text-sm";
+
 export function HumanSeat({
   seat,
   hand,
@@ -104,19 +107,21 @@ export function HumanSeat({
     <section
       aria-label="Your seat"
       className={[
-        "relative flex w-full flex-col gap-2 rounded-md border p-3",
+        "relative flex w-full flex-col gap-2 rounded-md border p-3 @max-[40rem]:p-2",
         active ? "border-primary bg-primary/5" : "border-border",
         finished ? "opacity-60" : "",
       ].join(" ")}
     >
-      <header className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-sm font-medium">
+      {/* In a phone's dock the hand's label is the status line and the Seat needs no name, so the
+          header steps aside and Pass/Play drop below the hand, full width, in thumb reach. */}
+      <header className="flex items-center justify-between @max-[40rem]:contents">
+        <span className="flex items-center gap-1.5 text-sm font-medium @max-[40rem]:hidden">
           <SeatBadge seat={seat} />
           You
           {finished ? <span className="text-muted-foreground ml-2 text-xs">finished</span> : null}
         </span>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 @max-[40rem]:order-last">
           <SelectionBadge selectedCount={selectedCards.length} candidate={candidate} />
 
           <Button
@@ -125,11 +130,18 @@ export function HumanSeat({
             focusableWhenDisabled
             disabled={!canPass}
             onClick={submitPass}
+            className={DOCK_BUTTON}
           >
             Pass
           </Button>
 
-          <Button size="sm" focusableWhenDisabled disabled={!canPlay} onClick={submitPlay}>
+          <Button
+            size="sm"
+            focusableWhenDisabled
+            disabled={!canPlay}
+            onClick={submitPlay}
+            className={DOCK_BUTTON}
+          >
             Play<span className="sr-only"> cards</span>
           </Button>
         </div>
@@ -229,12 +241,14 @@ type QuickPlayStripProps = {
 
 function QuickPlayStrip({ plays, onPick }: QuickPlayStripProps): JSX.Element {
   return (
-    <div className="border-border flex flex-col gap-1 border-t pt-2">
-      <span className="text-muted-foreground text-[10px] font-semibold uppercase">
+    <div className="border-border flex flex-col gap-1 border-t pt-2 @max-[40rem]:border-t-0 @max-[40rem]:pt-0">
+      <span className="text-muted-foreground text-[10px] font-semibold uppercase @max-[40rem]:sr-only">
         Quick select
       </span>
 
-      <ul className="flex flex-col gap-1">
+      {/* One row that scrolls sideways in a phone's dock, so the dock keeps its height. Relative,
+          so the buttons' visually hidden text is the row's to scroll, not the page's. */}
+      <ul className="flex flex-col gap-1 @max-[40rem]:relative @max-[40rem]:flex-row @max-[40rem]:overflow-x-auto">
         {plays.map((play) => (
           <QuickPlayRow key={playKey(play)} play={play} onPick={onPick} />
         ))}
@@ -254,15 +268,15 @@ function QuickPlayRow({ play, onPick }: QuickPlayRowProps): JSX.Element {
   // Named from its own text ("Select Quads 4♣ 4♠ 4♦ 4♥"), not an aria-label, so the
   // visible hand label stays part of the accessible name; card faces are visual only.
   return (
-    <li>
+    <li className="shrink-0">
       <Button
         variant="outline"
         onClick={handleClick}
-        className="h-auto w-full justify-start gap-2 rounded px-2 py-0.5 font-normal"
+        className="h-auto w-full justify-start gap-2 rounded px-2 py-0.5 font-normal @max-[40rem]:w-auto"
       >
         <span className="sr-only">Select </span>
 
-        <span className="text-muted-foreground w-24 shrink-0 text-xs font-semibold uppercase">
+        <span className="text-muted-foreground w-24 shrink-0 text-xs font-semibold uppercase @max-[40rem]:w-auto">
           {handLabel(play)}
         </span>
 

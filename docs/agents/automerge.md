@@ -4,33 +4,59 @@ A PR labelled `automerge` squash-merges itself once `main`'s required checks (`c
 
 ## Who applies it
 
-**The maintainer, or the coding agent when the PR meets the low-risk bar below.** The agent decides when it opens the PR (`work-issue`), adds the label with `gh pr edit <n> --add-label automerge`, and says why in the PR body:
+**The maintainer, or the coding agent when the PR is low or medium risk (below).** The agent decides when it opens the PR (`work-issue`), adds the label with `gh pr edit <n> --add-label automerge`, and says which tier and why in the PR body:
 
-> **Low risk → `automerge`:** tests and docs only, no runtime change.
+> **Medium risk → `automerge`:** a Royalty UI change in one package, ~400 lines, PR media posted, phone e2e and axe pass.
 
-When a PR doesn't qualify, the agent leaves the label off and says which rule ruled it out, so the maintainer can still add it. The maintainer can remove the label at any time before the merge.
+When a PR is high risk, the agent leaves the label off and says which rule made it so, and the maintainer can still add it. The maintainer can remove the label at any time before the merge.
 
-### The low-risk bar
+**Aim:** between a third and two thirds of PRs merge themselves. Review by a person goes to what is hard to undo (data, auth, Rooms, deploys) or still undecided. A UI change that ships with its PR media can be looked at after the merge, and reverted if needed.
 
-A PR qualifies only if **every** one of these holds:
+### Always first
 
-1. `bun check` and the merge-ready gate passed locally, with no must-fix review findings.
+Whatever the tier, the agent adds `automerge` only when:
+
+1. `bun check`, `bun e2e` and the merge-ready gate passed locally, with no must-fix review findings.
 2. It is not stacked (its base is `main`).
-3. It changes **none** of:
-   - authentication or sessions (`packages/auth`, the api's account and session routers, `apps/web`'s auth middleware)
-   - the database schema or migrations (`packages/db`)
-   - the Room protocol, its limits or feature flags (`packages/room-protocol`), or how a Room or Durable Object stores state (`room-server`, `rooms-worker` storage)
-   - deploy and hosting config (`wrangler.*`, `Dockerfile`s, `docker-compose.yml`, `.github/workflows/`), secrets or env schemas (`packages/env`)
-   - security-sensitive code (CORS, origin checks, rate limits, input validation at a trust boundary)
-   - dependency versions beyond a patch bump
-4. It is **one** of:
-   - tests, test helpers or e2e specs only
-   - docs, `CLAUDE.md`, `CONTEXT.md`, ADRs, skills or comments only
-   - tooling scripts outside the shipped apps (`scripts/`, lint and format config) that `bun check` exercises
-   - a refactor with no behaviour change, covered by existing tests, under about 300 changed lines
-   - a bug fix under about 100 changed lines with a regression test, outside the areas in rule 3
+3. No issue, PRD or review comment left a decision open (`ready-for-human`, a HITL slice, an unanswered question in the PR).
 
-**UI changes don't qualify** (they need a human look at the PR media), and neither does anything an issue marks as needing a decision (`ready-for-human`). When in doubt, leave it off.
+### High risk: never labelled by an agent
+
+A PR is high risk if it changes any of:
+
+- authentication or sessions (`packages/auth`, the api's account and session routers, `apps/web`'s auth middleware)
+- the database schema or migrations (`packages/db`)
+- the Room protocol, its limits or feature flags (`packages/room-protocol`), or how a Room or Durable Object stores state (`room-server`, `rooms-worker` storage)
+- the shape of what players have saved or what is archived: browser saves and their schemas (`session-codec`, `local-store` rows), Game archives, analytics signals
+- deploy and hosting config (`wrangler.*`, `Dockerfile`s, `docker-compose.yml`, `.github/workflows/`), secrets or env schemas (`packages/env`)
+- security-sensitive code (CORS, origin checks, rate limits, input validation at a trust boundary)
+- dependency versions beyond a minor bump, or a new runtime dependency
+
+It is also high risk if it:
+
+- is larger than about **800 changed lines**, not counting tests, e2e specs and docs
+- reworks the app shell or navigation shared by every page (`AppShell`, the site header, routing)
+
+### Low risk: labelled
+
+- tests, test helpers or e2e specs only
+- docs, `CLAUDE.md`, `CONTEXT.md`, ADRs, skills or comments only
+- tooling outside the shipped apps (`scripts/`, lint and format config, e2e and PR-media tooling) that `bun check` exercises
+- a refactor with no behaviour change, covered by existing tests
+
+### Medium risk: labelled
+
+Anything else outside the high-risk list, including:
+
+- **UI changes**, from tweaks to a new screen or sheet within a game or package, when they:
+  - follow decisions already made in the issue or PRD
+  - posted PR media (`bun pr-media`) for every visible change: before and after for a change to an existing screen
+  - pass the phone e2e for the pages touched: no sideways scrolling, 44px targets, no serious axe findings, light and dark
+- bug fixes of any size with a regression test
+- gameplay tuning (timings, copy, bot pacing) with tests that pin the new value
+- new code in one package behind its existing interfaces, such as a component, a pure module or a hook
+
+When in doubt between medium and high, it is high.
 
 ## How it behaves
 

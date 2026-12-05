@@ -32,7 +32,8 @@ export function SoloResults({
   return (
     <>
       {decided && closed ? (
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        // After your Seat on a wide Table, as before the phone layout put it above the dock.
+        <div className="flex flex-wrap items-center justify-center gap-2 @min-[40rem]:order-last">
           <Button variant="outline" onClick={reopen}>
             Results
           </Button>
