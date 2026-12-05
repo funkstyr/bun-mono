@@ -1,40 +1,57 @@
-# Dockerfile for projects server
-# Optimized multi-stage build for Docker deployment
+# The API server (Hono + oRPC + Room WebSockets) as one Bun process. Build
+# from the repo root, so the workspace packages server depends on are in the
+# context:
+#
+#   docker build -f apps/server/Dockerfile -t projects-server .
+#   docker run -p 3001:3000 -v projects-data:/data \
+#     -e DATABASE_URL=file:/data/local.db -e BETTER_AUTH_SECRET=... \
+#     -e BETTER_AUTH_URL=http://localhost:3001 -e CORS_ORIGIN=http://localhost:3000 \
+#     projects-server
+#
+# Every start applies the pending database migrations to DATABASE_URL first,
+# and the container exits non-zero if that fails.
 
-# Build stage
-FROM oven/bun:1 AS builder
+FROM oven/bun:1.4.5 AS builder
 
 WORKDIR /app
 
-# Copy package files
-COPY package.json bun.lock* ./
-COPY apps/server/package.json ./apps/server/
-COPY packages/db/package.json ./packages/db/
-
-# Install dependencies
-RUN bun install --frozen-lockfile
-
-# Copy source code
 COPY . .
 
-# Build the application
-RUN bun run build --filter=@projects/server
+# Without install scripts: the root postinstall is `lefthook install`, which
+# needs git and has no hooks to set up in an image.
+RUN bun install --frozen-lockfile --ignore-scripts
 
-# Production stage
-FROM oven/bun:1-slim AS runner
+RUN bunx turbo build --filter=server
+
+# The bundle inlines the @projects/* packages but not their third-party
+# dependencies, so the runner needs the production node_modules of server and
+# of the workspace packages it bundles. Hoisted, so dist/ resolves them all
+# from /app/node_modules.
+FROM oven/bun:1.4.5 AS deps
 
 WORKDIR /app
+
+COPY . .
+
+RUN bun install --frozen-lockfile --ignore-scripts --production --linker hoisted --filter server
+
+FROM oven/bun:1.4.5-slim AS runner
+
+WORKDIR /app/apps/server
 
 ENV NODE_ENV=production
 ENV PORT=3000
 
-# Copy built application
+COPY --from=deps /app/node_modules /app/node_modules
 COPY --from=builder /app/apps/server/dist ./dist
-COPY --from=builder /app/apps/server/package.json ./
+# dist/migrate.mjs reads them from the repo's layout.
+COPY --from=builder /app/packages/db/src/migrations /app/packages/db/src/migrations
 
-# Install production dependencies only
-RUN bun install --production --frozen-lockfile
+# The SQLite volume's mount point, owned by the user the server runs as (a new
+# named volume takes this folder's owner).
+RUN mkdir /data && chown bun:bun /data
 
+USER bun
 EXPOSE 3000
 
-CMD ["bun", "run", "dist/index.js"]
+CMD ["sh", "-c", "bun dist/migrate.mjs && exec bun dist/index.mjs"]

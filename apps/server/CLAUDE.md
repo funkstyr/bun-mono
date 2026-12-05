@@ -7,6 +7,7 @@ Hono + oRPC API server on Bun. Wires up `@projects/api` routers, `@projects/auth
 ```
 src/
 ├── index.ts            # Hono app entry — composes oRPC, auth, room WS upgrade
+├── migrate.ts          # Applies @projects/db's migrations to DATABASE_URL, then exits (the container runs it before index.ts)
 ├── telemetry.ts        # OpenTelemetry SDK (OTLP/HTTP traces + metrics) when OTEL_EXPORTER_OTLP_ENDPOINT is set
 ├── royalty-archive-sink.ts # Writes finished Royalty Game archives to ROYALTY_ARCHIVE_DIR (set via setSignalSink)
 └── __tests__/          # vitest setup
@@ -21,12 +22,27 @@ The room WebSocket endpoint is mounted at `WS /ws/room/:slug`; lifecycle is dele
 | Command                           | Purpose                                              |
 | --------------------------------- | ---------------------------------------------------- |
 | `bun --filter server dev`         | `bun run --hot src/index.ts`                         |
-| `bun --filter server build`       | tsdown → `dist/index.js`                             |
+| `bun --filter server build`       | tsdown → `dist/index.mjs` and `dist/migrate.mjs`     |
 | `bun --filter server compile`     | Single-file Bun binary (`server`) with bytecode      |
-| `bun --filter server start`       | Run built `dist/index.js`                            |
+| `bun --filter server start`       | Run built `dist/index.mjs`                           |
 | `bun --filter server test`        | vitest (integration tests under `__tests__/`)        |
 | `bun --filter server test:bun`    | `bun:test` WS/room/account integration (`test-bun/`) |
 | `bun --filter server check-types` | tsc                                                  |
+
+## Container image
+
+For local or self-hosted stacks only (Cloudflare is the hosted platform; nothing in CI builds this image). `docker-compose.yml` runs it beside the web image.
+
+```sh
+docker build -f apps/server/Dockerfile -t projects-server .     # from the repo root
+BETTER_AUTH_SECRET=$(openssl rand -base64 32) docker compose up --build
+```
+
+- **Build from the repo root** (`.dockerignore` there), like `apps/web`: `bun install --frozen-lockfile --ignore-scripts` (the root `postinstall` needs git), then `turbo build --filter=server`.
+- tsdown inlines the `@projects/*` packages but leaves their third-party dependencies external, so the runner gets a **production install with `--linker hoisted`**: everything the bundle imports resolves from `/app/node_modules`. `@libsql/client` is a runtime dependency (not dev) so it stays external and finds its native binding.
+- **Every start runs `dist/migrate.mjs` first**: drizzle's libsql migrator applies `packages/db/src/migrations` (copied into the image at the same path) to `DATABASE_URL`, `file:` or remote libsql. Already-applied migrations are skipped. If it fails, the container exits non-zero instead of serving on a stale schema.
+- Env: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (the URL the browser uses for this server), `CORS_ORIGIN` (the web origin), per `@projects/env/server`. Compose sets all but the secret, which it **requires** from the shell or a root `.env` (`${BETTER_AUTH_SECRET:?…}`) and refuses to start without.
+- SQLite lives at `file:/data/local.db` on the `server-data` named volume; `/data` is owned by the non-root `bun` user. `docker compose down -v` deletes it.
 
 ## Load testing
 

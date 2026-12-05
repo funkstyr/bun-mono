@@ -17,6 +17,9 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
+      # Where the web server itself reaches the API (asking it for the session
+      # during SSR): localhost:3001 is the browser's address, not this one's.
+      - SERVER_URL=http://server:3000
     restart: unless-stopped
     depends_on:
       - server
@@ -25,14 +28,26 @@ services:
 
   server:
     build:
-      context: ./apps/server
-      dockerfile: Dockerfile
+      # The repo root: server builds its workspace packages too.
+      context: .
+      dockerfile: apps/server/Dockerfile
     container_name: projects-server
     ports:
       - "3001:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
+      # On the named volume below. Migrations run on every start.
+      - DATABASE_URL=file:/data/local.db
+      # Required, with no default: set it in the shell or a root .env
+      # (e.g. `BETTER_AUTH_SECRET=$(openssl rand -base64 32)`).
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET (32+ random characters) in the environment or .env}
+      # The URL the browser reaches the server on (the 3001:3000 mapping).
+      - BETTER_AUTH_URL=http://localhost:3001
+      # The web app's origin: CORS and the Room WebSocket Origin check.
+      - CORS_ORIGIN=http://localhost:3000
+    volumes:
+      - server-data:/data
     restart: unless-stopped
     networks:
       - projects-network
@@ -42,3 +57,4 @@ networks:
     driver: bridge
 
 volumes:
+  server-data:

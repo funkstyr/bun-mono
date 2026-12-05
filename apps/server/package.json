@@ -7,7 +7,7 @@
     "check-types": "tsc --noEmit",
     "compile": "bun build --compile --minify --sourcemap --bytecode ./src/index.ts --outfile server",
     "dev": "bun run --hot src/index.ts",
-    "start": "bun run dist/index.js",
+    "start": "bun run dist/index.mjs",
     "test": "vitest run",
     "test:bun": "bun test --isolate test-bun/",
     "load": "bun load-test/run.ts"
@@ -16,6 +16,7 @@
     "@ai-sdk/devtools": "^1.0.94",
     "@ai-sdk/google": "^4.0.132",
     "@hono/otel": "^1.4.1",
+    "@libsql/client": "catalog:",
     "@opentelemetry/api": "catalog:",
     "@opentelemetry/context-async-hooks": "catalog:",
     "@opentelemetry/exporter-metrics-otlp-proto": "catalog:",
@@ -39,7 +40,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@libsql/client": "catalog:",
     "@orpc/client": "catalog:",
     "@projects/config": "workspace:*",
     "@projects/room-protocol": "workspace:*",

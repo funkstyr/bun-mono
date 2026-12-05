@@ -61,6 +61,7 @@
         "@ai-sdk/devtools": "^1.0.94",
         "@ai-sdk/google": "^4.0.132",
         "@hono/otel": "^1.4.1",
+        "@libsql/client": "catalog:",
         "@opentelemetry/api": "catalog:",
         "@opentelemetry/context-async-hooks": "catalog:",
         "@opentelemetry/exporter-metrics-otlp-proto": "catalog:",
@@ -84,7 +85,6 @@
         "zod": "catalog:",
       },
       "devDependencies": {
-        "@libsql/client": "catalog:",
         "@orpc/client": "catalog:",
         "@projects/config": "workspace:*",
         "@projects/room-protocol": "workspace:*",
