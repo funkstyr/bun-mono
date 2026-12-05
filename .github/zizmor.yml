@@ -1,0 +1,34 @@
+# zizmor (`bun lint:workflows`, CI's workflow-lint job): findings accepted on
+# purpose. Each ignore names the file and says why it's safe. Prefer fixing a
+# finding; add one here only with a reason.
+rules:
+  # Both deploys run after CI passes on main. Their `if:` accepts only a CI run
+  # from a push (never a pull request) to this repo's own main
+  # (`workflow_run.head_repository.full_name == github.repository`, not the
+  # ineffective `github.repository` check), so no fork's code or data reaches
+  # them. Turning them into `workflow_call` jobs of ci.yml would remove the
+  # trigger; that's a bigger change than this lint.
+  dangerous-triggers:
+    ignore:
+      - deploy-rooms-worker.yml
+      - deploy-static.yml
+
+  # The setup action's `bun-from-npm` path (the Playwright container lacks the
+  # `unzip` oven-sh/setup-bun needs) installs bun from npm, at the exact
+  # version in package.json's `packageManager`: the package manager itself,
+  # which no lockfile can hold.
+  adhoc-packages:
+    ignore:
+      - action.yml
+
+  # zizmor suggests `uses: $/.github/actions/setup` (GitHub's self-repository
+  # syntax) for the local setup action, but actionlint 1.7.12 rejects `$/` as
+  # an action ref without `@ref`, so it can't pass both linters yet. Every
+  # `./` use comes after this repo's own checkout, with nothing else cloned
+  # into the workspace. Switch once actionlint understands `$/`.
+  self-repository:
+    ignore:
+      - ci.yml
+      - deploy-rooms-worker.yml
+      - deploy-static.yml
+      - preview.yml
