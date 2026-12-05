@@ -151,7 +151,7 @@ function GameAction({ onSelect, children }: GameActionProps): JSX.Element {
   }
 
   return (
-    <MenuItem data-game-action className="text-sm" onSelect={onSelect}>
+    <MenuItem data-game-action className="text-sm" onSelect={onSelect ?? noop}>
       {children}
     </MenuItem>
   );
