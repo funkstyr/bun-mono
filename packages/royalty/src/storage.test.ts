@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { applyPlay, dealGame } from "./engine";
 import type { GameState, Hand, Seat } from "./engine";
+import { emptyLifetime } from "./lifetime";
 import {
   createRoyaltyStore,
-  emptyLifetime,
   emptyStorage,
   load,
   save,

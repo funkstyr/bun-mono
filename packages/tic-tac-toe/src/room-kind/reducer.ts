@@ -75,15 +75,15 @@ export const tictactoeReducer: RoomReducer<TicTacToeIntent, TicTacToeEvent, TicT
   },
 
   handle(state, intent, ctx): Result {
-    if (intent.kind === "tictactoe.move") {
-      return handleMove(state, intent.payload.cell, intent.intentId, ctx);
+    switch (intent.kind) {
+      case "tictactoe.move":
+        return handleMove(state, intent.payload.cell, intent.intentId, ctx);
+      case "tictactoe.rematch":
+        return handleRematch(state, intent.intentId, ctx);
+      default:
+        // Another kind's intent routed here (the actor is kind-agnostic).
+        return { ok: false, reason: "unsupported_intent" };
     }
-
-    if (intent.kind === "tictactoe.rematch") {
-      return handleRematch(state, intent.intentId, ctx);
-    }
-
-    return { ok: false, reason: "unsupported_intent" };
   },
 
   view(state, viewerUserId): RoomView {

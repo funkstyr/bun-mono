@@ -1,25 +1,8 @@
 import { enumerateLegalPlays, rankIndex, RANK_ORDER, SUIT_ORDER } from "../engine";
-import type { Card, GameState, Hand, HandType, Rank, Seat, TributeState } from "../engine";
+import type { Card, GameState, Hand, Rank, Seat, TributeState } from "../engine";
 import { cardKey, computeCardsOut } from "./cards-out";
 import { PASS_THRESHOLD, scorePlay, scoreReturnCard } from "./scoring";
 import type { BotAction, Strategy } from "./types";
-
-export const HIGH_SINGLE_PASS_THRESHOLD: Rank = "K";
-export const STRATEGIC_PASS_MIN_HAND_SIZE: number = 8;
-export const ENDGAME_HAND_SIZE: number = 1;
-export const MID_RANK_RETURN_BAND: readonly [Rank, Rank] = [8, "J"];
-
-export const COMBO_BREAK_COST: Record<HandType, number> = {
-  single: 0,
-  pair: 30,
-  triple: 100,
-  bomb: 1_000_000,
-  straight: 50,
-  "doubles-straight": 80,
-};
-
-export const LOW_PAIR_BREAK_FACTOR: number = 0.2;
-export const HIGH_PAIR_BREAK_FACTOR: number = 3.0;
 
 export function decidePlay(state: GameState, seat: Seat): BotAction {
   const ownHand = state.players[seat].hand;

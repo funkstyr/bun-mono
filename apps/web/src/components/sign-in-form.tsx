@@ -70,7 +70,7 @@ export default function SignInForm({
   });
 
   const handleFormSubmit = useCallback(
-    (e: React.FormEvent<HTMLFormElement>) => {
+    (e: React.SubmitEvent<HTMLFormElement>) => {
       e.preventDefault();
       e.stopPropagation();
       void form.handleSubmit();

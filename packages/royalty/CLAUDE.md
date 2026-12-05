@@ -16,6 +16,7 @@ src/
 ├── storage.ts, storage.test.ts           # Persistence: TanStack DB collections (lifetime, Session in progress) via @projects/local-store
 ├── session-codec.ts                      # Session ↔ stored JSON (Set ↔ array) + arktype Session schema
 ├── legacy-storage.ts                     # Reads the pre-collections royalty:v1 blob for the one-time migration
+├── lifetime.ts                           # LifetimeBlob, RoleCounts and their empty values (storage and legacy-storage both read them)
 ├── royalty-app.tsx, royalty-watch.tsx    # App shells (subpath-exported)
 ├── table-layout.tsx                      # TableFrame (page padding + the @container) and TableLayout (strip, Table, dock, aside) for solo and Rooms:
 │                                         #   below 640px of game area the dock (hand, Pass/Play) is pinned to the bottom; `landscape-phone:` (styles.css) splits it in two
@@ -51,14 +52,14 @@ src/
 ├── seat/                                 # human-seat, opponent-seat, seat-badge, seat-utils (SEAT_NAME: North/East/South/West)
 ├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history; tribute-moves (human ask/return, TributeView);
 │                                         #   tribute-bundle (pure: TributeBundle, the active tribute, effective hands; solo and Rooms)
-├── strategy/                             # easy, hard bot strategies; quick-plays (the human seat's one-tap plays)
+├── strategy/                             # easy, hard bot strategies (hard's scoring reads its knobs from tuning.ts); quick-plays (the human seat's one-tap plays)
 └── card/
     ├── hand-listbox.tsx, card-face.tsx, card-grid.tsx, card-labels.ts
 ```
 
 ## Subpath exports
 
-`./engine`, `./bot`, `./seat-occupancy`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./royalty-room`, `./table-fill`, `./use-royalty-socket`, `./room`, `./room-signals`, `./game-archive`, `./styles.css`. `./engine`, `./bot` and `./seat-occupancy` are pure. `./room`, `./room-signals` and `./game-archive` are the Royalty Room kind and run on the server (registered by `apps/server` and `apps/rooms-worker`): nothing reachable from them may import React, the DOM or `src/` UI files, and `src/room-kind/` stays I/O-free (the rooms-worker bundles it into workerd). Consumers import via the subpath, not the package root.
+`./engine`, `./bot`, `./seat-occupancy`, `./use-game`, `./royalty-app`, `./royalty-watch`, `./royalty-room`, `./table-fill`, `./use-royalty-socket`, `./room`, `./room-signals`, `./game-archive`, `./styles.css`. `./engine`, `./bot` and `./seat-occupancy` are pure. `./room`, `./room-signals` and `./game-archive` are the Royalty Room kind and run on the server (registered by `apps/server` and `apps/rooms-worker`): nothing reachable from them may import React, the DOM or `src/` UI files, and `src/room-kind/` stays I/O-free (the rooms-worker bundles it into workerd). `oxlint.config.ts` enforces the import side: React, UI packages and hooks are lint errors in these files, `engine.ts`, `bot.ts` and `seat-occupancy.ts`. Consumers import via the subpath, not the package root.
 
 ## Commands
 

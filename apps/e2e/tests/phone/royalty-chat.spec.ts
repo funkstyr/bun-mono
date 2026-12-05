@@ -27,7 +27,7 @@ testInEachTheme("a Royalty Room's chat fits a phone under the Table", async (pag
 
     return [main, ...main.querySelectorAll<HTMLElement>("*")].flatMap((el) =>
       el.getBoundingClientRect().right > width + 1
-        ? [`${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 30)}"`]
+        ? [`${el.tagName.toLowerCase()} "${el.textContent.trim().slice(0, 30)}"`]
         : [],
     );
   });

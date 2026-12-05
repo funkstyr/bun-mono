@@ -58,15 +58,15 @@ export const chatReducer: RoomReducer<ChatIntent, ChatEvent, ChatState> = {
     intent: ChatIntent,
     ctx: ReducerContext,
   ): ReducerResult<ChatState, ChatEvent> {
-    if (intent.kind === "chat.send_message") {
-      return handleSendMessage(state, intent, ctx);
+    switch (intent.kind) {
+      case "chat.send_message":
+        return handleSendMessage(state, intent, ctx);
+      case "chat.typing_ping":
+        return handleTypingPing(state, ctx);
+      default:
+        // Another kind's intent routed here (the actor is kind-agnostic).
+        return { ok: false, reason: "unsupported_intent" };
     }
-
-    if (intent.kind === "chat.typing_ping") {
-      return handleTypingPing(state, ctx);
-    }
-
-    return { ok: false, reason: "unsupported_intent" };
   },
 };
 

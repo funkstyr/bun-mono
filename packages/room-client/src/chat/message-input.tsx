@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 
 import { Button } from "@projects/core-ui/button";
 import { Field, FieldDescription, FieldLabel } from "@projects/core-ui/field";
@@ -36,7 +36,7 @@ export function MessageInput({
   );
 
   const handleSubmit = useCallback(
-    (e: FormEvent): void => {
+    (e: SubmitEvent<HTMLFormElement>): void => {
       e.preventDefault();
       const trimmed = text.trim();
 

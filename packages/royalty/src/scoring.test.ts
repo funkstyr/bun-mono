@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import type { Seat, Title } from "./engine";
+import { emptyLifetime, emptyRoleCounts } from "./lifetime";
+import type { LifetimeBlob } from "./lifetime";
 import { scoreGameOver } from "./scoring";
-import { emptyLifetime, emptyRoleCounts } from "./storage";
-import type { LifetimeBlob } from "./storage";
 
 describe("scoreGameOver", () => {
   it("increments role count + games played for the human's title", () => {

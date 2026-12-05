@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { seedMathRandom } from "../_test-utils";
 import { nextBotStep } from "../bot-pacing";
-import { emptyLifetime } from "../storage";
+import { emptyLifetime } from "../lifetime";
 import { newWatchSession } from "../use-game-helpers";
 import type { HookState } from "../use-game-helpers";
 import { humanAsk, humanReturn, tributeViewOf } from "./tribute-moves";
@@ -41,7 +41,7 @@ function atTributeWithHumanKing(): HookState {
 
   const session = s.session;
 
-  if (session === null || session.tribute === null) {
+  if (!session?.tribute) {
     throw new Error("the Game never reached tribute");
   }
 

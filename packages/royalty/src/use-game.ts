@@ -5,9 +5,10 @@ import { useDelayedAction } from "@projects/core-ui/use-delayed-action";
 import { nextBotStep, scoreAndStartTribute } from "./bot-pacing";
 import { applyPlay, classifyHand, finalTitles, gameIsOver } from "./engine";
 import type { Card, GameState, Seat, Title, TributeState } from "./engine";
+import type { LifetimeBlob, RoleCounts } from "./lifetime";
 import { endSession, restartSession } from "./session-moves";
-import { emptyLifetime, save } from "./storage";
-import type { LifetimeBlob, RoleCounts, SessionSummary } from "./storage";
+import { save } from "./storage";
+import type { SessionSummary } from "./storage";
 import type { StrategyName } from "./strategy";
 import { humanAsk, humanReturn, tributeViewOf } from "./tribute/tribute-moves";
 import {
@@ -232,7 +233,7 @@ export function useRoyaltyGame(
     game,
     finishedTitles,
     humanSeat,
-    lifetime: lifetime ?? emptyLifetime(),
+    lifetime,
     lastPassEvent,
     tribute: tributeView,
     sessionSummary,

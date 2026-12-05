@@ -224,6 +224,9 @@ async function playSeat(run: Run, player: TablePlayer, stop: Stop): Promise<void
     // oxlint-disable-next-line eslint/no-await-in-loop -- one move at a time
     const wentOut = await takeTurn(run, player, snap, stop);
 
+    // `playTogether` sets it while this loop waits on the turn; TypeScript
+    // keeps the narrowing from the check above across the await.
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- set by another loop during the await
     if (stop.stopped) {
       return;
     }

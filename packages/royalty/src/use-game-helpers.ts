@@ -1,7 +1,9 @@
 import { ALL_SEATS, dealGame } from "./engine";
 import type { Seat } from "./engine";
-import { emptyLifetime, emptyRoleCounts, load } from "./storage";
-import type { LifetimeBlob, SessionBlob, SessionSummary } from "./storage";
+import { emptyLifetime, emptyRoleCounts } from "./lifetime";
+import type { LifetimeBlob } from "./lifetime";
+import { load } from "./storage";
+import type { SessionBlob, SessionSummary } from "./storage";
 import type { StrategyName } from "./strategy";
 
 type RoyaltyState = {

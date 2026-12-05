@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { seedMathRandom } from "./_test-utils";
 import { nextBotStep } from "./bot-pacing";
 import { gameIsOver } from "./engine";
+import { emptyLifetime } from "./lifetime";
 import { endSession, restartSession } from "./session-moves";
-import { emptyLifetime } from "./storage";
 import { newPlaySession, newWatchSession } from "./use-game-helpers";
 import type { HookState } from "./use-game-helpers";
 

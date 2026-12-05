@@ -94,6 +94,7 @@
     "src/_test-utils.ts",
     "src/bot-pacing.ts",
     "src/legacy-storage.ts",
+    "src/lifetime.ts",
     "src/play-log.tsx",
     "src/royalty-header.tsx",
     "src/rules-modal.tsx",

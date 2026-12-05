@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import type { FormEvent, JSX } from "react";
+import type { JSX, SubmitEvent } from "react";
 
 import { Button } from "@projects/core-ui/button";
 import { Field, FieldLabel } from "@projects/core-ui/field";
@@ -38,7 +38,7 @@ export function SimPanel(): JSX.Element {
   const [result, setResult] = useState<RoleDistribution | null>(null);
 
   const onRun = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
+    (event: SubmitEvent<HTMLFormElement>) => {
       event.preventDefault();
       const trimmed = seedInput.trim();
       const args = trimmed === "" ? { strategies, n } : { strategies, n, seed: Number(trimmed) };

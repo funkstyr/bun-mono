@@ -5,6 +5,7 @@ import "./telemetry";
 
 import { devToolsMiddleware } from "@ai-sdk/devtools";
 import { google } from "@ai-sdk/google";
+import { upgradeWebSocket, websocket } from "@hono/bun";
 import { httpInstrumentationMiddleware } from "@hono/otel";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
@@ -12,11 +13,16 @@ import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { ResponseHeadersPlugin } from "@orpc/server/plugins";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
-import { convertToModelMessages, safeValidateUIMessages, streamText, wrapLanguageModel } from "ai";
+import {
+  convertToModelMessages,
+  createUIMessageStreamResponse,
+  safeValidateUIMessages,
+  streamText,
+  toUIMessageStream,
+  wrapLanguageModel,
+} from "ai";
 import { type } from "arktype";
-import type { ServerWebSocket } from "bun";
 import { Hono } from "hono";
-import { createBunWebSocket } from "hono/bun";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import type { WSMessageReceive } from "hono/ws";
@@ -41,7 +47,7 @@ import {
   onRoomMessage,
   onRoomOpen,
 } from "@projects/room-server/ws-upgrade";
-import type { RoomUpgradeContext, WsClose, WsSend } from "@projects/room-server/ws-upgrade";
+import type { WsClose, WsSend } from "@projects/room-server/ws-upgrade";
 import { royaltyRoomKind } from "@projects/royalty/room";
 import { tictactoeRoomKind } from "@projects/tic-tac-toe/room";
 
@@ -50,8 +56,6 @@ import { shutdownTelemetry, telemetryEnabled } from "./telemetry";
 
 // The game kinds this server hosts besides chat (room-server's own).
 registerRoomKinds([royaltyRoomKind, tictactoeRoomKind]);
-
-const { upgradeWebSocket, websocket } = createBunWebSocket<ServerWebSocket<RoomUpgradeContext>>();
 
 if (env.ROYALTY_ARCHIVE_DIR !== undefined) {
   setSignalSink(royaltyArchiveSink(env.ROYALTY_ARCHIVE_DIR));
@@ -172,7 +176,7 @@ app.post("/ai", async (c) => {
     messages: await convertToModelMessages(validated.data),
   });
 
-  return result.toUIMessageStreamResponse();
+  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
 });
 
 // `cors()` doesn't cover a WebSocket handshake, and the upgrade authenticates

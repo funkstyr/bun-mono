@@ -18,6 +18,8 @@ document.elementFromPoint = () => null;
 
 document.elementsFromPoint = () => [];
 
+// jsdom has no ResizeObserver, though the DOM lib types say every global has one.
+// oxlint-disable-next-line typescript/no-unnecessary-condition -- absent in jsdom despite the DOM types
 globalThis.ResizeObserver ??= class {
   observe(): void {}
 

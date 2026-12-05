@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { seedMathRandom } from "./_test-utils";
 import { BOT_PLAY_MS } from "./engine";
-import { emptyLifetime, save, SESSION_STORAGE_KEY } from "./storage";
+import { emptyLifetime } from "./lifetime";
+import { save, SESSION_STORAGE_KEY } from "./storage";
 import { useRoyaltyGame } from "./use-game";
 import { newPlaySession } from "./use-game-helpers";
 

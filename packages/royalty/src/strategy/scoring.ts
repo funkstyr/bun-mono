@@ -10,7 +10,7 @@ import {
   LOW_PAIR_BREAK_FACTOR,
   MID_RANK_RETURN_BAND,
   STRATEGIC_PASS_MIN_HAND_SIZE,
-} from "./hard";
+} from "./tuning";
 
 export const PASS_THRESHOLD = 0;
 
