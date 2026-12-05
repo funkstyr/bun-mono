@@ -99,6 +99,7 @@
     "check:exports": "bun scripts/check-exports.ts",
     "check:claude-md": "bun scripts/check-claude-md.ts",
     "check:ark": "bun scripts/check-ark.ts",
+    "check:skills": "bun scripts/check-skills.ts",
     "lint:workflows": "bun scripts/lint-workflows.ts",
     "deps:audit": "bun scripts/audit.ts",
     "doctor": "react-doctor -y --no-supply-chain --no-score --blocking warning",
