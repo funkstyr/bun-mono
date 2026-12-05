@@ -79,6 +79,68 @@ test("too narrow for 24px strips, the cards still stay inside the edge", () => {
   expect(right(offsets, 44)).toBeLessThanOrEqual(280 + 1e-9);
 });
 
+// Each row's strips: a card's strip ends where the next card in its own row starts.
+function rowStrips(layout: { offsets: Array<number>; rows: Array<number> }, cardWidth: number) {
+  return layout.offsets.map((x, i) => {
+    const next = layout.rows[i + 1] === layout.rows[i] ? layout.offsets[i + 1] : undefined;
+
+    return Math.min(cardWidth, (next ?? x + cardWidth) - x);
+  });
+}
+
+test("13 cards of a dealt hand stay one row", () => {
+  const layout = fanLayout({ ...PHONE, groups: DEALT });
+
+  expect(layout.rowCount).toBe(1);
+  expect(new Set(layout.rows)).toEqual(new Set([0]));
+});
+
+// The King mid-Tribute: 13 cards and the 2 asked for. One row of 343px would leave ~21px strips.
+test("15 cards take two rows of 343px, every strip at least 24px", () => {
+  const layout = fanLayout({ ...PHONE, groups: [...DEALT, 1, 1] });
+
+  expect(layout.rowCount).toBe(2);
+  expect(layout.offsets).toHaveLength(15);
+  expect(layout.rows).toHaveLength(15);
+  expect(Math.min(...rowStrips(layout, 44))).toBeGreaterThanOrEqual(24);
+  expect(Math.min(...layout.offsets)).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...layout.offsets) + 44).toBeLessThanOrEqual(343);
+});
+
+test("14 cards take two rows too, the first holding the lower ranks", () => {
+  const layout = fanLayout({ ...PHONE, groups: [...DEALT, 1] });
+
+  expect(layout.rowCount).toBe(2);
+  expect(layout.rows).toEqual(layout.rows.toSorted((a, b) => a - b));
+  expect(Math.min(...rowStrips(layout, 44))).toBeGreaterThanOrEqual(24);
+});
+
+test("two rows split between rank groups, near the middle", () => {
+  // 15 cards: a pair, a triple, ...; the split falls where a group ends.
+  const groups = [2, 3, 2, 1, 2, 1, 1, 2, 1];
+  const layout = fanLayout({ ...PHONE, groups });
+  const firstRow = layout.rows.filter((row) => row === 0).length;
+
+  let end = 0;
+
+  const boundaries = groups.map((size) => (end += size));
+
+  expect(boundaries).toContain(firstRow);
+  expect(Math.abs(firstRow - 7.5)).toBeLessThanOrEqual(1.5);
+});
+
+test("a hand too big even for two rows of 24px strips stays one row, inside the edge", () => {
+  const layout = fanLayout({ ...PHONE, width: 150, groups: Array.from({ length: 15 }, () => 1) });
+
+  expect(layout.rowCount).toBe(1);
+  expect(Math.min(...layout.offsets)).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...layout.offsets) + 44).toBeLessThanOrEqual(150 + 1e-9);
+});
+
+test("a row not measured yet (0 wide) is one row, never two", () => {
+  expect(fanLayout({ ...PHONE, width: 0, groups: DEALT }).rowCount).toBe(1);
+});
+
 test("a hand's rank groups are its runs of same-rank cards", () => {
   expect(
     rankGroups([

@@ -21,6 +21,10 @@ const FAN_MIN_STRIP_PX = 24;
 // How far a selected card lifts out of a fan.
 const FAN_LIFT_PX = 12;
 
+// A fan's second row (a hand too big for one) sits this far below the first: a card's height
+// and its lift, so a lifted card in the lower row never covers the row above.
+const FAN_ROW_PITCH_PX = 48 + FAN_LIFT_PX;
+
 // Opaque even when selected (a gradient over the background, not a translucent background), so
 // a fan's overlapped cards never show through each other. A card you can't play dims its face.
 // Only `transform` moves, on the motion tokens.
@@ -44,7 +48,8 @@ type HandListboxProps = {
   selectedKeys: Array<string>;
   onSelectedKeysChange: (keys: Array<string>) => void;
   isDisabled?: (card: Card) => boolean;
-  // One overlapping row (your hand at the Table) instead of rows that wrap (a Tribute return).
+  // An overlapping fan (your hand at the Table, a Tribute return; two rows for a hand too big for
+  // one) instead of rows that wrap.
   fan?: boolean;
   // Cards (by key) named for a view transition, as they leave the hand for the Table.
   flying?: ReadonlySet<string> | undefined;
@@ -70,27 +75,34 @@ export function HandListbox({
     [onSelectedKeysChange],
   );
 
-  // Each card's place in the fan, lifted when selected; nothing outside a fan.
+  const layout = useMemo(
+    () =>
+      fanLayout({
+        groups: rankGroups(hand),
+        width: rowWidth,
+        cardWidth: FAN_CARD_WIDTH_PX,
+        minStrip: FAN_MIN_STRIP_PX,
+      }),
+    [hand, rowWidth],
+  );
+
+  // Each card's place in the fan (its row's cards stand on the fan's bottom edge, the upper row
+  // a pitch above), lifted when selected; nothing outside a fan.
   const styles = useMemo((): Array<CSSProperties> => {
     if (!fan) {
       return hand.map(() => NO_STYLE);
     }
 
     const selected = new Set(selectedKeys);
-
-    const { offsets } = fanLayout({
-      groups: rankGroups(hand),
-      width: rowWidth,
-      cardWidth: FAN_CARD_WIDTH_PX,
-      minStrip: FAN_MIN_STRIP_PX,
-    });
+    const { offsets, rows, rowCount } = layout;
 
     return hand.map((c, i) => {
       const lift = selected.has(cardKey(c)) ? -FAN_LIFT_PX : 0;
+      const raise = (rowCount - 1 - (rows[i] ?? 0)) * FAN_ROW_PITCH_PX;
 
-      return { transform: `translate(${offsets[i] ?? 0}px, ${lift}px)` };
+      return { transform: `translate(${offsets[i] ?? 0}px, ${lift - raise}px)` };
     });
-  }, [fan, hand, rowWidth, selectedKeys]);
+  }, [fan, hand, layout, selectedKeys]);
 
   const named = useMemo(
     (): Array<CSSProperties> =>
@@ -116,7 +128,11 @@ export function HandListbox({
           orientation="horizontal"
           value={selectedKeys}
           onValueChange={onValueChange}
-          className={fan ? "relative h-15 w-full" : "flex flex-wrap gap-1"}
+          className={
+            fan
+              ? `relative w-full ${layout.rowCount > 1 ? "h-30" : "h-15"}`
+              : "flex flex-wrap gap-1"
+          }
         >
           {hand.map((c, i) => (
             <ListboxItem

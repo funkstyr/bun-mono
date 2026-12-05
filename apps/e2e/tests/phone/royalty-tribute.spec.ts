@@ -4,7 +4,12 @@ import type { Page } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "../a11y";
 import { finishSoloGame } from "../royalty/finish-game";
 import { askOnPhone, cardsTheTargetHolds, returnFromFan } from "../royalty/solo-tribute";
-import { expectNoHorizontalOverflow, expectTapTargets, testInEachTheme } from "./layout";
+import {
+  expectFanStrips,
+  expectNoHorizontalOverflow,
+  expectTapTargets,
+  testInEachTheme,
+} from "./layout";
 
 const BOT_MS = 15_000;
 
@@ -52,12 +57,19 @@ testInEachTheme("the King asks rank then suit and returns 2 from the fan", async
 
   await expect(page.getByText(new RegExp(`^Hit: \\w+ hands over ${first}$`))).toBeVisible();
   await expect(handOptions(page)).toHaveCount(14);
+  await expectFanStrips(page.getByRole("listbox", { name: /^Your hand/ }), "the King's 14 cards");
 
   await askOnPhone(page, second);
 
   // Returns: picked from the fan.
   await expect(page.getByText(/^You \(King\) return 2 cards to \w+ \(Joker\)$/)).toBeVisible();
   await expectNoHorizontalOverflow(page, "Royalty Tribute return");
+
+  // 15 cards don't fit one row of 24px strips at 375px: the fan takes two.
+  const returns = page.getByRole("listbox", { name: /^Cards to return/ });
+
+  await expect(returns.getByRole("option")).toHaveCount(15);
+  await expectFanStrips(returns, "the King's 15 cards");
   await expectNoSeriousA11yViolations(page, "Royalty Tribute return");
   await returnFromFan(page, 2);
 
