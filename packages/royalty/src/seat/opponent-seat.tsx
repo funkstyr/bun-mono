@@ -21,7 +21,8 @@ type OpponentSeatProps = {
   titles: Record<Seat, Title> | null;
   // The viewer's own Seat (a Room shows every Seat in this row).
   you?: boolean;
-  // The Seat's card stack is named for a view transition: a play leaving it, or a Trick won coming back.
+  // Names the Seat's card stack for a view transition: a play leaving it, or a won Trick
+  // coming back to it.
   named?: boolean;
 };
 
@@ -61,8 +62,8 @@ export function OpponentSeat({
         "relative flex flex-col items-center gap-1 rounded-md border p-3",
         // A phone's strip tile: tighter, and a ring on the Seat to play.
         "@max-[40rem]:min-w-0 @max-[40rem]:gap-0.5 @max-[40rem]:px-1.5 @max-[40rem]:pt-2.5 @max-[40rem]:pb-1.5",
-        // The Seat to play: a ring at every width, and a pulse around it (styles.css; still under
-        // reduced motion, where the ring stays).
+        // The Seat to play: a ring at every width and a pulse around it (styles.css); under
+        // reduced motion, just the ring.
         active
           ? "border-primary bg-primary/5 ring-primary royalty-turn-pulse ring-2"
           : "border-border",

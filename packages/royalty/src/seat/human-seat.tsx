@@ -125,7 +125,7 @@ export function HumanSeat({
           {finished ? <span className="text-muted-foreground ml-2 text-xs">finished</span> : null}
         </span>
 
-        {/* Your turn: Pass/Play rise in (styles.css), the status line's "Your turn" with them. */}
+        {/* Your turn: Pass/Play pop in (styles.css), the status line's "Your turn" with them. */}
         <div
           className={`flex items-center gap-2 @max-[40rem]:order-last ${active ? "royalty-turn-in" : ""}`}
         >
