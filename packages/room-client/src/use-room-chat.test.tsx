@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { KnownEvent } from "@projects/room-protocol/kinds";
 
-import { chatRejectionCopy, useChatActions, useRoomChat } from "./use-room-chat";
+import { chatLines, chatRejectionCopy, useChatActions, useRoomChat } from "./use-room-chat";
 import type { RoomIntent } from "./use-room-socket";
 
 const alice = { userId: "alice", slot: 0, displayName: "Alice", online: true, lastSeenAt: null };
@@ -144,5 +144,22 @@ describe("chatRejectionCopy", () => {
 
   it("tells a guest without a Seat to take one to chat", () => {
     expect(chatRejectionCopy("seat_required")).toMatch(/Take a Seat to chat/);
+  });
+});
+
+describe("chatLines", () => {
+  it("names each message's sender, marks mine and skips joins", () => {
+    const { result } = renderHook(() => useRoomChat());
+
+    act(() => {
+      result.current.onEvent(snapshot);
+      result.current.onEvent(message("hi", 1));
+      result.current.onEvent({ ...message("hey", 2), from: "bob" });
+    });
+
+    expect(chatLines({ ...result.current, myUserId: "bob" })).toEqual([
+      { id: "m-1", author: "Alice", text: "hi", mine: false },
+      { id: "m-2", author: "Former member", text: "hey", mine: true },
+    ]);
   });
 });

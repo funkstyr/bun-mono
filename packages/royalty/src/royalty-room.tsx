@@ -5,6 +5,8 @@ import type { RoomConnection } from "@projects/room-client/use-room-socket";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
 
 import type { Card } from "./engine";
+import { LogChatSheet } from "./log-sheet/log-chat-sheet";
+import type { RoyaltyChat } from "./log-sheet/log-chat-sheet";
 import { PlayLog } from "./play-log";
 import { ClosedRoom } from "./room/closed-room";
 import { RoomHeader } from "./room/room-header";
@@ -27,6 +29,8 @@ import { TopHand } from "./top-hand";
 import { TributePanel } from "./tribute/tribute-panel";
 import { TributeReadout } from "./tribute/tribute-readout";
 
+export type { RoyaltyChat };
+
 type RoyaltyRoomProps = {
   // The latest Table the Room sent this viewer, or null before the first one.
   table: StateSnapshotPayload | null;
@@ -46,8 +50,9 @@ type RoyaltyRoomProps = {
   // Play again is on its way: its button waits.
   playAgainPending?: boolean;
   onJoinNextRoom?: (slug: string) => void;
-  // Shown beside the Table, under the play log (the Room's chat).
-  children?: ReactNode;
+  // The Room's chat, where it has one: beside the Table under the play log, or on a phone in the
+  // Log/Chat sheet.
+  chat?: RoyaltyChat | undefined;
 };
 
 type Actions = Omit<
@@ -103,7 +108,7 @@ export function RoyaltyRoom({
 
 function TableBody({
   table,
-  children,
+  chat,
   ...actions
 }: Actions & { table: StateSnapshotPayload }): JSX.Element {
   const { mySeat, myHand } = table;
@@ -147,6 +152,8 @@ function TableBody({
         </TableColumn>
 
         <TableDock>
+          <LogChatSheet log={table.log} humanSeat={mySeat} chat={chat} />
+
           {/* Wide, the seat controls lead the Table, as they did before the phone's dock. */}
           <div className="@min-[40rem]:-order-1">
             <SeatControls
@@ -180,7 +187,7 @@ function TableBody({
       <TableAside>
         <PlayLog log={table.log} humanSeat={mySeat} />
 
-        {children}
+        {chat ? <RoomChat panel={chat.panel} /> : null}
       </TableAside>
     </TableLayout>
   );
@@ -230,6 +237,17 @@ function SeatStrip({ table }: { table: StateSnapshotPayload }): JSX.Element {
         </div>
       ))}
     </div>
+  );
+}
+
+// The Room's chat beside the Table: a fixed-height box whose timeline scrolls.
+function RoomChat({ panel }: { panel: ReactNode }): JSX.Element {
+  return (
+    <section aria-label="Room chat" className="flex h-80 flex-col rounded-lg border">
+      <h2 className="border-b px-4 py-2 text-sm font-medium">Chat</h2>
+
+      {panel}
+    </section>
   );
 }
 

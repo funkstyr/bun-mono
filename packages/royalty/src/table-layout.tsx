@@ -76,10 +76,11 @@ export function TableDock({ children }: Slot): JSX.Element {
   );
 }
 
-// Beside the Table on a wide screen, under it otherwise: the play log, a Room's chat.
+// Beside the Table on a wide screen, under it otherwise: the play log, a Room's chat. Below 640px
+// of game area they're in the dock's Log/Chat sheet instead.
 export function TableAside({ children }: Slot): JSX.Element {
   return (
-    <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-4 lg:w-72 lg:shrink-0">
+    <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-4 lg:w-72 lg:shrink-0 @max-[40rem]:hidden">
       {children}
     </aside>
   );

@@ -155,6 +155,10 @@
     "./view-transition": {
       "types": "./dist/view-transition.d.ts",
       "import": "./dist/view-transition.js"
+    },
+    "./badge": {
+      "types": "./dist/badge.d.ts",
+      "import": "./dist/badge.js"
     }
   },
   "scripts": {

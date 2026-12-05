@@ -2,6 +2,7 @@ import { useCallback } from "react";
 
 import { ChatPanel } from "@projects/room-client/chat-panel";
 import {
+  chatLines,
   chatRejectionCopy,
   SEAT_REQUIRED_COPY,
   useChatActions,
@@ -9,10 +10,11 @@ import {
 } from "@projects/room-client/use-room-chat";
 import type { ChatActions, RoomChat } from "@projects/room-client/use-room-chat";
 import { RoyaltyRoom } from "@projects/royalty/royalty-room";
+import type { RoyaltyChat } from "@projects/royalty/royalty-room";
 import { useRoyaltySocket } from "@projects/royalty/use-royalty-socket";
 import type { UseRoyaltySocket } from "@projects/royalty/use-royalty-socket";
 
-import type { RoomBackend, SocketOptionsFor } from "./room-backend";
+import type { ChatSenders, RoomBackend, SocketOptionsFor } from "./room-backend";
 import type { RoomSearch } from "./room-search";
 import { RoomsUnavailable } from "./rooms-unavailable";
 import { useDocumentTitle } from "./use-document-title";
@@ -84,6 +86,8 @@ function LiveRoom({ slug, socketOptionsFor, backend }: LiveRoomProps): React.Rea
 
   const chatActions = useChatActions(send);
 
+  const roomChat = roomChatOf(chatSenders, chat, table, chatActions, connection === "open");
+
   return (
     <RoyaltyRoom
       table={table}
@@ -99,24 +103,43 @@ function LiveRoom({ slug, socketOptionsFor, backend }: LiveRoomProps): React.Rea
       onPlayAgain={playAgain}
       playAgainPending={next.isPending}
       onJoinNextRoom={next.joinNextRoom}
-    >
-      {chatSenders === "members" ? (
-        <RoomChatPanel chat={chat} actions={chatActions} connected={connection === "open"} />
-      ) : null}
-
-      {chatSenders === "seated" ? (
-        <RoomChatPanel
-          chat={asSeatedGuest(chat, table)}
-          actions={chatActions}
-          connected={connection === "open"}
-          sendBlocked={seatHolderId(table) === null ? SEAT_REQUIRED_COPY : undefined}
-        />
-      ) : null}
-    </RoyaltyRoom>
+      chat={roomChat}
+    />
   );
 }
 
 type Table = UseRoyaltySocket["table"];
+
+// The Room's chat for the Table, on a backend with chat: a guest Room's for its seated guests
+// (only while `GUEST_ROOM_CHAT` is on: the backend offers none otherwise), a signed-in Room's for
+// every Member.
+function roomChatOf(
+  senders: ChatSenders | undefined,
+  chat: RoomChat,
+  table: Table,
+  actions: ChatActions,
+  connected: boolean,
+): RoyaltyChat | undefined {
+  if (senders === undefined) {
+    return undefined;
+  }
+
+  const seated = senders === "seated";
+  const viewerChat = seated ? asSeatedGuest(chat, table) : chat;
+  const sendBlocked = seated && seatHolderId(table) === null ? SEAT_REQUIRED_COPY : undefined;
+
+  return {
+    lines: chatLines(viewerChat),
+    panel: (
+      <RoomChatPanel
+        chat={viewerChat}
+        actions={actions}
+        connected={connected}
+        sendBlocked={sendBlocked}
+      />
+    ),
+  };
+}
 
 // The guest's player id while they hold a Seat at the Table, else null.
 function seatHolderId(table: Table): string | null {
@@ -139,6 +162,7 @@ type RoomChatPanelProps = {
   sendBlocked?: string | undefined;
 };
 
+// The chat's timeline and input; the Royalty Room frames it (beside the Table, or in the sheet).
 function RoomChatPanel({
   chat,
   actions,
@@ -146,14 +170,10 @@ function RoomChatPanel({
   sendBlocked,
 }: RoomChatPanelProps): React.ReactElement {
   return (
-    <section aria-label="Room chat" className="flex h-80 flex-col rounded-lg border">
-      <h2 className="border-b px-4 py-2 text-sm font-medium">Chat</h2>
-
-      <ChatPanel chat={chat} actions={actions} connected={connected} sendBlocked={sendBlocked}>
-        <p className="text-muted-foreground border-t px-4 py-3 text-sm">
-          {chat.myUserId === null ? "Sign in to chat." : "The Room is full: you can read along."}
-        </p>
-      </ChatPanel>
-    </section>
+    <ChatPanel chat={chat} actions={actions} connected={connected} sendBlocked={sendBlocked}>
+      <p className="text-muted-foreground border-t px-4 py-3 text-sm">
+        {chat.myUserId === null ? "Sign in to chat." : "The Room is full: you can read along."}
+      </p>
+    </ChatPanel>
   );
 }
