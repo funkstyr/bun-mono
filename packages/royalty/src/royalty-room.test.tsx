@@ -248,7 +248,7 @@ test("a seated Player sees their hand and plays a Hand that beats the top", asyn
   await agent.act({
     steps: [
       { ref: hand?.ref ?? "", action: "setValue", args: [["5C"]] },
-      { ref: "Play cards", action: "press" },
+      { ref: "Play single", action: "press" },
     ],
   });
 
@@ -257,7 +257,7 @@ test("a seated Player sees their hand and plays a Hand that beats the top", asyn
   const result = await agent.act({
     steps: [
       { ref: hand?.ref ?? "", action: "setValue", args: [["9S"]] },
-      { ref: "Play cards", action: "press" },
+      { ref: "Play single", action: "press" },
     ],
   });
 

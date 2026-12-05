@@ -27,7 +27,7 @@ test("deals a hand, plays a turn, sees a bot act", async ({ page }) => {
 
   if ((await enabled.count()) > 0) {
     await enabled.first().click();
-    await page.getByRole("button", { name: "Play cards", exact: true }).click();
+    await page.getByRole("button", { name: "Play single", exact: true }).click();
     await expect(page.getByText("Top — You")).toBeVisible();
   } else {
     await page.getByRole("button", { name: "Pass", exact: true }).click();

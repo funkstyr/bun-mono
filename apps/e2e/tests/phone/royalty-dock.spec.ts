@@ -1,8 +1,9 @@
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { expectNoSeriousA11yViolations } from "../a11y";
 import {
+  expectFanStrips,
   expectInBottom,
   expectNoHorizontalOverflow,
   expectOnScreen,
@@ -18,8 +19,12 @@ const PHONES = [
   { width: 390, height: 844 },
 ] as const;
 
+function handListbox(page: Page) {
+  return page.getByRole("listbox", { name: /^Your hand/ });
+}
+
 function hand(page: Page) {
-  return page.getByRole("listbox", { name: /^Your hand/ }).getByRole("option");
+  return handListbox(page).getByRole("option");
 }
 
 function passAndPlay(page: Page) {
@@ -30,7 +35,7 @@ function passAndPlay(page: Page) {
 }
 
 // Below 640px the Table is the first screen: the strip of the three other Seats, the Table,
-// and the dock with the whole hand and Pass/Play at the bottom, nothing to scroll.
+// and the dock with the whole hand in one fan and Pass/Play at the bottom, nothing to scroll.
 for (const viewport of PHONES) {
   const size = `${viewport.width}x${viewport.height}`;
 
@@ -48,14 +53,17 @@ for (const viewport of PHONES) {
       page.getByRole("region", { name: "Your seat" }).getByText(/^\w?You$/),
     ).toBeHidden();
 
-    // The whole hand in two rows, and Pass/Play under it in thumb reach.
+    // The whole hand in one overlapping row, each card's strip a 24×44 target, and Pass/Play
+    // under it in thumb reach.
     await expectOnScreen(hand(page), `${size} hand`);
 
     const rows = await hand(page).evaluateAll(
       (cards) => new Set(cards.map((card) => Math.round(card.getBoundingClientRect().top))).size,
     );
 
-    expect(rows).toBe(2);
+    expect(rows, "the hand is one row").toBe(1);
+
+    await expectFanStrips(handListbox(page), `${size} fan`);
 
     for (const button of passAndPlay(page)) {
       await expectInBottom(button, THUMB_ZONE_PX, `${size} ${await button.textContent()}`);
@@ -93,3 +101,39 @@ testInEachTheme("Royalty's dock keeps its place on your turn", async (page) => {
   await expectTapTargets(page.getByRole("region", { name: "Your seat" }), "your turn's dock");
   await expectNoSeriousA11yViolations(page, "your turn's dock");
 });
+
+// Tapping a card lifts it out of the fan; tapping it again puts it back. The Play button names
+// what the selection would play.
+testInEachTheme(
+  "a tapped card lifts out of the fan, and drops back on a second tap",
+  async (page) => {
+    test.setTimeout(60_000);
+
+    await page.goto("royalty");
+    await expect(page.getByText("Your turn", { exact: true })).toBeVisible({ timeout: 30_000 });
+
+    // One card, pinned by its name, so the locator can't move to another while it lifts.
+    const name = await hand(page)
+      .and(page.locator(':not([aria-disabled="true"])'))
+      .first()
+      .textContent();
+
+    const card = hand(page)
+      .filter({ hasText: name ?? "" })
+      .first();
+
+    const rest = (await card.boundingBox())?.y ?? 0;
+
+    await card.click();
+    await expect(card).toHaveAttribute("aria-selected", "true");
+    await expect.poll(async () => rest - ((await card.boundingBox())?.y ?? 0)).toBeCloseTo(12, 0);
+    await expect(page.getByRole("button", { name: "Play single", exact: true })).toBeVisible();
+    await expectFanStrips(handListbox(page), "a lifted card's fan");
+    await expectNoSeriousA11yViolations(page, "a lifted card");
+
+    await card.click();
+    await expect(card).toHaveAttribute("aria-selected", "false");
+    await expect.poll(async () => (await card.boundingBox())?.y ?? 0).toBeCloseTo(rest, 0);
+    await expect(page.getByRole("button", { name: "Play cards", exact: true })).toBeDisabled();
+  },
+);

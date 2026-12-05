@@ -25,7 +25,7 @@ async function takeTurn(page: Page): Promise<void> {
   }
 
   await playable(page).first().click();
-  await page.getByRole("button", { name: "Play cards", exact: true }).click();
+  await page.getByRole("button", { name: "Play single", exact: true }).click();
 }
 
 test(
@@ -64,7 +64,7 @@ test(
     await playable(page).first().click();
     await flow.snap("card-selected");
 
-    await page.getByRole("button", { name: "Play cards", exact: true }).click();
+    await page.getByRole("button", { name: "Play single", exact: true }).click();
 
     for (let turn = 0; turn < 3; turn++) {
       await takeTurn(page);

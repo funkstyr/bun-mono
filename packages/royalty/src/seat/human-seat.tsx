@@ -9,6 +9,7 @@ import { HandListbox } from "../card/hand-listbox";
 import { beats, classifyHand, enumerateLegalPlays } from "../engine";
 import type { Card, Hand, Seat } from "../engine";
 import { playKey, quickPlaysFrom } from "../strategy/quick-plays";
+import { playLabel } from "./play-label";
 import { SeatBadge } from "./seat-badge";
 import { SEAT_NAME } from "./seat-utils";
 
@@ -122,7 +123,7 @@ export function HumanSeat({
         </span>
 
         <div className="flex items-center gap-2 @max-[40rem]:order-last">
-          <SelectionBadge selectedCount={selectedCards.length} candidate={candidate} />
+          <InvalidBadge selectedCount={selectedCards.length} candidate={candidate} />
 
           <Button
             size="sm"
@@ -142,7 +143,7 @@ export function HumanSeat({
             onClick={submitPlay}
             className={DOCK_BUTTON}
           >
-            Play<span className="sr-only"> cards</span>
+            {playLabel(candidate)}
           </Button>
         </div>
       </header>
@@ -153,6 +154,7 @@ export function HumanSeat({
         selectedKeys={selectedKeys}
         onSelectedKeysChange={setSelectedKeys}
         isDisabled={isDisabled}
+        fan
       />
 
       {active && quickPlays.length > 0 ? (
@@ -209,27 +211,20 @@ function HandStatus({
   );
 }
 
-type SelectionBadgeProps = {
+type InvalidBadgeProps = {
   selectedCount: number;
   candidate: Hand | null;
 };
 
-function SelectionBadge({ selectedCount, candidate }: SelectionBadgeProps): JSX.Element | null {
-  if (selectedCount === 0) {
+// Flags a selection that makes no Hand. A selection that does, the Play button names.
+function InvalidBadge({ selectedCount, candidate }: InvalidBadgeProps): JSX.Element | null {
+  if (selectedCount === 0 || candidate !== null) {
     return null;
   }
 
-  if (candidate === null) {
-    return (
-      <span className="bg-destructive/10 text-destructive rounded px-2 py-0.5 text-xs font-semibold">
-        Invalid
-      </span>
-    );
-  }
-
   return (
-    <span className="bg-primary/10 text-primary rounded px-2 py-0.5 text-xs font-semibold">
-      {handLabel(candidate)}
+    <span className="bg-destructive/10 text-destructive rounded px-2 py-0.5 text-xs font-semibold">
+      Invalid
     </span>
   );
 }

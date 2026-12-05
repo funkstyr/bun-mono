@@ -49,12 +49,15 @@ src/
 │                                         #   snapshot), session-tally (titles per Player, for the summary),
 │                                         #   bot-driver, metrics (OTel),
 │                                         #   plus test harnesses (_table-harness, _room-test-utils, _metrics-test-utils)
-├── seat/                                 # human-seat, opponent-seat, seat-badge, seat-utils (SEAT_NAME: North/East/South/West)
+├── seat/                                 # human-seat, opponent-seat, seat-badge, seat-utils (SEAT_NAME: North/East/South/West);
+│                                         #   play-label (pure: the Play button names the selection's Hand type, "Play doubles")
 ├── tribute/                              # tribute-panel/-readout/-status, return-selector, ask-history; tribute-moves (human ask/return, TributeView);
 │                                         #   tribute-bundle (pure: TributeBundle, the active tribute, effective hands; solo and Rooms)
 ├── strategy/                             # easy, hard bot strategies (hard's scoring reads its knobs from tuning.ts); quick-plays (the human seat's one-tap plays)
 └── card/
     ├── hand-listbox.tsx, card-face.tsx, card-grid.tsx, card-labels.ts
+    ├── fan-layout.ts                     # Pure: fanLayout (each card's offset in one overlapping row, ≥24px strips, rank-group gaps), rankGroups
+    └── use-row-width.ts                  # useRowWidth: a row's width (ResizeObserver), for the fan
 ```
 
 ## Subpath exports
@@ -78,6 +81,7 @@ src/
 - **React glue lives in hooks** (`use-game.ts`) — UI components stay dumb.
 - **Card primitives** in `src/card/` are reusable across games — extend rather than fork.
 - `react`, `react-dom`, `tailwindcss` are peerDependencies.
-- **Agent-operable UI (ui-sdk via `@projects/core-ui`).** A hand you pick from is a multiple `HandListbox` (values are `cardKey`s; unplayable cards are disabled options). Its visible label carries the turn and the hand to beat, so the listbox name is the game state an agent needs. Opponent card counts and tribute progress are `Meter`s named with the seat's state. The results ("Game over") and the session summary are Sheets (dialogs with those names), so an agent reads their text. Labels must not be word-subsets of each other: the Play button reads "Play cards" to agents because of "Play log". Update `apps/e2e/tests/royalty` when a control is renamed. Rules, Restart, End session, Close Room and Leave seat are Game actions (⋯ in the header: menu items, or buttons in a sheet below 640px); specs reach them through `apps/e2e/tests/game-actions.ts`.
+- **Agent-operable UI (ui-sdk via `@projects/core-ui`).** A hand you pick from is a multiple `HandListbox` (values are `cardKey`s; unplayable cards are disabled options). Its visible label carries the turn and the hand to beat, so the listbox name is the game state an agent needs. Opponent card counts and tribute progress are `Meter`s named with the seat's state. The results ("Game over") and the session summary are Sheets (dialogs with those names), so an agent reads their text. Labels must not be word-subsets of each other: the Play button names the selection's Hand type ("Play single", "Play doubles"), and "Play cards" with no Hand selected, never just "Play" (a word-subset of "Play log"). Update `apps/e2e/tests/royalty` when a control is renamed. Rules, Restart, End session, Close Room and Leave seat are Game actions (⋯ in the header: menu items, or buttons in a sheet below 640px); specs reach them through `apps/e2e/tests/game-actions.ts`.
+- **Your hand is a fan** (`HandListbox` with `fan`): one overlapping row laid out by `fanLayout`, cards placed and lifted (12px when selected) by `transform` on the motion tokens. Each card shows a strip of at least 24×44, a deliberate exception to the 44px rule (WCAG 2.5.8); every other control stays 44px. A Tribute return keeps the wrapping rows.
 - **Phone layout is a container query.** Below 640px of game area (`@max-[40rem]:` under `TableFrame`'s `@container`, never a viewport breakpoint) the Table is one screen: the strip of the other Seats, the top Hand filling the middle, and the dock pinned to the bottom (the hand's label is the status line; Pass/Play under it; a Room's seat controls, Take a seat included, above it). Wider, the dock's wrapper is `display: contents`, so the 640px+ layout keeps today's markup; items that sit elsewhere there use `@min-[40rem]:order-*`. A phone on its side (`landscape-phone:`) puts the Table left and the dock right.
 - Domain language (rounds, hands, royalty) lives in this package's `CONTEXT.md` — keep terminology aligned.
