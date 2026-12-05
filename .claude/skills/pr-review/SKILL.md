@@ -60,6 +60,23 @@ Review against what was asked, separately from how the code is written: a change
 - A criterion that looks done but behaves wrong → **must-fix**.
 - Behaviour the issue didn't ask for (scope creep) → **should-fix**: move it to a follow-up unless the PR body says why it belongs.
 
+### Code smells (nits only)
+
+A baseline of Fowler smells (_Refactoring_, ch. 3), adapted from upstream `mattpocock/skills` `code-review`. Each is a judgement call: report it as a **nit**, never must-fix or should-fix, worded as a heuristic ("possible Feature Envy") with the hunk quoted. A documented rule wins: where house-style or a `CLAUDE.md` endorses the pattern, don't flag it.
+
+- **Mysterious Name**: a function, variable or type whose name doesn't say what it does or holds. → rename it, using the `CONTEXT.md` glossary term; if no honest name comes, the design is murky. (Lint only bans `shape` in names: `anti-slop/no-shape-in-symbol-names`.)
+- **Duplicated Code**: the same logic appears in more than one hunk or file of the change. → extract it once and call it from both.
+- **Feature Envy**: a function that reads another module's data more than its own. → move it next to the data it envies.
+- **Data Clumps**: the same few fields or params keep travelling together. → bundle them into one named type and pass that.
+- **Repeated Switches**: the same `switch` / `if`-cascade on the same union recurs across the change. → one lookup map, or one function both sites call. (`typescript/switch-exhaustiveness-check` covers each switch's cases, not the repetition.)
+- **Shotgun Surgery**: one logical change forces scattered edits across many files. → gather what changes together into one duck.
+- **Speculative Generality**: abstraction, options or hooks for needs the issue doesn't have. → inline it until a real need shows. (Unused exports and params are `knip` / `noUnusedParameters` territory; this is the used-but-needless kind.)
+- **Message Chains**: long `a.b.c.d` / `a.b().c()` walks the caller shouldn't depend on. → hide the walk behind one function on the first object.
+- **Middle Man**: a function, hook or component that only delegates onward. → call the real target directly. (Barrels are already banned by house-style.)
+- **Refused Bequest**: a class that ignores or overrides most of what it extends. → drop the `extends`, compose instead.
+
+Not in this list because house-style already covers them as review items above: **Primitive Obsession** (branded primitives) and **Divergent Change** (one concern per file).
+
 ### Security & correctness
 
 - No secrets / API keys / tokens / `.env` contents in the diff. Grep the patch for high-entropy strings.
