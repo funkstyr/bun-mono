@@ -23,26 +23,33 @@ RUN bun install --frozen-lockfile --ignore-scripts
 
 RUN bunx turbo build --filter=server
 
-# The bundle inlines the @projects/* packages but not their third-party
-# dependencies, so the runner needs the production node_modules of server and
-# of the workspace packages it bundles. Hoisted, so dist/ resolves them all
-# from /app/node_modules.
-FROM oven/bun:1.4.5 AS deps
+# tsdown bundles every dependency except @libsql/client (see
+# tsdown.config.ts), so that is the one package the runner installs: pinned to
+# the version the lockfile resolved.
+RUN cd apps/server && mkdir /runtime && bun -e ' \
+  const { version } = require("@libsql/client/package.json"); \
+  await Bun.write("/runtime/package.json", JSON.stringify({ \
+    private: true, dependencies: { "@libsql/client": version } }));'
+
+# Installed on Alpine, so libsql picks its musl native binding.
+FROM oven/bun:1.4.5-alpine AS runtime-deps
 
 WORKDIR /app
 
-COPY . .
+COPY --from=builder /runtime/package.json ./
+# bun installs libsql's glibc binding too, and type-only packages: neither is
+# loaded at run time.
+RUN bun install --production --ignore-scripts --linker hoisted \
+  && rm -rf node_modules/@libsql/*-gnu* node_modules/@types node_modules/undici-types
 
-RUN bun install --frozen-lockfile --ignore-scripts --production --linker hoisted --filter server
-
-FROM oven/bun:1.4.5-slim AS runner
+FROM oven/bun:1.4.5-alpine AS runner
 
 WORKDIR /app/apps/server
 
 ENV NODE_ENV=production
 ENV PORT=3000
 
-COPY --from=deps /app/node_modules /app/node_modules
+COPY --from=runtime-deps /app/node_modules /app/node_modules
 COPY --from=builder /app/apps/server/dist ./dist
 # dist/migrate.mjs reads them from the repo's layout.
 COPY --from=builder /app/packages/db/src/migrations /app/packages/db/src/migrations
