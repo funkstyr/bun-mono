@@ -1,24 +1,29 @@
 ---
 name: write-a-skill
-description: Create new agent skills with proper structure, progressive disclosure, and bundled resources. Use when user wants to create, write, or build a new skill.
+description: Create or edit agent skills with proper structure, progressive disclosure, and bundled resources. Use when user wants to create, write, build, or revise a skill.
 ---
 
 # Writing Skills
+
+A skill is a document an agent consumes. How to write one well (context pointers, the information hierarchy, completion criteria, leading words, pruning) is in [WRITING-FOR-AGENTS.md](WRITING-FOR-AGENTS.md); frontmatter and the model- vs user-invoked choice are in [SKILL-MECHANICS.md](SKILL-MECHANICS.md). Read both before drafting, and again when revising an existing skill.
 
 ## Process
 
 1. **Gather requirements** - ask user about:
    - What task/domain does the skill cover?
-   - What specific use cases should it handle?
+   - What specific use cases should it handle (its **branches**)?
+   - Does the agent need to reach it on its own, or only when the user types its name?
    - Does it need executable scripts or just instructions?
    - Any reference materials to include?
 
-2. **Draft the skill** - create:
-   - SKILL.md with concise instructions
-   - Additional reference files if content exceeds 500 lines
-   - Utility scripts if deterministic operations needed
+2. **Draft the skill** in `.claude/skills/<name>/`:
+   - SKILL.md with concise instructions, each step ending on a clear completion criterion
+   - Reference files for what only some branches need
+   - Utility scripts if deterministic operations are needed (TypeScript run with `bun`)
 
-3. **Review with user** - present draft and ask:
+3. **Wire it in.** Add a row to the "Which skill for which step" table in the root `CLAUDE.md` when the skill owns a step of the workflow. A skill copied from an upstream repo also gets an entry in `skills-vendored.json` (or `skills-lock.json` when the `skills` CLI installed it).
+
+4. **Review with user** - present draft and ask:
    - Does this cover your use cases?
    - Anything missing or unclear?
    - Should any section be more/less detailed?
@@ -31,87 +36,34 @@ skill-name/
 ├── REFERENCE.md       # Detailed docs (if needed)
 ├── EXAMPLES.md        # Usage examples (if needed)
 └── scripts/           # Utility scripts (if needed)
-    └── helper.js
-```
-
-## SKILL.md Template
-
-```md
----
-name: skill-name
-description: Brief description of capability. Use when [specific triggers].
----
-
-# Skill Name
-
-## Quick start
-
-[Minimal working example]
-
-## Workflows
-
-[Step-by-step processes with checklists for complex tasks]
-
-## Advanced features
-
-[Link to separate files: See [REFERENCE.md](REFERENCE.md)]
+    └── helper.ts
 ```
 
 ## Description Requirements
 
-The description is **the only thing your agent sees** when deciding which skill to load. It's surfaced in the system prompt alongside all other installed skills. Your agent reads these descriptions and picks the relevant skill based on the user's request.
-
-**Goal**: Give your agent just enough info to know:
+The description is the skill's always-loaded **context pointer**: the only thing the agent sees when deciding which skill to load, and it costs context on every turn. Give the agent just enough to know:
 
 1. What capability this skill provides
-2. When/why to trigger it (specific keywords, contexts, file types)
+2. When to trigger it: one trigger per distinct branch (keywords, contexts, file types), not synonyms of one branch
 
-**Format**:
+**Format**: max 1024 chars, third person, first sentence says what it does, second sentence "Use when [specific triggers]". A user-invoked skill (`disable-model-invocation: true`) gets a one-line human-facing summary instead.
 
-- Max 1024 chars
-- Write in third person
-- First sentence: what it does
-- Second sentence: "Use when [specific triggers]"
+**Good**: `Extract text and tables from PDF files, fill forms, merge documents. Use when working with PDF files or when user mentions PDFs, forms, or document extraction.`
 
-**Good example**:
-
-```
-Extract text and tables from PDF files, fill forms, merge documents. Use when working with PDF files or when user mentions PDFs, forms, or document extraction.
-```
-
-**Bad example**:
-
-```
-Helps with documents.
-```
-
-The bad example gives your agent no way to distinguish this from other document skills.
+**Bad**: `Helps with documents.` (no way to tell it from other document skills)
 
 ## When to Add Scripts
 
-Add utility scripts when:
-
-- Operation is deterministic (validation, formatting)
-- Same code would be generated repeatedly
-- Errors need explicit handling
-
-Scripts save tokens and improve reliability vs generated code.
-
-## When to Split Files
-
-Split into separate files when:
-
-- SKILL.md exceeds 100 lines
-- Content has distinct domains (finance vs sales schemas)
-- Advanced features are rarely needed
+Add utility scripts when the operation is deterministic (validation, formatting), the same code would be generated repeatedly, or errors need explicit handling. Scripts save tokens and improve reliability vs generated code.
 
 ## Review Checklist
 
 After drafting, verify:
 
-- [ ] Description includes triggers ("Use when...")
-- [ ] SKILL.md under 100 lines
-- [ ] No time-sensitive info
-- [ ] Consistent terminology
-- [ ] Concrete examples included
-- [ ] References one level deep
+- [ ] Description includes triggers ("Use when..."), one per branch
+- [ ] SKILL.md under 100 lines; branch-only material disclosed behind a pointer
+- [ ] Every step has a checkable completion criterion
+- [ ] No restating what `package.json`, config or `--help` already say
+- [ ] No no-ops: every sentence changes behaviour versus the default
+- [ ] Prohibitions paired with the positive target behaviour
+- [ ] Consistent terminology; references one level deep

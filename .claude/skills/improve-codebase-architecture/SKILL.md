@@ -32,9 +32,14 @@ This skill is _informed_ by the project's domain model. The domain language give
 
 ### 1. Explore
 
-Read the project's domain glossary and any ADRs in the area you're touching first.
+**Scope before you scan (YAGNI).** Deepening a module pays off by making future changes to it easier, so weight the parts of the codebase that change most. Decide _where_ to look before you look:
 
-Then use the Agent tool with `subagent_type=Explore` to walk the codebase. Don't follow rigid heuristics — explore organically and note where you experience friction:
+- If the user named a direction (a module, a package, a pain point), take it and skip the inference below.
+- Otherwise walk back a good stretch of history (`git log --oneline --stat`, or `git log --format= --name-only | sort | uniq -c | sort -rn | head -30`) to find the hot spots: the files and packages that keep coming up. Let those pull your attention first; if changes are scattered with no clear hot spot, widen the net.
+
+Read the relevant `CONTEXT.md` (through `CONTEXT-MAP.md`) and any ADRs in the area you're touching.
+
+Then use the Agent tool with `subagent_type=Explore` (a fresh context, not a fork of this conversation) to walk the codebase. Don't follow rigid heuristics — explore organically and note where you experience friction:
 
 - Where does understanding one concept require bouncing between many small modules?
 - Where are modules **shallow** — interface nearly as complex as the implementation?
@@ -52,6 +57,9 @@ Present a numbered list of deepening opportunities. For each candidate:
 - **Problem** — why the current architecture is causing friction
 - **Solution** — plain English description of what would change
 - **Benefits** — explained in terms of locality and leverage, and also in how tests would improve
+- **Strength** — `Strong`, `Worth exploring` or `Speculative`
+
+End with a **top recommendation**: the candidate you'd tackle first, and why.
 
 **Use CONTEXT.md vocabulary for the domain, and [LANGUAGE.md](LANGUAGE.md) vocabulary for the architecture.** If `CONTEXT.md` defines "Order," talk about "the Order intake module" — not "the FooBarHandler," and not "the Order service."
 

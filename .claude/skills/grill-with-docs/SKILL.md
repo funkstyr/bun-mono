@@ -5,11 +5,9 @@ description: Grilling session that challenges your plan against the existing dom
 
 <what-to-do>
 
-Interview me relentlessly about every aspect of this plan until we reach a shared understanding. Walk down each branch of the design tree, resolving dependencies between decisions one-by-one. For each question, provide your recommended answer.
+Call the Skill tool with "grill-me" and run the interview its way: rounds over the **frontier** of the design tree, every question numbered with your recommended answer, worded so "yes" accepts it. Look facts up yourself (code, ADRs, `CONTEXT.md`) instead of asking; the decisions are the user's.
 
-Ask the questions one at a time, waiting for feedback on each question before continuing.
-
-If a question can be answered by exploring the codebase, explore the codebase instead.
+While you grill, keep the domain docs current as described below: a resolved term goes into `CONTEXT.md` the moment it settles, not in a batch at the end.
 
 </what-to-do>
 
@@ -73,7 +71,7 @@ When the user states how something works, check whether the code agrees. If you 
 
 When a term is resolved, update `CONTEXT.md` right there. Don't batch these up — capture them as they happen. Use the format in [CONTEXT-FORMAT.md](./CONTEXT-FORMAT.md).
 
-Don't couple `CONTEXT.md` to implementation details. Only include terms that are meaningful to domain experts.
+`CONTEXT.md` holds no implementation details. It is not a spec, a scratch pad or a place for implementation decisions: only terms meaningful to domain experts, and the rules the domain locks in. Implementation decisions that clear the bar below go in an ADR.
 
 ### Offer ADRs sparingly
 

@@ -13,7 +13,13 @@ description: Test-driven development with red-green-refactor loop. Use when user
 
 **Bad tests** are coupled to implementation. They mock internal collaborators, test private methods, or verify through external means (like querying a database directly instead of using the interface). The warning sign: your test breaks when you refactor, but behavior hasn't changed. If you rename an internal function and tests fail, those tests were testing implementation, not behavior.
 
+**Tautological tests** pass by construction: the expected value is recomputed the way the code computes it (`expect(add(a, b)).toBe(a + b)`, a constant asserted equal to itself), so the test can never disagree with the code. Expected values come from an independent source of truth: a known-good literal, a worked example, the spec.
+
 See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking guidelines.
+
+## Seams: where tests go
+
+A **seam** is the public interface you test at: where you observe behavior without reaching inside. Tests live at seams, never against internals. **Test only at agreed seams**: before writing a test, write down the seams under test and confirm them with the user, giving each a one-line note on what it catches and what it misses. Under `work-issue` (no user in the loop) the issue's acceptance criteria are the agreement: name the seam each criterion is tested at in the PR body.
 
 ## Anti-Pattern: Horizontal Slices
 
@@ -49,13 +55,13 @@ When exploring the codebase, use the project's domain glossary so that test name
 Before writing any code:
 
 - [ ] Confirm with user what interface changes are needed
-- [ ] Confirm with user which behaviors to test (prioritize)
+- [ ] Confirm with user which behaviors to test, and at which seams (prioritize)
 - [ ] Identify opportunities for [deep modules](deep-modules.md) (small interface, deep implementation)
 - [ ] Design interfaces for [testability](interface-design.md)
 - [ ] List the behaviors to test (not implementation steps)
 - [ ] Get user approval on the plan
 
-Ask: "What should the public interface look like? Which behaviors are most important to test?"
+Ask: "What should the public interface look like, and which seams should we test?"
 
 **You can't test everything.** Confirm with the user exactly which behaviors matter most. Focus testing effort on critical paths and complex logic, not every possible edge case.
 
@@ -104,6 +110,7 @@ After all tests pass, look for [refactor candidates](refactoring.md):
 [ ] Test describes behavior, not implementation
 [ ] Test uses public interface only
 [ ] Test would survive internal refactor
+[ ] Expected value comes from an independent source, not recomputed
 [ ] Code is minimal for this test
 [ ] No speculative features added
 ```
