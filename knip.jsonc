@@ -1,7 +1,12 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // Vendored upstream plugin source and the skill's install assets.
-  "ignore": ["tools/oxlint/anti-slop/**", ".agents/**"],
+  "ignore": [
+    "tools/oxlint/anti-slop/**",
+    ".agents/**",
+    ".claude/skills/*/assets/**",
+    ".claude/skills/*/scripts/**",
+  ],
   // Turso CLI, installed outside npm (`bun db:local`).
   "ignoreBinaries": ["turso"],
   "workspaces": {

@@ -71,6 +71,15 @@
       "skillPath": "skills/engineering/prototype/SKILL.md",
       "computedHash": "3401d13909707b567ebffae8759651699929ab1a4a771b71a2de9730712c6361"
     },
+    "shadcn": {
+      "status": "forked",
+      "source": "shadcn-ui/ui",
+      "sourceType": "github",
+      "commit": "f171c8ffcd10316e1133fc176d5c67cbe862c03c",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "computedHash": "4dee4ec2edcaf15a52f1a9288e35695376dfebc601a942277a96fa4eb40f1ef9",
+      "localEdits": "One line in SKILL.md: the load-time `info --json` call targets `-c packages/core-ui` and falls back to a JSON note instead of failing, because at the monorepo root it exits 1 (`monorepo_root`) and Claude Code then refuses to load the skill. Everything else is verbatim upstream."
+    },
     "tdd": {
       "status": "forked",
       "source": "mattpocock/skills",
