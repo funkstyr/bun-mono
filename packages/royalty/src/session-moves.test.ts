@@ -29,12 +29,16 @@ function stateOf(session: HookState["session"]): HookState {
   };
 }
 
-// Bots play every Seat until the Game ends, short of scoring it.
-function atGameOver(humanSeat: 0 | 1 | 2 | 3): HookState {
-  const bots = newWatchSession();
-  let s = stateOf(bots);
+// Bots play every Seat (scoring and running each Tribute themselves, as in
+// Watch) until the given Game ends, short of scoring it.
+function atGameOver(humanSeat: 0 | 1 | 2 | 3, game = 1): HookState {
+  let s = stateOf(newWatchSession());
 
-  for (let i = 0; i < MAX_STEPS && s.session !== null && !gameIsOver(s.session.game); i++) {
+  for (let i = 0; i < MAX_STEPS * game && s.session !== null; i++) {
+    if (s.session.gameCount === game && gameIsOver(s.session.game) && s.session.tribute === null) {
+      break;
+    }
+
     const step = nextBotStep(s.session);
 
     if (step === null) {
@@ -59,6 +63,23 @@ describe("restartSession", () => {
     expect(next.session?.seed).toBe(99);
     expect(next.session?.game).not.toBe(session.game);
     expect(next.lastPassEvent).toBeNull();
+  });
+
+  it("scores a finished Game the Player restarts from the results", () => {
+    const at = atGameOver(0);
+    const next = restartSession(at, "play", 99, newPlaySession());
+
+    expect(next.lifetime.gamesPlayed).toBe(1);
+    expect(next.session?.gameCount).toBe(at.session!.gameCount + 1);
+    expect(Object.values(next.session?.sessionRoleCounts ?? {}).reduce((a, b) => a + b, 0)).toBe(1);
+    expect(next.session && gameIsOver(next.session.game)).toBe(false);
+  });
+
+  it("doesn't score a Game restarted before it ends", () => {
+    const next = restartSession(stateOf(newPlaySession()), "play", 99, newPlaySession());
+
+    expect(next.lifetime.gamesPlayed).toBe(0);
+    expect(next.session?.gameCount).toBe(1);
   });
 
   it("starts the given fresh session in watch mode", () => {
@@ -86,6 +107,20 @@ describe("endSession", () => {
 
     expect(next.lifetime.gamesPlayed).toBe(1);
     expect(next.sessionSummary?.gamesPlayed).toBe(1);
+  });
+
+  // From Game 2 on, the previous Game's titles are still on the Session: they
+  // must not read as "this Game is already scored".
+  it("scores a finished Game after a Tribute (Game 2) exactly once", () => {
+    const at = atGameOver(0, 2);
+
+    expect(at.session?.gameCount).toBe(2);
+    expect(at.session?.titlesFromLastGame).not.toBeNull();
+
+    const next = endSession(at);
+
+    expect(next.lifetime.gamesPlayed).toBe(1);
+    expect(next.sessionSummary?.gamesPlayed).toBe(2);
   });
 
   it("only clears the pass indicator when there's no session", () => {
