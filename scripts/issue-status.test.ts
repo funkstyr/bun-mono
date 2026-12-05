@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { itemOn, optionFor, parseArgs } from "./issue-status";
+import { isAlreadyOnBoard, itemOn, optionFor, parseArgs } from "./issue-status";
 
 const OPTIONS = [
   { id: "a", name: "Backlog" },
@@ -48,5 +48,14 @@ describe("itemOn", () => {
 
     expect(itemOn(items, "P_board")?.id).toBe("board-card");
     expect(itemOn(items, "P_missing")).toBeUndefined();
+  });
+});
+
+describe("isAlreadyOnBoard", () => {
+  it("recognises GitHub's refusal when the board's auto-add got there first", () => {
+    expect(isAlreadyOnBoard("gh api failed: gh: Content already exists in this project")).toBe(
+      true,
+    );
+    expect(isAlreadyOnBoard("gh api failed: HTTP 401")).toBe(false);
   });
 });

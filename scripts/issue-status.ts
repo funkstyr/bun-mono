@@ -61,6 +61,11 @@ export const optionFor = (options: Array<Option>, status: StatusArg): Option => 
   return option;
 };
 
+// The board's own auto-add can put a new issue on it between our lookup and
+// our add; GitHub then refuses the add with this message.
+export const isAlreadyOnBoard = (message: string): boolean =>
+  /already exists in this project/i.test(message);
+
 // The issue's card on this board, if it has one.
 export const itemOn = (items: Array<ProjectItem>, projectId: string): ProjectItem | undefined =>
   items.find((item) => item.projectId === projectId);
@@ -148,39 +153,56 @@ const main = async (): Promise<void> => {
     .trim()
     .split("/");
 
-  const found = (
-    await graphql(
-      LOOKUP,
-      {
-        strings: {
-          owner: repo[0] ?? "",
-          repo: repo[1] ?? "",
-          board: BOARD_OWNER,
-          field: STATUS_FIELD,
+  const lookup = async () =>
+    (
+      await graphql(
+        LOOKUP,
+        {
+          strings: {
+            owner: repo[0] ?? "",
+            repo: repo[1] ?? "",
+            board: BOARD_OWNER,
+            field: STATUS_FIELD,
+          },
+          ints: { issue, number: BOARD_NUMBER },
         },
-        ints: { issue, number: BOARD_NUMBER },
-      },
-      lookupSchema,
-    )
-  ).data;
+        lookupSchema,
+      )
+    ).data;
+
+  const found = await lookup();
 
   const board = found.user.projectV2;
   const option = optionFor(board.field.options, status);
 
-  const items = found.repository.issue.projectItems.nodes.map((n) => ({
-    id: n.id,
-    projectId: n.project.id,
-  }));
+  const cardOf = (state: typeof found): string | undefined =>
+    itemOn(
+      state.repository.issue.projectItems.nodes.map((n) => ({ id: n.id, projectId: n.project.id })),
+      board.id,
+    )?.id;
 
-  const itemId =
-    itemOn(items, board.id)?.id ??
-    (
-      await graphql(
-        ADD,
-        { strings: { project: board.id, content: found.repository.issue.id } },
-        addSchema,
-      )
-    ).data.addProjectV2ItemById.item.id;
+  const add = async (): Promise<string> => {
+    try {
+      return (
+        await graphql(
+          ADD,
+          { strings: { project: board.id, content: found.repository.issue.id } },
+          addSchema,
+        )
+      ).data.addProjectV2ItemById.item.id;
+    } catch (error) {
+      const raced = error instanceof Error && isAlreadyOnBoard(error.message);
+      const card = raced ? cardOf(await lookup()) : undefined;
+
+      if (card === undefined) {
+        throw error;
+      }
+
+      return card;
+    }
+  };
+
+  const itemId = cardOf(found) ?? (await add());
 
   await graphql(
     SET,
