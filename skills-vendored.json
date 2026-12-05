@@ -61,7 +61,8 @@
           "skillPath": "skills/engineering/codebase-design/SKILL.md",
           "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8"
         }
-      ]
+      ],
+      "localEdits": "The HTML report is opt-in: upstream always writes one, here step 2 presents candidates in chat and writes the report only when the user asks. HTML-REPORT.md is adapted to one self-contained file (inline CSS and SVG, no Tailwind or Mermaid CDN, no scripts), written to the session scratchpad by default or to docs/architecture-reviews/ when the user asks to keep it, instead of the OS temp dir."
     },
     "prototype": {
       "status": "forked",

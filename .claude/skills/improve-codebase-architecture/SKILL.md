@@ -65,6 +65,12 @@ End with a **top recommendation**: the candidate you'd tackle first, and why.
 
 **ADR conflicts**: if a candidate contradicts an existing ADR, only surface it when the friction is real enough to warrant revisiting the ADR. Mark it clearly (e.g. _"contradicts ADR-0007 — but worth reopening because…"_). Don't list every theoretical refactor an ADR forbids.
 
+#### HTML report (opt-in)
+
+Chat is the default. Write an HTML report **only when the user asks** for a report, an HTML file, or something to share or keep. It holds the same candidates (files, problem, solution, benefits, strength badge, a before/after diagram each) and the top recommendation, as one self-contained file: inline CSS and SVG, no scripts, no CDN.
+
+It goes in the scratchpad (`architecture-review-<YYYY-MM-DD-HHMM>.html`), or in `docs/architecture-reviews/` only when the user asks to keep it in the repo. Give the file's full absolute path, and still post the numbered list in chat. Layout, diagrams and wording: [HTML-REPORT.md](HTML-REPORT.md).
+
 Do NOT propose interfaces yet. Ask the user: "Which of these would you like to explore?"
 
 ### 3. Grilling loop
