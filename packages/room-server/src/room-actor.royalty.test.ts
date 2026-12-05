@@ -6,7 +6,12 @@ import { VACATE_GRACE_MS } from "@projects/room-protocol/limits";
 import type { RoomRow } from "@projects/room-protocol/room-kind";
 import { stateSnapshotPayload } from "@projects/room-protocol/royalty";
 import type { StateSnapshotPayload } from "@projects/room-protocol/royalty";
-import { BETWEEN_GAMES_MS, BOT_ASK_MS, BOT_PASS_MS, BOT_PLAY_MS } from "@projects/royalty/engine";
+import {
+  ROOM_BETWEEN_GAMES_MS,
+  BOT_ASK_MS,
+  BOT_PASS_MS,
+  BOT_PLAY_MS,
+} from "@projects/royalty/engine";
 import { royaltyRoomKind } from "@projects/royalty/room";
 
 import {
@@ -173,7 +178,7 @@ describe("RoomActor — Royalty Room", () => {
     expect(scheduler.pendingDelays()).toHaveLength(1);
   });
 
-  it("ends a Game with game_ended, opens the tribute after BETWEEN_GAMES_MS, then deals Game 2", async () => {
+  it("ends a Game with game_ended, opens the tribute after ROOM_BETWEEN_GAMES_MS, then deals Game 2", async () => {
     const scheduler = makeManualScheduler();
     const actor = makeActor(scheduler);
     const anon = makeConnection("c-anon", null);
@@ -185,7 +190,7 @@ describe("RoomActor — Royalty Room", () => {
 
     expect(latestTable(anon)).toMatchObject({ phase: "between_games", gameNumber: 1 });
     expect(latestTable(anon).titles).not.toBeNull();
-    expect(scheduler.pendingDelays()).toEqual([BETWEEN_GAMES_MS]);
+    expect(scheduler.pendingDelays()).toEqual([ROOM_BETWEEN_GAMES_MS]);
 
     await scheduler.runNext();
     await actor.submit(host, RELEASE);

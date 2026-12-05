@@ -32,10 +32,13 @@ test("a Room's results count down to the next deal, which closes them; a Spectat
   await playUntilGameEnds([host], Date.now() + 150_000);
 
   // The Player: their own row, and the countdown to the deal.
+  const countdown = results(host).getByRole("progressbar", { name: "Next Game starting…" });
+
   await expect(results(host).locator('[aria-current="true"]')).toContainText("You");
-  await expect(
-    results(host).getByRole("progressbar", { name: "Next Game starting…" }),
-  ).toBeVisible();
+  await expect(countdown).toBeVisible();
+
+  // The Room waits about 6s before the deal, so the countdown has barely begun.
+  expect(Number(await countdown.getAttribute("aria-valuenow"))).toBeLessThan(50);
 
   // The Spectator: every place, no row of theirs, no confetti.
   await expect(results(spectator).getByRole("listitem")).toHaveCount(4);

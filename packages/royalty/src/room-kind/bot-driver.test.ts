@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ROOM_BETWEEN_GAMES_MS, WATCH_BETWEEN_GAMES_MS } from "../engine";
 import { RoyaltyTable } from "./_table-harness";
 import { royaltyBotDriver } from "./bot-driver";
 import type { RoyaltyState } from "./reducer";
@@ -30,6 +31,22 @@ function afterOneGame(): RoyaltyTable {
 describe("royaltyBotDriver — dealing", () => {
   it("deals the next Game while a Player holds a Seat", () => {
     expect(nextAction(afterOneGame().state)).toBe("deal");
+  });
+
+  it("waits ROOM_BETWEEN_GAMES_MS (about 6s, longer than Watch) before dealing the next Game", () => {
+    const tick = royaltyBotDriver.next(afterOneGame().state, CONTEXT);
+
+    expect(tick?.delayMs).toBe(ROOM_BETWEEN_GAMES_MS);
+    expect(ROOM_BETWEEN_GAMES_MS).toBe(6000);
+    expect(ROOM_BETWEEN_GAMES_MS).toBeGreaterThan(WATCH_BETWEEN_GAMES_MS);
+  });
+
+  it("deals the first Game of a started Room at once", () => {
+    const table = new RoyaltyTable();
+
+    table.send({ kind: "royalty.start", payload: {} }, "alice");
+
+    expect(royaltyBotDriver.next(table.state, CONTEXT)?.delayMs).toBe(0);
   });
 
   it("deals nothing more once no Player holds a Seat, so bots don't play on for watchers", () => {

@@ -2,7 +2,7 @@ import { decide } from "./bot";
 import {
   applyPlay,
   askCard,
-  BETWEEN_GAMES_MS,
+  WATCH_BETWEEN_GAMES_MS,
   BOT_ASK_MS,
   BOT_PASS_MS,
   BOT_PLAY_MS,
@@ -46,7 +46,7 @@ export function nextBotStep(session: SessionBlob): BotStep | null {
   // A Player reads the results until they press Next game; Watch moves on by itself.
   if (gameIsOver(session.game)) {
     return session.humanSeat === null
-      ? { delay: BETWEEN_GAMES_MS, advance: scoreAndStartTribute }
+      ? { delay: WATCH_BETWEEN_GAMES_MS, advance: scoreAndStartTribute }
       : null;
   }
 
