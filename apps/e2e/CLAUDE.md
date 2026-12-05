@@ -13,13 +13,14 @@ Playwright end-to-end suite, four projects (plus the `@pr-media` capture config,
 tests/
 ├── motion/        # route-transition.spec.ts (a page change is a `route` view transition from the motion tokens; none under reduced motion; navigates without the API); view-transitions.ts (recordViewTransitions)
 ├── idle-rpg/       # away.spec.ts (Offline Progress + Away Summary via page.clock), woodcutting.spec.ts (chop oak; a smithed axe speeds it up)
-├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat and royalty-lobby (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
-├── pr-media/       # @pr-media flows `bun pr-media` captures (skipped by `bun e2e`): royalty-solo.spec.ts, royalty-room.spec.ts, royalty-lobby.spec.ts, route-transition.spec.ts; media.ts (recordFlow: recorded phone page, snap, finish)
+├── phone/          # 375px layouts, light + dark: home (44px Open links), royalty, royalty-rules (Rules bottom sheet: close, Escape, swipe down; a drag in scrolled text scrolls it), royalty-chat (signed-in app, `baseURL` WEB_URL), guest-royalty-chat and royalty-lobby (the rooms site, `baseURL` from `ports.ts`), idle-rpg, tic-tac-toe, workout-timer specs; layout.ts helpers
+├── pr-media/       # @pr-media flows `bun pr-media` captures (skipped by `bun e2e`): royalty-solo.spec.ts, royalty-room.spec.ts, royalty-lobby.spec.ts, royalty-rules.spec.ts, route-transition.spec.ts; media.ts (recordFlow: recorded phone page, snap, finish)
 ├── royalty/        # happy-path.spec.ts, watch.spec.ts
 ├── rooms/          # Multiplayer against a local rooms-worker: tic-tac-toe.spec.ts, royalty.spec.ts, royalty-close.spec.ts (host closes, session summary, 375px light + dark), royalty-chat.spec.ts (seated guests chat, a watching guest reads along), royalty-play-again.spec.ts (host plays again, guests follow, a latecomer too; 375px light + dark); guests.ts helpers
 ├── static/         # icons.spec.ts: icon links resolve to the base path on a deep route
 ├── tic-tac-toe/    # happy-path.spec.ts
 ├── workout-timer/  # happy-path.spec.ts
+├── touch.ts       # dragTouch: a one-finger drag as real touch input (CDP), for swipes
 ├── a11y-themes.spec.ts # Every top-level page (and Idle RPG refusals) scanned in light and dark
 └── a11y.ts         # expectNoSeriousA11yViolations: axe scan helper; settleAnimations
 web-tests/
@@ -30,6 +31,7 @@ web-tests/
 ├── a11y-themes.spec.ts # Signed-out and signed-in pages scanned in light and dark
 ├── icons.spec.ts   # favicon and icons resolve from the site root on / and a deep route
 ├── route-transition.spec.ts # the web host's page changes are `route` view transitions too
+├── royalty-rules.spec.ts # Rules are a bottom sheet on a phone and a centred dialog on a wide screen
 ├── royalty-chat.spec.ts # two signed-in Players chat beside a Royalty Table (typing too)
 └── royalty-play-again.spec.ts # a signed-in host plays again; a Member (takes a Seat) and a Spectator follow
 web-stack.ts        # webServer entries + env for the `web` project; tees web's dev log to tmp/web-dev.log

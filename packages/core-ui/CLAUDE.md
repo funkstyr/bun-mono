@@ -9,13 +9,13 @@ src/
 ├── button.tsx, input.tsx, textarea.tsx, password-input.tsx, number-input.tsx,
 │   field.tsx, select.tsx, dialog.tsx, alert-dialog.tsx, menu.tsx, tabs.tsx,
 │   segmented-control.tsx, toggle.tsx, progress.tsx, meter.tsx,
-│   listbox.tsx, collapsible.tsx,
+│   listbox.tsx, collapsible.tsx, sheet.tsx,
 │   theme-toggle.tsx, toaster.tsx, toast.ts                  # ui-sdk wrappers
 ├── choice-control.tsx    # ChoiceControl<T>: a SegmentedControl over typed options
 ├── card.tsx, skeleton.tsx, confetti.tsx, theme-provider.tsx  # presentational / theming
 ├── button-variants.ts, input-variants.ts  # shared class strings (also for link-styled buttons)
 ├── ui-agent.ts           # ui-sdk agent bridge: startUiAgent(), createAgent
-├── use-is-client.ts, utils.ts
+├── use-is-client.ts, use-media-query.ts, utils.ts
 ├── use-delayed-action.ts # Run an action once after a delay; re-arms when the action changes (bot pacing)
 ├── view-transition.ts    # withViewTransition, viewTransitionName, routeViewTransition (View Transitions helper)
 └── styles.css            # Tailwind layer + CSS vars (exported as ./styles.css)
@@ -60,6 +60,11 @@ Each primitive is its own subpath export (`@projects/core-ui/button`, `/card`, �
 - `listbox` re-exports ui-sdk's `Listbox` unwrapped (it's generic over its value; `ComponentProps` would erase its props) and styles only `ListboxItem`. `collapsible` likewise re-exports `Collapsible` / `CollapsiblePanel` and wraps the trigger with a chevron. `Meter` with no children draws a `MeterTrack` + `MeterIndicator` filled to its value; give it children to name and value any other drawing of a quantity (a card count). `MeterIndicator fraction={…}` fills to something finer than the value (a Level meter whose bar is XP into the Level).
 - `ChoiceControl<T>` is a `SegmentedControl` over typed `options`: `onChange` gets a `T` back, so call sites need no type guard; leaving out `onChange` makes it read-only.
 - `useDelayedAction(delayMs | null, action)` runs `action` once after the delay and re-arms whenever `action` changes. Games pace bot moves with it: memoize the move on the state it was decided for, so it never lands on another.
+- **`Sheet`** (`./sheet`) is a bottom sheet over ui-sdk's `Drawer` (the dialog that slides from an edge: Dialog's focus and dismissal, plus swipe and snap points), with `SheetTrigger`, `SheetContent` (grip, Close button), `SheetHeader`, `SheetTitle`, `SheetDescription`, `SheetBody` (the part that scrolls; a drag scrolls it to its top before it moves the sheet) and `SheetClose`. Props:
+  - `heights` — resting heights, smallest first, from `"content"` (its own height, the default), `"half"`, `"full"`. More than one adds a `Resize` handle (press, arrows, Home/End) and opens at the first.
+  - `modal` — `true` (default): dimmed, inert page, focus trapped, an outside press closes it (Rules, results, session summary, a menu). `false`: no dim, no inert page, no focus trap, and an outside press leaves it open, so the page behind stays usable (the Log/Chat sheet over the Table); it closes from its Close button, Escape or a swipe down.
+  - It always uses ui-sdk's `pointer` driver: the `auto` choice (native scroll snap on touch) slides even under reduced motion and leaves scroll-linked animations that never finish. ui-sdk moves the sheet with its own spring (not the motion tokens) and fades it instead under reduced motion. A scrolling `SheetBody` needs a name and `tabIndex={0}` (axe `scrollable-region-focusable`).
+  - Agents see it as a `drawer`. To switch Sheet ↔ Dialog by width, branch on `useMediaQuery` (`./use-media-query`: `false` on the server and while hydrating) as Royalty's `RulesModal` does; the switch remounts, so an open one closes on resize.
 - `DialogContent` takes `showClose={false}` for a dialog with one way out (pair with `dismissible={false}` on `Dialog`).
 - Wrapper props take `className` as a string only; parts that add icons (`SelectTrigger`, `SelectItem`) take plain `ReactNode` children, not render functions.
 - The agent bridge (`snapshot()` / `act()`) sees **only ui-sdk components**: a raw `<button>` or `<input>` is invisible to it.
