@@ -1,0 +1,84 @@
+# The `automerge` label: a PR the maintainer labels merges itself (squash)
+# once main's required checks pass. Removing the label turns that off.
+#
+# Uses AUTOMERGE_TOKEN (a fine-grained token for this repo: contents and pull
+# requests, read and write), not GITHUB_TOKEN: a merge or branch update made
+# with GITHUB_TOKEN triggers no workflows, so main would never deploy and an
+# updated PR would never re-run its checks.
+#
+# Main requires branches to be up to date, and GitHub doesn't update a PR that
+# falls behind, so every push to main updates the open labelled PRs.
+#
+# pull_request_target runs this file from main with secrets, so it never checks
+# out or runs the PR's code: it only calls gh with the PR number. Only people
+# with triage access or more can add labels.
+
+name: Automerge
+
+on:
+  pull_request_target:
+    types: [labeled, unlabeled]
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: false
+
+jobs:
+  label:
+    if: github.event_name == 'pull_request_target' && github.event.label.name == 'automerge'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Turn auto-merge on or off
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Set the AUTOMERGE_TOKEN secret (see docs/agents/automerge.md)."
+            exit 1
+          fi
+
+          if [ "$ACTION" = "unlabeled" ]; then
+            gh pr merge "$PR" --repo "$REPO" --disable-auto || true
+            exit 0
+          fi
+
+          # A stacked PR targets its blocker's branch: merging it there would
+          # skip review of the stack. It can be labelled once it targets main.
+          if [ "$BASE" != "$DEFAULT_BRANCH" ]; then
+            echo "::warning::#$PR targets $BASE, not $DEFAULT_BRANCH: not enabling auto-merge."
+            exit 0
+          fi
+
+          gh pr merge "$PR" --repo "$REPO" --auto --squash
+
+  update:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update labelled PRs that are behind main
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}
+          REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::No AUTOMERGE_TOKEN: skipping."
+            exit 0
+          fi
+
+          gh pr list --repo "$REPO" --label automerge --state open --base "$DEFAULT_BRANCH" \
+            --json number,mergeStateStatus \
+            --jq '.[] | select(.mergeStateStatus == "BEHIND") | .number' |
+          while read -r pr; do
+            gh pr update-branch "$pr" --repo "$REPO" ||
+              echo "::warning::Couldn't update #$pr (a conflict?): it needs a manual rebase."
+          done

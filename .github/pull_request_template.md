@@ -16,5 +16,6 @@ Closes #
 
 - [ ] `bun check` passes locally (check-types → lint → format → test → build → doctor)
 - [ ] Tests added or updated for new behaviour
+- [ ] Low risk? Say why, and suggest `automerge` (the maintainer applies it; see `docs/agents/automerge.md`)
 - [ ] UI change: PR media posted (`bun pr-media`, plus `--label before` from the base branch); see `apps/e2e/CLAUDE.md`
 - [ ] Workspace `CLAUDE.md` / `CONTEXT.md` / ADR updated if conventions, domain terms or decisions changed
