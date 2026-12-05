@@ -88,6 +88,10 @@
       "types": "./dist/select.d.ts",
       "import": "./dist/select.js"
     },
+    "./sheet": {
+      "types": "./dist/sheet.d.ts",
+      "import": "./dist/sheet.js"
+    },
     "./skeleton": {
       "types": "./dist/skeleton.d.ts",
       "import": "./dist/skeleton.js"
@@ -131,6 +135,10 @@
     "./use-is-client": {
       "types": "./dist/use-is-client.d.ts",
       "import": "./dist/use-is-client.js"
+    },
+    "./use-media-query": {
+      "types": "./dist/use-media-query.d.ts",
+      "import": "./dist/use-media-query.js"
     },
     "./utils": {
       "types": "./dist/utils.d.ts",

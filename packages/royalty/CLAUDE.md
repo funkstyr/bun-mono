@@ -28,7 +28,7 @@ src/
 ├── seat-occupancy.ts                     # Pure Seats + queue (cap 8) + Rotation: claimSeat, releaseSeat, seatAtDeal, protectedGames
 ├── engine.invariants.test.ts             # Whole Games (bots, random players, garbage input): every accepted move is legal
 ├── play-log.tsx, session-summary-modal.tsx,
-│   top-hand.tsx, rules-modal.tsx, end-game-overlay.tsx
+│   top-hand.tsx, rules-modal.tsx, end-game-overlay.tsx  # Rules: a Sheet below 640px, a Dialog wider
 ├── royalty-agent.test.tsx                # ui-sdk agent plays a turn, reads the table
 ├── _test-utils.ts                        # seedMathRandom: seeded deals, so tests (and coverage) match every run
 ├── styles.css                            # Tailwind @source for the package (exported as ./styles.css)
