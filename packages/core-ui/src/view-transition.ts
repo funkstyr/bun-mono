@@ -49,10 +49,6 @@ export function viewTransitionName(kind: ViewTransitionKind, id: string | number
   return `${kind}-${escaped}`;
 }
 
-// TanStack Router's `defaultViewTransition` for both hosts: a page change runs
-// as a view transition of type `route` (styles.css animates it). The first
-// load, a search- or hash-only change, reduced motion or a browser without the
-// API skips it.
 // What TanStack Router tells `types` about a navigation (core-ui doesn't
 // depend on the router): no `fromLocation` on the first load.
 type RouteChange = { readonly fromLocation?: unknown; readonly pathChanged: boolean };
@@ -62,6 +58,10 @@ export type RouteViewTransition = {
   readonly types: (change: RouteChange) => Array<string> | false;
 };
 
+// TanStack Router's `defaultViewTransition` for both hosts: a page change runs
+// as a view transition of type `route` (styles.css animates it). The first
+// load, a search- or hash-only change, reduced motion or a browser without the
+// API skips it.
 export const routeViewTransition: RouteViewTransition = {
   types: ({ fromLocation, pathChanged }) =>
     fromLocation !== undefined && pathChanged && canViewTransition() ? ["route"] : false,
