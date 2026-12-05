@@ -40,7 +40,26 @@ test(
     await expect(hand(page)).toHaveCount(13);
     await flow.snap("deal");
 
-    await expect(page.getByText("Your turn", { exact: true })).toBeVisible({ timeout: TURN_MS });
+    // Pass until a turn where some card can be played, so there is one to select.
+    await expect
+      .poll(
+        async () => {
+          await expect(page.getByText("Your turn", { exact: true })).toBeVisible({
+            timeout: TURN_MS,
+          });
+
+          if ((await playable(page).count()) > 0) {
+            return true;
+          }
+
+          await page.getByRole("button", { name: "Pass", exact: true }).click();
+
+          return false;
+        },
+        { timeout: 90_000 },
+      )
+      .toBe(true);
+
     await playable(page).first().click();
     await flow.snap("card-selected");
 
