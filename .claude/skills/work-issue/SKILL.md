@@ -71,6 +71,8 @@ bun scripts/next-issue.ts --stack-on <PR>   # override: plan every issue on top 
    gh stack link <stack.chain...> <new-pr-number>
    ```
 
+   **UI changes carry PR media.** Once the PR is open, add or update an `@pr-media` spec for the changed flow (`apps/e2e/tests/pr-media/`) and run `bun pr-media` on the branch: it posts phone screenshots (light and dark) and a GIF per flow as a comment. For a before/after, also run `bun pr-media --pr <N> --label before` from a checkout of `$BASE`. Note in the PR body if ffmpeg was missing (no GIFs).
+
    Add `Stacked on #<blocker PR>` to the PR body. Leave `agent-in-progress` on; merging closes the issue. Comment the PR link on the issue.
 
 9. **Report** the PR URL, each acceptance criterion → the test covering it, and any follow-ups noted.

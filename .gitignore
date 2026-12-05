@@ -52,6 +52,8 @@ quality-report/
 bundle-sizes.json
 .bundle-main/
 playwright-results.json
+# `bun pr-media` captures (apps/e2e), published to the pr-media branch instead
+pr-media-out
 .nyc_output
 playwright-report
 test-results

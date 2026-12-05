@@ -93,6 +93,8 @@
     "issue:next": "bun scripts/next-issue.ts",
     "preview": "bun scripts/preview.ts",
     "preview:delete": "bun scripts/preview.ts delete",
+    "pr-media": "bun scripts/pr-media.ts",
+    "pr-media:delete": "bun scripts/pr-media.ts delete",
     "check:exports": "bun scripts/check-exports.ts",
     "check:claude-md": "bun scripts/check-claude-md.ts",
     "deps:audit": "bun scripts/audit.ts",

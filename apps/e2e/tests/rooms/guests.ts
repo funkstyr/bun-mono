@@ -16,7 +16,7 @@ const STEP_MS = 150;
 
 // Plays one turn for a seated guest: pass when allowed, else lead the
 // first card (any single is legal when leading).
-async function takeTurn(page: Page): Promise<void> {
+export async function takeTurn(page: Page): Promise<void> {
   const pass = page.getByRole("button", { name: "Pass", exact: true });
 
   if (await pass.isEnabled()) {

@@ -1,23 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 
 import { e2ePorts } from "./ports";
+import { roomsStack, ROOMS_SITE_URL } from "./rooms-stack";
 import { webStack, WEB_URL } from "./web-stack";
 
 // Every port comes from ports.ts, one set per checkout, and no server is
 // ever reused (`reuseExistingServer: false`, strict ports): a busy port fails
 // the run instead of testing another checkout's build.
 const STATIC_URL = `http://localhost:${e2ePorts.static}/projects/`;
-
-// Multiplayer specs (tests/rooms) play guest Rooms against a local
-// rooms-worker. Both servers for them are local-only: the worker runs in
-// wrangler's local runtime, and the static bundle for these specs is built
-// with VITE_ROOM_HOST pointing at it, never at the deployed worker.
-const ROOMS_WORKER_URL = `http://localhost:${e2ePorts.roomsWorker}`;
-const ROOMS_SITE_URL = `http://localhost:${e2ePorts.roomsSite}/projects/`;
-const ROOMS_SITE_ORIGIN = new URL(ROOMS_SITE_URL).origin;
-
-const inspectorFlag =
-  e2ePorts.inspector === undefined ? "" : ` --inspector-port ${e2ePorts.inspector}`;
 
 export default defineConfig({
   testDir: "./tests",
@@ -35,6 +25,8 @@ export default defineConfig({
       ]
     : "html",
   testIsolation: true,
+  // `bun pr-media` captures these (playwright.pr-media.config.ts); the suite skips them.
+  grepInvert: /@pr-media/,
   // Fails the run on CommonJS evaluated as ESM in the web dev server's SSR.
   globalTeardown: "./web-dev-log.ts",
   use: {
@@ -44,7 +36,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: ["rooms/**", "phone/**"],
+      testIgnore: ["rooms/**", "phone/**", "pr-media/**"],
       use: { ...devices["Desktop Chrome"] },
     },
     // A 375px-wide touch phone (coarse pointer, so core-ui's 44px targets apply) in Chromium.
@@ -79,23 +71,7 @@ export default defineConfig({
       url: STATIC_URL,
       reuseExistingServer: false,
     },
-    {
-      command: `bun --cwd=../rooms-worker x wrangler dev --port ${e2ePorts.roomsWorker}${inspectorFlag} --var ALLOWED_ORIGINS:${ROOMS_SITE_ORIGIN}`,
-      url: `${ROOMS_WORKER_URL}/lobby?kind=royalty`,
-      // Without an allowed Origin the Lobby answers 403, which Playwright
-      // still counts as the server being up.
-      reuseExistingServer: false,
-      timeout: 120_000,
-    },
-    // A second preview of apps/static: Vite allows one per project unless
-    // its lock is bypassed.
-    {
-      command: `bun --cwd=../static x vite build --outDir dist-rooms && bun --cwd=../static x vite preview --outDir dist-rooms --port ${e2ePorts.roomsSite} --strictPort --bypass-lock`,
-      env: { VITE_ROOM_HOST: ROOMS_WORKER_URL },
-      url: ROOMS_SITE_URL,
-      reuseExistingServer: false,
-      timeout: 180_000,
-    },
+    ...roomsStack,
     ...webStack,
   ],
 });
