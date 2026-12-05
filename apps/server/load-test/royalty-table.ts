@@ -7,9 +7,9 @@ import type { Player } from "./http";
 import { ROYALTY_SNAPSHOTS, RoomSocket } from "./room-socket";
 import type { RoyaltySnapshot } from "./room-socket";
 import { actionable, chooseAction, illegalIntent, pickStrategy, turnWaitMs } from "./royalty-view";
-import type { Strategy } from "./royalty-view";
+import type { RoyaltyIntent, Strategy } from "./royalty-view";
 import { bump } from "./stats";
-import type { RoyaltyCounts } from "./stats";
+import type { LoadStats, RoyaltyCounts } from "./stats";
 import { ERROR_BACKOFF_MS, leaveAll, roomUrl, timed } from "./table";
 import type { Run } from "./table";
 
@@ -304,21 +304,35 @@ async function takeTurn(
     throw new Error(`move rejected: ${reply.reason}`);
   }
 
+  return countAccepted(stats, move, snap.myHand?.length ?? 0);
+}
+
+/**
+ * Records an accepted move and says whether it emptied the hand. Tribute steps
+ * aren't Human moves: Grafana's `royalty.moves` counts only plays and passes.
+ */
+export function countAccepted(stats: LoadStats, move: RoyaltyIntent, handSize: number): boolean {
+  const { royalty } = stats;
+
+  if (move.kind === "royalty.tribute_ask") {
+    royalty.tributeAsks += 1;
+
+    return false;
+  }
+
+  if (move.kind === "royalty.tribute_return") {
+    royalty.tributeReturns += 1;
+
+    return false;
+  }
+
   stats.movesAccepted += 1;
 
   if (move.kind === "royalty.play_hand") {
-    return move.payload.cards.length === (snap.myHand?.length ?? 0);
+    return move.payload.cards.length === handSize;
   }
 
-  const { royalty } = stats;
-
-  if (move.kind === "royalty.pass") {
-    royalty.passes += 1;
-  } else if (move.kind === "royalty.tribute_ask") {
-    royalty.tributeAsks += 1;
-  } else {
-    royalty.tributeReturns += 1;
-  }
+  royalty.passes += 1;
 
   return false;
 }

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import type { Card } from "@projects/royalty/engine";
+
 import { seededRng } from "./choices";
 import { parseOptions } from "./options";
 import type { RoyaltySnapshot } from "./room-socket";
-import { leaveTable, movedOn, playTogether, waitPlan } from "./royalty-table";
+import { countAccepted, leaveTable, movedOn, playTogether, waitPlan } from "./royalty-table";
 import type { LeavingSocket } from "./royalty-table";
 import { newStats } from "./stats";
 import type { Run } from "./table";
@@ -179,5 +181,36 @@ describe("movedOn", () => {
 
     expect(movedOn(returning)(after({ role: "queen", whoseAsk: 1, target: 2 }))).toBe(true);
     expect(movedOn(returning)({ ...table(true), gameNumber: 2, tribute: null })).toBe(true);
+  });
+});
+
+describe("countAccepted", () => {
+  const three: Card = { rank: 3, suit: "H" };
+  const cards = [three];
+
+  it("counts plays and passes as Human moves, like Grafana's royalty.moves", () => {
+    const stats = newStats(0);
+
+    expect(countAccepted(stats, { kind: "royalty.pass", payload: {} }, 5)).toBe(false);
+    countAccepted(stats, { kind: "royalty.play_hand", payload: { cards: [...cards] } }, 5);
+
+    expect(stats.movesAccepted).toBe(2);
+    expect(stats.royalty.passes).toBe(1);
+  });
+
+  it("counts Tribute steps only on their own line", () => {
+    const stats = newStats(0);
+
+    countAccepted(stats, { kind: "royalty.tribute_ask", payload: { card: three } }, 5);
+    countAccepted(stats, { kind: "royalty.tribute_return", payload: { cards: [...cards] } }, 5);
+
+    expect(stats.movesAccepted).toBe(0);
+    expect(stats.royalty).toMatchObject({ tributeAsks: 1, tributeReturns: 1 });
+  });
+
+  it("says when a play empties the hand", () => {
+    expect(
+      countAccepted(newStats(0), { kind: "royalty.play_hand", payload: { cards: [...cards] } }, 1),
+    ).toBe(true);
   });
 });
