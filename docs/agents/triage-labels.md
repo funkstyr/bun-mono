@@ -14,11 +14,11 @@ For local-markdown issues, these strings are written as a `Status: <role>` line 
 
 ### Workflow labels (not triage roles)
 
-| Label               | Meaning                                                                                            |
-| ------------------- | -------------------------------------------------------------------------------------------------- |
-| `prd`               | Parent product-requirements issue; never implemented directly                                      |
-| `agent-in-progress` | Claimed by an agent running `work-issue`; other agents skip it. Removed if the agent hands back    |
-| `automerge`         | PRs only, maintainer-applied: squash-merges once required checks pass (`docs/agents/automerge.md`) |
+| Label               | Meaning                                                                                                                                      |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `prd`               | Parent product-requirements issue; never implemented directly                                                                                |
+| `agent-in-progress` | Claimed by an agent running `work-issue`; other agents skip it. Removed if the agent hands back                                              |
+| `automerge`         | PRs only: squash-merges once required checks pass. The maintainer, or an agent for PRs meeting the low-risk bar (`docs/agents/automerge.md`) |
 
 Dependencies between slices live in the issue body under a `## Blocked by` (or `### Blocked by`) heading. `bun scripts/next-issue.ts` lists unclaimed `ready-for-agent` issues whose blockers are all closed, or whose open blockers already have an open PR to stack on (see the `work-issue` skill's Stacked PRs section).
 

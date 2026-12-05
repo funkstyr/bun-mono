@@ -1,4 +1,4 @@
-# The `automerge` label: a PR the maintainer labels merges itself (squash)
+# The `automerge` label: a labelled PR merges itself (squash)
 # once main's required checks pass. Removing the label turns that off.
 #
 # Uses AUTOMERGE_TOKEN (a fine-grained token for this repo: contents and pull

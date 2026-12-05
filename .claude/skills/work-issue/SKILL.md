@@ -90,7 +90,7 @@ Dependent slices ship as [GitHub stacked PRs](https://docs.github.com/en/pull-re
 ## Don'ts
 
 - Don't merge the PR or the stack (`gh stack merge`), approve it, or push to `main`.
-- Don't add or remove the `automerge` label: only the maintainer does. If the change is low risk, say so in the PR body with a one-line reason ("Low risk, suggest `automerge`: tests and docs only"); see [docs/agents/automerge.md](../../../docs/agents/automerge.md).
+- Don't add `automerge` unless the PR meets every rule of the low-risk bar in [docs/agents/automerge.md](../../../docs/agents/automerge.md); then add it after opening the PR (`gh pr edit <n> --add-label automerge`) and give the reason in the PR body. Otherwise say which rule ruled it out. Never add it to a UI change or a stacked PR, and never remove it once the maintainer has added it.
 - Don't stack on a PR that isn't an open blocker unless the user asked for the `--stack-on` override; never on a branch that already has a PR above it.
 - Don't edit the parent PRD or other issues' labels.
 - Don't widen scope — out-of-scope findings go in the PR body as follow-ups.
