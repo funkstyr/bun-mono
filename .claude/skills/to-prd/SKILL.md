@@ -5,17 +5,15 @@ description: Turn the current conversation context into a PRD and publish it to 
 
 This skill takes the current conversation context and codebase understanding and produces a PRD. Do NOT interview the user — just synthesize what you already know.
 
-The issue tracker and triage label vocabulary should have been provided to you — run `/setup-matt-pocock-skills` if not.
+The issue tracker and triage label vocabulary are in [docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md) and [docs/agents/triage-labels.md](../../../docs/agents/triage-labels.md).
 
 ## Process
 
 1. Explore the repo to understand the current state of the codebase, if you haven't already. Use the project's domain glossary vocabulary throughout the PRD, and respect any ADRs in the area you're touching.
 
-2. Sketch out the major modules you will need to build or modify to complete the implementation. Actively look for opportunities to extract deep modules that can be tested in isolation.
+2. Sketch out the major modules you will need to build or modify, and the **seams** at which you'll test the feature. Prefer existing seams to new ones, and the highest seam possible; if a new one is needed, propose it as high as you can. The fewer seams across the codebase the better: the ideal number is one. Actively look for opportunities to extract deep modules (a lot of functionality behind a simple, testable interface that rarely changes) that can be tested in isolation.
 
-A deep module (as opposed to a shallow module) is one which encapsulates a lot of functionality in a simple, testable interface which rarely changes.
-
-Check with the user that these modules match their expectations. Check with the user which modules they want tests written for.
+Check with the user that these modules and seams match their expectations.
 
 3. Write the PRD using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage. Put it in a sprint (milestone) and on the `Issues` project, as [docs/agents/issue-tracker.md](../../../docs/agents/issue-tracker.md) describes: join an open sprint that shares its theme, or start a new one; ask the user if it's unclear.
 
@@ -62,7 +60,7 @@ Exception: if a prototype produced a snippet that encodes a decision more precis
 A list of testing decisions that were made. Include:
 
 - A description of what makes a good test (only test external behavior, not implementation details)
-- Which modules will be tested
+- Which modules will be tested, and at which seams
 - Prior art for the tests (i.e. similar types of tests in the codebase)
 
 ## Out of Scope

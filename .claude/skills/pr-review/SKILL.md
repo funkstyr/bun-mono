@@ -52,6 +52,14 @@ Reviews not-yet-pushed work against the project's actual standards, not generic 
 - Test names describe one behavior, not "works correctly".
 - New behavior in a duck → matching test in `<duck>.test.ts`.
 
+### Spec
+
+Review against what was asked, separately from how the code is written: a change can follow every rule above and still build the wrong thing. Find the originating issue (`Closes #N` in the PR body or commits, else the `issue/N-…` branch name) and read it with `gh issue view N`; no issue → say "no spec" in the report and skip this section.
+
+- An acceptance criterion missing or only partly done → **must-fix**. Quote the criterion.
+- A criterion that looks done but behaves wrong → **must-fix**.
+- Behaviour the issue didn't ask for (scope creep) → **should-fix**: move it to a follow-up unless the PR body says why it belongs.
+
 ### Security & correctness
 
 - No secrets / API keys / tokens / `.env` contents in the diff. Grep the patch for high-entropy strings.

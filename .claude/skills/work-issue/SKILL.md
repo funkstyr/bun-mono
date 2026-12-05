@@ -59,7 +59,7 @@ bun scripts/next-issue.ts --stack-on <PR>   # override: plan every issue on top 
 
 7. **Verify.** `bun check` green, then `bun e2e` if UI or realtime behaviour changed, then the `pr-ready` gate against `$BASE`. Fix and repeat until all pass.
 
-8. **Ship.** Conventional commits (`feat:`, `fix:`, `test:`…). Rebase onto the latest base right before pushing, so the PR never opens behind it (`main` merges only up-to-date branches, and `automerge` waits for that). If the rebase brought in new commits, re-run `bun check` (and `bun e2e` if UI or realtime behaviour changed) before pushing. Then push and open the PR using `.github/pull_request_template.md`:
+8. **Ship.** Conventional commits (`feat:`, `fix:`, `test:`…). Rebase onto the latest base right before pushing, so the PR never opens behind it (`main` merges only up-to-date branches, and `automerge` waits for that). If the rebase brought in new commits, re-run `bun check` (and `bun e2e` if UI or realtime behaviour changed) before pushing. Then push and open the PR using `.github/pull_request_template.md`. Keep the body's prose short and lead **What** with the smallest visual that makes the change clear (a call tree, file tree, or diff sketch of the shape that changed); **How to verify** shows the evidence: the test that was red and is now green, or before/after output.
 
    ```sh
    git fetch origin "$BASE" && git rebase "origin/$BASE"

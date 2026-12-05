@@ -103,7 +103,7 @@ Shared dep versions live in `package.json` → `workspaces.catalog`. Individual 
 
 ## Which skill for which step
 
-The repo skills in `.claude/skills/` are canonical. When a personal plugin (e.g. superpowers, feature-dev) offers an overlapping skill, use the repo one.
+The repo skills in `.claude/skills/` are canonical. When a personal plugin (e.g. superpowers, feature-dev) offers an overlapping skill, use the repo one. Skills installed by the `skills` CLI live in `.agents/skills/` (symlinked from `.claude/skills/`) and are pinned in `skills-lock.json`; skills copied from upstream and customized here are recorded in `skills-vendored.json`. Keep customized copies out of `skills-lock.json`: `skills install` restores every lock entry from upstream. Bump a CLI skill with `bunx skills@latest add <source> --skill <name> -a claude-code codex -y` (two agents, so it installs into `.agents/skills/` and symlinks Claude Code) after reading the upstream diff, and reconcile a customized one by hand.
 
 | Step                                       | Use                                                           |
 | ------------------------------------------ | ------------------------------------------------------------- |
@@ -118,13 +118,14 @@ The repo skills in `.claude/skills/` are canonical. When a personal plugin (e.g.
 | Refactor / architecture                    | `improve-codebase-architecture`, `zoom-out`                   |
 | Web platform or React questions            | `modern-web-guidance`, `vercel-react-best-practices`          |
 | Agent-operable UI (ui-sdk components)      | `ui-sdk` (wrappers live in `core-ui`)                         |
+| Add or compose `core-ui` components        | `shadcn` (`--base ui-sdk`; start in `packages/core-ui`)       |
 | Library docs (TanStack, oRPC, drizzle…)    | `context7` plugin — don't trust memory for fast-moving deps   |
 | Drive the browser / check UI               | `playwright` plugin                                           |
 | Review own branch before PR                | `pr-review`; `pr-review-toolkit` agents for a deeper pass     |
 | Review someone else's PR                   | `pr-review-pr`                                                |
 | Merge-ready gate                           | `pr-ready`                                                    |
 | Keep `CLAUDE.md` files current             | `claude-md-management` plugin                                 |
-| Write a new skill                          | `write-a-skill`                                               |
+| Write or revise a skill                    | `write-a-skill`                                               |
 
 Shared plugins (`enabledPlugins` in `.claude/settings.json`): `security-guidance`, `playwright`, `claude-md-management`, `pr-review-toolkit`, `context7`.
 
