@@ -9,16 +9,22 @@ import { gzipSync } from "bun";
  *   artifact).
  * - `BUNDLE_BASE=<path>` reads main's sizes to compare against; missing is
  *   fine, the section then says there's nothing to compare yet.
- * - `BUNDLE_REPORT=<path>` writes the markdown section of the PR quality
- *   report.
+ * - `BUNDLE_REPORT=<path>` writes the bundle section of the PR quality
+ *   report (JSON; `bun scripts/quality-report.ts` renders it).
+ * - `BUNDLE_OK=true` when the PR has the `bundle-ok` label.
+ * - `BUNDLE_BASE_EXACT=true` when `BUNDLE_BASE` was recorded for the PR's base
+ *   commit; otherwise growth past the budget only warns.
  *
- * Run after `bun run build`. Never fails the build: this is a report.
+ * Run after `bun run build`. With a report and main's sizes, fails when an
+ * app's gzipped JS grew past the budget (10 kB) and `BUNDLE_OK` isn't set,
+ * after writing the section.
  */
 import { existsSync } from "node:fs";
 import { z } from "zod";
 
 import { assetKey, kb, renderBundleSection } from "./bundle-size";
 import type { AppSizes, BundleSizes } from "./bundle-size";
+import { writeQualityFile } from "./quality-section";
 
 // The client assets each app serves. apps/web's dist/server never reaches a
 // browser.
@@ -79,8 +85,19 @@ if (process.env["BUNDLE_SIZES"]) {
   await Bun.write(process.env["BUNDLE_SIZES"], JSON.stringify(current, null, 2));
 }
 
-if (process.env["BUNDLE_REPORT"]) {
-  const base = await readBase(process.env["BUNDLE_BASE"]);
+const reportPath = process.env["BUNDLE_REPORT"];
 
-  await Bun.write(process.env["BUNDLE_REPORT"], renderBundleSection(base, current));
+if (reportPath) {
+  const base = await readBase(process.env["BUNDLE_BASE"]);
+  const bundleOk = process.env["BUNDLE_OK"] === "true";
+  // Set by CI: "true" when main's sizes came from the run for the PR's base commit.
+  const baseIsPrBase = process.env["BUNDLE_BASE_EXACT"] === "true";
+  const section = renderBundleSection({ base, current, bundleOk, baseIsPrBase });
+
+  await writeQualityFile(reportPath, section);
+
+  if (section.status === "fail") {
+    console.error(`\n${section.body}`);
+    process.exit(1);
+  }
 }

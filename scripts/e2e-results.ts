@@ -1,8 +1,12 @@
 // Pure reading of Playwright's JSON report and the e2e section of the PR
 // quality report: the tests that failed, and the ones that only passed on a
-// retry (CI retries twice, so those pass silently otherwise).
-// scripts/e2e-report.ts reads the file and writes the section.
+// retry (CI retries twice, so those pass silently otherwise). Each e2e group
+// writes its results (scripts/e2e-report.ts); the quality report merges the
+// groups into one section.
 import { z } from "zod";
+
+import { FAIL, WARN } from "./quality-section";
+import type { E2eGroup } from "./quality-section";
 
 const specSchema = z.object({
   title: z.string(),
@@ -111,6 +115,20 @@ export function readResults(report: E2eReport): E2eResults {
   };
 }
 
+/** The groups' results as one run, failures listed group by group. */
+export function mergeGroups(groups: ReadonlyArray<E2eGroup>): E2eResults {
+  const sorted = groups.toSorted((a, b) => a.group.localeCompare(b.group));
+
+  const tests = (pick: "failed" | "flaky") =>
+    sorted.flatMap((g) => g[pick].map((t): E2eTest => ({ ...t, error: t.error })));
+
+  return {
+    passed: sorted.reduce((total, g) => total + g.passed, 0),
+    failed: tests("failed"),
+    flaky: tests("flaky"),
+  };
+}
+
 /** Keeps a value from breaking out of its list item or code span. */
 const inline = (text: string): string => text.replaceAll("`", "'").replaceAll("\n", " ");
 
@@ -135,12 +153,12 @@ export function renderE2eSection(results: E2eResults, runUrl: string | undefined
     runUrl === undefined
       ? []
       : [
-          `Traces and screenshots: the \`playwright-report\` artifact of [this run](${runUrl}).`,
+          `Traces and screenshots: the \`playwright-report-<group>\` artifacts of [this run](${runUrl}).`,
           "",
         ];
 
   return [
-    `### ${failed.length > 0 ? "❌" : "⚠️"} e2e: ${failed.length} failed, ${flaky.length} flaky, ${passed} passed`,
+    `**${failed.length > 0 ? FAIL : WARN} e2e: ${failed.length} failed, ${flaky.length} flaky, ${passed} passed**`,
     "",
     ...(failed.length > 0 ? ["**Failed**", "", ...failed.map(item), ""] : []),
     ...(flaky.length > 0

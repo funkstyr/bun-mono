@@ -18,8 +18,10 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      # Downloads main's bundle sizes from its latest CI run.
+      # Downloads main's bundle sizes and coverage from its latest CI run.
       actions: read
+      # Reads the PR's labels (`bundle-ok`) for the bundle budget.
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -29,6 +31,17 @@ jobs:
 
       # setup-bun, bun install, turbo cache.
       - uses: ./.github/actions/setup
+
+      # Each "report" step writes one file of the PR's quality report into
+      # quality-report/; the quality-render job turns them into the comment.
+      # This one: the PR's risk tier (docs/agents/automerge.md), from the
+      # files it changes. Informational; it fails nothing.
+      - name: Report risk tier
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          RISK_BASE: origin/${{ github.base_ref }}
+          RISK_REPORT: quality-report/risk.json
+        run: bun scripts/risk-report.ts
 
       # Milliseconds; fails fast on catalog drift or misplaced dependencies.
       - name: Sherif
@@ -47,13 +60,11 @@ jobs:
       - name: Lint
         run: bun run lint
 
-      # Each "report" step writes one section of the PR's quality report into
-      # quality-report/; the quality-report job posts them as one comment.
       - name: Report lint warnings in changed files
         if: ${{ github.event_name == 'pull_request' }}
         env:
           LINT_BASE: origin/${{ github.base_ref }}
-          LINT_REPORT: quality-report/3-lint.md
+          LINT_REPORT: quality-report/lint.json
         run: bun scripts/lint-report.ts
 
       - name: Format
@@ -74,6 +85,7 @@ jobs:
         run: bun db:check
 
       - name: Build
+        id: build
         run: bun run build
 
       # ADR 0013: every arktype definition the web, static and rooms-worker
@@ -82,33 +94,36 @@ jobs:
       - name: Ark check
         run: bun check:ark
 
-      # The newest bundle sizes a main CI run recorded. Missing on the first
-      # run after this lands; the report then says there's nothing to compare.
-      - name: Download main's bundle sizes
+      # The bundle sizes and coverage main's CI recorded for this PR's base
+      # commit. Right after a merge that run may still be going: then the newest
+      # green main run's, and BUNDLE_BASE_EXACT=false makes the budget only warn
+      # (that baseline is a merge behind, so the growth isn't all this PR's).
+      # Missing entirely on the first run after this lands.
+      - name: Download main's bundle sizes and coverage
         if: ${{ github.event_name == 'pull_request' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
+          # Not --status success: check uploads the sizes once its own steps
+          # pass, so an e2e flake elsewhere in that run doesn't lose them.
+          exact=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --branch main --event push \
+            --commit "$BASE_SHA" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+
+          if [ -n "$exact" ] &&
+            gh run download "$exact" --repo "$GITHUB_REPOSITORY" --name bundle-sizes --dir .bundle-main; then
+            echo "BUNDLE_BASE_EXACT=true" >> "$GITHUB_ENV"
+            gh run download "$exact" --repo "$GITHUB_REPOSITORY" --name coverage-totals --dir .coverage-main || true
+            exit 0
+          fi
+
+          echo "::notice::main's sizes for $BASE_SHA aren't recorded yet; comparing with the newest green main run, so the bundle budget only warns."
+          echo "BUNDLE_BASE_EXACT=false" >> "$GITHUB_ENV"
           id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow CI --branch main --event push \
             --status success --limit 1 --json databaseId --jq '.[0].databaseId')
-          gh run download "$id" --repo "$GITHUB_REPOSITORY" --name bundle-sizes --dir .bundle-main
-
-      # Gzipped JS and CSS of apps/static and apps/web's client. On main the
-      # sizes become an artifact; on a PR they're compared with main's.
-      - name: Report bundle size
-        env:
-          BUNDLE_SIZES: bundle-sizes.json
-          BUNDLE_BASE: .bundle-main/bundle-sizes.json
-          BUNDLE_REPORT: ${{ github.event_name == 'pull_request' && 'quality-report/2-bundle.md' || '' }}
-        run: bun scripts/bundle-report.ts
-
-      - if: ${{ github.event_name == 'push' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: bundle-sizes
-          path: bundle-sizes.json
-          retention-days: 90
+          gh run download "$id" --repo "$GITHUB_REPOSITORY" --name bundle-sizes --dir .bundle-main || true
+          gh run download "$id" --repo "$GITHUB_REPOSITORY" --name coverage-totals --dir .coverage-main || true
 
       # Vitest in every workspace, apps/server's bun:test integration suite, and
       # the bun:test unit tests of the repo scripts in scripts/. With
@@ -127,8 +142,46 @@ jobs:
       - name: Coverage
         env:
           COVERAGE_BASE: origin/${{ github.base_ref || 'main' }}
-          COVERAGE_REPORT: quality-report/1-coverage.md
+          COVERAGE_REPORT: quality-report/coverage.json
+          COVERAGE_MAIN: .coverage-main/coverage-totals.json
+          COVERAGE_TOTALS: coverage-totals.json
         run: bun scripts/coverage.ts
+
+      - if: ${{ github.event_name == 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: coverage-totals
+          path: coverage-totals.json
+          retention-days: 90
+
+      # Gzipped JS and CSS of apps/static and apps/web's client. On main the
+      # sizes become an artifact; on a PR they're compared with main's, and
+      # an app's JS growing more than 10 kB fails here unless the PR has the
+      # `bundle-ok` label (read now, so re-running the job picks a new label
+      # up). Last, so a budget failure doesn't hide the test and coverage
+      # results; it still runs when they failed.
+      - name: Report bundle size
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BUNDLE_SIZES: bundle-sizes.json
+          BUNDLE_BASE: .bundle-main/bundle-sizes.json
+          BUNDLE_REPORT: ${{ github.event_name == 'pull_request' && 'quality-report/bundle.json' || '' }}
+        run: |
+          if [ -n "$PR_NUMBER" ]; then
+            BUNDLE_OK=$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json labels \
+              --jq 'any(.labels[]; .name == "bundle-ok")')
+            export BUNDLE_OK
+          fi
+          bun scripts/bundle-report.ts
+
+      - if: ${{ github.event_name == 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: bundle-sizes
+          path: bundle-sizes.json
+          retention-days: 90
 
       - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -289,7 +342,8 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           E2E_RESULTS: apps/e2e/playwright-results.json
-          E2E_REPORT: quality-report/4-e2e-${{ matrix.group }}.md
+          E2E_GROUP: ${{ matrix.group }}
+          E2E_REPORT: quality-report/e2e-${{ matrix.group }}.json
         run: bun scripts/e2e-report.ts
 
       - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
@@ -334,19 +388,24 @@ jobs:
           echo "::error::An e2e group didn't pass ($SHARDS)."
           exit 1
 
-  # Posts the sections `check` and `e2e` wrote as one PR comment, updated in
-  # place on every push. Runs no PR code: it only downloads their markdown and
-  # joins it with shell, so the write token never meets untrusted code. Fork
-  # PRs get a read-only token, so they're skipped (the sections are in the
-  # artifacts and the job logs).
-  quality-report:
-    needs: [check, e2e]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+  # Renders the quality report comment from the files `check` and the e2e
+  # groups wrote. It runs the PR's scripts, so it has no write access: it
+  # hands the markdown to quality-report as an artifact.
+  quality-render:
+    needs: [check, changes, e2e]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
-      pull-requests: write
+      contents: read
     steps:
-      # A job that failed early uploads no sections.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      # A job that failed early uploads no files.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         continue-on-error: true
         with:
@@ -354,30 +413,52 @@ jobs:
           path: quality-report
           merge-multiple: true
 
+      - name: Render the quality report
+        env:
+          CHECK_RESULT: ${{ needs.check.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+          E2E_RAN: ${{ needs.changes.outputs.e2e }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          QUALITY_COMMENT: quality-comment/comment.md
+        run: |
+          mkdir -p quality-comment
+          bun scripts/quality-report.ts quality-report
+          cat "$QUALITY_COMMENT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rendered-quality-comment
+          path: quality-comment/
+          retention-days: 7
+
+  # Posts the comment quality-render wrote, updated in place on every push.
+  # Runs no PR code: it downloads one markdown file and posts it with shell
+  # and gh, so the write token never meets untrusted code. Fork PRs get a
+  # read-only token, so they're skipped (the report is in the
+  # quality-render log).
+  quality-report:
+    needs: [quality-render]
+    if: ${{ !cancelled() && needs.quality-render.result == 'success' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: rendered-quality-comment
+          path: quality-comment
+
       - name: Post or update the quality report comment
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          shopt -s nullglob
-          sections=(quality-report/*.md)
-
-          if [ ${#sections[@]} -eq 0 ]; then
-            echo "No report sections; nothing to post."
-            exit 0
-          fi
-
-          {
-            echo "<!-- quality-report -->"
-            echo "## Quality report"
-            echo
-            for f in "${sections[@]}"; do
-              if [ -s "$f" ]; then cat "$f"; echo; fi
-            done
-            echo "<sub>For ${HEAD_SHA:0:7}. Updated on every push.</sub>"
-          } > comment.md
+          # The marker is added here, not by the rendered file, so finding
+          # the comment to update doesn't depend on what the PR's code wrote.
+          { echo "<!-- quality-report -->"; cat quality-comment/comment.md; } > comment.md
 
           # Also replaces the coverage-only comment this one grew out of.
           id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \

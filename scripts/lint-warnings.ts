@@ -1,6 +1,8 @@
 // Pure selection and rendering of the lint warnings a PR should see: those in
 // files it changes. Warnings don't fail `bun lint`, so without this nobody
 // reads them. scripts/lint-report.ts runs oxlint and writes the section.
+import { WARN } from "./quality-section";
+import type { Section } from "./quality-section";
 
 export type LintWarning = {
   file: string;
@@ -32,16 +34,16 @@ function item({ file, line, rule, message, help }: LintWarning): string {
   return `- \`${inline(file)}:${line}\` **${inline(rule)}**: ${inline(message)}${why}`;
 }
 
-/** Empty when the PR's files have no warnings: the section is left out. */
-export function renderLintSection(warnings: ReadonlyArray<LintWarning>): string {
+/** No body when the PR's files have no warnings: just the badge. */
+export function renderLintSection(warnings: ReadonlyArray<LintWarning>): Section {
   if (warnings.length === 0) {
-    return "";
+    return { kind: "section", name: "lint", status: "pass", detail: "", body: "" };
   }
 
   const more = warnings.length - MAX_LISTED;
 
-  return [
-    `### ⚠️ Lint warnings in changed files (${warnings.length})`,
+  const body = [
+    `**${WARN} Lint warnings in changed files (${warnings.length})**`,
     "",
     ...warnings.slice(0, MAX_LISTED).map(item),
     ...(more > 0 ? [`- …and ${more} more`] : []),
@@ -50,4 +52,6 @@ export function renderLintSection(warnings: ReadonlyArray<LintWarning>): string 
       "such as splitting a file over the 400-line limit.</sub>",
     "",
   ].join("\n");
+
+  return { kind: "section", name: "lint", status: "warn", detail: `${warnings.length}`, body };
 }

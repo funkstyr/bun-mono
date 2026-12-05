@@ -1,6 +1,9 @@
-// Pure bundle-size comparison and its section of the PR quality report.
-// scripts/bundle-report.ts measures the built assets and writes the section;
-// CI keeps main's sizes as an artifact to compare a PR against.
+// Pure bundle-size comparison, the bundle budget, and its section of the PR
+// quality report. scripts/bundle-report.ts measures the built assets and
+// writes the section; CI keeps main's sizes as an artifact to compare a PR
+// against.
+import { FAIL, WARN } from "./quality-section";
+import type { Section, Status } from "./quality-section";
 
 /** Gzipped bytes per asset, keyed by its name without the content hash. */
 export type AppSizes = Record<string, number>;
@@ -22,8 +25,13 @@ const KB = 1024;
 /** An asset change smaller than this isn't listed. */
 const LISTED_CHANGE_BYTES = KB;
 
-/** A total JS growth past either limit gets a warning mark. */
-const WARN_GROWTH_BYTES = 10 * KB;
+/** An app's gzipped JS may grow this much against main before `check` fails. */
+export const BUDGET_BYTES = 10 * KB;
+
+/** The label that accepts growth past the budget. */
+export const BUNDLE_OK_LABEL = "bundle-ok";
+
+/** JS growth past this share, though within the budget, gets a warning. */
 const WARN_GROWTH_RATIO = 0.05;
 
 const MAX_LISTED = 10;
@@ -63,24 +71,40 @@ export function kb(bytes: number): string {
   return `${(bytes / KB).toFixed(1)} kB`;
 }
 
-function signedKb(bytes: number): string {
-  const text = kb(Math.abs(bytes));
-
+/** `▲1.2 kB`, `▼0.4 kB`, or `±0` under 0.1 kB. */
+export function signedKb(bytes: number): string {
   if (Math.abs(bytes) < KB / 10) {
     return "±0";
   }
 
-  return bytes < 0 ? `−${text}` : `+${text}`;
+  return `${bytes < 0 ? "▼" : "▲"}${kb(Math.abs(bytes))}`;
 }
 
-function grewTooMuch({ before, after }: { before: number; after: number }): boolean {
-  const growth = after - before;
+const growth = ({ before, after }: { before: number; after: number }): number => after - before;
 
-  return growth > WARN_GROWTH_BYTES || (before > 0 && growth / before > WARN_GROWTH_RATIO);
+export type BudgetOverrun = { app: string; growth: number; biggest: AssetChange | undefined };
+
+/** Apps whose gzipped JS grew past the budget, with the asset that grew most. */
+export function overBudget(apps: ReadonlyArray<AppComparison>): Array<BudgetOverrun> {
+  return apps.flatMap((a) => {
+    if (growth(a.js) <= BUDGET_BYTES) {
+      return [];
+    }
+
+    const js = a.changes.filter((c) => c.asset.endsWith(".js"));
+
+    return [
+      {
+        app: a.app,
+        growth: growth(a.js),
+        biggest: js.toSorted((x, y) => growth(y) - growth(x))[0],
+      },
+    ];
+  });
 }
 
-function totalCell(total: { before: number; after: number }): string {
-  return `${kb(total.after)} (${signedKb(total.after - total.before)})`;
+function grewNoticeably(js: { before: number; after: number }): boolean {
+  return js.before > 0 && growth(js) / js.before > WARN_GROWTH_RATIO;
 }
 
 function changeRow(app: string, { asset, before, after }: AssetChange): string {
@@ -90,53 +114,111 @@ function changeRow(app: string, { asset, before, after }: AssetChange): string {
   return `| ${app} | \`${asset}\` | ${was} | ${now} | ${signedKb(after - before)} |`;
 }
 
-/** `base` is undefined when main has no recorded sizes yet. */
-export function renderBundleSection(base: BundleSizes | undefined, current: BundleSizes): string {
+function overrunLine(
+  { app, growth: grew, biggest }: BudgetOverrun,
+  bundleOk: boolean,
+  baseIsPrBase: boolean,
+): string {
+  const over = `**${app}** JS grew ${kb(grew)}, over the ${kb(BUDGET_BYTES)} budget`;
+
+  const most =
+    biggest === undefined ? "" : `, most in \`${biggest.asset}\` (${signedKb(growth(biggest))})`;
+
+  if (bundleOk) {
+    return `${WARN} ${over}${most}. Accepted with the \`${BUNDLE_OK_LABEL}\` label.`;
+  }
+
+  if (!baseIsPrBase) {
+    return (
+      `${WARN} ${over}${most}, compared with an older main run: main's sizes for this PR's ` +
+      `base aren't recorded yet, so some of it may be another PR's. Re-run \`check\` once main's CI finishes.`
+    );
+  }
+
+  return (
+    `${FAIL} ${over}${most}. Lazy-load what you can; if the growth is intended, ` +
+    `add the \`${BUNDLE_OK_LABEL}\` label and re-run the \`check\` job.`
+  );
+}
+
+export type BundleInput = {
+  /** main's sizes; undefined when main has no recorded sizes yet. */
+  base: BundleSizes | undefined;
+  current: BundleSizes;
+  /** Whether the PR carries the `bundle-ok` label. */
+  bundleOk: boolean;
+  /**
+   * Whether `base` was recorded for the PR's own base commit. When it's from
+   * an older main run, growth includes merges since, so the budget only warns.
+   */
+  baseIsPrBase: boolean;
+};
+
+function section(status: Status, detail: string, lines: ReadonlyArray<string>): Section {
+  return { kind: "section", name: "bundle", status, detail, body: [...lines, ""].join("\n") };
+}
+
+export function renderBundleSection({
+  base,
+  current,
+  bundleOk,
+  baseIsPrBase,
+}: BundleInput): Section {
   if (base === undefined) {
     const totals = Object.entries(current).map(
       ([app, sizes]) => `${app} ${kb(sum(sizes, ".js"))} JS, ${kb(sum(sizes, ".css"))} CSS`,
     );
 
-    return [
-      "### Bundle size",
-      "",
-      `No sizes recorded for main yet, so nothing to compare. Gzipped now: ${totals.join("; ")}.`,
-      "",
-    ].join("\n");
+    return section("pass", "no base", [
+      `**Bundle**: no sizes recorded for main yet. Gzipped now: ${totals.join("; ")}.`,
+    ]);
   }
 
   const apps = Object.keys(current)
     .toSorted()
     .map((app) => compareApp(app, base[app] ?? {}, current[app] ?? {}));
 
-  const warn = apps.some((a) => grewTooMuch(a.js));
+  const overruns = overBudget(apps);
+  const noticeable = apps.some((a) => grewNoticeably(a.js));
+  const detail = signedKb(apps.reduce((total, a) => total + growth(a.js), 0));
   const changes = apps.flatMap((a) => a.changes.map((c) => changeRow(a.app, c)));
+  const jsNow = apps.map((a) => `${a.app} ${kb(a.js.after)}`).join(", ");
 
-  const changeSection =
-    changes.length === 0
-      ? ["No asset changed by 1 kB or more."]
-      : [
-          "| app | asset | main | this PR | change |",
-          "| --- | --- | ---: | ---: | ---: |",
-          ...changes.slice(0, MAX_LISTED),
-          ...(changes.length > MAX_LISTED ? [`\n…and ${changes.length - MAX_LISTED} more.`] : []),
-        ];
+  if (changes.length === 0) {
+    return section("pass", detail, [
+      `**Bundle** (gzipped JS): ${jsNow}. No asset changed by 1 kB or more against main.`,
+    ]);
+  }
 
-  return [
-    `### ${warn ? "⚠️ " : ""}Bundle size (gzipped, vs main)`,
-    "",
-    "| app | JS | CSS |",
-    "| --- | ---: | ---: |",
-    ...apps.map((a) => `| ${a.app} | ${totalCell(a.js)} | ${totalCell(a.css)} |`),
-    "",
-    ...changeSection,
-    "",
-    ...(warn
+  const totals = apps.map(
+    (a) =>
+      `${a.app} JS ${kb(a.js.after)} (${signedKb(growth(a.js))}), CSS ${kb(a.css.after)} (${signedKb(growth(a.css))})`,
+  );
+
+  const notes = [
+    ...overruns.map((o) => overrunLine(o, bundleOk, baseIsPrBase)),
+    ...(overruns.length === 0 && noticeable
       ? [
-          `<sub>⚠️ JS grew by more than ${kb(WARN_GROWTH_BYTES)} or ${WARN_GROWTH_RATIO * 100}%. ` +
-            "Worth checking for a dependency that should be lazy-loaded.</sub>",
-          "",
+          `${WARN} JS grew by more than ${WARN_GROWTH_RATIO * 100}%: is there a dependency that should load lazily?`,
         ]
       : []),
-  ].join("\n");
+  ];
+
+  let status: Status = "pass";
+
+  if (overruns.length > 0) {
+    status = bundleOk || !baseIsPrBase ? "warn" : "fail";
+  } else if (noticeable) {
+    status = "warn";
+  }
+
+  return section(status, detail, [
+    `**Bundle** (gzipped, vs main): ${totals.join("; ")}.`,
+    "",
+    "| app | asset | main | this PR | change |",
+    "| --- | --- | ---: | ---: | ---: |",
+    ...changes.slice(0, MAX_LISTED),
+    ...(changes.length > MAX_LISTED ? [`\n…and ${changes.length - MAX_LISTED} more.`] : []),
+    ...(notes.length > 0 ? ["", ...notes] : []),
+  ]);
 }
