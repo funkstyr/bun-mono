@@ -31,11 +31,11 @@ import { tributeSeatRole } from "./tribute/tribute-bundle";
 import { TributeDock } from "./tribute/tribute-dock";
 import { TributePanel } from "./tribute/tribute-panel";
 import { useRoyaltyGame } from "./use-game";
+import type { TributeView } from "./use-game";
 import { useVibrationCues } from "./vibrate/use-vibration-cues";
 import { useVibratePref } from "./vibrate/vibrate-pref";
 import { VibrateSetting } from "./vibrate/vibrate-setting";
 import { soloTurnMoment } from "./vibrate/vibration-cue";
-import type { TributeView } from "./use-game";
 
 const asIs = (tribute: TributeView | null): TributeView | null => tribute;
 
