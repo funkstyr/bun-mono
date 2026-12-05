@@ -133,10 +133,52 @@ jobs:
       # React Doctor isn't a step here: it runs as the advisory
       # react-doctor.yml workflow, which comments but never fails the PR.
 
-      # Runs beside `check`, not after it: it uses nothing `check` produces.
-  e2e:
+  # Whether this change can affect what e2e tests. A pull request that only
+  # touches docs, Markdown, agent config (.claude/) or repo scripts (scripts/,
+  # which no app or spec imports) skips the shards; `e2e` still reports.
+  # Pushes to main always run them.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      e2e: ${{ steps.diff.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          runtime=$(git diff --name-only "origin/$BASE...HEAD" |
+            grep -vE '(\.md$|^docs/|^\.claude/|^scripts/|^\.github/ISSUE_TEMPLATE/)' || true)
+
+          if [ -n "$runtime" ]; then
+            echo "e2e=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Only docs, agent config or scripts changed: e2e skipped."
+            echo "e2e=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Runs beside `check`, not after it: it uses nothing `check` produces. Three
+  # shards in parallel; `e2e` below is the required check that sums them up.
+  e2e-shard:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    name: e2e (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     # Chromium and its system libraries come in the image, so there's no
     # browser download or apt install (that apt step took 50s, and once 12
     # minutes). Keep the tag on the @playwright/test version in the catalog.
@@ -166,7 +208,12 @@ jobs:
       # site (`rooms` with a local rooms-worker), and `web`
       # against apps/server + apps/web on a throwaway SQLite file the config
       # creates and migrates (no secrets or remote database needed).
+      # Three workers on the 4-core runner, which also hosts the static site,
+      # the rooms-worker, the server and the web dev server.
       - name: Run e2e tests
+        env:
+          E2E_SHARD: ${{ matrix.shard }}/3
+          E2E_WORKERS: "3"
         run: bun e2e
 
       # Failed and flaky tests, from Playwright's JSON report. Flaky ones pass
@@ -175,13 +222,13 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           E2E_RESULTS: apps/e2e/playwright-results.json
-          E2E_REPORT: quality-report/4-e2e.md
+          E2E_REPORT: quality-report/4-e2e-${{ matrix.shard }}.md
         run: bun scripts/e2e-report.ts
 
       - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: quality-e2e
+          name: quality-e2e-${{ matrix.shard }}
           path: quality-report/
           retention-days: 7
           if-no-files-found: ignore
@@ -190,10 +237,35 @@ jobs:
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: apps/e2e/playwright-report/
           retention-days: 14
           if-no-files-found: ignore
+
+  # The required check: green when every shard passed, or when the change
+  # can't affect e2e (no shards ran).
+  e2e:
+    needs: [changes, e2e-shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGES: ${{ needs.changes.result }}
+          SHARDS: ${{ needs.e2e-shard.result }}
+        run: |
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::Couldn't tell what changed ($CHANGES)."
+            exit 1
+          fi
+
+          if [ "$SHARDS" = "success" ] || [ "$SHARDS" = "skipped" ]; then
+            echo "e2e: $SHARDS"
+            exit 0
+          fi
+
+          echo "::error::An e2e shard didn't pass ($SHARDS)."
+          exit 1
 
   # Posts the sections `check` and `e2e` wrote as one PR comment, updated in
   # place on every push. Runs no PR code: it only downloads their markdown and
